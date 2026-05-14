@@ -7,7 +7,7 @@ name = "evidence-eu-backend"
 version = "0.1.0"
 description = "Multilingual Document Intelligence for Cross-Border Europe — Backend"
 requires-python = ">=3.12"
-readme = "backend/README.md"
+readme = "README.md"
 license = { text = "MIT" }
 
 [project.optional-dependencies]
@@ -50,9 +50,8 @@ database = [
 all = [
     "evidence-eu-backend[core,rag,ocr,translation,database]",
 ]
-
-[dependency-groups]
 dev = [
+    "evidence-eu-backend[all]",
     "pytest>=8.2.0",
     "pytest-asyncio>=0.23.0",
     "pytest-cov>=5.0.0",
@@ -80,5 +79,5 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
-testpaths = ["backend/tests"]
-addopts = "--cov=backend/app --cov-report=term-missing --cov-report=xml"
+testpaths = ["tests"]
+addopts = "--cov=app --cov-report=term-missing --cov-report=xml"
