@@ -43,7 +43,8 @@ export interface TranslationJobType {
 }
 
 // Phase 2 stub — never used during capstone
-// eslint-disable-next-line @typescript-eslint/no-empty-interface
+// TODO: Phase 2 — expand with FHIR-compatible fields
+// eslint-disable-next-line @typescript-eslint/no-empty-object-type
 export interface ClinicalDocument {
   // TODO: Phase 2 — FHIR-compatible clinical document type
 }
