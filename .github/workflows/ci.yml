@@ -33,7 +33,7 @@ jobs:
         run: ruff format app/ tests/
 
       - name: Type check (mypy)
-        run: mypy app/ --ignore-missing-imports
+        run: mypy app/ --ignore-missing-imports --explicit-package-bases
 
       - name: Test with coverage
         run: pytest tests/ -v --cov=app --cov-report=xml --cov-report=term-missing
