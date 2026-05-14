@@ -1,0 +1,64 @@
+"""
+EvidenceEU — FastAPI Application Entry Point
+
+Responsibilities:
+- Bootstrap the FastAPI app with all middleware (CORS, auth, GDPR consent)
+- Register all API routers (v1: search, documents, translate, exchange, health)
+- Configure lifespan events (DB init, vector store warm-up)
+- Apply feature-flag-gated routes (Matrix exchange, Phase 2 healthcare)
+"""
+
+from contextlib import asynccontextmanager
+from typing import AsyncGenerator
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.api.v1 import router as api_v1_router
+from app.core.config import settings
+from app.core.middleware import GDPRConsentMiddleware, AuditLogMiddleware
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    """Startup and shutdown lifecycle events."""
+    # TODO: Sprint 1 — initialize SQLite/D1 database tables via SQLModel
+    # TODO: Sprint 1 — warm up ChromaDB / Cloudflare Vectorize connection
+    # TODO: Sprint 1 — load multilingual embedding model into memory
+    yield
+    # TODO: cleanup connections on shutdown
+
+
+app = FastAPI(
+    title="EvidenceEU API",
+    description="Multilingual Document Intelligence for Cross-Border Europe",
+    version="0.1.0",
+    lifespan=lifespan,
+    docs_url="/api/docs",
+    redoc_url="/api/redoc",
+    openapi_url="/api/openapi.json",
+)
+
+# ── Middleware ────────────────────────────────────────────────────────────────
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# TODO: Sprint 1 — activate GDPR consent middleware
+# app.add_middleware(GDPRConsentMiddleware)
+
+# TODO: Sprint 2 — activate audit log middleware
+# app.add_middleware(AuditLogMiddleware)
+
+# ── Routers ───────────────────────────────────────────────────────────────────
+app.include_router(api_v1_router, prefix="/api/v1")
+
+
+@app.get("/health")
+async def health_check() -> dict[str, str]:
+    """Basic liveness probe — returns 200 if the app is running."""
+    return {"status": "ok", "version": "0.1.0"}

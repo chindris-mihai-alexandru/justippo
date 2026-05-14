@@ -1,0 +1,83 @@
+"""
+Core Configuration — Pydantic Settings
+
+Responsibilities:
+- Load all environment variables from .env file
+- Provide typed, validated settings to the entire application
+- Enforce 12-factor app compliance (no hardcoded secrets or URLs)
+- Expose feature flags for gating Phase 2 / Sprint 3 functionality
+"""
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    # ── App ───────────────────────────────────────────────────────────────
+    APP_ENV: str = "development"
+    APP_SECRET_KEY: str = Field(..., description="JWT signing secret — must be set in .env")
+    APP_DEBUG: bool = False
+    APP_LOG_LEVEL: str = "info"
+    ALLOWED_ORIGINS: list[str] = ["http://localhost:3000"]
+
+    # ── Database ──────────────────────────────────────────────────────────
+    DATABASE_URL: str = "sqlite+aiosqlite:///./evidence_eu.db"
+    CF_D1_DATABASE_ID: str = ""
+
+    # ── Cloudflare ────────────────────────────────────────────────────────
+    CF_ACCOUNT_ID: str = ""
+    CF_API_TOKEN: str = ""
+    CF_AI_GATEWAY_ID: str = "evidence-eu-gateway"
+    CF_VECTORIZE_INDEX_NAME: str = "evidence-eu-docs"
+
+    # ── LLM ───────────────────────────────────────────────────────────────
+    OPENROUTER_API_KEY: str = ""
+    GROQ_API_KEY: str = ""
+    OPENAI_API_KEY: str = ""
+    DEFAULT_LLM_PROVIDER: str = "openrouter"
+
+    # ── RAG / Vector DB ───────────────────────────────────────────────────
+    VECTOR_DB_PROVIDER: str = "chromadb"
+    CHROMADB_URL: str = "http://chromadb:8500"
+    HINDSIGHT_API_URL: str = "http://localhost:8600"
+    EMBEDDING_MODEL: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+
+    # ── OCR ───────────────────────────────────────────────────────────────
+    OCR_PROVIDER: str = "mistral"
+    MISTRAL_API_KEY: str = ""
+
+    # ── Translation ───────────────────────────────────────────────────────
+    TRANSLATION_PROVIDER: str = "babeldoc"
+    DEEPL_API_KEY: str = ""
+
+    # ── Matrix Protocol ───────────────────────────────────────────────────
+    MATRIX_HOMESERVER_URL: str = "https://matrix.org"
+    MATRIX_ACCESS_TOKEN: str = ""
+    MATRIX_ROOM_PREFIX: str = "evidence-eu"
+
+    # ── Feature Flags ─────────────────────────────────────────────────────
+    ENABLE_MATRIX_EXCHANGE: bool = False       # Sprint 3
+    ENABLE_HEALTHCARE_PHASE2: bool = False     # Phase 2 — never true in capstone
+    ENABLE_FHIR_PARSING: bool = False          # Phase 2
+
+    # ── GDPR ──────────────────────────────────────────────────────────────
+    DATA_RESIDENCY_REGION: str = "EU"
+    GDPR_CONSENT_REQUIRED: bool = True
+    AUDIT_LOG_ENABLED: bool = True
+
+    @property
+    def cloudflare_ai_gateway_url(self) -> str:
+        """Construct the Cloudflare AI Gateway base URL."""
+        return (
+            f"https://gateway.ai.cloudflare.com/v1/"
+            f"{self.CF_ACCOUNT_ID}/{self.CF_AI_GATEWAY_ID}"
+        )
+
+    @property
+    def is_production(self) -> bool:
+        return self.APP_ENV == "production"
+
+
+settings = Settings()  # type: ignore[call-arg]
