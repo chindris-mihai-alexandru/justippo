@@ -24,5 +24,5 @@ if settings.ENABLE_MATRIX_EXCHANGE:
 
 # Phase 2 — Healthcare endpoints (never enabled during capstone)
 if settings.ENABLE_HEALTHCARE_PHASE2:
-    from app.api.v1.endpoints import healthcare  # type: ignore[import]
+    from app.api.v1.endpoints import healthcare  # type: ignore[attr-defined]
     router.include_router(healthcare.router, prefix="/healthcare", tags=["healthcare"])
