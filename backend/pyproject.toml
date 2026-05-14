@@ -7,7 +7,6 @@ name = "evidence-eu-backend"
 version = "0.1.0"
 description = "Multilingual Document Intelligence for Cross-Border Europe — Backend"
 requires-python = ">=3.12"
-readme = "README.md"
 license = { text = "MIT" }
 
 [project.optional-dependencies]
