@@ -12,7 +12,6 @@ Data flow:
 """
 
 from dataclasses import dataclass
-from app.core.config import settings
 
 
 @dataclass

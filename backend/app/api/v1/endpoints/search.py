@@ -8,12 +8,9 @@ Responsibilities:
 - Return grounded answers with source citations from EU public documents
 """
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Query
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
-
-from app.services.rag_service import RAGService
-from app.core.config import settings
 
 router = APIRouter()
 

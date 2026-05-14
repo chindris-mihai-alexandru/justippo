@@ -8,15 +8,14 @@ Responsibilities:
 - Apply feature-flag-gated routes (Matrix exchange, Phase 2 healthcare)
 """
 
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1 import router as api_v1_router
 from app.core.config import settings
-from app.core.middleware import GDPRConsentMiddleware, AuditLogMiddleware
 
 
 @asynccontextmanager
@@ -49,9 +48,11 @@ app.add_middleware(
 )
 
 # TODO: Sprint 1 — activate GDPR consent middleware
+# from app.core.middleware import GDPRConsentMiddleware
 # app.add_middleware(GDPRConsentMiddleware)
 
 # TODO: Sprint 2 — activate audit log middleware
+# from app.core.middleware import AuditLogMiddleware
 # app.add_middleware(AuditLogMiddleware)
 
 # ── Routers ───────────────────────────────────────────────────────────────────

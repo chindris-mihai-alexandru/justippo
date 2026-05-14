@@ -8,7 +8,7 @@ Responsibilities:
 - Serve translated document previews
 """
 
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, File, UploadFile
 from pydantic import BaseModel
 
 router = APIRouter()
@@ -33,7 +33,7 @@ class DocumentMetadata(BaseModel):
 
 
 @router.post("/upload", response_model=DocumentUploadResponse)
-async def upload_document(file: UploadFile = File(...)) -> DocumentUploadResponse:
+async def upload_document(file: UploadFile = File()) -> DocumentUploadResponse:  # noqa: B008
     """
     Accept a PDF or image upload, queue it for OCR and indexing.
     Returns a document_id for polling status.

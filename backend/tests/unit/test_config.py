@@ -5,8 +5,8 @@ Tests that the Settings model loads correctly from environment variables
 and that computed properties return the expected values.
 """
 
-import os
 import pytest
+
 from app.core.config import Settings
 
 

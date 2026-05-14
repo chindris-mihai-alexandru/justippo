@@ -7,7 +7,7 @@ Feature-flagged routes (Matrix exchange, Phase 2) are conditionally registered.
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import search, documents, translate, health
+from app.api.v1.endpoints import documents, health, search, translate
 from app.core.config import settings
 
 router = APIRouter()
