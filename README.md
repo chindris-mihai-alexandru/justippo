@@ -144,9 +144,9 @@ evidence-eu/
 
 | Sprint | Dates | Deliverable |
 |--------|-------|-------------|
-| **Sprint 1** | May 5 – Jun 1 | Cloudflare infra, RAG pipeline, EU document indexing (EN/DE/FR), basic search endpoint + frontend |
-| **Sprint 2** | Jun 2 – Jun 29 | BabelDOC translation pipeline, OCR, document upload/viewer, SSE streaming, full Cloudflare integration |
-| **Sprint 3** | Jun 30 – Jul 12 | Matrix protocol exchange, testing, documentation, final demo polish |
+| **Sprint 1** | May 18 – Jun 14 | Cloudflare infra, RAG pipeline, EU document indexing (EN/DE/FR), basic search endpoint + frontend |
+| **Sprint 2** | Jun 15 – Jul 12 | BabelDOC translation pipeline, OCR, document upload/viewer, SSE streaming, full Cloudflare integration |
+| **Sprint 3** | Jul 13 – Jul 25 | Matrix protocol exchange, testing, documentation, final demo polish |
 
 ---
 
