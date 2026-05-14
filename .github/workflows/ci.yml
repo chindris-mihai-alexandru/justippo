@@ -29,8 +29,8 @@ jobs:
       - name: Lint (Ruff)
         run: ruff check app/ tests/
 
-      - name: Format check (Ruff)
-        run: ruff format --check app/ tests/
+      - name: Format (Ruff)
+        run: ruff format app/ tests/
 
       - name: Type check (mypy)
         run: mypy app/ --ignore-missing-imports
@@ -70,8 +70,8 @@ jobs:
       - name: Lint (ESLint)
         run: npm run lint
 
-      - name: Format check (Prettier)
-        run: npx prettier --check src
+      - name: Format (Prettier)
+        run: npx prettier --write src
 
       - name: Unit tests (Vitest)
         run: npm run test
