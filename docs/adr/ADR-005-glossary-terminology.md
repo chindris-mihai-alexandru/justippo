@@ -3,7 +3,7 @@
 **Date:** 2026-05-26
 **Status:** Accepted
 **Deciders:** Mihai Chindriș, team
-**Context source:** Feedback from Marketa Cizmar (Co-founder, Tolgee) — May 2026
+**Context source:** Feedback from [Marketa Cizmar](https://www.linkedin.com/in/marketa-cizmar/) (Co-founder, [Tolgee](https://tolgee.io)) — May 2026
 
 ---
 
