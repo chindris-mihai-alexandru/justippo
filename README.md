@@ -31,56 +31,7 @@ EvidenceEU delivers three capabilities in one platform:
 
 ## Architecture
 
-```mermaid
-flowchart TB
-    subgraph CF["☁️ Cloudflare Edge"]
-        Pages["Pages\nFrontend CDN"]
-        Workers["Workers\nAPI Routing"]
-        Gateway["AI Gateway\nLLM Proxy"]
-        Vectorize["Vectorize\nVector DB"]
-        D1["D1\nSQLite"]
-    end
-
-    subgraph FE["🖥️ Frontend — Next.js 14"]
-        Search["/search"]
-        Upload["/upload"]
-        Exchange["/exchange\n(Sprint 3)"]
-    end
-
-    subgraph API["⚙️ Backend — FastAPI + SSE"]
-        SearchEP["/api/v1/search"]
-        DocsEP["/api/v1/documents"]
-        TranslateEP["/api/v1/translate"]
-        ExchangeEP["/api/v1/exchange\n(feature-flagged)"]
-    end
-
-    subgraph PROC["🔧 Processing Pipeline"]
-        RAG["RAG Engine\nHindsight\n4-way hybrid search"]
-        BabelDOC["BabelDOC\nLayout-preserving\nEN / DE / FR"]
-        OCR["OCR\nMistral → Tesseract\nDocLayout-YOLO"]
-    end
-
-    Matrix["🔒 Matrix Protocol\nE2EE · Federated · GDPR-native\n(Sprint 3)"]
-
-    subgraph STORE["💾 Storage"]
-        VecDev["ChromaDB\n(local dev)"]
-        VecProd["Cloudflare Vectorize\n(production)"]
-        DBDev["SQLite\n(local dev)"]
-        DBProd["Cloudflare D1\n(production)"]
-    end
-
-    Pages --> FE
-    FE --> Workers
-    Workers --> API
-    API --> PROC
-    API --> Matrix
-    PROC --> Gateway
-    PROC --> Vectorize
-    PROC --> D1
-    Gateway -.->|LLM calls| RAG
-    RAG --> VecDev & VecProd
-    API --> DBDev & DBProd
-```
+![EvidenceEU Architecture](docs/diagrams/architecture.svg)
 
 ---
 
