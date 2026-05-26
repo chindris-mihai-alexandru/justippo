@@ -1,7 +1,7 @@
 # EvidenceEU 🇪🇺
 
 <p align="center">
-  <img src="docs/diagrams/logo_v3.png" alt="EvidenceEU Logo" width="160" />
+  <img src="docs/diagrams/logo_v4.png" alt="EvidenceEU Logo" width="160" />
 </p>
 
 [![CI](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml/badge.svg)](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml)
