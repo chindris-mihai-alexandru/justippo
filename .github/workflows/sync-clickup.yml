@@ -49,6 +49,7 @@ jobs:
           TASK_MAP[30]="869dexb40"  # S3: Code freeze & submission
           TASK_MAP[31]="869dexb43"  # S3: Sprint 3 recording
           TASK_MAP[32]="869dexv68"  # S2: Domain glossary management
+          TASK_MAP[33]=""           # S3: Favicon — no ClickUp task yet (assign after Akira joins)
 
           TASK_ID="${TASK_MAP[$ISSUE_NUMBER]}"
 
