@@ -1,5 +1,9 @@
 # EvidenceEU 🇪🇺
 
+<p align="center">
+  <img src="docs/diagrams/logo_v2.png" alt="EvidenceEU Logo" width="280" />
+</p>
+
 [![CI](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml/badge.svg)](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml)
 [![Deploy](https://img.shields.io/badge/deploy-Cloudflare%20Pages-orange)](https://pages.cloudflare.com)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
