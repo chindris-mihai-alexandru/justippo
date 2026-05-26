@@ -5,6 +5,7 @@
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org)
 [![Next.js](https://img.shields.io/badge/Next.js-14-black)](https://nextjs.org)
+[![Task Board](https://img.shields.io/badge/board-ClickUp-7B68EE)](https://app.clickup.com/90121672895/v/o/f/901211405830)
 
 **Multilingual Document Intelligence for Cross-Border Europe**
 
@@ -30,34 +31,55 @@ EvidenceEU delivers three capabilities in one platform:
 
 ## Architecture
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    Cloudflare Edge Layer                         │
-│  Pages (Frontend CDN)  │  Workers (API Routing)                 │
-│  AI Gateway (LLM Proxy)│  Vectorize (Vector DB)  │  D1 (SQLite) │
-├─────────────────────────────────────────────────────────────────┤
-│                    Frontend (Next.js 14)                         │
-│  /search  │  /upload  │  /exchange (Sprint 3, feature-flagged)  │
-├─────────────────────────────────────────────────────────────────┤
-│                    API Gateway (FastAPI + SSE)                   │
-│  /api/v1/search  │  /api/v1/documents  │  /api/v1/translate     │
-│  /api/v1/exchange (ENABLE_MATRIX_EXCHANGE=true, Sprint 3)        │
-├──────────────┬───────────────────┬──────────────────────────────┤
-│  RAG Engine  │  Translation      │  Document Processing         │
-│  + Hindsight │  (BabelDOC)       │  Pipeline                    │
-│  Memory      │                   │                              │
-│  Semantic    │  Layout-          │  OCR: Mistral → Tesseract    │
-│  BM25        │  preserving       │  Layout: DocLayout-YOLO      │
-│  Graph       │  PDF→PDF          │  Extraction: pymupdf         │
-│  Temporal    │  EN/DE/FR         │  Phase 2: FHIR parsing       │
-├──────────────┴───────────────────┴──────────────────────────────┤
-│            Matrix Protocol (Sprint 3)                            │
-│  E2EE document exchange │ TI-Messenger compatible │ GDPR-native  │
-├─────────────────────────────────────────────────────────────────┤
-│         Vector Store + Document Store                            │
-│  ChromaDB (local dev)  │  Cloudflare Vectorize (production)     │
-│  SQLite (local dev)    │  Cloudflare D1 (production)            │
-└─────────────────────────────────────────────────────────────────┘
+```mermaid
+flowchart TB
+    subgraph CF["☁️ Cloudflare Edge"]
+        Pages["Pages\nFrontend CDN"]
+        Workers["Workers\nAPI Routing"]
+        Gateway["AI Gateway\nLLM Proxy"]
+        Vectorize["Vectorize\nVector DB"]
+        D1["D1\nSQLite"]
+    end
+
+    subgraph FE["🖥️ Frontend — Next.js 14"]
+        Search["/search"]
+        Upload["/upload"]
+        Exchange["/exchange\n(Sprint 3)"]
+    end
+
+    subgraph API["⚙️ Backend — FastAPI + SSE"]
+        SearchEP["/api/v1/search"]
+        DocsEP["/api/v1/documents"]
+        TranslateEP["/api/v1/translate"]
+        ExchangeEP["/api/v1/exchange\n(feature-flagged)"]
+    end
+
+    subgraph PROC["🔧 Processing Pipeline"]
+        RAG["RAG Engine\nHindsight\n4-way hybrid search"]
+        BabelDOC["BabelDOC\nLayout-preserving\nEN / DE / FR"]
+        OCR["OCR\nMistral → Tesseract\nDocLayout-YOLO"]
+    end
+
+    Matrix["🔒 Matrix Protocol\nE2EE · Federated · GDPR-native\n(Sprint 3)"]
+
+    subgraph STORE["💾 Storage"]
+        VecDev["ChromaDB\n(local dev)"]
+        VecProd["Cloudflare Vectorize\n(production)"]
+        DBDev["SQLite\n(local dev)"]
+        DBProd["Cloudflare D1\n(production)"]
+    end
+
+    Pages --> FE
+    FE --> Workers
+    Workers --> API
+    API --> PROC
+    API --> Matrix
+    PROC --> Gateway
+    PROC --> Vectorize
+    PROC --> D1
+    Gateway -.->|LLM calls| RAG
+    RAG --> VecDev & VecProd
+    API --> DBDev & DBProd
 ```
 
 ---
@@ -144,7 +166,7 @@ evidence-eu/
 
 | Sprint | Dates | Deliverable |
 |--------|-------|-------------|
-| **Sprint 1** | May 18 – Jun 14 | Cloudflare infra, RAG pipeline, EU document indexing (EN/DE/FR), basic search endpoint + frontend |
+| **Sprint 1** | Jun 1 – Jun 14 | Cloudflare infra, RAG pipeline, EU document indexing (EN), basic search endpoint + frontend scaffold |
 | **Sprint 2** | Jun 15 – Jun 28 | BabelDOC translation pipeline, OCR, document upload/viewer, SSE streaming, full Cloudflare integration |
 | **Sprint 3** | Jun 29 – Jul 12 | Matrix protocol exchange, testing, documentation, final demo polish |
 
