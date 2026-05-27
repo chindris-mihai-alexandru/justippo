@@ -50,6 +50,12 @@ jobs:
           TASK_MAP[31]="869dexb43"  # S3: Sprint 3 recording
           TASK_MAP[32]="869dexv68"  # S2: Domain glossary management
           TASK_MAP[33]="869dey6c9"  # S3: Favicon — Cloudflare Pages frontend
+          TASK_MAP[34]="869df865u"  # S1: pytest test suite — FastAPI backend (Akira)
+          TASK_MAP[35]="869df8661"  # S1: Vitest test suite — Next.js frontend (Akira)
+          TASK_MAP[36]="869df866c"  # S2: Playwright E2E tests (Akira)
+          TASK_MAP[37]="869df866n"  # S2: OCR quality benchmark (Akira)
+          TASK_MAP[38]="869df866w"  # S3: Performance test /query (Akira)
+          TASK_MAP[39]="869df8677"  # S3: Accessibility audit a11y (Akira)
 
           TASK_ID="${TASK_MAP[$ISSUE_NUMBER]}"
 
