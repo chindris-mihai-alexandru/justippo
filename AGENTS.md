@@ -164,8 +164,9 @@ Switch via `VECTOR_DB_PROVIDER=chromadb` (dev) or `cloudflare` (prod) in `.env`.
 - Branch naming: `feat/`, `fix/`, `chore/`, `docs/` prefixes
 - Squash merges preferred (configured in repo settings)
 - CI must be green before merge
-- Always add: `Co-Authored-By: AdaL <adal@sylph.ai>` to commits
+- If an AI tool assisted with a commit, note it in the commit body: `[AI-assisted: <tool>]` e.g. `[AI-assisted: AdaL]`, `[AI-assisted: Cursor]`, `[AI-assisted: Claude]`. Optional but encouraged for transparency.
 - Closing a GitHub issue auto-closes the matching ClickUp task (sync-clickup.yml workflow)
+- **Update AGENTS.md at the end of each sprint** — add completed items, update sprint status, note new gotchas discovered during development. Keeps AI context fresh for the next sprint.
 
 ---
 
