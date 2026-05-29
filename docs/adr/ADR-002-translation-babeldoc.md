@@ -1,8 +1,10 @@
 # ADR-002: Document Translation Engine — BabelDOC
 
 **Date:** 2026-05-14
-**Status:** Accepted
+**Status:** Accepted for capstone — ⚠️ license review required before commercialization (see ADR-006 + GitHub #41)
 **Author:** Mihai Chindriș
+
+> **⚠️ License note (added 2026-05-30):** BabelDOC 0.6.2 is licensed **AGPL-3.0** and hard-depends on `pymupdf>=1.25.1` (also AGPL). This is **fine for the graded capstone** (no distribution/commercial trigger), but is a **blocker for the planned startup phase** as a network-served product. The Sprint 2 evaluation of Doclingo/BelinDoc (below) must now weigh **license** as a first-class criterion, not just quality. See [ADR-006](ADR-006-pdf-extraction-license.md) for full findings.
 
 ## Context
 

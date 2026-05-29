@@ -1,7 +1,7 @@
 # ADR-006: PDF Extraction Library — License-Driven Choice
 
 **Date:** 2026-05-29
-**Status:** Proposed (pending BabelDOC transitive-dependency investigation — GitHub #41)
+**Status:** Investigated — escalated (see Findings). Direct-dependency swap alone is INSUFFICIENT. (GitHub #41)
 **Deciders:** Mihai Chindriș, team
 **Context source:** Surfaced during collaboration talks with [Dan Browne](https://github.com/dbrowneup) (KnowledgeBase / Linus), who independently hit the same AGPL friction.
 
@@ -17,13 +17,26 @@ This was a non-issue while EvidenceEU was framed purely as a graded capstone. **
 
 ---
 
+## Findings (2026-05-30 — BabelDOC dependency investigation, GitHub #41)
+
+Investigated via PyPI metadata API (`pypi.org/pypi/BabelDOC/json`, v0.6.2). Two decisive results:
+
+1. **BabelDOC hard-depends on `pymupdf>=1.25.1`** — confirmed in `requires_dist`. Removing our *direct* `pymupdf` dependency does NOT remove PyMuPDF from the product; it still arrives transitively through our core translation engine.
+2. **BabelDOC is itself licensed AGPL-3.0** (PyPI `license_expression: "AGPL-3.0"`). So the translation engine is a *second, independent* AGPL surface — even a PyMuPDF swap leaves an AGPL component at the heart of the product.
+
+**Net effect:** for a network-served commercial product, the AGPL exposure is driven primarily by **BabelDOC itself**, not just PyMuPDF. The pypdfium2 swap remains worth doing (it removes one AGPL surface and is low-cost), but it is **not sufficient** on its own. This escalates to **ADR-002 (translation engine)**.
+
+**Important scope note:** For the **capstone itself** (graded academic deliverable, not distributed/commercialized), AGPL creates **no friction** — there is no distribution or network-service-for-third-parties trigger that forces source disclosure in a school project. This is strictly a **pre-commercialization** concern for the startup phase.
+
+---
+
 ## Decision
 
-Migrate away from PyMuPDF to a **permissively licensed** PDF extraction library, **pending one critical investigation** (GitHub #41):
+Migrate away from PyMuPDF to a **permissively licensed** PDF extraction library, AND treat the translation-engine license as a separate pre-commercialization decision (ADR-002):
 
-1. **Investigate first:** Determine whether **BabelDOC** (our translation engine, ADR-002) *transitively* depends on PyMuPDF. If it does, swapping our direct dependency is necessary but insufficient — AGPL would still reach the product through BabelDOC.
+1. ~~**Investigate first:** whether BabelDOC transitively depends on PyMuPDF.~~ ✅ **DONE — it does (and BabelDOC is itself AGPL). See Findings.**
 
-2. **Primary target:** **`pypdfium2`** (Apache-2.0 / BSD-3-Clause) — an ABI-level binding to Google's PDFium. Fast, high-quality text extraction, liberally licensed. This is the path most license-conscious RAG stacks have adopted.
+2. **Primary target (direct dep):** **`pypdfium2`** (Apache-2.0 / BSD-3-Clause) — an ABI-level binding to Google's PDFium. Fast, high-quality text extraction, liberally licensed. This is the path most license-conscious RAG stacks have adopted. Removes the *direct* PyMuPDF surface.
 
 3. **Fallback for tables/layout:** `pdfplumber` (MIT) if richer table extraction is needed.
 
