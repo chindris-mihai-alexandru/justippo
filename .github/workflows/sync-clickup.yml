@@ -57,6 +57,7 @@ jobs:
           TASK_MAP[38]="869df866w"  # S3: Performance test /query (Akira)
           TASK_MAP[39]="869df8677"  # S3: Accessibility audit a11y (Akira)
           TASK_MAP[40]="869dfdqah"  # S1: Review & finalize requirements.md (all team)
+          TASK_MAP[41]="869dgc2np"  # S1: Replace PyMuPDF (AGPL) with license-safe PDF extraction
 
           TASK_ID="${TASK_MAP[$ISSUE_NUMBER]}"
 
