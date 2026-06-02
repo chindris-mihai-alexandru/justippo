@@ -1,5 +1,5 @@
-from workers import WorkerEntrypoint
 import asgi
+from workers import WorkerEntrypoint
 
 _app = None
 
