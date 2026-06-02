@@ -11,3 +11,8 @@ binding = "DB"
 database_name = "evidence-eu-db"
 database_id = "a06f6d9a-280f-45f7-b679-e5dc6c002001"
 
+# Pages project binding placeholder (Pages binds to Worker, not vice-versa)
+# [[services]]
+# binding = "FRONTEND"
+# service = "evidence-eu-frontend"
+
