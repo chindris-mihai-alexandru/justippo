@@ -1,4 +1,5 @@
 from typing import Any
+
 import asgi
 from workers import WorkerEntrypoint
 
