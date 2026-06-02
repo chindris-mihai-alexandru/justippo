@@ -11,6 +11,18 @@ version = "0.1.0"
 description = "Multilingual Document Intelligence for Cross-Border Europe — Backend"
 requires-python = ">=3.12"
 license = { text = "MIT" }
+dependencies = [
+    "fastapi",
+    "pydantic",
+    "pydantic-settings",
+    "httpx",
+    "sse-starlette",
+    "python-multipart",
+    "python-jose",
+    "passlib",
+    "sqlmodel",
+    "aiosqlite"
+]
 
 [project.optional-dependencies]
 core = [

@@ -1,0 +1,13 @@
+name = "evidence-eu-api"
+main = "app/worker.py" # Python entrypoint for Cloudflare Worker (ASGI server wrapper)
+compatibility_date = "2024-05-02"
+compatibility_flags = ["python_workers"]
+
+[vars]
+APP_ENV = "production"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "evidence-eu-db"
+database_id = "a06f6d9a-280f-45f7-b679-e5dc6c002001"
+

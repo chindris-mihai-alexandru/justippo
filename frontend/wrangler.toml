@@ -1,0 +1,10 @@
+name = "evidence-eu-frontend"
+compatibility_date = "2024-05-02"
+
+[site]
+bucket = ".vercel/output/static"
+
+# Fallback configurations / environment variables for the frontend
+[vars]
+APP_ENV = "production"
+API_URL = "https://evidence-eu-api.evidence.eu"
