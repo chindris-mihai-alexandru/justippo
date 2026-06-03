@@ -17,6 +17,7 @@ class Settings(BaseSettings):
 
     # ── App ───────────────────────────────────────────────────────────────
     APP_ENV: str = "development"
+    APP_VERSION: str = "0.1.0"
     APP_SECRET_KEY: str = Field(..., description="JWT signing secret — must be set in .env")
     APP_DEBUG: bool = False
     APP_LOG_LEVEL: str = "info"
