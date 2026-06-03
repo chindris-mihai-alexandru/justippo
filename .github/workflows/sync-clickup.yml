@@ -7,6 +7,8 @@ on:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    permissions:
+      issues: write   # needed to read issue metadata via GITHUB_TOKEN
     steps:
       - name: Close or reopen matching ClickUp task
         env:
@@ -58,6 +60,7 @@ jobs:
           TASK_MAP[39]="869df8677"  # S3: Accessibility audit a11y (Akira)
           TASK_MAP[40]="869dfdqah"  # S1: Review & finalize requirements.md (all team)
           TASK_MAP[41]="869dgc2np"  # S1: Replace PyMuPDF (AGPL) with license-safe PDF extraction
+          TASK_MAP[42]="869dja24c"  # Backlog: AGPL Open Core vs Proprietary licensing decision
 
           TASK_ID="${TASK_MAP[$ISSUE_NUMBER]}"
 
