@@ -1,0 +1,99 @@
+# EvidenceEU — Pre-Freeze Checklist
+**Status:** 🔄 IN PROGRESS — updated incrementally as sprints close
+**Hard deadline:** July 12, 2026
+**Owner:** Mihai (PO/lead dev)
+**Last updated:** 2026-06-03
+
+---
+
+## How to use this
+Tick items as they become verifiable. Do not mark complete speculatively.
+The final pass of this checklist runs the week of July 7–12 before tagging `v1.0.0-capstone`.
+
+---
+
+## 1. CI / Quality Gates
+
+- [ ] All GitHub Actions jobs passing on `main` (no red checks)
+  - [ ] Backend: `ruff` lint → `mypy` → `pytest ≥ 70% coverage`
+  - [ ] Frontend: `eslint` → `prettier` → `vitest` → `next build`
+- [ ] `ENABLE_MATRIX_EXCHANGE = false` in all committed config (flip to `true` only if #23 is fully tested)
+- [ ] `ENABLE_HEALTHCARE = false` in all committed config (Phase 2 — not in capstone scope)
+- [ ] No `.env` files committed — verify: `git ls-files | grep '\.env'` returns empty
+- [ ] `.gitignore` covers `.env`, `.env.*`, `*.secret`, `wrangler.toml` secrets
+
+---
+
+## 2. Documentation
+
+- [ ] All 6 ADRs present in `docs/adr/`:
+  - [ ] ADR-001 (tech stack selection)
+  - [ ] ADR-002 (Odoo rejected)
+  - [ ] ADR-003 (Cloudflare-first infra)
+  - [ ] ADR-004 (BabelDOC for translation)
+  - [ ] ADR-005 (Matrix protocol for secure exchange)
+  - [ ] ADR-006 (ephemeral processing — no PII stored)
+- [ ] `docs/security/gdpr-compliance-report.md` exists with **no BLOCKER findings**
+- [ ] `docs/requirements.md` reviewed and merged — closes GitHub issue #40
+- [ ] `docs/design-and-testing.md` complete with traceability matrix appended — closes GitHub issue #27
+- [ ] `docs/submission/pre-freeze-checklist.md` — this file, all items ticked ✅
+
+---
+
+## 3. GitHub Issues
+
+- [ ] All Sprint 1 issues closed (or explicitly deferred with a reason comment)
+- [ ] All Sprint 2 issues closed (or explicitly deferred with a reason comment)
+- [ ] All Sprint 3 issues closed (or explicitly deferred with a reason comment)
+- [ ] Any deferred items have a comment explaining why and that they are post-capstone
+- [ ] `sync-clickup.yml` has propagated all closures to ClickUp board
+  - ClickUp board: https://app.clickup.com/90121672895/v/o/f/901211405830
+
+---
+
+## 4. Submission Artifacts
+
+- [ ] **Demo video**: 15–20 min, all 4 members on camera, government-issued ID visible
+  - Covers: upload flow, OCR + translation, SSE query, Matrix exchange (if #23 done), multilingual index
+  - Video link: _(paste here before submission)_
+- [ ] **GitHub repo** shared with `quantic-grader`
+  - Settings → Collaborators → Add → `quantic-grader`
+- [ ] **ClickUp board URL** included in submission form:
+  https://app.clickup.com/90121672895/v/o/f/901211405830
+- [ ] **Design & Testing doc** link included in submission form
+- [ ] Submission form filled and submitted before **23:59 July 12, 2026**
+
+---
+
+## 5. Code Freeze
+
+- [ ] Final squash commit to `main`:
+  ```
+  chore: code freeze — capstone submission v1.0.0 [AI-assisted: AdaL]
+  ```
+- [ ] Tag the submission commit:
+  ```bash
+  git tag -a v1.0.0-capstone -m "Capstone submission — July 12 2026"
+  git push origin v1.0.0-capstone
+  ```
+- [ ] GitHub issue `[SUBMISSION] Capstone freeze notice` opened after tagging
+- [ ] Repo description updated to include submission status
+
+---
+
+## Known Deferred Items (update as sprints close)
+
+| Item | Reason | Issue |
+|------|--------|-------|
+| BabelDOC translation validation | Depends on Karen's #14 landing | #25 |
+| _(add more as they arise)_ | | |
+
+---
+
+## Sprint Completion Sign-off
+
+| Sprint | Dates | Status |
+|--------|-------|--------|
+| Sprint 1 | May 18 – Jun 14 | 🔄 In progress |
+| Sprint 2 | Jun 15 – Jun 28 | ⏳ Not started |
+| Sprint 3 | Jun 29 – Jul 12 | ⏳ Not started |
