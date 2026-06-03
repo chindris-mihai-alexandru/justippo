@@ -10,6 +10,7 @@ at /session/metadata, so Python's import machinery resolves
 `app.api`, `app.core`, etc. against the bundle root.
 """
 
+import os
 import sys
 import types
 from typing import Any
