@@ -20,14 +20,24 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-import pypdfium2 as pdfium
-from PIL import Image
-from pypdfium2 import PdfiumError
-
 from app.core.config import settings
 
 if TYPE_CHECKING:
     from collections.abc import Generator
+
+# pypdfium2 and Pillow are Sprint 2 dependencies not available in Pyodide.
+# Import lazily so the worker boots cleanly; ImportError surfaces only when
+# OCR is actually invoked (Sprint 2+).
+try:
+    import pypdfium2 as pdfium
+    from PIL import Image
+    from pypdfium2 import PdfiumError
+    _OCR_DEPS_AVAILABLE = True
+except ImportError:
+    pdfium = None  # type: ignore[assignment]
+    Image = None  # type: ignore[assignment]
+    PdfiumError = Exception  # type: ignore[assignment,misc]
+    _OCR_DEPS_AVAILABLE = False
 
 logger = logging.getLogger(__name__)
 
