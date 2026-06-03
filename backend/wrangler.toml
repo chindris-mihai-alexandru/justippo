@@ -7,10 +7,7 @@ account_id = "9f26393d5ba4186296b36e2af8714b1c"
 [vars]
 APP_ENV = "production"
 APP_VERSION = "0.1.0"
-# APP_SECRET_KEY is overridden by the wrangler secret at runtime.
-# This non-empty placeholder ensures pydantic-settings passes validation on startup
-# before the secret binding is resolved. Never use this value in production logic.
-APP_SECRET_KEY = "placeholder-overridden-by-wrangler-secret"
+# APP_SECRET_KEY is injected as a wrangler secret (not a plain var) via CI.
 
 
 
