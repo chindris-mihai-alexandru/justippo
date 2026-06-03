@@ -59,9 +59,15 @@ services:
     volumes:
       - hindsight_data:/home/hindsight/.pg0
     environment:
-      # LLM backend for fact extraction — Groq is fast and cheap
+      # LLM backend — used for recall/reflect queries only.
+      # Ingestion uses RETAIN_EXTRACTION_MODE=chunks (zero LLM calls) to avoid
+      # Groq free-tier rate limits (1K RPD / 100K TPD) during bulk corpus seeding.
       - HINDSIGHT_API_LLM_PROVIDER=${HINDSIGHT_LLM_PROVIDER:-groq}
       - HINDSIGHT_API_LLM_API_KEY=${HINDSIGHT_LLM_API_KEY}
+      - HINDSIGHT_API_LLM_MODEL=${HINDSIGHT_LLM_MODEL:-llama-3.3-70b-versatile}
+      # chunks mode: store pre-split text as-is — no fact extraction LLM call per chunk.
+      # Semantic search (embeddings + BM25 + graph) still works fully for recall.
+      - HINDSIGHT_API_RETAIN_EXTRACTION_MODE=chunks
       # Stable worker identity so in-flight tasks survive restarts
       - HINDSIGHT_API_WORKER_ID=hindsight-evidence-eu
     restart: unless-stopped

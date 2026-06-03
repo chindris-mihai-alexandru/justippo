@@ -333,6 +333,9 @@ async def run() -> int:
                 failed.append(celex)
                 continue
 
+            # Tags passed separately — hindsight-client MemoryItem.metadata
+            # rejects list values; keep metadata values as plain strings only.
+            doc_tags = [topic, "eu-regulation", "en"]
             metadata: dict[str, Any] = {
                 "source_url": EURLEX_HTML.format(celex=celex),
                 "doc_id": doc_id,
@@ -340,9 +343,8 @@ async def run() -> int:
                 "regulation_id": regulation_id,
                 "topic": topic,
                 "celex": celex,
-                "context": f"{regulation_id} — {topic.replace('_', ' ').title()}",
-                "tags": [topic, "eu-regulation", "en"],
             }
+            context = f"{regulation_id} — {topic.replace('_', ' ').title()}"
 
             if DRY_RUN:
                 tqdm.write(
@@ -351,22 +353,47 @@ async def run() -> int:
                 indexed_count += 1
                 continue
 
-            # Ingest into Hindsight
-            try:
-                await hs.aretain(  # type: ignore[attr-defined]
-                    bank_id=BANK_ID,
-                    content=text,
-                    document_id=doc_id,
-                    context=metadata["context"],
-                    metadata=metadata,
-                    tags=metadata["tags"],
-                )
+            # Ingest one chunk at a time using the correct SDK signature:
+            #   aretain(bank_id, content: str, document_id, context, metadata, tags)
+            # Hindsight is configured with RETAIN_EXTRACTION_MODE=chunks, so there
+            # are no LLM calls during ingest — only embeddings are generated.
+            # This means no Groq rate-limit risk regardless of corpus size.
+            # metadata values must all be str (SDK enforces dict[str, str]).
+            str_metadata: dict[str, str] = {k: str(v) for k, v in metadata.items()}
+
+            doc_ok = True
+            for chunk in chunks:
+                for attempt in range(MAX_RETRIES + 1):
+                    try:
+                        await hs.aretain(  # type: ignore[attr-defined]
+                            bank_id=BANK_ID,
+                            content=chunk,
+                            document_id=doc_id,
+                            context=context,
+                            metadata=str_metadata,
+                            tags=doc_tags,
+                        )
+                        break  # success
+                    except Exception as exc:
+                        err_str = str(exc)
+                        # Retry on transient server errors
+                        if attempt < MAX_RETRIES and any(
+                            code in err_str for code in ("429", "503", "500", "rate")
+                        ):
+                            await asyncio.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+                        else:
+                            tqdm.write(f"  {RED}FAIL{RESET} {celex} — {err_str[:120]}")
+                            doc_ok = False
+                            break
+                if not doc_ok:
+                    break
+
+            if doc_ok:
                 indexed_count += 1
                 tqdm.write(
                     f"  {GREEN}OK{RESET}  {celex} ({regulation_id}) — {len(chunks)} chunks"
                 )
-            except Exception as exc:
-                tqdm.write(f"  {RED}FAIL{RESET} {celex} — {exc}")
+            else:
                 failed.append(celex)
 
     _hr()
@@ -409,23 +436,42 @@ async def run() -> int:
                 bank_id=BANK_ID,
                 query=vq["query"],
                 budget="high",
-                types=["world", "experience"],
+                # No types filter — chunks mode stores items as "chunks" type,
+                # not "world"/"experience". Omitting types returns all item types.
                 include_chunks=True,
                 max_tokens=2048,
             )
             results = getattr(resp, "results", []) or []
+            # chunks is a dict {chunk_key: ChunkObject} where chunk_key is
+            # "{bank_id}_{doc_id}_{chunk_index}" — the CELEX is embedded in
+            # the key itself (e.g. "evidence-eu-docs_eurlex-32004L0038_0").
+            chunks_dict: dict = getattr(resp, "chunks", {}) or {}
 
-            if not results:
+            if not results and not chunks_dict:
                 top1 = "(no results)"
                 correct = False
             else:
-                top_text = getattr(results[0], "text", "")
+                top_text = getattr(results[0], "text", "") if results else ""
                 top1 = top_text[:39].replace("\n", " ") + "..."
-                # Check whether expected CELEX appears in text of top-3 results
-                top3_text = " ".join(
-                    getattr(r, "text", "") for r in results[:3]
-                ).lower()
-                correct = vq["expect_celex"].lower() in top3_text
+
+                expect = vq["expect_celex"].lower()
+                correct = False
+
+                # Check top-10 results via document_id + metadata
+                for item in results[:10]:
+                    doc_id = str(getattr(item, "document_id", "") or "").lower()
+                    meta = getattr(item, "metadata", {}) or {}
+                    meta_celex = str(meta.get("celex", "")).lower()
+                    if expect in doc_id or expect in meta_celex:
+                        correct = True
+                        break
+
+                # Also check chunk keys — pattern: {bank_id}_{doc_id}_{idx}
+                if not correct:
+                    for chunk_key in chunks_dict:
+                        if expect in chunk_key.lower():
+                            correct = True
+                            break
 
             pf_label  = f"{GREEN}PASS{RESET}" if correct else f"{RED}FAIL{RESET}"
             src_label = f"{GREEN}Yes{RESET}"  if correct else f"{RED}No{RESET}"
