@@ -7,7 +7,7 @@ This file provides guidance to agents (i.e., ADAL) when working with code in thi
 ## Project Overview
 
 **EvidenceEU** — Multilingual document intelligence platform for cross-border document users in Europe.
-**Status:** Pre-code. Sprint 1 starts June 1, 2026. Hard deadline: July 12, 2026.
+**Status:** Sprint 1 active. Backend + proxy deployed to Cloudflare Workers. 8 ADRs in `docs/adr/`. Hard deadline: July 12, 2026.
 **Team:** Mihai Chindriș (PO/Dev), Karen Mariano (Translation/UX), Ahmed Hassan (Frontend), Akira Dheena (QA/Docs)
 **Program:** MSSE Capstone, Quantic School of Business and Technology
 
