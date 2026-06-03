@@ -220,7 +220,8 @@ def pdf_metadata(file_path: Path) -> dict[str, str]:
     """
     pdf = _open_pdf(file_path)
     try:
-        return pdf.get_metadata_dict(skip_empty=True)
+        result: dict[str, str] = pdf.get_metadata_dict(skip_empty=True)
+        return result
     finally:
         pdf.close()
 
