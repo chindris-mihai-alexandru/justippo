@@ -161,7 +161,7 @@ class HindsightRAGService:
         self._bank_id: str = str(resolved_bank)
         self._client: Any = Hindsight(
             base_url=resolved_url,
-            **({"api_key": resolved_key} if resolved_key else {}),
+            api_key=resolved_key if resolved_key else None,
         )
         logger.info(
             "HindsightRAGService initialised — url=%s bank=%s",
