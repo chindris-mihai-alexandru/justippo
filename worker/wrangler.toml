@@ -12,6 +12,7 @@ main = "index.ts"
 compatibility_date = "2024-05-02"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = true
+account_id = "9f26393d5ba4186296b36e2af8714b1c"
 
 # ── Development environment ───────────────────────────────────────────────────
 [env.development]
@@ -19,9 +20,13 @@ name = "evidence-eu-worker-dev"
 
 [env.development.vars]
 APP_ENV = "development"
-# Set FASTAPI_ORIGIN as a secret for dev:
-#   wrangler secret put FASTAPI_ORIGIN --env development
+# FASTAPI_ORIGIN is set via: wrangler secret put FASTAPI_ORIGIN --env development
 # Typical value: http://localhost:8000
+
+[[env.development.d1_databases]]
+binding = "DB"
+database_name = "evidence-eu-db"
+database_id = "a06f6d9a-280f-45f7-b679-e5dc6c002001"
 
 # ── Production environment ────────────────────────────────────────────────────
 [env.production]
@@ -29,9 +34,13 @@ name = "evidence-eu-worker"
 
 [env.production.vars]
 APP_ENV = "production"
-# Set FASTAPI_ORIGIN as a secret (never in plaintext here):
-#   wrangler secret put FASTAPI_ORIGIN --env production
+# FASTAPI_ORIGIN is set via: wrangler secret put FASTAPI_ORIGIN --env production
 # Typical value: https://evidence-eu-api.mc146.workers.dev
+
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "evidence-eu-db"
+database_id = "a06f6d9a-280f-45f7-b679-e5dc6c002001"
 
 # ── D1 database binding (shared with backend worker) ─────────────────────────
 [[d1_databases]]
