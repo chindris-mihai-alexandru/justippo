@@ -5,12 +5,14 @@
  * - Proxy all /api/v1/* requests to the FastAPI backend origin
  * - Pass through original request headers including CF-Ray
  * - Read the FastAPI origin URL from the FASTAPI_ORIGIN environment variable
- * - Return all other requests unmodified (or a 404 for unknown routes)
+ * - Return all other requests with a 404
  */
 
 export interface Env {
-  /** Base URL of the FastAPI backend, e.g. https://backend.example.com */
+  /** Base URL of the FastAPI backend, e.g. https://evidence-eu-api.mc146.workers.dev */
   FASTAPI_ORIGIN: string;
+  /** Service binding to the backend worker (preferred over HTTP fetch) */
+  BACKEND?: { fetch: (req: Request) => Promise<Response> };
 }
 
 export default {
@@ -22,24 +24,58 @@ export default {
       return new Response("Not Found", { status: 404 });
     }
 
+    // Guard: if FASTAPI_ORIGIN is missing, return a clear 503
+    if (!env.FASTAPI_ORIGIN) {
+      return new Response(
+        JSON.stringify({ error: "FASTAPI_ORIGIN not configured" }),
+        { status: 503, headers: { "Content-Type": "application/json" } }
+      );
+    }
+
     const origin = env.FASTAPI_ORIGIN.replace(/\/$/, "");
     const targetUrl = `${origin}${url.pathname}${url.search}`;
 
-    // Clone and forward all original headers, adding CF-Ray if present
+    // Clone and forward all original headers, fixing host + CF-Ray
     const forwardedHeaders = new Headers(request.headers);
+    // Override host to match the target origin — Cloudflare rejects requests
+    // whose Host header doesn't match the worker's own subdomain.
+    forwardedHeaders.set("host", new URL(origin).host);
     const cfRay = request.headers.get("CF-Ray");
     if (cfRay) {
       forwardedHeaders.set("CF-Ray", cfRay);
     }
 
-    const proxyRequest = new Request(targetUrl, {
-      method: request.method,
-      headers: forwardedHeaders,
-      body: request.body,
-      // Required for streaming response bodies (SSE)
-      duplex: "half",
-    } as RequestInit & { duplex: string });
-
-    return fetch(proxyRequest);
+    try {
+      let response: Response;
+      if (env.BACKEND) {
+        // Service binding path — direct Worker-to-Worker call, no HTTP overhead
+        // Service binding: normalise path with trailing slash so FastAPI
+      // doesn't 307-redirect us, then follow any remaining redirects.
+      const bindingUrl = targetUrl.endsWith("/") ? targetUrl : targetUrl + "/";
+      const bindingRequest = new Request(bindingUrl, {
+          method: request.method,
+          headers: forwardedHeaders,
+          body: request.body,
+          redirect: "follow",
+        });
+        response = await env.BACKEND.fetch(bindingRequest);
+      } else {
+        // Fallback: HTTP fetch; use redirect: "manual" so 307s pass through
+        // to the client rather than being followed into a dead end.
+        response = await fetch(targetUrl, {
+          method: request.method,
+          headers: forwardedHeaders,
+          body: request.body,
+          redirect: "manual",
+        });
+      }
+      return response;
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return new Response(
+        JSON.stringify({ error: "upstream fetch failed", detail: msg, target: targetUrl }),
+        { status: 502, headers: { "Content-Type": "application/json" } }
+      );
+    }
   },
 } satisfies ExportedHandler<Env>;
