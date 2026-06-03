@@ -34,10 +34,9 @@ try:
     from pypdfium2 import PdfiumError
     _OCR_DEPS_AVAILABLE = True
 except ImportError:  # pragma: no cover
-    from typing import Any as _Any
-    pdfium: _Any = None
-    Image: _Any = None
-    PdfiumError = Exception
+    pdfium = None  # type: ignore[no-redef]
+    Image = None  # type: ignore[no-redef]
+    PdfiumError = Exception  # type: ignore[no-redef]
     _OCR_DEPS_AVAILABLE = False
 
 logger = logging.getLogger(__name__)
