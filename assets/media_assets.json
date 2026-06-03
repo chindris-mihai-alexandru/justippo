@@ -1,0 +1,132 @@
+{
+  "assets": {
+    "d08db525": {
+      "id": "d08db525",
+      "type": "image",
+      "src": "architecture-diagram.png",
+      "duration_s": null,
+      "resolution": null,
+      "provider": "nano-banana-pro",
+      "generation": {
+        "prompt": "A clean, professional software architecture diagram for \"EvidenceEU\" \u2014 a multilingual clinical decision support platform. Whiteboard style with clean lines and subtle colors on a white background.\n\nLayout (top to bottom, connected by arrows):\n\nTOP: Blue rounded rectangle labeled \"Frontend (Web App)\" with subtitle \"Clinical Search \u00b7 Document Viewer \u00b7 Patient Summary\"\n\nSECOND ROW: Violet rounded rectangle labeled \"API Gateway (FastAPI)\" with subtitle \"SSE Streaming \u00b7 Auth \u00b7 GDPR Compliance\"\n\nTHIRD ROW: Three boxes side by side:\n- Green box: \"RAG Engine + Hindsight Memory\" with \"Semantic Search \u00b7 4-way Hybrid Retrieval\"\n- Orange box: \"Translation Engine\" with \"LLM Medical Translation \u00b7 Terminology Mgmt\"\n- Red box: \"Document Processing\" with \"OCR \u00b7 Layout Analysis \u00b7 FHIR Parsing\"\n\nFOURTH ROW: Light purple rounded rectangle labeled \"Matrix Protocol (Secure Comms)\" with subtitle \"E2EE \u00b7 TI-Messenger \u00b7 Federated \u00b7 Audit Trail\"\n\nBOTTOM: Grey rounded rectangle labeled \"Vector DB + Document Store\" with subtitle \"Clinical Guidelines \u00b7 FHIR Data \u00b7 Translation Memory\"\n\nDownward arrows connecting each layer. Title at top: \"EvidenceEU \u2014 Technical Architecture (MVP)\". Clean sans-serif font, minimal whiteboard aesthetic, professional tech diagram style.",
+        "model": "nano-banana-pro",
+        "n": 1,
+        "google_search_grounding": false
+      },
+      "created_at": "2026-05-05T09:53:59Z",
+      "tags": null
+    },
+    "f20c3d16": {
+      "id": "f20c3d16",
+      "type": "image",
+      "src": "evidenceeu/docs/diagrams/architecture.png",
+      "duration_s": null,
+      "resolution": null,
+      "provider": "nano-banana-pro",
+      "generation": {
+        "prompt": "A clean, modern, professional software architecture diagram for a web application called EvidenceEU. Dark background (#0f1117). The diagram shows 5 horizontal layers stacked vertically with clear visual separation:\n\nLayer 1 (top, orange #F6821F): 'Cloudflare Edge' label on left. Contains 5 pill-shaped boxes: 'Pages CDN', 'Workers API', 'AI Gateway', 'Vectorize', 'D1 SQLite' \u2014 all in white text on dark orange rounded rectangles.\n\nLayer 2 (blue #1D76DB): 'Next.js 14 Frontend' label. Contains 3 boxes: '/search', '/upload', '/exchange (Sprint 3)' in white text.\n\nLayer 3 (purple #6647F0): 'FastAPI Backend + SSE' label. Contains 4 boxes: '/api/v1/search', '/api/v1/documents', '/api/v1/translate', '/api/v1/exchange' in white text.\n\nLayer 4 (teal #008B8B): 'Processing Pipeline' label. Contains 3 equal columns: 'RAG Engine Hindsight 4-way hybrid', 'BabelDOC Layout-preserving EN/DE/FR', 'OCR Mistral \u2192 Tesseract DocLayout-YOLO'. Each column has a small icon above.\n\nLayer 5 (dark green #1a6b3c): Split into two: left 'Matrix Protocol E2EE Federated GDPR-native (Sprint 3)', right 'Storage ChromaDB\u2192Vectorize SQLite\u2192D1'. Vertical arrows connecting layers. Clean white sans-serif typography. Minimalist, no gradients, flat design. Professional tech diagram aesthetic like Stripe or Vercel docs.",
+        "model": "nano-banana-pro",
+        "n": 1,
+        "google_search_grounding": false
+      },
+      "created_at": "2026-05-26T20:43:14Z",
+      "tags": null
+    },
+    "89882aa8": {
+      "id": "89882aa8",
+      "type": "image",
+      "src": "evidenceeu/docs/diagrams/logo.png",
+      "duration_s": null,
+      "resolution": null,
+      "provider": "nano-banana-pro",
+      "generation": {
+        "prompt": "A minimalist modern tech startup logo for 'EvidenceEU'. Transparent background. The design features a stylized document/page icon with a subtle ring of 12 small gold EU stars around it, integrated naturally into the design. The document has faint horizontal lines suggesting text, with a small magnifying glass or neural network node overlay suggesting AI intelligence. Color palette: deep navy blue #003399 (EU blue) as primary, gold #FFD700 as accent, white for the document. Below the icon, the wordmark 'EvidenceEU' in clean bold modern sans-serif, with 'Evidence' in white and 'EU' in gold. Tagline below in small light grey: 'Multilingual Document Intelligence'. Overall feel: trustworthy, European, intelligent, clean. Similar aesthetic to Notion, Linear, or Vercel logos \u2014 geometric, minimal, no gradients except subtle ones. Square format, centered composition, generous whitespace.",
+        "model": "nano-banana-pro",
+        "n": 1,
+        "google_search_grounding": false
+      },
+      "created_at": "2026-05-26T21:10:08Z",
+      "tags": null
+    },
+    "4a224932": {
+      "id": "4a224932",
+      "type": "image",
+      "src": "evidenceeu/docs/diagrams/logo.png",
+      "duration_s": null,
+      "resolution": null,
+      "provider": "nano-banana-pro",
+      "generation": {
+        "prompt": "Minimalist tech logo for 'EvidenceEU', transparent background, 2026 pixel-sharp precision design trend. The icon: a single bold geometric document shape (rectangle with folded top-right corner) in deep navy #003399, with a thin gold #FFD700 diagonal lightning bolt or arrow cutting through it diagonally suggesting translation/transformation. Above the document, 12 tiny gold dots arranged in a perfect circle like EU stars but ultra-minimal \u2014 just small filled circles, not star shapes. Clean crisp edges, no gradients, no shadows, no texture. Below: wordmark 'EvidenceEU' in a geometric bold sans-serif font \u2014 'Evidence' in white, 'EU' in gold #FFD700. Small tagline 'Multilingual Document Intelligence' in light grey beneath. Generous whitespace. Feels like Linear, Vercel, or Supabase brand identity. Transparent background. Centered square composition.",
+        "model": "nano-banana-pro",
+        "n": 1,
+        "google_search_grounding": false
+      },
+      "created_at": "2026-05-26T21:10:51Z",
+      "tags": null
+    },
+    "5d5ce7ec": {
+      "id": "5d5ce7ec",
+      "type": "image",
+      "src": "evidenceeu/docs/diagrams/logo_v2.png",
+      "duration_s": null,
+      "resolution": null,
+      "provider": "nano-banana-pro",
+      "generation": {
+        "prompt": "Professional startup logo on pure white background. Centered composition. Icon: a navy blue rectangle (document shape) with a small folded corner top-right, overlaid with a thin gold diagonal arrow pointing bottom-right suggesting translation/movement. Above the document, 12 tiny gold filled circles arranged in a ring (EU flag stars simplified). Wordmark below: 'EvidenceEU' in bold geometric sans-serif, 'Evidence' in #1a1a2e dark navy, 'EU' in #FFD700 gold. Tagline: 'Multilingual Document Intelligence' in small #888888 grey. Flat design, no gradients, no shadows. Clean generous whitespace. 2026 tech aesthetic similar to Notion or Linear branding. White background.",
+        "model": "nano-banana-pro",
+        "n": 1,
+        "google_search_grounding": false
+      },
+      "created_at": "2026-05-26T21:11:36Z",
+      "tags": null
+    },
+    "bba49276": {
+      "id": "bba49276",
+      "type": "image",
+      "src": "evidenceeu/docs/diagrams/logo_v3.png",
+      "duration_s": null,
+      "resolution": null,
+      "provider": "nano-banana-pro",
+      "generation": {
+        "prompt": "A compact square app icon logo for 'EvidenceEU'. Pure white background with a rounded square container shape (like an iOS app icon, large border radius). Inside the rounded square: navy blue #003399 background fill. Centered: a small white document icon with folded top-right corner. Around the document, 12 tiny gold #FFD700 dots in a perfect circle (EU stars simplified). Below the document inside the square, the text 'EvidenceEU' in small bold sans-serif \u2014 'Evidence' in white, 'EU' in gold. No tagline. Flat design, crisp edges, generous inner padding. Feels like a polished modern app icon \u2014 similar to Notion, Linear, Supabase icon style. Square 1:1 format, centered, no outer whitespace.",
+        "model": "nano-banana-pro",
+        "n": 1,
+        "google_search_grounding": false
+      },
+      "created_at": "2026-05-26T21:15:49Z",
+      "tags": null
+    },
+    "7938dda4": {
+      "id": "7938dda4",
+      "type": "image",
+      "src": "evidenceeu/docs/diagrams/logo_v4.png",
+      "duration_s": null,
+      "resolution": null,
+      "provider": "nano-banana-pro",
+      "generation": {
+        "prompt": "A compact circular logo for 'EvidenceEU'. Pure white background outside the circle. The logo shape is a perfect circle filled with deep navy blue #003399. Inside the circle, centered: a small white document icon with folded top-right corner. Around the document, 12 tiny gold #FFD700 dots in a perfect ring (EU stars simplified). Below the document icon inside the circle: 'EvidenceEU' in small bold sans-serif \u2014 'Evidence' in white, 'EU' in gold. The circle has a very subtle thin gold border. Flat design, crisp edges, generous inner padding. Looks like a perfect app icon or GitHub profile picture. White background outside the circle. Square canvas, circle centered.",
+        "model": "nano-banana-pro",
+        "n": 1,
+        "google_search_grounding": false
+      },
+      "created_at": "2026-05-26T21:18:19Z",
+      "tags": null
+    },
+    "62db47ce": {
+      "id": "62db47ce",
+      "type": "image",
+      "src": "evidenceeu/docs/diagrams/banner.png",
+      "duration_s": null,
+      "resolution": null,
+      "provider": "nano-banana-pro",
+      "generation": {
+        "prompt": "A wide professional GitHub repository banner for 'EvidenceEU'. Dark navy background #0d1b4b. Left side: the circular EvidenceEU logo \u2014 navy blue circle with gold border, 12 gold EU star dots in a ring, white document icon centered inside. Right side of the logo: large bold text 'EvidenceEU' in white with 'EU' in gold #FFD700. Below the title in smaller text: 'Multilingual Document Intelligence for Cross-Border Europe' in light grey. Far right: three small subtle flag emoji or abstract language symbols (DE FR EN) suggesting multilingual. Very subtle horizontal light beam or grid pattern in the background suggesting data/intelligence. Bottom left corner: tiny text 'Quantic MSSE Capstone 2026' in muted grey. Overall feel: Supabase or Vercel style dark banner \u2014 premium, minimal, trustworthy. No stock photo imagery, pure design. Wide panoramic format 4:1 ratio.",
+        "model": "nano-banana-pro",
+        "n": 1,
+        "google_search_grounding": false
+      },
+      "created_at": "2026-05-26T21:21:03Z",
+      "tags": null
+    }
+  }
+}

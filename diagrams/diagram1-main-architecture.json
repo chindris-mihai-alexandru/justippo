@@ -1,0 +1,23 @@
+{
+  "elements": [
+    { "id": "title",              "type": "text",      "x": 230, "y": 20,  "width": 440, "text": "EvidenceEU — Technical Architecture (MVP v2)", "color": "black",        "size": "l",  "font": "sans" },
+    { "id": "cloudflare-layer",   "type": "rectangle", "x": 200, "y": 80,  "width": 500, "height": 90,  "text": "Cloudflare Edge Layer\nPages · Workers · AI Gateway · Vectorize · D1", "color": "orange",       "fill": "semi", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "frontend",           "type": "rectangle", "x": 200, "y": 230, "width": 500, "height": 80,  "text": "Frontend (Web App)\nDocument Search · Document Viewer · Cross-Border Exchange", "color": "blue",         "fill": "semi", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "gateway",            "type": "rectangle", "x": 200, "y": 370, "width": 500, "height": 80,  "text": "API Gateway (FastAPI)\nSSE Streaming · Authentication · GDPR Compliance",    "color": "violet",       "fill": "semi", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "rag-engine",         "type": "rectangle", "x": 200, "y": 510, "width": 155, "height": 120, "text": "RAG Engine\n+ Hindsight\n\nEuropean docs\n4-way hybrid\nretrieval",           "color": "green",        "fill": "semi", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "translation-engine", "type": "rectangle", "x": 373, "y": 510, "width": 155, "height": 120, "text": "Translation\nEngine\n\nLLM translation\nTerminology\nEU languages",           "color": "orange",       "fill": "semi", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "doc-processing",     "type": "rectangle", "x": 546, "y": 510, "width": 154, "height": 120, "text": "Document\nProcessing\n\nOCR · Layout\nFormat recon\nFHIR (Ph.2)",            "color": "red",          "fill": "semi", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "matrix",             "type": "rectangle", "x": 200, "y": 690, "width": 500, "height": 80,  "text": "Matrix Protocol (Secure Communication)\nE2EE · TI-Messenger (gematik) · Federated · Audit Trail", "color": "light-violet", "fill": "semi", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "vector-db",          "type": "rectangle", "x": 200, "y": 830, "width": 500, "height": 80,  "text": "Vector DB + Document Store\nEuropean Public Docs · Translation Memory · Phase 2: FHIR Data", "color": "grey",         "fill": "semi", "size": "m", "font": "sans", "dash": "solid" },
+
+    { "id": "arr-cf-fe",  "type": "arrow", "x": 450, "y": 170, "startElementId": "cloudflare-layer",   "endElementId": "frontend",           "color": "black", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "arr-fe-gw",  "type": "arrow", "x": 450, "y": 310, "startElementId": "frontend",           "endElementId": "gateway",            "color": "black", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "arr-gw-rag", "type": "arrow", "x": 280, "y": 450, "startElementId": "gateway",            "endElementId": "rag-engine",         "color": "black", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "arr-gw-tr",  "type": "arrow", "x": 450, "y": 450, "startElementId": "gateway",            "endElementId": "translation-engine", "color": "black", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "arr-gw-dp",  "type": "arrow", "x": 620, "y": 450, "startElementId": "gateway",            "endElementId": "doc-processing",     "color": "black", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "arr-rag-mx", "type": "arrow", "x": 280, "y": 630, "startElementId": "rag-engine",         "endElementId": "matrix",             "color": "black", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "arr-tr-mx",  "type": "arrow", "x": 450, "y": 630, "startElementId": "translation-engine", "endElementId": "matrix",             "color": "black", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "arr-dp-mx",  "type": "arrow", "x": 620, "y": 630, "startElementId": "doc-processing",     "endElementId": "matrix",             "color": "black", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "arr-mx-vdb", "type": "arrow", "x": 450, "y": 770, "startElementId": "matrix",             "endElementId": "vector-db",          "color": "black", "size": "m", "font": "sans", "dash": "solid" }
+  ]
+}
