@@ -89,4 +89,4 @@ class Settings(BaseSettings):
         return self.APP_ENV == "production"
 
 
-settings = Settings()  # type: ignore[call-arg]
+settings = Settings()

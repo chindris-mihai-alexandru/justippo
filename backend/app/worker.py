@@ -26,9 +26,9 @@ _bundle_root = "/session/metadata"
 
 if "app" not in sys.modules:
     _app_ns = types.ModuleType("app")
-    _app_ns.__path__ = [_bundle_root]   # type: ignore[assignment]
+    _app_ns.__path__ = [_bundle_root]
     _app_ns.__package__ = "app"
-    _app_ns.__spec__ = None             # type: ignore[assignment]
+    _app_ns.__spec__ = None
     sys.modules["app"] = _app_ns
 
 _asgi_app = None
