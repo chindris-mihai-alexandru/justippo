@@ -34,9 +34,9 @@ try:
     from pypdfium2 import PdfiumError
     _OCR_DEPS_AVAILABLE = True
 except ImportError:
-    pdfium = None  # type: ignore[assignment]
-    Image = None  # type: ignore[assignment]
-    PdfiumError = Exception  # type: ignore[assignment,misc]
+    pdfium = None  # type: ignore[assignment,misc]
+    Image = None  # type: ignore[assignment,misc]
+    PdfiumError = Exception
     _OCR_DEPS_AVAILABLE = False
 
 logger = logging.getLogger(__name__)
