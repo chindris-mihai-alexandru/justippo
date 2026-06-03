@@ -32,11 +32,8 @@ try:
     import pypdfium2 as pdfium
     from PIL import Image
     from pypdfium2 import PdfiumError
-    _OCR_DEPS_AVAILABLE = True
+    _OCR_DEPS_AVAILABLE: bool = True
 except ImportError:  # pragma: no cover
-    pdfium = None  # type: ignore[no-redef]
-    Image = None  # type: ignore[no-redef]
-    PdfiumError = Exception  # type: ignore[no-redef]
     _OCR_DEPS_AVAILABLE = False
 
 logger = logging.getLogger(__name__)
