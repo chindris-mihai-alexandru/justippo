@@ -405,14 +405,14 @@ async def run() -> int:
 
     if indexed_count < 50:
         print(f"\n{RED}ERROR: Only {indexed_count}/50 documents indexed. Exit 1.{RESET}")
-        hs.close()
+        await hs.aclose()
         return 1
 
     # 4: Validation
     if DRY_RUN:
         print(f"\n{DIM}[3] Dry run — skipping validation.{RESET}")
         print(f"\n{BOLD}RECALL: N/A (dry run){RESET}\n")
-        hs.close()
+        await hs.aclose()
         return 0
 
     print("\n[3] Waiting 15 s for Hindsight fact extraction ...")
@@ -490,7 +490,7 @@ async def run() -> int:
     verdict = GREEN if passed >= 4 else RED
     print(f"\n{BOLD}{verdict}RECALL: {passed}/5 passed{RESET}\n")
 
-    hs.close()
+    await hs.aclose()
     # Spec: exit 1 if <50 docs (already checked above) or recall critically low
     return 0
 

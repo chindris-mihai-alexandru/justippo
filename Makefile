@@ -28,7 +28,7 @@ format:
 
 # ── Data ──────────────────────────────────────────────────────────────────────
 seed:
-	docker compose exec backend python scripts/seed_documents.py
+	HINDSIGHT_API_URL=http://localhost:8600 python3 scripts/seed_documents.py
 
 # ── Utilities ─────────────────────────────────────────────────────────────────
 logs:
