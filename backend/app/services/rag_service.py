@@ -10,9 +10,25 @@ Responsibilities:
 
 Data flow:
   query → embed → hybrid_search(vector_db) → rerank → llm_generate → SearchResult
+
+Hindsight hybrid-search modes (all four activated via budget="high"):
+  1. Dense vector  — BGE-M3 embeddings, cosine similarity
+  2. BM25 sparse   — keyword / exact-token matching
+  3. Semantic reranking — MiniLM cross-encoder re-scores shortlist
+  4. Graph spreading activation — entity/temporal link traversal for recall
+
+Production env-switch:
+  VECTOR_DB_PROVIDER=chromadb   -> HindsightRAGService (local Docker, Sprint 1)
+  VECTOR_DB_PROVIDER=cloudflare -> Cloudflare Vectorize (prod, Sprint 2+)
 """
 
+from __future__ import annotations
+
+import logging
 from dataclasses import dataclass
+from typing import Any
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -72,3 +88,215 @@ class RAGService:
         """
         # TODO: Sprint 2 — implement SSE token streaming via LLM gateway
         raise NotImplementedError("Sprint 2 — streaming RAG search")
+
+
+# ── Hindsight RAG Service (Sprint 1) ─────────────────────────────────────────
+
+# Default chunk size in characters for document ingestion.
+# Hindsight extracts facts per-chunk; ~800 chars keeps context tight.
+_CHUNK_SIZE = 800
+_CHUNK_OVERLAP = 100
+
+
+def _chunk_text(text: str, size: int = _CHUNK_SIZE, overlap: int = _CHUNK_OVERLAP) -> list[str]:
+    """
+    Split *text* into overlapping character windows.
+
+    A simple sliding-window chunker is sufficient for Sprint 1.
+    BabelDOC-aware chunking (layout-preserving) will replace this in Sprint 2.
+    """
+    if not text:
+        return []
+    chunks: list[str] = []
+    start = 0
+    while start < len(text):
+        end = start + size
+        chunks.append(text[start:end])
+        if end >= len(text):
+            break
+        start = end - overlap
+    return chunks
+
+
+class HindsightRAGService:
+    """
+    4-way hybrid RAG backed by a self-hosted Vectorize Hindsight instance.
+
+    Retrieval modes (all activated with budget="high"):
+      * Dense vector search       — BGE-M3 multilingual embeddings
+      * BM25 sparse retrieval     — exact / keyword token matching
+      * Semantic reranking        — MiniLM cross-encoder re-scores shortlist
+      * Graph spreading activation — entity & temporal link traversal
+
+    Env-switch:
+      HINDSIGHT_API_URL    — base URL of the Hindsight API (default: http://localhost:8600)
+      HINDSIGHT_BANK_ID    — bank (namespace) to read/write (default: evidence-eu-docs)
+      HINDSIGHT_ACCESS_KEY — optional bearer token protecting the API
+
+    Note: Cloudflare Vectorize is intentionally NOT wired here.
+    The prod backend uses VECTOR_DB_PROVIDER=cloudflare to route to a separate service.
+    """
+
+    def __init__(
+        self,
+        base_url: str | None = None,
+        bank_id: str | None = None,
+        access_key: str | None = None,
+    ) -> None:
+        # Lazy import so the rest of the app boots even if hindsight-client is absent.
+        try:
+            from hindsight_client import Hindsight  # type: ignore[import]
+        except ImportError as exc:
+            raise ImportError(
+                "hindsight-client is required for HindsightRAGService. "
+                "Run: pip install hindsight-client"
+            ) from exc
+
+        from app.core.config import settings  # local import avoids circular deps
+
+        resolved_url = base_url or settings.HINDSIGHT_API_URL
+        resolved_bank = bank_id or getattr(settings, "HINDSIGHT_BANK_ID", "evidence-eu-docs")
+        resolved_key = access_key or getattr(settings, "HINDSIGHT_ACCESS_KEY", None) or None
+
+        self._bank_id: str = resolved_bank
+        self._client: Any = Hindsight(
+            base_url=resolved_url,
+            **({"api_key": resolved_key} if resolved_key else {}),
+        )
+        logger.info(
+            "HindsightRAGService initialised — url=%s bank=%s",
+            resolved_url,
+            resolved_bank,
+        )
+
+    # ── Public interface ──────────────────────────────────────────────────────
+
+    async def ingest(
+        self,
+        doc_id: str,
+        chunks: list[str],
+        metadata: dict[str, Any],
+    ) -> None:
+        """
+        Persist document chunks into Hindsight memory.
+
+        Each element of *chunks* is stored as a separate Hindsight memory item
+        under the same *doc_id* so they share entity/temporal links.
+        Hindsight automatically deduplicates on re-ingest when document_id matches.
+
+        Args:
+            doc_id:   Unique document identifier (used for upsert deduplication).
+            chunks:   Pre-split text chunks (use _chunk_text() or pass raw paragraphs).
+            metadata: Arbitrary key-value pairs attached to every memory item
+                      (e.g. {"language": "en", "source": "eu-treaty", "page": 1}).
+        """
+        if not chunks:
+            logger.warning("ingest called with empty chunks for doc_id=%s — skipped", doc_id)
+            return
+
+        context: str = metadata.get("context", "")
+        language: str = metadata.get("language", "en")
+        tags: list[str] = [f"lang:{language}", *metadata.get("tags", [])]
+
+        items = [
+            {
+                "content": chunk,
+                "document_id": doc_id,
+                "context": context,
+                "metadata": metadata,
+                "tags": tags,
+            }
+            for chunk in chunks
+            if chunk.strip()
+        ]
+
+        logger.debug(
+            "Ingesting %d chunks for doc_id=%s into bank=%s",
+            len(items),
+            doc_id,
+            self._bank_id,
+        )
+
+        await self._client.aretain(  # type: ignore[attr-defined]
+            bank_id=self._bank_id,
+            items=items,
+        )
+        logger.info("Ingested %d chunks for doc_id=%s", len(items), doc_id)
+
+    async def query(
+        self,
+        q: str,
+        top_k: int = 5,
+    ) -> list[dict[str, Any]]:
+        """
+        Run 4-way hybrid search and return the top-k memory results.
+
+        Hindsight activates all four retrieval modes automatically with budget="high":
+          1. Dense vector search  (BGE-M3 embeddings)
+          2. BM25 sparse search   (keyword token matching)
+          3. Semantic reranking   (MiniLM cross-encoder)
+          4. Graph spreading activation (entity + temporal links)
+
+        Args:
+            q:     Natural-language query in any supported EU language.
+            top_k: Maximum number of results to return (default: 5).
+
+        Returns:
+            List of dicts with keys: id, text, type, rank, chunk_id, entities.
+            Empty list on no results — never raises on missing data.
+        """
+        logger.debug("Querying bank=%s q=%r top_k=%d", self._bank_id, q, top_k)
+
+        response = await self._client.arecall(  # type: ignore[attr-defined]
+            bank_id=self._bank_id,
+            query=q,
+            budget="high",
+            types=["world", "experience"],
+            include_chunks=True,
+            max_tokens=top_k * 512,
+        )
+
+        results: list[dict[str, Any]] = []
+        raw_results = getattr(response, "results", []) or []
+
+        for item in raw_results[:top_k]:
+            results.append(
+                {
+                    "id": getattr(item, "id", None),
+                    "text": getattr(item, "text", ""),
+                    "type": getattr(item, "type", "world"),
+                    "chunk_id": getattr(item, "chunk_id", None),
+                    "entities": getattr(item, "entities", []),
+                    "rank": len(results) + 1,
+                }
+            )
+
+        logger.info(
+            "query returned %d/%d results for q=%r",
+            len(results),
+            len(raw_results),
+            q,
+        )
+        return results
+
+    # ── Convenience helper ────────────────────────────────────────────────────
+
+    async def ingest_document(
+        self,
+        doc_id: str,
+        content: str,
+        metadata: dict[str, Any] | None = None,
+    ) -> None:
+        """
+        Chunk *content* automatically and ingest into Hindsight.
+
+        High-level entry point for OCR / indexing pipelines.
+        For pre-chunked data (e.g. BabelDOC paragraphs), call ingest() directly.
+        """
+        chunks = _chunk_text(content)
+        await self.ingest(doc_id=doc_id, chunks=chunks, metadata=metadata or {})
+
+    def close(self) -> None:
+        """Release the underlying HTTP client."""
+        if hasattr(self._client, "close"):
+            self._client.close()

@@ -51,5 +51,21 @@ services:
     environment:
       - CHROMA_SERVER_AUTH_PROVIDER=none
 
+  hindsight:
+    image: ghcr.io/vectorize-io/hindsight:latest
+    ports:
+      - "8600:8888"   # API  (host:8600 → container:8888)
+      - "9999:9999"   # Control-plane UI
+    volumes:
+      - hindsight_data:/home/hindsight/.pg0
+    environment:
+      # LLM backend for fact extraction — Groq is fast and cheap
+      - HINDSIGHT_API_LLM_PROVIDER=${HINDSIGHT_LLM_PROVIDER:-groq}
+      - HINDSIGHT_API_LLM_API_KEY=${HINDSIGHT_LLM_API_KEY}
+      # Stable worker identity so in-flight tasks survive restarts
+      - HINDSIGHT_API_WORKER_ID=hindsight-evidence-eu
+    restart: unless-stopped
+
 volumes:
   chromadb_data:
+  hindsight_data:
