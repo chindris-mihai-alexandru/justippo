@@ -106,12 +106,13 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      - name: Push FASTAPI_ORIGIN secret to proxy Worker
-        run: echo "$FASTAPI_ORIGIN" | wrangler secret put FASTAPI_ORIGIN --name evidence-eu-worker
+      - name: Push secrets to backend Worker
+        run: |
+          echo "$APP_SECRET_KEY" | wrangler secret put APP_SECRET_KEY --name evidence-eu-api-production
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          FASTAPI_ORIGIN: ${{ secrets.FASTAPI_ORIGIN }}
+          APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}
 
       - name: Deploy proxy Worker
         working-directory: worker
@@ -119,3 +120,11 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+      - name: Push secrets to proxy Worker
+        run: |
+          echo "$FASTAPI_ORIGIN" | wrangler secret put FASTAPI_ORIGIN --name evidence-eu-worker
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          FASTAPI_ORIGIN: ${{ secrets.FASTAPI_ORIGIN }}
