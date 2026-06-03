@@ -145,7 +145,7 @@ class HindsightRAGService:
     ) -> None:
         # Lazy import so the rest of the app boots even if hindsight-client is absent.
         try:
-            from hindsight_client import Hindsight  # type: ignore[import]
+            from hindsight_client import Hindsight
         except ImportError as exc:
             raise ImportError(
                 "hindsight-client is required for HindsightRAGService. "
@@ -158,7 +158,7 @@ class HindsightRAGService:
         resolved_bank = bank_id or getattr(settings, "HINDSIGHT_BANK_ID", "evidence-eu-docs")
         resolved_key = access_key or getattr(settings, "HINDSIGHT_ACCESS_KEY", None) or None
 
-        self._bank_id: str = resolved_bank
+        self._bank_id: str = str(resolved_bank)
         self._client: Any = Hindsight(
             base_url=resolved_url,
             **({"api_key": resolved_key} if resolved_key else {}),
@@ -217,7 +217,7 @@ class HindsightRAGService:
             self._bank_id,
         )
 
-        await self._client.aretain(  # type: ignore[attr-defined]
+        await self._client.aretain(
             bank_id=self._bank_id,
             items=items,
         )
@@ -247,7 +247,7 @@ class HindsightRAGService:
         """
         logger.debug("Querying bank=%s q=%r top_k=%d", self._bank_id, q, top_k)
 
-        response = await self._client.arecall(  # type: ignore[attr-defined]
+        response = await self._client.arecall(
             bank_id=self._bank_id,
             query=q,
             budget="high",
