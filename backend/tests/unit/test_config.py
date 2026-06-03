@@ -31,9 +31,23 @@ def test_cloudflare_ai_gateway_url(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("APP_SECRET_KEY", "test-secret")
     monkeypatch.setenv("CF_ACCOUNT_ID", "abc123")
     monkeypatch.setenv("CF_AI_GATEWAY_ID", "my-gateway")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "")
+    monkeypatch.setenv("CLOUDFLARE_GATEWAY_ID", "")
     settings = Settings()
     assert "abc123" in settings.cloudflare_ai_gateway_url
     assert "my-gateway" in settings.cloudflare_ai_gateway_url
+
+
+def test_cloudflare_ai_gateway_url_preferred(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Cloudflare AI Gateway URL must prefer CLOUDFLARE_ prefixed env vars."""
+    monkeypatch.setenv("APP_SECRET_KEY", "test-secret")
+    monkeypatch.setenv("CF_ACCOUNT_ID", "legacy-account")
+    monkeypatch.setenv("CF_AI_GATEWAY_ID", "legacy-gateway")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "new-account")
+    monkeypatch.setenv("CLOUDFLARE_GATEWAY_ID", "new-gateway")
+    settings = Settings()
+    assert "new-account" in settings.cloudflare_ai_gateway_url
+    assert "new-gateway" in settings.cloudflare_ai_gateway_url
 
 
 def test_is_production_false_by_default(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     CF_AI_GATEWAY_ID: str = "evidence-eu-gateway"
     CF_VECTORIZE_INDEX_NAME: str = "evidence-eu-docs"
     CLOUDFLARE_ACCOUNT_ID: str = ""
-    CLOUDFLARE_GATEWAY_ID: str = "evidence-eu-gateway"
+    CLOUDFLARE_GATEWAY_ID: str = ""
     CLOUDFLARE_API_TOKEN: str = ""
 
     # ── LLM ───────────────────────────────────────────────────────────────
