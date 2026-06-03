@@ -18,7 +18,10 @@ class Settings(BaseSettings):
     # ── App ───────────────────────────────────────────────────────────────
     APP_ENV: str = "development"
     APP_VERSION: str = "0.1.0"
-    APP_SECRET_KEY: str = Field(..., description="JWT signing secret — must be set in .env")
+    APP_SECRET_KEY: str = Field(
+        default="change-me-in-production",
+        description="JWT signing secret — override via .env or Cloudflare Worker secret binding",
+    )
     APP_DEBUG: bool = False
     APP_LOG_LEVEL: str = "info"
     ALLOWED_ORIGINS: list[str] = ["http://localhost:3000"]

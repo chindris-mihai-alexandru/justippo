@@ -1,10 +1,18 @@
 name = "evidence-eu-api"
-main = "app/worker.py" # Python entrypoint for Cloudflare Worker (ASGI server wrapper)
+main = "app/worker.py"
 compatibility_date = "2024-05-02"
 compatibility_flags = ["python_workers"]
+account_id = "9f26393d5ba4186296b36e2af8714b1c"
 
 [vars]
 APP_ENV = "production"
+APP_VERSION = "0.1.0"
+# APP_SECRET_KEY is overridden by the wrangler secret at runtime.
+# This non-empty placeholder ensures pydantic-settings passes validation on startup
+# before the secret binding is resolved. Never use this value in production logic.
+APP_SECRET_KEY = "placeholder-overridden-by-wrangler-secret"
+
+
 
 [[d1_databases]]
 binding = "DB"

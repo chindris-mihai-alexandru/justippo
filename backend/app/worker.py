@@ -1,15 +1,74 @@
+"""
+Cloudflare Python Worker entry point.
+
+Wrangler flattens app/ to the bundle root (/session/metadata/), so
+`api/`, `core/`, `main.py` etc. are all at the top level — but the
+application code uses `from app.xxx import ...` everywhere.
+
+Fix: inject a synthetic `app` namespace package whose __path__ points
+at /session/metadata, so Python's import machinery resolves
+`app.api`, `app.core`, etc. against the bundle root.
+"""
+
+import sys
+import types
 from typing import Any
 
 import asgi
 from workers import WorkerEntrypoint
 
-_app = None
+# ── Synthetic `app` namespace ─────────────────────────────────────────────────
+# Wrangler places this file at /session/metadata/worker.py.
+# Everything that was under app/ is now a sibling of this file.
+# We need `import app.main` → finds /session/metadata/main.py, etc.
+_bundle_root = "/session/metadata"
+
+if "app" not in sys.modules:
+    _app_ns = types.ModuleType("app")
+    _app_ns.__path__ = [_bundle_root]   # type: ignore[assignment]
+    _app_ns.__package__ = "app"
+    _app_ns.__spec__ = None             # type: ignore[assignment]
+    sys.modules["app"] = _app_ns
+
+_asgi_app = None
+
+# Env var names that Cloudflare injects as Worker bindings (vars + secrets).
+# We copy them into os.environ so pydantic-settings can read them on startup.
+_ENV_BINDINGS = [
+    "APP_SECRET_KEY",
+    "APP_ENV",
+    "APP_VERSION",
+    "CF_ACCOUNT_ID",
+    "CF_API_TOKEN",
+    "CLOUDFLARE_ACCOUNT_ID",
+    "CLOUDFLARE_API_TOKEN",
+    "CLOUDFLARE_GATEWAY_ID",
+    "OPENROUTER_API_KEY",
+    "GROQ_API_KEY",
+    "OPENAI_API_KEY",
+    "MISTRAL_API_KEY",
+    "DEEPL_API_KEY",
+    "MATRIX_ACCESS_TOKEN",
+    "HINDSIGHT_API_URL",
+]
+
+
+def _bridge_env(env: Any) -> None:
+    """Copy Cloudflare Worker env bindings into os.environ for pydantic-settings."""
+    for key in _ENV_BINDINGS:
+        val = getattr(env, key, None)
+        if val is not None and key not in os.environ:
+            os.environ[key] = str(val)
+
 
 class Default(WorkerEntrypoint):  # type: ignore[misc]
-    async def fetch(self, request: Any) -> Any:
-        global _app
-        if _app is None:
-            # Lazy-load FastAPI application to keep initial cold-start CPU time minimal
-            from main import app
-            _app = app
-        return await asgi.fetch(_app, request, self.env)
+    async def on_fetch(self, request: Any, env: Any = None, ctx: Any = None) -> Any:
+        global _asgi_app
+        # Bridge bindings first so pydantic-settings sees them on first import
+        if env is not None:
+            _bridge_env(env)
+        if _asgi_app is None:
+            # Now resolves: /session/metadata/main.py → app.main
+            from app.main import app as fastapi_app  # noqa: PLC0415
+            _asgi_app = fastapi_app
+        return await asgi.fetch(_asgi_app, request, self.env)
