@@ -1,0 +1,46 @@
+# EvidenceEU — Cloudflare Worker Deployment Config
+# Proxies all /api/v1/* traffic to the FastAPI backend origin.
+#
+# Local dev:
+#   wrangler dev --env development
+#
+# Deploy to production:
+#   wrangler deploy --env production
+
+name = "evidence-eu-worker"
+main = "index.ts"
+compatibility_date = "2024-05-02"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+
+# ── Development environment ───────────────────────────────────────────────────
+[env.development]
+name = "evidence-eu-worker-dev"
+
+[env.development.vars]
+APP_ENV = "development"
+# Set FASTAPI_ORIGIN as a secret for dev:
+#   wrangler secret put FASTAPI_ORIGIN --env development
+# Typical value: http://localhost:8000
+
+# ── Production environment ────────────────────────────────────────────────────
+[env.production]
+name = "evidence-eu-worker"
+
+[env.production.vars]
+APP_ENV = "production"
+# Set FASTAPI_ORIGIN as a secret (never in plaintext here):
+#   wrangler secret put FASTAPI_ORIGIN --env production
+# Typical value: https://evidence-eu-api.mc146.workers.dev
+
+# ── D1 database binding (shared with backend worker) ─────────────────────────
+[[d1_databases]]
+binding = "DB"
+database_name = "evidence-eu-db"
+database_id = "a06f6d9a-280f-45f7-b679-e5dc6c002001"
+
+# ── Routes ────────────────────────────────────────────────────────────────────
+# Uncomment and set your zone after custom domain is confirmed:
+# [[routes]]
+# pattern = "api.evidenceeu.eu/api/v1/*"
+# zone_name = "evidenceeu.eu"
