@@ -26,13 +26,15 @@ The final pass of this checklist runs the week of July 7–12 before tagging `v1
 
 ## 2. Documentation
 
-- [ ] All 6 ADRs present in `docs/adr/`:
-  - [ ] ADR-001 (tech stack selection)
-  - [ ] ADR-002 (Odoo rejected)
-  - [ ] ADR-003 (Cloudflare-first infra)
-  - [ ] ADR-004 (BabelDOC for translation)
-  - [ ] ADR-005 (Matrix protocol for secure exchange)
-  - [ ] ADR-006 (ephemeral processing — no PII stored)
+- [ ] All 8 ADRs present in `docs/adr/`:
+  - [ ] ADR-001 (RAG vector database strategy)
+  - [ ] ADR-002 (BabelDOC translation engine)
+  - [ ] ADR-003 (Matrix protocol for secure exchange)
+  - [ ] ADR-004 (Cloudflare-first infra)
+  - [ ] ADR-005 (domain glossary & terminology)
+  - [ ] ADR-006 (PDF extraction — license-driven choice)
+  - [ ] ADR-007 (memory/RAG layer — Hindsight single-vendor discipline)
+  - [ ] ADR-008 (licensing strategy — open core with AGPL shield)
 - [ ] `docs/security/gdpr-compliance-report.md` exists with **no BLOCKER findings**
 - [ ] `docs/requirements.md` reviewed and merged — closes GitHub issue #40
 - [ ] `docs/design-and-testing.md` complete with traceability matrix appended — closes GitHub issue #27
