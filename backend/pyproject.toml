@@ -76,6 +76,11 @@ dev = [
     "types-python-jose",
 ]
 
+[dependency-groups]
+workers = [
+    "workers-py",
+]
+
 [tool.ruff]
 target-version = "py312"
 line-length = 100
