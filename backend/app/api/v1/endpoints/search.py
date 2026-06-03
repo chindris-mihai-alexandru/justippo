@@ -67,13 +67,25 @@ async def search_stream(
     """
     SSE streaming search — yields result chunks as they arrive from HindsightRAGService.
 
+    Sprint 1: Returns an empty SSE stream when hindsight-client is not yet installed.
+    Sprint 2: Wire to a running Hindsight instance via HINDSIGHT_API_URL.
+
     Headers set:
       Cache-Control: no-cache   — prevents proxy/browser caching of the event stream
       X-Accel-Buffering: no     — disables nginx proxy buffering for live SSE delivery
     """
-    rag: HindsightRAGService = HindsightRAGService()
+    try:
+        rag: HindsightRAGService = HindsightRAGService()
+        generator = _sse_generator(q=q, top_k=top_k, rag=rag)
+    except (ImportError, Exception):
+        # hindsight-client not installed (Sprint 1) — return empty stream
+        async def _stub() -> AsyncGenerator[str, None]:
+            yield 'data: {"sprint": 1, "message": "RAG not yet wired — Sprint 2"}\n\n'
+            yield "data: [DONE]\n\n"
+        generator = _stub()
+
     return StreamingResponse(
-        _sse_generator(q=q, top_k=top_k, rag=rag),
+        generator,
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
