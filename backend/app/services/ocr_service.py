@@ -33,9 +33,10 @@ try:
     from PIL import Image
     from pypdfium2 import PdfiumError
     _OCR_DEPS_AVAILABLE = True
-except ImportError:
-    pdfium = None  # type: ignore[assignment,misc]
-    Image = None  # type: ignore[assignment,misc]
+except ImportError:  # pragma: no cover
+    from typing import Any as _Any
+    pdfium: _Any = None
+    Image: _Any = None
     PdfiumError = Exception
     _OCR_DEPS_AVAILABLE = False
 
