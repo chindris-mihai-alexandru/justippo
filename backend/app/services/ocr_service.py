@@ -57,7 +57,16 @@ class OCRService:
     async def _extract_mistral(self, file_path: Path) -> ExtractedContent:
         """Use Mistral OCR API for high-quality layout-aware extraction."""
         # TODO: Sprint 2 — call Mistral OCR API, parse structured response
-        raise NotImplementedError("Sprint 2 — Mistral OCR extraction")
+        # Import the gateway router helper
+        from app.integrations.cloudflare.gateway import get_gateway_url
+        
+        # Route Mistral OCR endpoint through the Cloudflare AI Gateway
+        gateway_ocr_url = get_gateway_url(provider="mistral", model="v1/ocr")
+        # Direct calls to "https://api.mistral.ai/v1/ocr" are forbidden.
+        # Future implementation should post the document to `gateway_ocr_url`
+        # with Authorization: Bearer {settings.MISTRAL_API_KEY}
+        
+        raise NotImplementedError(f"Sprint 2 — Mistral OCR extraction (routed via {gateway_ocr_url})")
 
     async def _extract_tesseract(self, file_path: Path) -> ExtractedContent:
         """Use local Tesseract as fallback for offline/GDPR-sensitive deployments."""

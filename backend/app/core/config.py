@@ -31,6 +31,9 @@ class Settings(BaseSettings):
     CF_API_TOKEN: str = ""
     CF_AI_GATEWAY_ID: str = "evidence-eu-gateway"
     CF_VECTORIZE_INDEX_NAME: str = "evidence-eu-docs"
+    CLOUDFLARE_ACCOUNT_ID: str = ""
+    CLOUDFLARE_GATEWAY_ID: str = "evidence-eu-gateway"
+    CLOUDFLARE_API_TOKEN: str = ""
 
     # ── LLM ───────────────────────────────────────────────────────────────
     OPENROUTER_API_KEY: str = ""
@@ -70,9 +73,11 @@ class Settings(BaseSettings):
     @property
     def cloudflare_ai_gateway_url(self) -> str:
         """Construct the Cloudflare AI Gateway base URL."""
+        account_id = self.CLOUDFLARE_ACCOUNT_ID or self.CF_ACCOUNT_ID
+        gateway_id = self.CLOUDFLARE_GATEWAY_ID or self.CF_AI_GATEWAY_ID
         return (
             f"https://gateway.ai.cloudflare.com/v1/"
-            f"{self.CF_ACCOUNT_ID}/{self.CF_AI_GATEWAY_ID}"
+            f"{account_id}/{gateway_id}"
         )
 
     @property
