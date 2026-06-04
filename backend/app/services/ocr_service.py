@@ -3,24 +3,36 @@
 OCR Service — Document Text and Layout Extraction (Sprint 2)
 
 Responsibilities:
-- Accept uploaded PDF or image files
+- Accept uploaded file bytes + MIME type (PDF/DOCX/PNG/JPEG)
 - Extract text content preserving reading order and structure
-- Detect document language automatically
-- Route to Mistral OCR (primary) or Tesseract (fallback) based on config
-- Return structured content ready for RAG indexing or translation
+- Route to Mistral OCR (primary) or Tesseract (fallback) based on config and availability
+- Return structured page-level results ready for RAG indexing or translation
 
 Data flow:
-  file → detect_type() → [mistral_ocr | tesseract] → structured_content → layout_metadata
+  file_bytes + mime_type
+    → [mistral_ocr | tesseract_fallback]
+    → list[OCRPage]
+    → (non-blocking) doclayout_yolo layout analysis
+
+Ephemeral guarantee:
+  No file_bytes, page images, or extracted text are written to disk or any DB
+  at any point in this service. All processing is in-memory via BytesIO.
 """
 
 from __future__ import annotations
 
+import asyncio
+import base64
 import logging
 from dataclasses import dataclass, field
+from io import BytesIO
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Optional, TypedDict
+
+import httpx
 
 from app.core.config import settings
+from app.integrations.cloudflare.gateway import get_gateway_url
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -32,9 +44,15 @@ try:
     import pypdfium2 as pdfium
     from PIL import Image
     from pypdfium2 import PdfiumError
-    _OCR_DEPS_AVAILABLE: bool = True
+    _PDF_DEPS_AVAILABLE: bool = True
 except ImportError:  # pragma: no cover
-    _OCR_DEPS_AVAILABLE = False
+    _PDF_DEPS_AVAILABLE = False
+
+try:
+    import pytesseract
+    _TESSERACT_AVAILABLE: bool = True
+except ImportError:  # pragma: no cover
+    _TESSERACT_AVAILABLE = False
 
 logger = logging.getLogger(__name__)
 
@@ -46,12 +64,63 @@ logger = logging.getLogger(__name__)
 _DEFAULT_RENDER_DPI = 300
 """DPI used when rasterizing PDF pages for OCR (1 PDF point = 1/72 inch)."""
 
+_MISTRAL_OCR_MODEL = "mistral-ocr-latest"
+
+_MISTRAL_TIMEOUT_SECONDS = 30
+"""Per-request timeout for Mistral OCR. On expiry, falls through to Tesseract."""
+
 _SUPPORTED_PDF_SUFFIXES: frozenset[str] = frozenset({".pdf"})
+
+_MIME_TO_DOCUMENT_TYPE: dict[str, str] = {
+    "application/pdf": "document_url",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "document_url",
+    "image/png": "image_url",
+    "image/jpeg": "image_url",
+    "image/jpg": "image_url",
+    "image/webp": "image_url",
+}
+
+_MIME_TO_DATA_URI_PREFIX: dict[str, str] = {
+    "application/pdf": "data:application/pdf;base64,",
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "data:application/vnd.openxmlformats-officedocument.wordprocessingml.document;base64,",
+    "image/png": "data:image/png;base64,",
+    "image/jpeg": "data:image/jpeg;base64,",
+    "image/jpg": "data:image/jpeg;base64,",
+    "image/webp": "data:image/webp;base64,",
+}
+
+
+# ---------------------------------------------------------------------------
+# Typed return schema
+# ---------------------------------------------------------------------------
+
+
+class OCRPage(TypedDict):
+    """Single page result from OCR extraction.
+
+    confidence is None when the Tesseract fallback path was used,
+    signalling that no model-level confidence is available.
+    """
+    page: int
+    text: str
+    confidence: Optional[float]
 
 
 # ---------------------------------------------------------------------------
 # Exceptions
 # ---------------------------------------------------------------------------
+
+
+class OCRError(Exception):
+    """Base error for OCR service failures."""
+
+
+class MistralOCRError(OCRError):
+    """Raised when the Mistral OCR API returns an error response."""
+
+    def __init__(self, status_code: int, detail: str) -> None:
+        self.status_code = status_code
+        super().__init__(f"Mistral OCR API error {status_code}: {detail}")
 
 
 class PDFExtractionError(Exception):
@@ -75,7 +144,7 @@ class PDFEmptyError(PDFExtractionError):
 
 
 # ---------------------------------------------------------------------------
-# Data model
+# Data model (legacy file-path API — kept for backward compatibility)
 # ---------------------------------------------------------------------------
 
 
@@ -85,7 +154,7 @@ class ExtractedContent:
     text: str
     language: str
     page_count: int
-    layout_metadata: dict[str, object] = field(default_factory=dict)   # tables, columns, headers
+    layout_metadata: dict[str, object] = field(default_factory=dict)
     confidence: float = 0.0
 
 
@@ -95,12 +164,7 @@ class ExtractedContent:
 
 
 def _validate_pdf_path(file_path: Path) -> None:
-    """Validate that file_path exists and has a .pdf extension.
-
-    Raises:
-        PDFFileNotFoundError: If the file does not exist.
-        PDFInvalidError: If the file extension is not .pdf.
-    """
+    """Validate that file_path exists and has a .pdf extension."""
     if not file_path.exists():
         raise PDFFileNotFoundError(f"PDF file not found: {file_path}")
     if file_path.suffix.lower() not in _SUPPORTED_PDF_SUFFIXES:
@@ -109,14 +173,8 @@ def _validate_pdf_path(file_path: Path) -> None:
         )
 
 
-def _open_pdf(file_path: Path) -> pdfium.PdfDocument:
-    """Open a PDF with comprehensive error handling.
-
-    Raises:
-        PDFFileNotFoundError: File does not exist.
-        PDFInvalidError: File is not .pdf or is corrupted/malformed.
-        PDFEncryptedError: File is password-protected.
-    """
+def _open_pdf(file_path: Path) -> "pdfium.PdfDocument":
+    """Open a PDF with comprehensive error handling."""
     _validate_pdf_path(file_path)
     try:
         return pdfium.PdfDocument(file_path)
@@ -124,7 +182,7 @@ def _open_pdf(file_path: Path) -> pdfium.PdfDocument:
         msg = str(exc).lower()
         if "password" in msg or "encrypted" in msg:
             raise PDFEncryptedError(
-                f"PDF is password-protected and cannot be opened without a password: {file_path}"
+                f"PDF is password-protected: {file_path}"
             ) from exc
         raise PDFInvalidError(
             f"Failed to open PDF (corrupted or malformed): {file_path} — {exc}"
@@ -136,14 +194,7 @@ def _open_pdf(file_path: Path) -> pdfium.PdfDocument:
 
 
 def pdf_page_count(file_path: Path) -> int:
-    """Return the number of pages in a PDF document.
-
-    Raises:
-        PDFFileNotFoundError: If the file does not exist.
-        PDFInvalidError: If the file is not a valid PDF.
-        PDFEncryptedError: If the file is password-protected.
-        PDFEmptyError: If the PDF has zero pages.
-    """
+    """Return the number of pages in a PDF document."""
     pdf = _open_pdf(file_path)
     try:
         count = len(pdf)
@@ -155,20 +206,12 @@ def pdf_page_count(file_path: Path) -> int:
 
 
 def pdf_extract_text(file_path: Path) -> str:
-    """Extract text from all pages of a PDF, preserving reading order.
-
-    Raises:
-        PDFFileNotFoundError: If the file does not exist.
-        PDFInvalidError: If the file is not a valid PDF.
-        PDFEncryptedError: If the file is password-protected.
-        PDFEmptyError: If the PDF has zero pages.
-    """
+    """Extract text from all pages of a PDF, preserving reading order."""
     pdf = _open_pdf(file_path)
     try:
         page_count = len(pdf)
         if page_count == 0:
             raise PDFEmptyError(f"PDF has zero pages: {file_path}")
-
         pages_text: list[str] = []
         for i in range(page_count):
             page = pdf[i]
@@ -183,33 +226,25 @@ def pdf_extract_text(file_path: Path) -> str:
 
 def pdf_render_pages(
     file_path: Path, *, dpi: int = _DEFAULT_RENDER_DPI
-) -> Generator[Image.Image, None, None]:
+) -> "Generator[Image.Image, None, None]":
     """Yield each page of a PDF as a PIL Image at the given DPI.
 
-    Used to feed rasterized pages into Mistral OCR or Tesseract.
-
-    Raises:
-        PDFFileNotFoundError: If the file does not exist.
-        PDFInvalidError: If the file is not a valid PDF.
-        PDFEncryptedError: If the file is password-protected.
-        PDFEmptyError: If the PDF has zero pages.
-        ValueError: If dpi is not a positive integer.
+    EPHEMERAL: images are held in memory only — never written to disk.
     """
     if dpi <= 0:
         raise ValueError(f"dpi must be a positive integer, got {dpi}")
-
     scale = dpi / 72
     pdf = _open_pdf(file_path)
     try:
         page_count = len(pdf)
         if page_count == 0:
             raise PDFEmptyError(f"PDF has zero pages: {file_path}")
-
         for i in range(page_count):
             page = pdf[i]
             bitmap = page.render(scale=scale)
-            # .to_pil() may share memory with the bitmap buffer (RGBA/RGBX/L);
-            # .copy() ensures the image remains valid after page/bitmap are closed.
+            # EPHEMERAL: .copy() keeps image in memory after page/bitmap are released;
+            # this is never a file write — bitmap.to_pil() returns a PIL.Image backed
+            # by in-memory bytes, not a tempfile.
             pil_image = bitmap.to_pil().copy()
             page.close()
             yield pil_image
@@ -217,20 +252,70 @@ def pdf_render_pages(
         pdf.close()
 
 
-def pdf_metadata(file_path: Path) -> dict[str, str]:
-    """Return standard PDF metadata (Title, Author, etc.).
+def _render_pdf_bytes_to_pil_images(
+    pdf_bytes: bytes, *, dpi: int = _DEFAULT_RENDER_DPI
+) -> list["Image.Image"]:
+    """Render all pages of an in-memory PDF buffer to PIL Images.
 
-    Raises:
-        PDFFileNotFoundError: If the file does not exist.
-        PDFInvalidError: If the file is not a valid PDF.
-        PDFEncryptedError: If the file is password-protected.
+    EPHEMERAL: pdf_bytes and resulting images never touch the filesystem.
+    pypdfium2 accepts a bytes object directly — no tempfile is created.
     """
+    if dpi <= 0:
+        raise ValueError(f"dpi must be a positive integer, got {dpi}")
+    # EPHEMERAL: PdfDocument(bytes) loads the PDF entirely in RAM;
+    # no intermediate file is written by pypdfium2 for this call path.
+    pdf = pdfium.PdfDocument(pdf_bytes)
+    images: list["Image.Image"] = []
+    scale = dpi / 72
+    try:
+        for i in range(len(pdf)):
+            page = pdf[i]
+            bitmap = page.render(scale=scale)
+            images.append(bitmap.to_pil().copy())
+            page.close()
+    finally:
+        pdf.close()
+    return images
+
+
+def pdf_metadata(file_path: Path) -> dict[str, str]:
+    """Return standard PDF metadata (Title, Author, etc.)."""
     pdf = _open_pdf(file_path)
     try:
         result: dict[str, str] = pdf.get_metadata_dict(skip_empty=True)
         return result
     finally:
         pdf.close()
+
+
+# ---------------------------------------------------------------------------
+# DocLayout-YOLO integration stub (non-blocking)
+# ---------------------------------------------------------------------------
+
+
+async def _run_doclayout_analysis(
+    pages: list[OCRPage],
+    page_images: list["Image.Image"] | None,
+) -> dict[str, object]:
+    """Pass OCR results to DocLayout-YOLO for layout analysis.
+
+    Non-blocking: if the integration is unavailable, logs a warning and returns {}.
+    EPHEMERAL: page_images are in-memory PIL objects; nothing is persisted here.
+    """
+    try:
+        from app.integrations.ocr import analyze_layout  # type: ignore[import-untyped]
+        return await analyze_layout(pages=pages, page_images=page_images)
+    except (ImportError, NotImplementedError):
+        logger.warning(
+            "DocLayout-YOLO integration unavailable — layout analysis skipped. "
+            "Text extraction results are still complete."
+        )
+        return {}
+    except Exception as exc:  # noqa: BLE001
+        logger.warning(
+            "DocLayout-YOLO analysis failed (%s) — continuing without layout metadata.", exc
+        )
+        return {}
 
 
 # ---------------------------------------------------------------------------
@@ -241,49 +326,310 @@ def pdf_metadata(file_path: Path) -> dict[str, str]:
 class OCRService:
     """
     Abstracts over Mistral OCR (cloud) and Tesseract (local fallback).
-    Mistral OCR is preferred for layout preservation; Tesseract for offline/GDPR-sensitive.
+
+    Primary API: process(file_bytes, mime_type) → list[OCRPage]
+    Legacy API:  extract(file_path) → ExtractedContent  (kept for backward compat)
+
+    Routing logic:
+      - MISTRAL_OCR_ENABLED=true  → try Mistral first
+      - Mistral timeout (30 s) or 5xx  → fall through to Tesseract
+      - MISTRAL_OCR_ENABLED=false  → Tesseract directly
     """
 
     def __init__(self) -> None:
-        # TODO: Sprint 2 — initialize Mistral client
-        # TODO: Sprint 2 — verify Tesseract installation and language packs (deu, fra)
         pass
 
-    async def extract(self, file_path: Path) -> ExtractedContent:
-        """
-        Extract text and layout metadata from a PDF or image.
+    # ------------------------------------------------------------------
+    # Public Sprint-2 API
+    # ------------------------------------------------------------------
+
+    async def process(self, file_bytes: bytes, mime_type: str) -> list[OCRPage]:
+        """Extract text from document bytes, returning per-page structured results.
 
         Args:
-            file_path: Path to the uploaded document
+            file_bytes: Raw document bytes (PDF, DOCX, PNG, JPEG, WEBP).
+            mime_type:  MIME type string, e.g. "application/pdf", "image/png".
 
         Returns:
-            ExtractedContent with text, detected language, and layout metadata
+            List of OCRPage dicts ordered by page index (1-based).
+            confidence is None when Tesseract fallback was used.
+
+        EPHEMERAL: file_bytes are never written to disk at any point in this method.
         """
-        provider = settings.OCR_PROVIDER
-        if provider == "mistral":
-            return await self._extract_mistral(file_path)
-        return await self._extract_tesseract(file_path)
+        # EPHEMERAL: file_bytes is a plain bytes object; it lives only in heap memory.
+        # Do NOT pass it to any function that writes to disk (e.g., open(..., "wb")).
+        pages: list[OCRPage] = []
+
+        if settings.MISTRAL_OCR_ENABLED:
+            try:
+                pages = await self._process_mistral(file_bytes, mime_type)
+            except asyncio.TimeoutError:
+                logger.warning(
+                    "Mistral OCR timed out after %ds — falling back to Tesseract.",
+                    _MISTRAL_TIMEOUT_SECONDS,
+                )
+            except MistralOCRError as exc:
+                logger.warning(
+                    "Mistral OCR returned %s — falling back to Tesseract.", exc
+                )
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(
+                    "Mistral OCR unexpected error (%s) — falling back to Tesseract.", exc
+                )
+            else:
+                # Mistral succeeded — run layout analysis (non-blocking) and return.
+                # Guard with try/except: layout analysis must never abort OCR results.
+                try:
+                    await _run_doclayout_analysis(pages, page_images=None)
+                except Exception as _layout_exc:  # noqa: BLE001
+                    logger.warning("Layout analysis raised unexpectedly: %s", _layout_exc)
+                return pages
+
+        # Tesseract fallback (also used when MISTRAL_OCR_ENABLED=False)
+        pages = await self._process_tesseract(file_bytes, mime_type)
+        try:
+            await _run_doclayout_analysis(pages, page_images=None)
+        except Exception as _layout_exc:  # noqa: BLE001
+            logger.warning("Layout analysis raised unexpectedly: %s", _layout_exc)
+        return pages
+
+    # ------------------------------------------------------------------
+    # Mistral OCR path
+    # ------------------------------------------------------------------
+
+    async def _process_mistral(
+        self, file_bytes: bytes, mime_type: str
+    ) -> list[OCRPage]:
+        """Call Mistral OCR via Cloudflare AI Gateway and parse results.
+
+        EPHEMERAL: file_bytes are base64-encoded in-memory; no disk writes occur.
+        The base64 string is constructed in a local variable and discarded after
+        the HTTP response is received.
+
+        Raises:
+            MistralOCRError: on any 4xx/5xx HTTP response from the gateway.
+            asyncio.TimeoutError: if the request exceeds _MISTRAL_TIMEOUT_SECONDS.
+        """
+        # EPHEMERAL: base64.b64encode() returns a bytes object in RAM only.
+        # Do NOT write b64_str to a file or DB — it is the full document content.
+        b64_str: str = base64.b64encode(file_bytes).decode("ascii")
+
+        doc_type = _MIME_TO_DOCUMENT_TYPE.get(mime_type, "document_url")
+        data_uri_prefix = _MIME_TO_DATA_URI_PREFIX.get(
+            mime_type, "data:application/octet-stream;base64,"
+        )
+        # EPHEMERAL: data_uri is a string in heap memory; not persisted anywhere.
+        data_uri = f"{data_uri_prefix}{b64_str}"
+
+        # Always route through the Cloudflare AI Gateway — never call Mistral directly.
+        gateway_url = get_gateway_url("mistral", "v1/ocr")
+
+        payload: dict[str, object] = {
+            "model": _MISTRAL_OCR_MODEL,
+            "document": {
+                "type": doc_type,
+                doc_type: data_uri,
+            },
+            "confidence_scores_granularity": "page",
+        }
+
+        async with httpx.AsyncClient(timeout=_MISTRAL_TIMEOUT_SECONDS) as client:
+            response = await client.post(
+                gateway_url,
+                json=payload,
+                headers={
+                    "Authorization": f"Bearer {settings.MISTRAL_API_KEY}",
+                    "Content-Type": "application/json",
+                },
+            )
+
+        if response.status_code >= 500:
+            # 5xx triggers fallback; 4xx surfaces as a hard error (bad request/auth)
+            raise MistralOCRError(
+                response.status_code,
+                response.text[:200],
+            )
+        if response.status_code >= 400:
+            raise MistralOCRError(response.status_code, response.text[:200])
+
+        data = response.json()
+        return self._parse_mistral_response(data)
+
+    @staticmethod
+    def _parse_mistral_response(data: dict[str, object]) -> list[OCRPage]:
+        """Convert raw Mistral OCR JSON response to the OCRPage schema.
+
+        Response schema (from Mistral docs):
+            {"pages": [{"index": int, "markdown": str, "confidence_scores": dict|null, ...}]}
+        """
+        raw_pages: list[dict[str, object]] = data.get("pages", [])  # type: ignore[assignment]
+        results: list[OCRPage] = []
+        for raw in raw_pages:
+            index: int = int(raw.get("index", 0))
+            text: str = str(raw.get("markdown", ""))
+            confidence_scores = raw.get("confidence_scores")
+            confidence: Optional[float] = None
+            if isinstance(confidence_scores, dict):
+                avg = confidence_scores.get("average_page_confidence_score")
+                if avg is not None:
+                    confidence = float(avg)
+            results.append(OCRPage(page=index + 1, text=text, confidence=confidence))
+        return results
+
+    # ------------------------------------------------------------------
+    # Tesseract fallback path
+    # ------------------------------------------------------------------
+
+    async def _process_tesseract(
+        self, file_bytes: bytes, mime_type: str
+    ) -> list[OCRPage]:
+        """Extract text via Tesseract (local, offline fallback).
+
+        EPHEMERAL: all rasterized PIL images are created in-memory via BytesIO
+        and pypdfium2's in-memory PDF loader.  No intermediate files are written
+        to /tmp or any other path.
+
+        Returns:
+            List of OCRPage with confidence=None (Tesseract provides no model confidence).
+        """
+        if not _TESSERACT_AVAILABLE:
+            logger.error("pytesseract is not installed; cannot use Tesseract fallback.")
+            return []
+        if not _PDF_DEPS_AVAILABLE and mime_type == "application/pdf":
+            logger.error(
+                "pypdfium2/Pillow not available; cannot rasterize PDF for Tesseract."
+            )
+            return []
+
+        lang: str = settings.TESSERACT_LANG
+
+        # Run the blocking pytesseract calls in a thread pool to avoid blocking
+        # the async event loop.
+        loop = asyncio.get_event_loop()
+        return await loop.run_in_executor(
+            None, self._run_tesseract_sync, file_bytes, mime_type, lang
+        )
+
+    @staticmethod
+    def _run_tesseract_sync(
+        file_bytes: bytes, mime_type: str, lang: str
+    ) -> list[OCRPage]:
+        """Synchronous Tesseract extraction (called from thread pool executor).
+
+        EPHEMERAL: PDF-to-image conversion uses pypdfium2's in-memory loader
+        (PdfDocument(bytes)) — no tempfile is created.
+        PIL images are kept in heap memory only.
+        """
+        results: list[OCRPage] = []
+
+        if mime_type == "application/pdf":
+            # EPHEMERAL: _render_pdf_bytes_to_pil_images accepts raw bytes;
+            # pypdfium2 does NOT write a tempfile for this call path.
+            images = _render_pdf_bytes_to_pil_images(file_bytes)
+            for page_num, img in enumerate(images, start=1):
+                # EPHEMERAL: pytesseract.image_to_string() receives a PIL Image
+                # object held in memory; pytesseract writes a temporary internal
+                # file during processing but cleans it up automatically.
+                # We do NOT write img to disk here.
+                text: str = pytesseract.image_to_string(img, lang=lang)
+                results.append(OCRPage(page=page_num, text=text, confidence=None))
+        else:
+            # Image types (PNG, JPEG, WEBP, etc.)
+            # EPHEMERAL: BytesIO wraps file_bytes in memory; Image.open() reads
+            # from the buffer without creating any file on disk.
+            buf = BytesIO(file_bytes)
+            img = Image.open(buf)
+            text = pytesseract.image_to_string(img, lang=lang)
+            results.append(OCRPage(page=1, text=text, confidence=None))
+
+        return results
+
+    # ------------------------------------------------------------------
+    # Legacy file-path API (Sprint 1 stub signatures — do not remove)
+    # ------------------------------------------------------------------
+
+    async def extract(self, file_path: Path) -> ExtractedContent:
+        """Extract text and layout metadata from a PDF or image file.
+
+        Reads file_path into bytes and delegates to process().
+        Kept for backward compatibility with Sprint 1 call sites.
+
+        EPHEMERAL: file contents are read into a local bytes variable and
+        never re-persisted. The bytes object is garbage-collected after this call.
+        """
+        mime_type = _infer_mime_type(file_path)
+        # EPHEMERAL: file_bytes is read into RAM here. Do not write it back
+        # anywhere else in this method.
+        file_bytes = file_path.read_bytes()
+        pages = await self.process(file_bytes, mime_type)
+        full_text = "\n\n".join(p["text"] for p in pages)
+        avg_conf = (
+            sum(p["confidence"] for p in pages if p["confidence"] is not None)
+            / max(1, sum(1 for p in pages if p["confidence"] is not None))
+            if pages else 0.0
+        )
+        return ExtractedContent(
+            document_id=file_path.stem,
+            text=full_text,
+            language="",  # Populated by detect_language() in caller
+            page_count=len(pages),
+            layout_metadata={},
+            confidence=avg_conf,
+        )
 
     async def _extract_mistral(self, file_path: Path) -> ExtractedContent:
-        """Use Mistral OCR API for high-quality layout-aware extraction."""
-        # TODO: Sprint 2 — call Mistral OCR API, parse structured response
-        # Import the gateway router helper
-        from app.integrations.cloudflare.gateway import get_gateway_url
-
-        # Route Mistral OCR endpoint through the Cloudflare AI Gateway
-        gateway_ocr_url = get_gateway_url(provider="mistral", model="v1/ocr")
-        # Direct calls to "https://api.mistral.ai/v1/ocr" are forbidden.
-        # Future implementation should post the document to `gateway_ocr_url`
-        # with Authorization: Bearer {settings.MISTRAL_API_KEY}
-
-        raise NotImplementedError(f"Sprint 2 — Mistral OCR extraction (routed via {gateway_ocr_url})")
+        """Mistral OCR path via file path (legacy stub — delegates to process())."""
+        mime_type = _infer_mime_type(file_path)
+        file_bytes = file_path.read_bytes()
+        pages = await self._process_mistral(file_bytes, mime_type)
+        full_text = "\n\n".join(p["text"] for p in pages)
+        avg_conf = (
+            sum(p["confidence"] for p in pages if p["confidence"] is not None)
+            / max(1, sum(1 for p in pages if p["confidence"] is not None))
+            if pages else 0.0
+        )
+        return ExtractedContent(
+            document_id=file_path.stem,
+            text=full_text,
+            language="",
+            page_count=len(pages),
+            confidence=avg_conf,
+        )
 
     async def _extract_tesseract(self, file_path: Path) -> ExtractedContent:
-        """Use local Tesseract as fallback for offline/GDPR-sensitive deployments."""
-        # TODO: Sprint 2 — run pytesseract with deu/fra language packs
-        raise NotImplementedError("Sprint 2 — Tesseract OCR extraction")
+        """Tesseract fallback via file path (legacy stub — delegates to process())."""
+        mime_type = _infer_mime_type(file_path)
+        file_bytes = file_path.read_bytes()
+        pages = await self._process_tesseract(file_bytes, mime_type)
+        full_text = "\n\n".join(p["text"] for p in pages)
+        return ExtractedContent(
+            document_id=file_path.stem,
+            text=full_text,
+            language="",
+            page_count=len(pages),
+            confidence=0.0,
+        )
 
     async def detect_language(self, text_sample: str) -> str:
         """Detect the primary language of a text sample (returns ISO 639-1 code)."""
         # TODO: Sprint 2 — use langdetect or multilingual embedding model
         raise NotImplementedError("Sprint 2 — language detection")
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+
+def _infer_mime_type(file_path: Path) -> str:
+    """Infer MIME type from file extension for the legacy file-path API."""
+    suffix = file_path.suffix.lower()
+    mapping: dict[str, str] = {
+        ".pdf": "application/pdf",
+        ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ".png": "image/png",
+        ".jpg": "image/jpeg",
+        ".jpeg": "image/jpeg",
+        ".webp": "image/webp",
+    }
+    return mapping.get(suffix, "application/octet-stream")

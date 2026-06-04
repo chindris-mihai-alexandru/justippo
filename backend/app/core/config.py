@@ -54,6 +54,8 @@ class Settings(BaseSettings):
     # ── OCR ───────────────────────────────────────────────────────────────
     OCR_PROVIDER: str = "mistral"
     MISTRAL_API_KEY: str = ""
+    MISTRAL_OCR_ENABLED: bool = True   # Set to false to skip Mistral and use Tesseract directly
+    TESSERACT_LANG: str = "eng"        # Tesseract language pack(s), e.g. "eng+deu+fra"
 
     # ── Translation ───────────────────────────────────────────────────────
     TRANSLATION_PROVIDER: str = "babeldoc"
