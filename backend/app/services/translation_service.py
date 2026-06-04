@@ -61,7 +61,7 @@ _SUPPORTED_PAIRS: list[dict[str, str]] = [
 # In-memory job store (Sprint 2 — replaced by D1 in Sprint 3)
 # ---------------------------------------------------------------------------
 
-_jobs: dict[str, "TranslationJob"] = {}
+_jobs: dict[str, TranslationJob] = {}
 
 
 # ---------------------------------------------------------------------------

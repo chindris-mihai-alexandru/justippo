@@ -9,13 +9,12 @@ Responsibilities:
 """
 
 import uuid
-from datetime import datetime, timezone
 from typing import Annotated
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
-from app.services.ocr_service import OCRService, OCRPage
+from app.services.ocr_service import OCRPage, OCRService
 
 router = APIRouter()
 _ocr = OCRService()

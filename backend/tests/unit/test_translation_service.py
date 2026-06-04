@@ -25,11 +25,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
-from app.services.translation_service import (
-    TranslationError,
-    TranslationJob,
-    TranslationService,
-)
+from app.services.translation_service import TranslationService
 
 # ---------------------------------------------------------------------------
 # Helpers / fixtures
