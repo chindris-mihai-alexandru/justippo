@@ -303,8 +303,9 @@ async def _run_doclayout_analysis(
     EPHEMERAL: page_images are in-memory PIL objects; nothing is persisted here.
     """
     try:
-        from app.integrations.ocr import analyze_layout  # type: ignore[import-untyped]
-        return await analyze_layout(pages=pages, page_images=page_images)
+        from app.integrations.ocr import analyze_layout  # type: ignore[attr-defined]
+        result: dict[str, object] = await analyze_layout(pages=pages, page_images=page_images)
+        return result
     except (ImportError, NotImplementedError):
         logger.warning(
             "DocLayout-YOLO integration unavailable — layout analysis skipped. "
@@ -465,8 +466,8 @@ class OCRService:
         raw_pages: list[dict[str, object]] = data.get("pages", [])  # type: ignore[assignment]
         results: list[OCRPage] = []
         for raw in raw_pages:
-            index: int = int(raw.get("index", 0))
-            text: str = str(raw.get("markdown", ""))
+            index: int = int(raw.get("index", 0) or 0)  # type: ignore[arg-type]
+            text: str = str(raw.get("markdown", "") or "")
             confidence_scores = raw.get("confidence_scores")
             confidence: float | None = None
             if isinstance(confidence_scores, dict):
