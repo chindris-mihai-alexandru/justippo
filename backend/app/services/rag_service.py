@@ -24,6 +24,7 @@ Production env-switch:
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from dataclasses import dataclass
 from typing import Any
@@ -245,7 +246,9 @@ class HindsightRAGService:
             List of dicts with keys: id, text, type, rank, chunk_id, entities.
             Empty list on no results — never raises on missing data.
         """
-        logger.debug("Querying bank=%s q=%r top_k=%d", self._bank_id, q, top_k)
+        # GDPR: never log raw query string — hash for correlation only (REM-6)
+        q_hash = hashlib.sha256(q.encode()).hexdigest()[:8]
+        logger.debug("Querying bank=%s q_hash=%s top_k=%d", self._bank_id, q_hash, top_k)
 
         response = await self._client.arecall(
             bank_id=self._bank_id,
@@ -272,10 +275,10 @@ class HindsightRAGService:
             )
 
         logger.info(
-            "query returned %d/%d results for q=%r",
+            "query returned %d/%d results for q_hash=%s",
             len(results),
             len(raw_results),
-            q,
+            q_hash,
         )
         return results
 

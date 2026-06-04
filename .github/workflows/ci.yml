@@ -35,6 +35,17 @@ jobs:
       - name: Type check (mypy)
         run: mypy app/ --ignore-missing-imports --explicit-package-bases
 
+      - name: Security — no direct LLM provider URLs (REM-8)
+        run: |
+          # Fail if any file in app/ contains a direct provider API URL.
+          # All LLM calls must route through get_gateway_url() in gateway.py.
+          if grep -rn "https://api\.mistral\|https://api\.openai\|https://api\.groq\|https://openrouter\.ai/api" app/ \
+            | grep -v "gateway\.py"; then
+            echo "FAIL: Direct LLM provider URL found outside gateway.py — use get_gateway_url() instead."
+            exit 1
+          fi
+          echo "OK: No direct provider URLs found."
+
       - name: Test with coverage
         run: pytest tests/ -v --cov=app --cov-report=xml --cov-report=term-missing
         env:

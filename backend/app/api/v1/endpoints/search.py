@@ -13,6 +13,7 @@ Responsibilities:
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 from collections.abc import AsyncGenerator
@@ -107,7 +108,9 @@ async def _sse_generator(
                 await asyncio.sleep(settings.SSE_CHUNK_DELAY_MS / 1000)
 
     except Exception as exc:  # noqa: BLE001
-        logger.exception("Upstream RAG error for q=%r: %s", q, exc)
+        # GDPR: never log raw query — hash for correlation only (REM-6)
+        q_hash = hashlib.sha256(q.encode()).hexdigest()[:8]
+        logger.exception("Upstream RAG error for q_hash=%s: %s", q_hash, exc)
         yield _sse_frame("error", {"message": str(exc)})
 
     # Always close with a done sentinel unless the client already left.
