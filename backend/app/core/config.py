@@ -8,7 +8,7 @@ Responsibilities:
 - Expose feature flags for gating Phase 2 / Sprint 3 functionality
 """
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -85,6 +85,21 @@ class Settings(BaseSettings):
     DATA_RESIDENCY_REGION: str = "EU"
     GDPR_CONSENT_REQUIRED: bool = True
     AUDIT_LOG_ENABLED: bool = True
+
+    @model_validator(mode="after")
+    def enforce_secret_key_in_production(self) -> "Settings":
+        """Refuse to start in production with the default placeholder secret key.
+
+        This prevents JWT tokens from being signed with a well-known string if
+        APP_SECRET_KEY is accidentally left as the default value in production.
+        Override via .env or Cloudflare Worker secret binding.
+        """
+        if self.APP_ENV == "production" and self.APP_SECRET_KEY == "change-me-in-production":
+            raise ValueError(
+                "APP_SECRET_KEY must be set to a secure random value in production. "
+                "Use: python -c \"import secrets; print(secrets.token_hex(32))\""
+            )
+        return self
 
     @property
     def cloudflare_ai_gateway_url(self) -> str:

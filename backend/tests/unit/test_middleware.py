@@ -18,14 +18,12 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
-import pytest
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.testclient import TestClient
 
 import app.core.config as _config_module
 from app.core.middleware import GDPRConsentMiddleware
-
 
 # ---------------------------------------------------------------------------
 # Helpers

@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1 import router as api_v1_router
 from app.core.config import settings
+from app.core.middleware import GDPRConsentMiddleware
 
 
 @asynccontextmanager
@@ -49,7 +50,7 @@ app.add_middleware(
 
 # GDPR Article 7 — consent gate (Sprint 1). Returns 451 for non-exempt routes
 # lacking an X-GDPR-Consent header. See docs/security/gdpr-compliance-report.md.
-from app.core.middleware import GDPRConsentMiddleware
+
 app.add_middleware(GDPRConsentMiddleware)
 
 # TODO: Sprint 2 — activate audit log middleware
