@@ -18,6 +18,7 @@ Usage in tests:
 from __future__ import annotations
 
 import logging
+from collections.abc import MutableMapping
 from typing import Any
 
 logger = logging.getLogger(__name__)
@@ -30,7 +31,7 @@ class D1Client:
         self._db = binding
 
     @classmethod
-    def from_scope(cls, scope: dict[str, Any]) -> D1Client | None:
+    def from_scope(cls, scope: MutableMapping[str, Any]) -> D1Client | None:
         """
         Extract the D1 binding from an ASGI scope dict.
 
