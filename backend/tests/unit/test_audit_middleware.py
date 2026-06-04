@@ -81,7 +81,7 @@ async def test_audit_write_on_documents_path() -> None:
         app = _make_app()
         client = TestClient(app, raise_server_exceptions=False)
         # TestClient is sync — use it directly (Starlette handles async internally)
-        resp = client.post("/api/v1/documents/", headers={"X-GDPR-Consent": "test"})
+        client.post("/api/v1/documents/", headers={"X-GDPR-Consent": "test"})
 
     mock_db.execute.assert_called_once()
     args = mock_db.execute.call_args
@@ -102,7 +102,7 @@ async def test_audit_write_on_translate_path() -> None:
     with patch("app.db.d1_client.D1Client.from_scope", return_value=mock_db):
         app = _make_app()
         client = TestClient(app, raise_server_exceptions=False)
-        resp = client.post("/api/v1/translate/", headers={"X-GDPR-Consent": "test"})
+        client.post("/api/v1/translate/", headers={"X-GDPR-Consent": "test"})
 
     mock_db.execute.assert_called_once()
 
@@ -115,7 +115,7 @@ async def test_no_audit_on_health_path() -> None:
     with patch("app.db.d1_client.D1Client.from_scope", return_value=mock_db):
         app = _make_app()
         client = TestClient(app, raise_server_exceptions=False)
-        resp = client.get("/api/v1/health/")
+        client.get("/api/v1/health/")
 
     mock_db.execute.assert_not_called()
 
@@ -128,7 +128,7 @@ async def test_no_audit_on_non_audited_path() -> None:
     with patch("app.db.d1_client.D1Client.from_scope", return_value=mock_db):
         app = _make_app()
         client = TestClient(app, raise_server_exceptions=False)
-        resp = client.get("/api/v1/search/")
+        client.get("/api/v1/search/")
 
     mock_db.execute.assert_not_called()
 
