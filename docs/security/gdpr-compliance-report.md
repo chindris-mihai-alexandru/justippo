@@ -20,7 +20,7 @@
 | 7 | Input validation | ⚠️ WARNING | 1 warning |
 | 8 | Translation pipeline — BabelDOC | ⏳ PENDING | Karen / #14 |
 
-**Totals: 4 BLOCKERs · 7 WARNINGs · 3 PASSes**
+**Totals: 3 BLOCKERs · 6 WARNINGs · 3 PASSes** *(updated 2026-06-04: 3-A resolved, REM-5 resolved)*
 
 > BLOCKERs must be resolved before final capstone submission.
 > WARNINGs are non-blocking but should be addressed in the sprint they become active code.
@@ -256,30 +256,12 @@ A live Groq key was committed to `.env.example` and was present in 3 commits in 
 this file is not committed, the key is already compromised via `.env.example`. Rotate
 immediately (see Blocker 5-A).
 
-### ⚠️ WARNING 5-C — Weak default `APP_SECRET_KEY`
-**File:** `backend/app/core/config.py`, line 22
+### ✅ RESOLVED 5-C — `APP_SECRET_KEY` production guard added (2026-06-04)
+**Commit:** `4115ab4` · **File:** `backend/app/core/config.py`
 
-```python
-APP_SECRET_KEY: str = Field(
-    default="change-me-in-production",
-    ...
-)
-```
-
-If `APP_SECRET_KEY` is not overridden via `.env` or Wrangler secrets, JWT tokens will be
-signed with a well-known string. The default is acceptable for local dev but must be
-rejected in production.
-
-**Fix:** Add a startup validator:
-```python
-from pydantic import model_validator
-
-@model_validator(mode="after")
-def enforce_secret_key_in_prod(self) -> "Settings":
-    if self.APP_ENV == "production" and self.APP_SECRET_KEY == "change-me-in-production":
-        raise ValueError("APP_SECRET_KEY must be set to a secure random value in production.")
-    return self
-```
+`@model_validator(mode="after")` added to `Settings`. If `APP_ENV=="production"` and
+`APP_SECRET_KEY` is still `"change-me-in-production"`, startup raises `ValueError` with
+a generation hint. No action needed for dev/staging.
 
 ### `.gitignore` coverage check
 
@@ -510,11 +492,9 @@ See Domain 6 / Warning 6-A.
 
 ---
 
-### ⚠️ WARNING REM-5 — Add production guard for `APP_SECRET_KEY` (Sprint 1)
-**File:** `backend/app/core/config.py` line 22
-
-Add a `@model_validator` that raises if `APP_ENV == "production"` and the key is the default
-placeholder. See Domain 5 / Warning 5-C.
+### ✅ RESOLVED REM-5 — `APP_SECRET_KEY` production guard (2026-06-04)
+**Commit:** `4115ab4` — `@model_validator(mode="after")` added to `Settings` in `config.py`.
+Raises `ValueError` on startup if `APP_ENV=="production"` and key is still the default placeholder.
 
 ---
 
