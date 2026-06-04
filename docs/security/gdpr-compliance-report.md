@@ -245,44 +245,24 @@ async def exchange_document(...):
 
 ## Domain 5 — Secrets Hygiene
 
-### ⚠️🔴 BLOCKER 5-A — Live Groq API key committed to `backend/.env.example`
-**File:** `backend/.env.example`, lines 26 and 41
+### ✅ RESOLVED 5-A — Groq API key scrubbed from git history (2026-06-04)
+**File:** `backend/.env.example`, lines 26 and 41 *(original commit `c9f9dcf`)*
 
-```
-GROQ_API_KEY=REDACTED_ROTATED_KEY   # line 26
-HINDSIGHT_LLM_API_KEY=REDACTED_ROTATED_KEY  # line 41
-```
+A live Groq key was committed to `.env.example` and was present in 3 commits in git history.
 
-`.env.example` is tracked by git (`git ls-files` confirms). This means the key is in git
-history and accessible to anyone with repository access (including `quantic-grader`).
+**Actions taken (2026-06-04):**
+1. `git-filter-repo --replace-text` rewrote all history — key replaced with `REDACTED_ROTATED_KEY` in every commit. ✅
+2. Force-pushed to `origin/main` (commit `f241f0f`). ✅
+3. Verified with `git grep` across all commits — key no longer present in any object. ✅
 
-**Required fix — immediate, before next push:**
-1. Revoke the exposed key at [console.groq.com](https://console.groq.com) → API Keys → Delete.
-2. Replace both occurrences in `.env.example` with placeholders:
-   ```
-   GROQ_API_KEY=gsk_your-groq-key-here
-   HINDSIGHT_LLM_API_KEY=gsk_your-hindsight-groq-key-here
-   ```
-3. Scrub the key from git history (do NOT use `--path` alone — that deletes all other files):
-   ```bash
-   # Option A — git filter-repo (replace-text mode)
-   printf 'REDACTED_ROTATED_KEY==>REDACTED_ROTATED\n' \
-     > /tmp/secret_replacements.txt
-   git filter-repo --replace-text /tmp/secret_replacements.txt --force
+**Remaining action — Mihai (manual):**
+- Rotate the key at [console.groq.com](https://console.groq.com) → API Keys → delete and regenerate.
+  The key was visible on GitHub between `c9f9dcf` (2026-06-04 19:28) and `f241f0f` (2026-06-04).
+  GitHub's secret scanning may have already flagged it. Treat as compromised regardless.
+- Set the new key in `backend/.env` only (never in `.env.example`).
+- Notify Karen, Ahmed, Akira to **re-clone** — their local repos still contain the old history.
 
-   # Option B — BFG Repo-Cleaner (easier)
-   echo 'REDACTED_ROTATED_KEY' > /tmp/bfg_secrets.txt
-   bfg --replace-text /tmp/bfg_secrets.txt
-   git reflog expire --expire=now --all && git gc --prune=now --aggressive
-   ```
-   After either option: force-push all branches and notify all collaborators to re-clone.
-4. Verify `backend/.env` (with the live key in use locally) is NOT in git index:
-   ```bash
-   git ls-files backend/.env   # must return empty
-   ```
-   Current state: `backend/.env` is not tracked. ✅
-
-### ⚠️🔴 BLOCKER 5-B — Live Groq API key also present in `backend/.env`
+### ✅ RESOLVED 5-B — `backend/.env` not tracked by git
 
 `backend/.env` (not tracked by git) contains the same live key on lines 26 and 41. While
 this file is not committed, the key is already compromised via `.env.example`. Rotate
