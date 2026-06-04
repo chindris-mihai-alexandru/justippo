@@ -47,9 +47,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# TODO: Sprint 1 — activate GDPR consent middleware
-# from app.core.middleware import GDPRConsentMiddleware
-# app.add_middleware(GDPRConsentMiddleware)
+# GDPR Article 7 — consent gate (Sprint 1). Returns 451 for non-exempt routes
+# lacking an X-GDPR-Consent header. See docs/security/gdpr-compliance-report.md.
+from app.core.middleware import GDPRConsentMiddleware
+app.add_middleware(GDPRConsentMiddleware)
 
 # TODO: Sprint 2 — activate audit log middleware
 # from app.core.middleware import AuditLogMiddleware
