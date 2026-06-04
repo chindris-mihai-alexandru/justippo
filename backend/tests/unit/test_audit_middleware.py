@@ -18,13 +18,11 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-from starlette.testclient import TestClient
 from fastapi import FastAPI
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.testclient import TestClient
 
 from app.core.middleware import AuditLogMiddleware
-
 
 # ---------------------------------------------------------------------------
 # Minimal test app
