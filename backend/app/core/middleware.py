@@ -65,13 +65,90 @@ class GDPRConsentMiddleware(BaseHTTPMiddleware):
 
 class AuditLogMiddleware(BaseHTTPMiddleware):
     """
-    Writes a structured audit log entry for every request touching
-    document data. Required for GDPR Article 30 (records of processing).
+    Writes a structured audit log entry for every request (GDPR Article 30).
 
-    Log schema (metadata only — never document content):
-        {timestamp, route, method, mime_type, target_lang, request_id_hash, status_code}
+    Log schema (metadata only — no document content, no PII):
+        timestamp, method, path, status_code, duration_ms,
+        request_id_hash, mime_type, target_lang
+
+    D1 binding is accessed via request.scope["env"].DB (Cloudflare ASGI bridge).
+    When DB is unavailable (local dev, CI), the middleware logs a debug warning
+    and passes the request through — audit logging must never break functionality.
+
+    Paths audited: /api/v1/documents/*, /api/v1/translate/*
+    Paths exempt:  /health/*, /api/docs, /api/redoc, /api/openapi.json
     """
 
+    _AUDIT_PATHS: tuple[str, ...] = ("/api/v1/documents", "/api/v1/translate")
+    _EXEMPT_PREFIXES: tuple[str, ...] = (
+        "/health",
+        "/api/v1/health",
+        "/api/docs",
+        "/api/redoc",
+        "/api/openapi.json",
+    )
+
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
-        # TODO: Sprint 2 — implement structured audit logging to D1/SQLite
-        raise NotImplementedError("Sprint 2 — audit log middleware")
+        import hashlib
+        import time
+        from datetime import UTC, datetime
+
+        from app.db.d1_client import D1Client
+
+        path: str = request.url.path
+
+        # Pass through exempt paths without any audit overhead
+        if any(path.startswith(p) for p in self._EXEMPT_PREFIXES):
+            return await call_next(request)
+
+        # Only audit document/translation operations
+        should_audit = any(path.startswith(p) for p in self._AUDIT_PATHS)
+
+        start = time.monotonic()
+        response = await call_next(request)
+        duration_ms = int((time.monotonic() - start) * 1000)
+
+        if not should_audit:
+            return response
+
+        # Extract metadata — never log document content
+        mime_type: str | None = request.headers.get("content-type", "").split(";")[0].strip() or None
+        # target_lang is a form field — only available via parsed body on POST,
+        # so we read it from query params as fallback (GET /search uses it too)
+        target_lang: str | None = request.query_params.get("target_lang")
+
+        # SHA256[:8] of a per-request nonce — provides traceability without PII
+        nonce = request.headers.get("x-request-id", str(time.monotonic_ns()))
+        request_id_hash = hashlib.sha256(nonce.encode()).hexdigest()[:8]
+
+        timestamp = datetime.now(UTC).isoformat()
+
+        # Write to D1 — gracefully skip when binding unavailable (dev/CI)
+        db = D1Client.from_scope(request.scope)
+        if db is None:
+            import logging
+            logging.getLogger(__name__).debug(
+                "AuditLogMiddleware: D1 binding unavailable — skipping write "
+                "(expected in local dev and CI)"
+            )
+        else:
+            await db.execute(
+                """
+                INSERT INTO audit_log
+                    (timestamp, method, path, status_code, duration_ms,
+                     request_id_hash, mime_type, target_lang)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                [
+                    timestamp,
+                    request.method,
+                    path,
+                    response.status_code,
+                    duration_ms,
+                    request_id_hash,
+                    mime_type,
+                    target_lang,
+                ],
+            )
+
+        return response

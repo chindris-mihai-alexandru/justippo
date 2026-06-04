@@ -53,9 +53,11 @@ app.add_middleware(
 
 app.add_middleware(GDPRConsentMiddleware)
 
-# TODO: Sprint 2 — activate audit log middleware
-# from app.core.middleware import AuditLogMiddleware
-# app.add_middleware(AuditLogMiddleware)
+# GDPR Article 30 — structured audit log for document/translation operations.
+# Writes metadata-only entries to D1; gracefully degrades (no-op) without binding.
+from app.core.middleware import AuditLogMiddleware  # noqa: E402
+
+app.add_middleware(AuditLogMiddleware)
 
 # ── Routers ───────────────────────────────────────────────────────────────────
 app.include_router(api_v1_router, prefix="/api/v1")
