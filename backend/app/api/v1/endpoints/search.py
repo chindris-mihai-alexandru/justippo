@@ -59,10 +59,7 @@ def _sse_frame(event: str, data: Any) -> str:
         event: SSE event type — one of "result", "error", "done".
         data:  Payload — serialised to JSON.  Strings are passed as-is.
     """
-    if isinstance(data, str):
-        serialised = data
-    else:
-        serialised = json.dumps(data, ensure_ascii=False)
+    serialised = data if isinstance(data, str) else json.dumps(data, ensure_ascii=False)
     return f"event: {event}\ndata: {serialised}\n\n"
 
 

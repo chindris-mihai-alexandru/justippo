@@ -23,10 +23,10 @@ from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api.v1.endpoints.search import _sse_frame, _sse_generator
-
+from app.api.v1.endpoints.search import _sse_frame, _sse_generator, router
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -283,8 +283,6 @@ class TestSearchStreamEndpoint:
     """
 
     def _make_app(self) -> Any:
-        from fastapi import FastAPI
-        from app.api.v1.endpoints.search import router
         app = FastAPI()
         app.include_router(router, prefix="/api/v1/search")
         return app
