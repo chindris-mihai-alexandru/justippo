@@ -20,7 +20,7 @@
 | 7 | Input validation | ⚠️ WARNING | 1 warning |
 | 8 | Translation pipeline — BabelDOC | ⏳ PENDING | Karen / #14 |
 
-**Totals: 3 BLOCKERs · 6 WARNINGs · 3 PASSes** *(updated 2026-06-04: 3-A resolved, REM-5 resolved)*
+**Totals: 3 BLOCKERs · 4 WARNINGs · 3 PASSes** *(updated 2026-06-04: 3-A, 5-A/B/C, REM-5, REM-6, REM-8 resolved)*
 
 > BLOCKERs must be resolved before final capstone submission.
 > WARNINGs are non-blocking but should be addressed in the sprint they become active code.
@@ -498,11 +498,10 @@ Raises `ValueError` on startup if `APP_ENV=="production"` and key is still the d
 
 ---
 
-### ⚠️ WARNING REM-6 — Downgrade/hash query string in log calls (Sprint 2, before RAG goes live)
-**Files:** `backend/app/api/v1/endpoints/search.py` line 110;
-`backend/app/services/rag_service.py` lines 248, 274
-
-Replace `q=%r` in log statements with a truncated hash. See Domain 1 / Warning 1-A.
+### ✅ RESOLVED REM-6 — Query string hashed in all log calls (2026-06-04)
+**Commit:** `9922763`
+- `search.py` L110: `q=%r` → `q_hash=<sha256[:8]>` in exception log
+- `rag_service.py`: `hashlib` imported at top; `q_hash` computed once, used in both `logger.debug` (L251) and `logger.info` (L277)
 
 ---
 
@@ -514,9 +513,9 @@ parameterized queries exclusively. See Domain 7 / Warning 7-A.
 
 ---
 
-### ⚠️ WARNING REM-8 — Add CI check for direct provider URL strings (Before Sprint 2 RAG PR)
-Add a CI step that greps `backend/app/` for `https://api.` and fails if any match is found
-outside of `gateway.py` and test files. See Domain 2 / Warning 2-A.
+### ✅ RESOLVED REM-8 — CI check for direct provider URLs added (2026-06-04)
+**Commit:** `9922763` · **File:** `.github/workflows/ci.yml`
+New CI step "Security — no direct LLM provider URLs" greps `app/` for Mistral/OpenAI/Groq/OpenRouter URLs and fails if any match found outside `gateway.py`.
 
 ---
 
