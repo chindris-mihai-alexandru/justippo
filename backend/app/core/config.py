@@ -51,6 +51,16 @@ class Settings(BaseSettings):
     HINDSIGHT_API_URL: str = "http://localhost:8600"
     EMBEDDING_MODEL: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
+    # ── SSE Streaming ────────────────────────────────────────────────────
+    SSE_CHUNK_DELAY_MS: int = Field(
+        default=0,
+        ge=0,
+        description=(
+            "Artificial delay (ms) between SSE result yields for backpressure / "
+            "client rate-limiting. Set to 0 (default) to disable."
+        ),
+    )
+
     # ── OCR ───────────────────────────────────────────────────────────────
     OCR_PROVIDER: str = "mistral"
     MISTRAL_API_KEY: str = ""

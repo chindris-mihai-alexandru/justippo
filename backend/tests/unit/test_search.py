@@ -1,0 +1,380 @@
+"""
+Unit tests for GET /api/v1/search SSE streaming endpoint (Sprint 2)
+
+Coverage:
+- _sse_frame() produces valid W3C SSE format for all three event types
+- _sse_generator() yields result → done on happy path
+- _sse_generator() yields error → done on upstream RAG exception
+- _sse_generator() stops cleanly on client disconnect (no exception raised)
+- search_stream() returns all required SSE headers
+- search_stream() falls back to stub stream when HindsightRAGService raises ImportError
+- Backpressure delay is skipped when SSE_CHUNK_DELAY_MS == 0
+- Backpressure delay is applied when SSE_CHUNK_DELAY_MS > 0
+
+All external calls (RAG, asyncio.sleep, request.is_disconnected) are mocked.
+No real network calls are made.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import AsyncGenerator
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.api.v1.endpoints.search import _sse_frame, _sse_generator
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+def _fake_request(*, disconnected_after: int = 999) -> MagicMock:
+    """
+    Build a mock fastapi.Request whose is_disconnected() returns True
+    after *disconnected_after* calls, allowing us to simulate a mid-stream
+    client disconnect.
+    """
+    call_count: list[int] = [0]
+
+    async def _is_disconnected() -> bool:
+        call_count[0] += 1
+        return call_count[0] > disconnected_after
+
+    req = MagicMock()
+    req.is_disconnected = _is_disconnected
+    return req
+
+
+def _fake_rag(results: list[dict[str, Any]]) -> MagicMock:
+    """Return a mock HindsightRAGService whose query() resolves to *results*."""
+    rag = MagicMock()
+    rag.query = AsyncMock(return_value=results)
+    return rag
+
+
+async def _collect(gen: AsyncGenerator[str, None]) -> list[str]:
+    """Drain an async generator into a list of strings."""
+    return [frame async for frame in gen]
+
+
+# ---------------------------------------------------------------------------
+# _sse_frame unit tests
+# ---------------------------------------------------------------------------
+
+
+class TestSseFrame:
+    def test_result_event_format(self) -> None:
+        frame = _sse_frame("result", {"id": "1", "text": "hello"})
+        lines = frame.split("\n")
+        assert lines[0] == "event: result"
+        assert lines[1].startswith("data: ")
+        payload = json.loads(lines[1][len("data: "):])
+        assert payload == {"id": "1", "text": "hello"}
+        # Must end with blank line (double newline → last element empty)
+        assert frame.endswith("\n\n")
+
+    def test_error_event_format(self) -> None:
+        frame = _sse_frame("error", {"message": "boom"})
+        assert frame.startswith("event: error\n")
+        assert '"message": "boom"' in frame
+        assert frame.endswith("\n\n")
+
+    def test_done_event_with_string_data(self) -> None:
+        frame = _sse_frame("done", "[DONE]")
+        assert frame == "event: done\ndata: [DONE]\n\n"
+
+    def test_non_ascii_characters_preserved(self) -> None:
+        frame = _sse_frame("result", {"text": "über Straße"})
+        assert "über Straße" in frame
+
+
+# ---------------------------------------------------------------------------
+# _sse_generator — happy path
+# ---------------------------------------------------------------------------
+
+
+class TestSseGeneratorHappyPath:
+    @pytest.mark.asyncio
+    async def test_yields_result_then_done(self) -> None:
+        results = [
+            {"id": "1", "text": "First result", "rank": 1},
+            {"id": "2", "text": "Second result", "rank": 2},
+        ]
+        rag = _fake_rag(results)
+        request = _fake_request()
+
+        with patch("app.api.v1.endpoints.search.settings") as mock_settings:
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            frames = await _collect(_sse_generator(q="test", top_k=5, rag=rag, request=request))
+
+        assert len(frames) == 3  # 2 results + 1 done
+        assert frames[0].startswith("event: result\n")
+        assert frames[1].startswith("event: result\n")
+        assert frames[2] == "event: done\ndata: [DONE]\n\n"
+
+    @pytest.mark.asyncio
+    async def test_result_payload_matches_rag_output(self) -> None:
+        results = [{"id": "42", "text": "Answer", "rank": 1}]
+        rag = _fake_rag(results)
+        request = _fake_request()
+
+        with patch("app.api.v1.endpoints.search.settings") as mock_settings:
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
+
+        data_line = frames[0].split("\n")[1]
+        payload = json.loads(data_line[len("data: "):])
+        assert payload["id"] == "42"
+        assert payload["text"] == "Answer"
+
+    @pytest.mark.asyncio
+    async def test_empty_results_yields_only_done(self) -> None:
+        rag = _fake_rag([])
+        request = _fake_request()
+
+        with patch("app.api.v1.endpoints.search.settings") as mock_settings:
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
+
+        assert frames == ["event: done\ndata: [DONE]\n\n"]
+
+
+# ---------------------------------------------------------------------------
+# _sse_generator — upstream error propagation
+# ---------------------------------------------------------------------------
+
+
+class TestSseGeneratorUpstreamError:
+    @pytest.mark.asyncio
+    async def test_rag_exception_yields_error_then_done(self) -> None:
+        rag = MagicMock()
+        rag.query = AsyncMock(side_effect=RuntimeError("Hindsight unreachable"))
+        request = _fake_request()
+
+        with patch("app.api.v1.endpoints.search.settings") as mock_settings:
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
+
+        assert len(frames) == 2
+        assert frames[0].startswith("event: error\n")
+        error_payload = json.loads(frames[0].split("\n")[1][len("data: "):])
+        assert "Hindsight unreachable" in error_payload["message"]
+        assert frames[1] == "event: done\ndata: [DONE]\n\n"
+
+    @pytest.mark.asyncio
+    async def test_rag_exception_does_not_raise(self) -> None:
+        """Generator must not propagate any exception to the caller."""
+        rag = MagicMock()
+        rag.query = AsyncMock(side_effect=Exception("unexpected"))
+        request = _fake_request()
+
+        with patch("app.api.v1.endpoints.search.settings") as mock_settings:
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            # Should complete without raising
+            frames = await _collect(_sse_generator(q="q", top_k=3, rag=rag, request=request))
+
+        # Confirm we got an error frame and not an exception
+        assert any("event: error" in f for f in frames)
+
+    @pytest.mark.asyncio
+    async def test_no_result_frames_emitted_on_rag_error(self) -> None:
+        rag = MagicMock()
+        rag.query = AsyncMock(side_effect=ValueError("bad query"))
+        request = _fake_request()
+
+        with patch("app.api.v1.endpoints.search.settings") as mock_settings:
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
+
+        result_frames = [f for f in frames if f.startswith("event: result")]
+        assert result_frames == []
+
+
+# ---------------------------------------------------------------------------
+# _sse_generator — client disconnect
+# ---------------------------------------------------------------------------
+
+
+class TestSseGeneratorClientDisconnect:
+    @pytest.mark.asyncio
+    async def test_disconnect_stops_generator_without_raising(self) -> None:
+        """
+        Simulate a client that disconnects after the first result.
+        Generator must stop cleanly — no exception, no done sentinel.
+        """
+        results = [{"id": str(i), "rank": i} for i in range(5)]
+        rag = _fake_rag(results)
+        # is_disconnected returns True starting from call 2 (after 1st result checked)
+        request = _fake_request(disconnected_after=1)
+
+        with patch("app.api.v1.endpoints.search.settings") as mock_settings:
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
+
+        # No exception raised — test passes if we get here
+        # done sentinel should NOT be emitted after disconnect
+        assert all("event: done" not in f for f in frames)
+
+    @pytest.mark.asyncio
+    async def test_disconnect_at_start_yields_nothing(self) -> None:
+        """Client disconnects before any result is checked."""
+        results = [{"id": "1"}]
+        rag = _fake_rag(results)
+        # Disconnected from the very first check
+        request = _fake_request(disconnected_after=0)
+
+        with patch("app.api.v1.endpoints.search.settings") as mock_settings:
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
+
+        assert frames == []
+
+
+# ---------------------------------------------------------------------------
+# _sse_generator — backpressure delay
+# ---------------------------------------------------------------------------
+
+
+class TestSseGeneratorBackpressure:
+    @pytest.mark.asyncio
+    async def test_no_sleep_when_delay_is_zero(self) -> None:
+        rag = _fake_rag([{"id": "1"}])
+        request = _fake_request()
+
+        with (
+            patch("app.api.v1.endpoints.search.settings") as mock_settings,
+            patch("app.api.v1.endpoints.search.asyncio.sleep", new_callable=AsyncMock) as mock_sleep,
+        ):
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
+
+        mock_sleep.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_sleep_called_when_delay_set(self) -> None:
+        rag = _fake_rag([{"id": "1"}, {"id": "2"}])
+        request = _fake_request()
+
+        with (
+            patch("app.api.v1.endpoints.search.settings") as mock_settings,
+            patch("app.api.v1.endpoints.search.asyncio.sleep", new_callable=AsyncMock) as mock_sleep,
+        ):
+            mock_settings.SSE_CHUNK_DELAY_MS = 50
+            await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
+
+        # Called once per yielded result (2 results → 2 sleeps)
+        assert mock_sleep.call_count == 2
+        mock_sleep.assert_called_with(0.05)
+
+
+# ---------------------------------------------------------------------------
+# search_stream endpoint — headers and integration
+# ---------------------------------------------------------------------------
+
+
+class TestSearchStreamEndpoint:
+    """
+    Integration-level tests using FastAPI TestClient.
+    HindsightRAGService is always mocked so no real network calls occur.
+    """
+
+    def _make_app(self) -> Any:
+        from fastapi import FastAPI
+        from app.api.v1.endpoints.search import router
+        app = FastAPI()
+        app.include_router(router, prefix="/api/v1/search")
+        return app
+
+    def test_response_has_required_sse_headers(self) -> None:
+        app = self._make_app()
+
+        with (
+            patch("app.api.v1.endpoints.search.HindsightRAGService") as mock_rag_cls,
+            patch("app.api.v1.endpoints.search.settings") as mock_settings,
+        ):
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            mock_rag_instance = MagicMock()
+            mock_rag_instance.query = AsyncMock(return_value=[])
+            mock_rag_cls.return_value = mock_rag_instance
+
+            with TestClient(app, raise_server_exceptions=True) as client:
+                resp = client.get("/api/v1/search/?q=test")
+
+        assert resp.headers["cache-control"] == "no-cache"
+        assert resp.headers["x-accel-buffering"] == "no"
+        assert "text/event-stream" in resp.headers["content-type"]
+        assert "charset=utf-8" in resp.headers["content-type"]
+        assert resp.headers.get("connection", "").lower() == "keep-alive"
+
+    def test_stub_stream_on_import_error(self) -> None:
+        """When HindsightRAGService raises ImportError, a stub stream is returned."""
+        app = self._make_app()
+
+        with (
+            patch("app.api.v1.endpoints.search.HindsightRAGService", side_effect=ImportError("no hindsight")),
+            patch("app.api.v1.endpoints.search.settings") as mock_settings,
+        ):
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            with TestClient(app) as client:
+                resp = client.get("/api/v1/search/?q=test")
+
+        assert resp.status_code == 200
+        body = resp.text
+        assert "event: result" in body
+        assert "Sprint" in body or "RAG not yet wired" in body
+        assert "event: done" in body
+
+    def test_rag_exception_does_not_return_500(self) -> None:
+        """Upstream RAG exceptions must be absorbed as SSE error events, not HTTP 500."""
+        app = self._make_app()
+
+        with (
+            patch("app.api.v1.endpoints.search.HindsightRAGService") as mock_rag_cls,
+            patch("app.api.v1.endpoints.search.settings") as mock_settings,
+        ):
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            mock_rag_instance = MagicMock()
+            mock_rag_instance.query = AsyncMock(side_effect=RuntimeError("db gone"))
+            mock_rag_cls.return_value = mock_rag_instance
+
+            with TestClient(app, raise_server_exceptions=False) as client:
+                resp = client.get("/api/v1/search/?q=test")
+
+        # Must be 200 (SSE stream opened) — error carried in body, not status code
+        assert resp.status_code == 200
+        assert "event: error" in resp.text
+        assert "db gone" in resp.text
+        assert "event: done" in resp.text
+
+    def test_all_three_event_types_in_correct_order(self) -> None:
+        """Verify result → (optional more results) → done ordering on happy path."""
+        app = self._make_app()
+        fake_results = [
+            {"id": "a", "text": "first", "rank": 1},
+            {"id": "b", "text": "second", "rank": 2},
+        ]
+
+        with (
+            patch("app.api.v1.endpoints.search.HindsightRAGService") as mock_rag_cls,
+            patch("app.api.v1.endpoints.search.settings") as mock_settings,
+        ):
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            mock_rag_instance = MagicMock()
+            mock_rag_instance.query = AsyncMock(return_value=fake_results)
+            mock_rag_cls.return_value = mock_rag_instance
+
+            with TestClient(app) as client:
+                resp = client.get("/api/v1/search/?q=docs&top_k=2")
+
+        body = resp.text
+        # Collect event types in order
+        event_types = [
+            line[len("event: "):].strip()
+            for line in body.splitlines()
+            if line.startswith("event: ")
+        ]
+        assert event_types == ["result", "result", "done"]
