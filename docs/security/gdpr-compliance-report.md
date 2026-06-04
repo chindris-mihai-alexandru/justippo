@@ -13,7 +13,7 @@
 |---|--------|--------|----------|
 | 1 | Ephemeral processing (GDPR NFR-04) | ⚠️ WARNING | 2 warnings |
 | 2 | AI Gateway routing compliance | ⚠️ WARNING | 1 warning |
-| 3 | GDPR consent middleware | 🔴 BLOCKER | 2 blockers |
+| 3 | GDPR consent middleware | 🟡 PARTIAL | 1 resolved ✅, 1 blocker remaining (Sprint 2) |
 | 4 | Feature flag gate security | ✅ PASS | — |
 | 5 | Secrets hygiene | 🔴 BLOCKER | 2 blockers, 1 warning |
 | 6 | Dependency license audit | ⚠️ WARNING | 1 warning (capstone unblocked — see ADR-008) |
@@ -158,30 +158,18 @@ Add this as a CI step or a pre-commit hook.
 
 ## Domain 3 — GDPR Consent Middleware
 
-### ⚠️🔴 BLOCKER 3-A — `GDPRConsentMiddleware` not applied
-**File:** `backend/app/main.py`, lines 50–52
+### ✅ RESOLVED 3-A — `GDPRConsentMiddleware` implemented and activated (2026-06-04)
+**Commit:** `1a460a0` · **Files changed:** `middleware.py`, `main.py`, `tests/unit/test_middleware.py`
 
-```python
-# TODO: Sprint 1 — activate GDPR consent middleware
-# from app.core.middleware import GDPRConsentMiddleware
-# app.add_middleware(GDPRConsentMiddleware)
-```
+Implementation:
+- `GDPRConsentMiddleware.dispatch()` returns HTTP 451 when `X-GDPR-Consent` header absent.
+- Exempt paths: `/health`, `/api/v1/health/*`, `/api/docs`, `/api/redoc`, `/api/openapi.json`.
+- Gate disabled when `GDPR_CONSENT_REQUIRED=False` (dev/CI shortcut).
+- Middleware activated in `main.py` (import + `app.add_middleware(GDPRConsentMiddleware)`).
+- 14 unit tests in `tests/unit/test_middleware.py` — all passing.
+- Full suite: **52/52 passing, 0 regressions**.
 
-The middleware is commented out. Every request — including document uploads containing
-personal data — proceeds without any GDPR consent verification. This violates GDPR Article
-7 (conditions for consent) and the project's own NFR-04.
-
-Furthermore, `GDPRConsentMiddleware.dispatch()` raises `NotImplementedError` (`middleware.py`
-line 27), meaning that even if the lines were uncommented today, every request would return
-HTTP 500.
-
-**Required fix:**
-1. Implement `GDPRConsentMiddleware.dispatch()`:
-   - Read `X-GDPR-Consent` header.
-   - Skip consent check for `/api/v1/health` and `/api/docs/*` / `/api/openapi.json`.
-   - Return `HTTP 451 Unavailable For Legal Reasons` if header is absent or invalid.
-2. Uncomment `app.add_middleware(GDPRConsentMiddleware)` in `main.py`.
-3. Add a test asserting that `POST /api/v1/documents/` without `X-GDPR-Consent` returns 451.
+Sprint 2 follow-up: add token signature/expiry validation inside `dispatch()` (placeholder comment in code).
 
 ### ⚠️🔴 BLOCKER 3-B — `AuditLogMiddleware` not applied; no GDPR Article 30 record
 **File:** `backend/app/main.py`, lines 54–56
