@@ -18,6 +18,7 @@ import glob
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
 
 from app.services.ocr_service import (
@@ -252,7 +253,7 @@ class TestTesseractFallbackOnTimeout:
             mock_client.__aenter__ = AsyncMock(return_value=mock_client)
             mock_client.__aexit__ = AsyncMock(return_value=False)
             # Simulate timeout
-            mock_client.post = AsyncMock(side_effect=TimeoutError())
+            mock_client.post = AsyncMock(side_effect=httpx.TimeoutException(""))
             mock_client_cls.return_value = mock_client
 
             mock_tess.return_value = tesseract_pages

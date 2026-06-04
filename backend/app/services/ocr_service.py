@@ -364,7 +364,7 @@ class OCRService:
         if settings.MISTRAL_OCR_ENABLED:
             try:
                 pages = await self._process_mistral(file_bytes, mime_type)
-            except TimeoutError:
+            except httpx.TimeoutException:
                 logger.warning(
                     "Mistral OCR timed out after %ds — falling back to Tesseract.",
                     _MISTRAL_TIMEOUT_SECONDS,
@@ -506,7 +506,7 @@ class OCRService:
 
         # Run the blocking pytesseract calls in a thread pool to avoid blocking
         # the async event loop.
-        loop = asyncio.get_event_loop()
+        loop = asyncio.get_running_loop()
         return await loop.run_in_executor(
             None, self._run_tesseract_sync, file_bytes, mime_type, lang
         )
