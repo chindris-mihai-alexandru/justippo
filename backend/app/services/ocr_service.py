@@ -27,7 +27,7 @@ import logging
 from dataclasses import dataclass, field
 from io import BytesIO
 from pathlib import Path
-from typing import TYPE_CHECKING, Optional, TypedDict
+from typing import TYPE_CHECKING, TypedDict
 
 import httpx
 
@@ -103,7 +103,7 @@ class OCRPage(TypedDict):
     """
     page: int
     text: str
-    confidence: Optional[float]
+    confidence: float | None
 
 
 # ---------------------------------------------------------------------------
@@ -173,7 +173,7 @@ def _validate_pdf_path(file_path: Path) -> None:
         )
 
 
-def _open_pdf(file_path: Path) -> "pdfium.PdfDocument":
+def _open_pdf(file_path: Path) -> pdfium.PdfDocument:
     """Open a PDF with comprehensive error handling."""
     _validate_pdf_path(file_path)
     try:
@@ -226,7 +226,7 @@ def pdf_extract_text(file_path: Path) -> str:
 
 def pdf_render_pages(
     file_path: Path, *, dpi: int = _DEFAULT_RENDER_DPI
-) -> "Generator[Image.Image, None, None]":
+) -> Generator[Image.Image, None, None]:
     """Yield each page of a PDF as a PIL Image at the given DPI.
 
     EPHEMERAL: images are held in memory only — never written to disk.
@@ -254,7 +254,7 @@ def pdf_render_pages(
 
 def _render_pdf_bytes_to_pil_images(
     pdf_bytes: bytes, *, dpi: int = _DEFAULT_RENDER_DPI
-) -> list["Image.Image"]:
+) -> list[Image.Image]:
     """Render all pages of an in-memory PDF buffer to PIL Images.
 
     EPHEMERAL: pdf_bytes and resulting images never touch the filesystem.
@@ -265,7 +265,7 @@ def _render_pdf_bytes_to_pil_images(
     # EPHEMERAL: PdfDocument(bytes) loads the PDF entirely in RAM;
     # no intermediate file is written by pypdfium2 for this call path.
     pdf = pdfium.PdfDocument(pdf_bytes)
-    images: list["Image.Image"] = []
+    images: list[Image.Image] = []
     scale = dpi / 72
     try:
         for i in range(len(pdf)):
@@ -295,7 +295,7 @@ def pdf_metadata(file_path: Path) -> dict[str, str]:
 
 async def _run_doclayout_analysis(
     pages: list[OCRPage],
-    page_images: list["Image.Image"] | None,
+    page_images: list[Image.Image] | None,
 ) -> dict[str, object]:
     """Pass OCR results to DocLayout-YOLO for layout analysis.
 
@@ -363,7 +363,7 @@ class OCRService:
         if settings.MISTRAL_OCR_ENABLED:
             try:
                 pages = await self._process_mistral(file_bytes, mime_type)
-            except asyncio.TimeoutError:
+            except TimeoutError:
                 logger.warning(
                     "Mistral OCR timed out after %ds — falling back to Tesseract.",
                     _MISTRAL_TIMEOUT_SECONDS,
@@ -468,7 +468,7 @@ class OCRService:
             index: int = int(raw.get("index", 0))
             text: str = str(raw.get("markdown", ""))
             confidence_scores = raw.get("confidence_scores")
-            confidence: Optional[float] = None
+            confidence: float | None = None
             if isinstance(confidence_scores, dict):
                 avg = confidence_scores.get("average_page_confidence_score")
                 if avg is not None:

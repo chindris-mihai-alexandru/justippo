@@ -14,18 +14,13 @@ All HTTP calls are mocked — no real network calls are made.
 
 from __future__ import annotations
 
-import asyncio
 import glob
-import os
-from io import BytesIO
-from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
 from app.services.ocr_service import (
-    MistralOCRError,
     OCRPage,
     OCRService,
 )
@@ -239,7 +234,7 @@ class TestTesseractFallbackOn503:
 class TestTesseractFallbackOnTimeout:
     @pytest.mark.asyncio
     async def test_falls_back_to_tesseract_on_timeout(self) -> None:
-        """Mistral request raises asyncio.TimeoutError → falls through to Tesseract."""
+        """Mistral request raises TimeoutError → falls through to Tesseract."""
         service = OCRService()
         tesseract_pages: list[OCRPage] = [
             OCRPage(page=1, text="Timeout fallback text", confidence=None)
@@ -258,7 +253,7 @@ class TestTesseractFallbackOnTimeout:
             mock_client.__aenter__ = AsyncMock(return_value=mock_client)
             mock_client.__aexit__ = AsyncMock(return_value=False)
             # Simulate timeout
-            mock_client.post = AsyncMock(side_effect=asyncio.TimeoutError())
+            mock_client.post = AsyncMock(side_effect=TimeoutError())
             mock_client_cls.return_value = mock_client
 
             mock_tess.return_value = tesseract_pages
@@ -279,7 +274,7 @@ class TestTesseractFallbackOnTimeout:
 
         with (
             patch("app.services.ocr_service.settings") as mock_settings,
-            patch("app.services.ocr_service.httpx.AsyncClient") as mock_client_cls,
+            patch("app.services.ocr_service.httpx.AsyncClient"),
             patch("app.services.ocr_service._run_doclayout_analysis", new_callable=AsyncMock),
             patch.object(service, "_process_tesseract", new_callable=AsyncMock) as mock_tess,
             patch.object(service, "_process_mistral", new_callable=AsyncMock) as mock_mist,
