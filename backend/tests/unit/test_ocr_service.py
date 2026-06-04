@@ -198,6 +198,38 @@ class TestTesseractFallbackOn503:
         assert pages[0]["text"] == "Tesseract text"
 
     @pytest.mark.asyncio
+    async def test_mistral_4xx_raises_not_falls_back(self) -> None:
+        """Mistral 4xx (bad auth/bad request) must raise MistralOCRError, not fall back.
+
+        Falling back to Tesseract on 4xx would silently produce garbage output
+        while masking misconfiguration (e.g. wrong API key).
+        """
+        service = OCRService()
+        mock_401 = _make_httpx_response(401, text="Unauthorized")
+
+        with (
+            patch("app.services.ocr_service.settings") as mock_settings,
+            patch("app.services.ocr_service.httpx.AsyncClient") as mock_client_cls,
+            patch("app.services.ocr_service._run_doclayout_analysis", new_callable=AsyncMock),
+            patch.object(service, "_process_tesseract", new_callable=AsyncMock) as mock_tess,
+        ):
+            mock_settings.MISTRAL_OCR_ENABLED = True
+            mock_settings.MISTRAL_API_KEY = "bad-key"
+
+            mock_client = AsyncMock()
+            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+            mock_client.__aexit__ = AsyncMock(return_value=False)
+            mock_client.post = AsyncMock(return_value=mock_401)
+            mock_client_cls.return_value = mock_client
+
+            from app.services.ocr_service import MistralOCRError
+            with pytest.raises(MistralOCRError) as exc_info:
+                await service.process(_FAKE_PDF_BYTES, "application/pdf")
+
+        assert exc_info.value.status_code == 401
+        mock_tess.assert_not_called()
+
+    @pytest.mark.asyncio
     async def test_confidence_is_none_in_tesseract_results(self) -> None:
         """Tesseract results always have confidence=None to signal fallback was used."""
         service = OCRService()

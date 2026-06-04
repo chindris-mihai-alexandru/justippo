@@ -370,6 +370,11 @@ class OCRService:
                     _MISTRAL_TIMEOUT_SECONDS,
                 )
             except MistralOCRError as exc:
+                if exc.status_code < 500:
+                    # 4xx = bad auth / malformed request — Tesseract cannot fix this;
+                    # re-raise so the caller gets a meaningful error instead of silent
+                    # garbage output from Tesseract.
+                    raise
                 logger.warning(
                     "Mistral OCR returned %s — falling back to Tesseract.", exc
                 )
@@ -409,7 +414,7 @@ class OCRService:
 
         Raises:
             MistralOCRError: on any 4xx/5xx HTTP response from the gateway.
-            asyncio.TimeoutError: if the request exceeds _MISTRAL_TIMEOUT_SECONDS.
+            httpx.TimeoutException: if the request exceeds _MISTRAL_TIMEOUT_SECONDS.
         """
         # EPHEMERAL: base64.b64encode() returns a bytes object in RAM only.
         # Do NOT write b64_str to a file or DB — it is the full document content.
