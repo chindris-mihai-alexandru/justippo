@@ -68,8 +68,13 @@ class Settings(BaseSettings):
     TESSERACT_LANG: str = "eng"        # Tesseract language pack(s), e.g. "eng+deu+fra"
 
     # ── Translation ───────────────────────────────────────────────────────
-    TRANSLATION_PROVIDER: str = "babeldoc"
-    DEEPL_API_KEY: str = ""
+    # Sprint 2: Cloudflare Workers AI m2m100-1.2b (free, Pyodide-safe, EN/DE/FR)
+    # Post-graduation community: BabelDOC sidecar (AGPL, layout-preserving)
+    # Post-graduation commercial: Doclingo API or Argos Translate (MIT)
+    # Note: DeepL API is excluded — ToS §8.1.1(f) prohibits use in translation products.
+    TRANSLATION_PROVIDER: str = "cf_workers_ai"  # cf_workers_ai | babeldoc_sidecar
+    CF_WORKERS_AI_API_TOKEN: str = ""            # Set via Cloudflare Worker secret or .env
+    CF_WORKERS_AI_TRANSLATION_MODEL: str = "@cf/meta/m2m100-1.2b"
 
     # ── Matrix Protocol ───────────────────────────────────────────────────
     MATRIX_HOMESERVER_URL: str = "https://matrix.org"

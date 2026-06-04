@@ -152,6 +152,49 @@ Adopt an **Open Core** model with **AGPL-3.0 dual licensing**:
 
 ---
 
+## Addendum — 2026-06-04 (Post-Sprint 1 Research Findings)
+
+### BabelDOC#595: Confirmed Closed — No Commercial License Possible
+
+The BabelDOC maintainer (`@awwaawwa`) closed issue [funstory-ai/BabelDOC#595](https://github.com/funstory-ai/BabelDOC/issues/595) with:
+
+> "BabelDOC cannot provide a commercial license. It can only be based on AGPL. Brief reason: BabelDOC was developed based on a large amount of existing AGPL-licensed code, such as pdf2zh and pdfminer."
+
+**Impact:** The commercial tier cannot use BabelDOC regardless of willingness to pay. The community edition path (AGPL-compatible) is unaffected.
+
+### DeepL API: Blocked for EvidenceEU's Core Use Case
+
+DeepL Pro Terms §8.1.1(f) explicitly prohibits using the API in:
+
+> "a similar product, service or API whose **primary purpose** is to provide services based on machine learning, **including but not limited to translations**"
+
+EvidenceEU's primary purpose is document translation. DeepL API is legally unavailable for our commercial tier. This eliminates DeepL from both the capstone and post-graduation stacks.
+
+**Note:** Cloudflare Workers AI (`m2m100-1.2b`) has no such restriction — it is a compute service, not a translation product ToS.
+
+### BabelDOC Cannot Run in Pyodide (Cloudflare Python Worker)
+
+BabelDOC requires PyTorch, DocLayout-YOLO (ONNX/CUDA), and disk I/O — none of which are available in the Pyodide WebAssembly sandbox used by Cloudflare Python Workers.
+
+**Consequence for Sprint 2:** "BabelDOC wiring" is re-scoped:
+- **Sprint 2 (capstone demo):** Use **Cloudflare Workers AI `@cf/meta/m2m100-1.2b`** for text-block translation. Free, Pyodide-compatible (HTTP call via `httpx`), supports EN/DE/FR. Translation quality is lower than BabelDOC but sufficient for an end-to-end demo.
+- **Sprint 3 / Post-capstone:** BabelDOC as an external Docker sidecar called via HTTP from the Worker. This restores layout-preserving translation for the community edition.
+
+### Updated Translation Engine Decision Matrix
+
+| Tier | Engine | Reason |
+|------|--------|--------|
+| **Capstone demo (Sprint 2)** | CF Workers AI `m2m100-1.2b` | Free, in-stack, Pyodide-safe, EN/DE/FR |
+| **Community edition (post-graduation)** | BabelDOC (external sidecar, AGPL) | Layout-preserving; AGPL compatible with our AGPL |
+| **Commercial tier (post-graduation)** | Doclingo API or Argos Translate (MIT, self-hosted) | No AGPL/ToS restriction; Doclingo preserves layout via API |
+
+### ADR-002 and ClickUp Task Update
+
+- **ADR-002** ("BabelDOC is the translation engine"): Still valid for the community edition. The capstone uses m2m100 as a demo-tier bridge.
+- **ClickUp 869dj9x2u** ("Evaluate BabelDOC alternatives"): Rename to "Evaluate translation engines for commercial tier" — **DONE** (this addendum is the deliverable). Close or move to Sprint 3 planning.
+
+---
+
 ## Related
 
 - [ADR-006](ADR-006-pdf-extraction-license.md) — PDF extraction license (BLOCKER reframed)

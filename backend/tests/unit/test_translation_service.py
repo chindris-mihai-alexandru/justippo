@@ -1,0 +1,332 @@
+"""
+Unit tests for TranslationService (Sprint 2)
+
+Coverage:
+- translate() happy path — mocked CF Workers AI m2m100 response
+- translate() with unsupported target language → status="failed"
+- translate() with unsupported source language → status="failed"
+- translate() with no pages → status="done", empty translated_pages
+- translate() with empty page text → empty text passthrough
+- translate() with CF Workers AI 500 → status="failed"
+- translate() with CF Workers AI errors array → status="failed"
+- get_job() returns correct job after translate()
+- get_job() returns None for unknown job_id
+- get_supported_language_pairs() returns all 6 EN/DE/FR pairs
+- _call_m2m100 "auto" source defaults to "en"
+
+All HTTP calls are mocked — no real network calls are made.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import httpx
+import pytest
+
+from app.services.translation_service import (
+    TranslationError,
+    TranslationJob,
+    TranslationService,
+)
+
+# ---------------------------------------------------------------------------
+# Helpers / fixtures
+# ---------------------------------------------------------------------------
+
+_PAGES_EN: list[dict[str, object]] = [
+    {"page": 1, "text": "Hello world", "confidence": 0.98},
+    {"page": 2, "text": "Second page content", "confidence": 0.95},
+]
+
+_M2M100_SUCCESS: dict[str, Any] = {
+    "success": True,
+    "result": {"translated_text": "Hallo Welt"},
+    "errors": [],
+}
+
+_M2M100_SUCCESS_P2: dict[str, Any] = {
+    "success": True,
+    "result": {"translated_text": "Inhalt der zweiten Seite"},
+    "errors": [],
+}
+
+
+def _mock_m2m100_response(payload: dict[str, Any]) -> MagicMock:
+    resp = MagicMock(spec=httpx.Response)
+    resp.status_code = 200
+    resp.json.return_value = payload
+    return resp
+
+
+# ---------------------------------------------------------------------------
+# translate() — happy path
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_translate_happy_path() -> None:
+    svc = TranslationService()
+    call_count = 0
+
+    async def fake_post(url: str, **kwargs: Any) -> MagicMock:
+        nonlocal call_count
+        call_count += 1
+        return _mock_m2m100_response(
+            _M2M100_SUCCESS if call_count == 1 else _M2M100_SUCCESS_P2
+        )
+
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.post = fake_post
+
+    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
+        job = await svc.translate(
+            document_id="doc-001",
+            source_language="en",
+            target_language="de",
+            pages=_PAGES_EN,
+        )
+
+    assert job.status == "done"
+    assert job.error is None
+    assert len(job.translated_pages) == 2
+    assert job.translated_pages[0]["text"] == "Hallo Welt"
+    assert job.translated_pages[1]["text"] == "Inhalt der zweiten Seite"
+    assert call_count == 2
+
+
+# ---------------------------------------------------------------------------
+# translate() — language validation
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_translate_unsupported_target_language() -> None:
+    svc = TranslationService()
+    job = await svc.translate(
+        document_id="doc-002",
+        source_language="en",
+        target_language="es",  # not supported in MVP
+        pages=_PAGES_EN,
+    )
+    assert job.status == "failed"
+    assert "es" in (job.error or "")
+
+
+@pytest.mark.asyncio
+async def test_translate_unsupported_source_language() -> None:
+    svc = TranslationService()
+    job = await svc.translate(
+        document_id="doc-003",
+        source_language="zh",  # not supported
+        target_language="de",
+        pages=_PAGES_EN,
+    )
+    assert job.status == "failed"
+    assert "zh" in (job.error or "")
+
+
+@pytest.mark.asyncio
+async def test_translate_auto_source_language_is_accepted() -> None:
+    """source_language='auto' should bypass source validation and succeed."""
+    svc = TranslationService()
+
+    mock_resp = _mock_m2m100_response(_M2M100_SUCCESS)
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.post = AsyncMock(return_value=mock_resp)
+
+    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
+        job = await svc.translate(
+            document_id="doc-auto",
+            source_language="auto",
+            target_language="de",
+            pages=[{"page": 1, "text": "Hello"}],
+        )
+
+    assert job.status == "done"
+
+
+# ---------------------------------------------------------------------------
+# translate() — empty / None pages
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_translate_no_pages_returns_done() -> None:
+    svc = TranslationService()
+    job = await svc.translate(
+        document_id="doc-004",
+        source_language="en",
+        target_language="fr",
+        pages=None,
+    )
+    assert job.status == "done"
+    assert job.translated_pages == []
+    assert job.error is None
+
+
+@pytest.mark.asyncio
+async def test_translate_empty_page_text_passthrough() -> None:
+    """Pages with empty text should appear in output with empty string, no API call."""
+    svc = TranslationService()
+    pages = [{"page": 1, "text": "   "}]  # whitespace only
+
+    with patch("app.services.translation_service.httpx.AsyncClient") as mock_cls:
+        mock_cls.return_value.__aenter__ = AsyncMock()
+        mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
+        job = await svc.translate(
+            document_id="doc-005",
+            source_language="en",
+            target_language="de",
+            pages=pages,
+        )
+
+    assert job.status == "done"
+    assert job.translated_pages[0]["text"] == ""
+    # No HTTP call should have been made for empty text
+    mock_cls.return_value.__aenter__.return_value.post.assert_not_called()
+
+
+# ---------------------------------------------------------------------------
+# translate() — CF Workers AI error handling
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_translate_api_500_sets_failed() -> None:
+    svc = TranslationService()
+
+    error_resp = MagicMock(spec=httpx.Response)
+    error_resp.status_code = 500
+    error_resp.text = "Internal Server Error"
+
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.post = AsyncMock(return_value=error_resp)
+
+    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
+        job = await svc.translate(
+            document_id="doc-006",
+            source_language="en",
+            target_language="de",
+            pages=[{"page": 1, "text": "Hello"}],
+        )
+
+    assert job.status == "failed"
+    assert "500" in (job.error or "")
+
+
+@pytest.mark.asyncio
+async def test_translate_api_errors_array_sets_failed() -> None:
+    svc = TranslationService()
+
+    error_payload = {"success": False, "result": {}, "errors": [{"message": "quota exceeded"}]}
+    mock_resp = _mock_m2m100_response(error_payload)
+    mock_resp.status_code = 200
+
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.post = AsyncMock(return_value=mock_resp)
+
+    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
+        job = await svc.translate(
+            document_id="doc-007",
+            source_language="en",
+            target_language="de",
+            pages=[{"page": 1, "text": "Hello"}],
+        )
+
+    assert job.status == "failed"
+    assert job.error is not None
+
+
+# ---------------------------------------------------------------------------
+# get_job()
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_get_job_returns_correct_job() -> None:
+    svc = TranslationService()
+
+    mock_resp = _mock_m2m100_response(_M2M100_SUCCESS)
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.post = AsyncMock(return_value=mock_resp)
+
+    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
+        job = await svc.translate(
+            document_id="doc-008",
+            source_language="en",
+            target_language="fr",
+            pages=[{"page": 1, "text": "Hello"}],
+        )
+
+    retrieved = await svc.get_job(job.job_id)
+    assert retrieved is not None
+    assert retrieved.job_id == job.job_id
+    assert retrieved.status == "done"
+
+
+@pytest.mark.asyncio
+async def test_get_job_unknown_id_returns_none() -> None:
+    svc = TranslationService()
+    result = await svc.get_job("non-existent-job-id")
+    assert result is None
+
+
+# ---------------------------------------------------------------------------
+# get_supported_language_pairs()
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_supported_language_pairs_count() -> None:
+    svc = TranslationService()
+    pairs = await svc.get_supported_language_pairs()
+    # 3 languages × 2 directions = 6 pairs
+    assert len(pairs) == 6
+    langs = {p["source"] for p in pairs} | {p["target"] for p in pairs}
+    assert langs == {"en", "de", "fr"}
+
+
+@pytest.mark.asyncio
+async def test_supported_language_pairs_no_self_pairs() -> None:
+    svc = TranslationService()
+    pairs = await svc.get_supported_language_pairs()
+    for pair in pairs:
+        assert pair["source"] != pair["target"]
+
+
+# ---------------------------------------------------------------------------
+# _call_m2m100 — auto source defaults to "en"
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_call_m2m100_auto_source_defaults_to_en() -> None:
+    svc = TranslationService()
+    captured: list[dict[str, object]] = []
+
+    async def fake_post(url: str, json: dict[str, object], **kwargs: Any) -> MagicMock:
+        captured.append(json)
+        return _mock_m2m100_response(_M2M100_SUCCESS)
+
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.post = fake_post
+
+    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
+        await svc._call_m2m100(text="Hello", source_lang="auto", target_lang="de")
+
+    assert len(captured) == 1
+    assert captured[0]["source_lang"] == "en"

@@ -1,44 +1,87 @@
 """
-Translate Endpoint — Layout-Preserving Document Translation (Sprint 2)
+Translate Endpoint — Document Translation via CF Workers AI (Sprint 2)
 
 Responsibilities:
-- Accept a document_id or raw file and target language
-- Delegate to TranslationService (BabelDOC pipeline)
-- Stream translation progress via SSE
-- Return download URL for the translated document
+- Accept a document_id, source/target language, and optional pre-extracted pages
+- Delegate to TranslationService (CF Workers AI m2m100-1.2b)
+- Return job_id, status, and translated pages
+- GET /status/{job_id} for job polling (Sprint 2: in-memory store)
+
+Sprint 3: replace in-memory job store with D1, add SSE progress streaming.
 """
 
-from fastapi import APIRouter
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+
+from app.services.translation_service import TranslationService
 
 router = APIRouter()
+_svc = TranslationService()
 
 
 class TranslationRequest(BaseModel):
     document_id: str
-    source_language: str        # ISO 639-1, or "auto" for detection
-    target_language: str        # en | de | fr
+    source_language: str = Field(default="auto", description="ISO 639-1 or 'auto'")
+    target_language: str = Field(description="ISO 639-1: en | de | fr")
     preserve_layout: bool = True
+    pages: list[dict[str, object]] | None = Field(
+        default=None,
+        description="Pre-extracted OCR pages: [{page: int, text: str}]. "
+                    "If omitted, translation runs on empty content (stub mode).",
+    )
 
 
 class TranslationResponse(BaseModel):
     job_id: str
-    status: str                 # queued | processing | done | failed
-    download_url: str | None = None
+    status: str                                   # queued | processing | done | failed
+    translated_pages: list[dict[str, object]] = []
+    error: str | None = None
+    download_url: str | None = None               # Sprint 3: R2 signed URL
 
 
-@router.post("/", response_model=TranslationResponse)
+class LanguagePairsResponse(BaseModel):
+    pairs: list[dict[str, str]]
+
+
+@router.post("/", response_model=TranslationResponse, status_code=200)
 async def translate_document(request: TranslationRequest) -> TranslationResponse:
     """
-    Enqueue a translation job for the given document.
-    Uses BabelDOC (DocLayout-YOLO) to preserve tables, columns, and signatures.
+    Translate a document's extracted text to the target language.
+
+    Uses Cloudflare Workers AI @cf/meta/m2m100-1.2b (EN/DE/FR).
+    Pass `pages` from a prior OCR call; omit to run in stub mode (empty result).
     """
-    # TODO: Sprint 2 — wire to TranslationService.translate()
-    raise NotImplementedError("Sprint 2 — translation endpoint")
+    job = await _svc.translate(
+        document_id=request.document_id,
+        source_language=request.source_language,
+        target_language=request.target_language,
+        pages=request.pages,
+        preserve_layout=request.preserve_layout,
+    )
+    return TranslationResponse(
+        job_id=job.job_id,
+        status=job.status,
+        translated_pages=job.translated_pages,
+        error=job.error,
+    )
 
 
 @router.get("/status/{job_id}", response_model=TranslationResponse)
 async def get_translation_status(job_id: str) -> TranslationResponse:
-    """Poll translation job status."""
-    # TODO: Sprint 2 — fetch job status from DB
-    raise NotImplementedError("Sprint 2 — translation status polling")
+    """Poll translation job status by job_id."""
+    job = await _svc.get_job(job_id)
+    if job is None:
+        raise HTTPException(status_code=404, detail=f"Translation job '{job_id}' not found.")
+    return TranslationResponse(
+        job_id=job.job_id,
+        status=job.status,
+        translated_pages=job.translated_pages,
+        error=job.error,
+    )
+
+
+@router.get("/languages", response_model=LanguagePairsResponse)
+async def list_supported_languages() -> LanguagePairsResponse:
+    """Return all supported source→target language pairs."""
+    pairs = await _svc.get_supported_language_pairs()
+    return LanguagePairsResponse(pairs=pairs)

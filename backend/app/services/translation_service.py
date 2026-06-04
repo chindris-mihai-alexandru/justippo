@@ -2,16 +2,60 @@
 Translation Service — Layout-Preserving Document Translation (Sprint 2)
 
 Responsibilities:
-- Accept a document (PDF or extracted content) and target language
-- Route to BabelDOC (primary) or DeepL (fallback) based on config
-- Preserve document layout: tables, columns, headers, signatures
-- Return a translated PDF with original formatting intact
+- Accept OCR-extracted text blocks and a target language
+- Route to Cloudflare Workers AI m2m100-1.2b (Sprint 2, Pyodide-safe)
+- Return per-page translated text with job tracking
+- Preserve an in-memory job store (ephemeral; Sprint 3 wires to D1)
 
 Data flow:
-  document → ocr_service.extract() → babeldoc.translate() → layout_reconstruct() → translated_pdf
+  document_id → OCRService.process() → [OCRPage, ...]
+    → TranslationService.translate()
+    → [CF Workers AI m2m100-1.2b per block]
+    → TranslationJob(status="done", pages=[...])
+
+Engine roadmap (see ADR-008 Addendum 2026-06-04):
+  Sprint 2 demo  : CF Workers AI @cf/meta/m2m100-1.2b  (free, HTTP, Pyodide-safe)
+  Community tier : BabelDOC sidecar (AGPL, layout-preserving, Docker)
+  Commercial tier: Doclingo API or Argos Translate (MIT, no ToS restriction)
+  EXCLUDED       : DeepL API — ToS §8.1.1(f) prohibits use in translation products
 """
 
-from dataclasses import dataclass
+from __future__ import annotations
+
+import logging
+import uuid
+from dataclasses import dataclass, field
+
+import httpx
+
+from app.core.config import settings
+from app.integrations.cloudflare.gateway import get_gateway_url
+
+logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------------
+# Supported language pairs for m2m100-1.2b (MVP scope: EN / DE / FR)
+# ---------------------------------------------------------------------------
+
+_SUPPORTED_LANGUAGES: frozenset[str] = frozenset({"en", "de", "fr"})
+
+_SUPPORTED_PAIRS: list[dict[str, str]] = [
+    {"source": src, "target": tgt}
+    for src in _SUPPORTED_LANGUAGES
+    for tgt in _SUPPORTED_LANGUAGES
+    if src != tgt
+]
+
+# ---------------------------------------------------------------------------
+# In-memory job store (Sprint 2 — replaced by D1 in Sprint 3)
+# ---------------------------------------------------------------------------
+
+_jobs: dict[str, "TranslationJob"] = {}
+
+
+# ---------------------------------------------------------------------------
+# Data model
+# ---------------------------------------------------------------------------
 
 
 @dataclass
@@ -20,19 +64,44 @@ class TranslationJob:
     document_id: str
     source_language: str
     target_language: str
-    status: str                 # queued | processing | done | failed
-    output_path: str | None = None
+    status: str                          # queued | processing | done | failed
+    translated_pages: list[dict[str, object]] = field(default_factory=list)
+    error: str | None = None
+    output_path: str | None = None       # Sprint 3: D1 / R2 object key
+
+
+# ---------------------------------------------------------------------------
+# Exceptions
+# ---------------------------------------------------------------------------
+
+
+class TranslationError(Exception):
+    """Raised when the translation backend returns an unrecoverable error."""
+
+
+class UnsupportedLanguagePairError(TranslationError):
+    """Raised when source→target language pair is not supported."""
+
+
+# ---------------------------------------------------------------------------
+# Service
+# ---------------------------------------------------------------------------
 
 
 class TranslationService:
     """
-    Wraps BabelDOC (DocLayout-YOLO-based) for layout-preserving translation.
-    Falls back to LLM-based translation if BabelDOC unavailable.
+    Translates OCR-extracted text using Cloudflare Workers AI m2m100-1.2b.
+
+    All calls go through the Cloudflare AI Gateway (logging + caching).
+    No text is written to disk; the translated pages live in the TranslationJob.
+
+    Sprint 2 limitations:
+    - Plain text translation only (no layout reconstruction — BabelDOC sidecar in Sprint 3)
+    - In-memory job store (no persistence across Worker restarts)
+    - m2m100-1.2b quality is lower than BabelDOC for complex layouts
     """
 
     def __init__(self) -> None:
-        # TODO: Sprint 2 — initialize BabelDOC pipeline
-        # TODO: Sprint 2 — initialize DeepL client as fallback
         pass
 
     async def translate(
@@ -40,27 +109,157 @@ class TranslationService:
         document_id: str,
         source_language: str,
         target_language: str,
-        preserve_layout: bool = True,
+        pages: list[dict[str, object]] | None = None,
+        preserve_layout: bool = True,  # reserved for Sprint 3 BabelDOC sidecar
     ) -> TranslationJob:
         """
-        Translate a document while preserving its visual layout.
+        Translate extracted OCR pages to the target language.
 
         Args:
-            document_id: ID of the document already processed by OCRService
-            source_language: ISO 639-1 source language (or "auto")
-            target_language: ISO 639-1 target language
-            preserve_layout: If True, use BabelDOC; if False, plain text translation
+            document_id:     Caller-supplied document identifier.
+            source_language: ISO 639-1 source language code, or "auto" for detection.
+            target_language: ISO 639-1 target language code (en | de | fr).
+            pages:           List of OCRPage-like dicts with at least {"page": int, "text": str}.
+                             If None, returns a job with status="done" and no pages (stub mode).
+            preserve_layout: Reserved for Sprint 3 BabelDOC sidecar; currently ignored.
 
         Returns:
-            TranslationJob with status and output path when complete
+            TranslationJob with status="done" and translated_pages populated.
         """
-        # TODO: Sprint 2 — load document from storage
-        # TODO: Sprint 2 — run BabelDOC translation pipeline
-        # TODO: Sprint 2 — reconstruct PDF with translated content
-        # TODO: Sprint 2 — store output and return download URL
-        raise NotImplementedError("Sprint 2 — BabelDOC translation pipeline")
+        job_id = str(uuid.uuid4())
+        job = TranslationJob(
+            job_id=job_id,
+            document_id=document_id,
+            source_language=source_language,
+            target_language=target_language,
+            status="queued",
+        )
+        _jobs[job_id] = job
+
+        # Validate language pair
+        effective_source = source_language if source_language != "auto" else None
+        if effective_source and effective_source not in _SUPPORTED_LANGUAGES:
+            job.status = "failed"
+            job.error = (
+                f"Unsupported source language '{source_language}'. "
+                f"Supported: {sorted(_SUPPORTED_LANGUAGES)}"
+            )
+            return job
+        if target_language not in _SUPPORTED_LANGUAGES:
+            job.status = "failed"
+            job.error = (
+                f"Unsupported target language '{target_language}'. "
+                f"Supported: {sorted(_SUPPORTED_LANGUAGES)}"
+            )
+            return job
+
+        if not pages:
+            # No content to translate — return done with empty pages
+            job.status = "done"
+            return job
+
+        job.status = "processing"
+        translated: list[dict[str, object]] = []
+
+        try:
+            for page in pages:
+                page_num = page.get("page", 0)
+                text = str(page.get("text", "")).strip()
+                if not text:
+                    translated.append({"page": page_num, "text": ""})
+                    continue
+
+                translated_text = await self._call_m2m100(
+                    text=text,
+                    source_lang=source_language,
+                    target_lang=target_language,
+                )
+                translated.append({"page": page_num, "text": translated_text})
+                logger.info(
+                    "Translated page %s of document %s (%s→%s)",
+                    page_num,
+                    document_id,
+                    source_language,
+                    target_language,
+                )
+        except TranslationError as exc:
+            job.status = "failed"
+            job.error = str(exc)
+            return job
+
+        job.translated_pages = translated
+        job.status = "done"
+        return job
+
+    async def get_job(self, job_id: str) -> TranslationJob | None:
+        """Retrieve a translation job by ID from the in-memory store."""
+        return _jobs.get(job_id)
 
     async def get_supported_language_pairs(self) -> list[dict[str, str]]:
-        """Return all supported source→target language pairs."""
-        # TODO: Sprint 2 — query BabelDOC for supported language pairs
-        raise NotImplementedError("Sprint 2 — supported language pairs")
+        """Return all supported source→target language pairs for the current engine."""
+        return _SUPPORTED_PAIRS
+
+    # ------------------------------------------------------------------
+    # CF Workers AI m2m100-1.2b call
+    # ------------------------------------------------------------------
+
+    async def _call_m2m100(
+        self,
+        text: str,
+        source_lang: str,
+        target_lang: str,
+        *,
+        timeout: int = 30,
+    ) -> str:
+        """
+        Translate a text block via Cloudflare Workers AI m2m100-1.2b.
+
+        Routed through the Cloudflare AI Gateway for logging and caching.
+        The model endpoint path is:
+          /workers-ai/@cf/meta/m2m100-1.2b
+
+        Request schema (CF Workers AI REST API):
+          {"text": str, "source_lang": str, "target_lang": str}
+
+        Response schema:
+          {"result": {"translated_text": str}, "success": bool, "errors": [...]}
+
+        Raises:
+            TranslationError: on non-2xx response or API-level error.
+        """
+        # Use "auto" source as English default for m2m100 (model requires explicit lang)
+        effective_source = source_lang if source_lang != "auto" else "en"
+
+        url = get_gateway_url("workers-ai", "@cf/meta/m2m100-1.2b")
+        headers = {
+            "Authorization": f"Bearer {settings.CF_WORKERS_AI_API_TOKEN}",
+            "Content-Type": "application/json",
+        }
+        payload = {
+            "text": text,
+            "source_lang": effective_source,
+            "target_lang": target_lang,
+        }
+
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            response = await client.post(url, json=payload, headers=headers)
+
+        if response.status_code >= 400:
+            raise TranslationError(
+                f"CF Workers AI m2m100 returned HTTP {response.status_code}: "
+                f"{response.text[:200]}"
+            )
+
+        data: dict[str, object] = response.json()
+        if not data.get("success", True):
+            errors = data.get("errors", [])
+            raise TranslationError(f"CF Workers AI m2m100 error: {errors}")
+
+        result = data.get("result", {})
+        if not isinstance(result, dict):
+            raise TranslationError(
+                f"Unexpected CF Workers AI response shape: {str(data)[:200]}"
+            )
+
+        translated = result.get("translated_text", "")
+        return str(translated)
