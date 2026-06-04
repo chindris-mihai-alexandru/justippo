@@ -466,7 +466,7 @@ class OCRService:
         raw_pages: list[dict[str, object]] = data.get("pages", [])  # type: ignore[assignment]
         results: list[OCRPage] = []
         for raw in raw_pages:
-            index: int = int(raw.get("index", 0) or 0)  # type: ignore[arg-type]
+            index: int = int(str(raw.get("index", 0) or 0))
             text: str = str(raw.get("markdown", "") or "")
             confidence_scores = raw.get("confidence_scores")
             confidence: float | None = None
