@@ -16,11 +16,11 @@
 | 3 | GDPR consent middleware | 🔴 BLOCKER | 2 blockers |
 | 4 | Feature flag gate security | ✅ PASS | — |
 | 5 | Secrets hygiene | 🔴 BLOCKER | 2 blockers, 1 warning |
-| 6 | Dependency license audit | 🔴 BLOCKER | 1 blocker |
+| 6 | Dependency license audit | ⚠️ WARNING | 1 warning (capstone unblocked — see ADR-008) |
 | 7 | Input validation | ⚠️ WARNING | 1 warning |
 | 8 | Translation pipeline — BabelDOC | ⏳ PENDING | Karen / #14 |
 
-**Totals: 5 BLOCKERs · 6 WARNINGs · 3 PASSes**
+**Totals: 4 BLOCKERs · 7 WARNINGs · 3 PASSes**
 
 > BLOCKERs must be resolved before final capstone submission.
 > WARNINGs are non-blocking but should be addressed in the sprint they become active code.
@@ -263,13 +263,19 @@ history and accessible to anyone with repository access (including `quantic-grad
    GROQ_API_KEY=gsk_your-groq-key-here
    HINDSIGHT_LLM_API_KEY=gsk_your-hindsight-groq-key-here
    ```
-3. Rewrite git history to purge the key from all past commits:
+3. Scrub the key from git history (do NOT use `--path` alone — that deletes all other files):
    ```bash
-   git filter-repo --path backend/.env.example --force
-   # or use BFG Repo-Cleaner
+   # Option A — git filter-repo (replace-text mode)
+   printf 'REDACTED_ROTATED_KEY==>REDACTED_ROTATED\n' \
+     > /tmp/secret_replacements.txt
+   git filter-repo --replace-text /tmp/secret_replacements.txt --force
+
+   # Option B — BFG Repo-Cleaner (easier)
+   echo 'REDACTED_ROTATED_KEY' > /tmp/bfg_secrets.txt
+   bfg --replace-text /tmp/bfg_secrets.txt
+   git reflog expire --expire=now --all && git gc --prune=now --aggressive
    ```
-   Or, at minimum, force-push a new commit with the placeholder and notify all collaborators
-   to re-clone.
+   After either option: force-push all branches and notify all collaborators to re-clone.
 4. Verify `backend/.env` (with the live key in use locally) is NOT in git index:
    ```bash
    git ls-files backend/.env   # must return empty
@@ -352,7 +358,7 @@ All sensitive env file patterns are covered. ✅
 | mistralai | ocr | Apache-2.0 | ✅ |
 | **pypdfium2** | **ocr** | **Apache-2.0 / BSD-3** | ✅ ADR-006 compliant |
 | pdf2image | ocr | MIT | ✅ |
-| **BabelDOC** | **translation** | **AGPL-3.0** | 🔴 BLOCKER |
+| **BabelDOC** | **translation** | **AGPL-3.0** | ⚠️ WARNING (capstone OK — see ADR-008) |
 | deep-translator | translation | MIT | ✅ |
 | sqlmodel | database | MIT | ✅ |
 | alembic | database | MIT | ✅ |
@@ -362,7 +368,7 @@ All sensitive env file patterns are covered. ✅
 | ruff | dev | MIT | ✅ |
 | mypy | dev | MIT | ✅ |
 
-### ⚠️🔴 BLOCKER 6-A — BabelDOC is AGPL-3.0 licensed
+### ⚠️ WARNING 6-A — BabelDOC AGPL-3.0: capstone unblocked; commercial tier requires resolution
 **File:** `backend/pyproject.toml`, line 60
 
 ```toml
@@ -373,30 +379,39 @@ translation = [
 ]
 ```
 
-EvidenceEU is MIT-licensed. Incorporating an AGPL-3.0 library means that if the application
-is distributed or offered as a network service (SaaS — which EvidenceEU is), the AGPL
-**requires releasing the entire application source code** under AGPL-3.0 terms.
+**Status update (2026-06-04):** Two developments since the initial audit have changed the
+classification from BLOCKER to WARNING for capstone purposes:
 
-ADR-006 explicitly addressed `pymupdf` (AGPL) and replaced it with `pypdfium2`. BabelDOC
-was not evaluated in ADR-006.
+**1. BabelDOC upstream response (issue #595):**
+> *"BabelDOC cannot provide a commercial license. It can only be based on AGPL. Brief reason:
+> BabelDOC was developed based on a large amount of existing AGPL-licensed code, such as pdf2zh
+> and pdfminer."* — `@awwaawwa` (BabelDOC maintainer, 2026-06-04)
 
-**Required fix before Sprint 2 translation integration (#14):**
+A dual-licensing or commercial exception path from BabelDOC is **definitively closed**.
 
-Option A (preferred) — replace BabelDOC with a permissively licensed alternative:
-- `pdfminer.six` (MIT) for text extraction + layout
-- `reportlab` (BSD) for PDF generation
-- `docling` (MIT, IBM) for layout-preserving document conversion
+**2. ADR-008 (proposed, 2026-06-03) — Open Core with AGPL Shield:**
+ADR-008 reframes the licensing strategy as an Open Core model where the community edition is
+released under AGPL-3.0. Under this model, BabelDOC's AGPL license is **fully compatible**
+with the community edition — no conflict. The capstone codebase operates entirely within the
+community edition scope (no commercial SaaS distribution occurs during the capstone).
 
-Option B — create an ADR-009 that:
-1. Explicitly acknowledges the AGPL copyleft obligation.
-2. Confirms the team accepts relicensing the entire backend under AGPL-3.0 (unlikely for a
-   capstone with MIT license intention).
-3. Or structures BabelDOC as an isolated subprocess / separate microservice with a clean
-   API boundary (network separation may satisfy AGPL isolation in some interpretations —
-   but this is legally contested and should be reviewed).
+**What this means for the capstone:**
+- ✅ BabelDOC in `pyproject.toml` is fine for capstone submission under ADR-008's AGPL community tier.
+- ✅ `#14` (BabelDOC integration) can merge once ADR-008 is formally accepted by the team.
+- ⚠️ **Post-capstone commercial SaaS** requires a BabelDOC alternative for the paid tier
+  (since BabelDOC cannot grant a commercial exception). ADR-008 scopes this to a Sprint 2
+  evaluation task (ClickUp 869dj9x2u): evaluate `docling` (MIT, IBM), `pdfminer.six` (MIT),
+  or `reportlab` (BSD) as commercial-tier replacements.
+- ⚠️ ADR-008 requires a **Contributor License Agreement (CLA)** before the repo is opened
+  to external contributors — contributors must grant rights for commercial relicensing.
 
-> **Karen:** this directly affects domain 8. Do not merge #14 until this blocker is
-> resolved. Coordinate with Mihai on the ADR decision before integrating BabelDOC.
+**Action required before #14 merges:**
+- Team formally accepts ADR-008 (Sprint 3 discussion — ClickUp 869dja24c).
+- Add `# AGPL-3.0: community edition only — see ADR-008` comment next to the BabelDOC line
+  in `pyproject.toml` so the obligation is visible to future contributors.
+
+> **Karen:** `#14` is unblocked for capstone purposes once the team accepts ADR-008.
+> Complete Domain 8 of this report after `translation_service.py` lands.
 
 ### ⚠️ WARNING 6-B — `hindsight-client` license not publicly documented
 The `hindsight-client` package (Vectorize Hindsight) is commercial. Confirm with Chris
@@ -463,8 +478,9 @@ be interpolated into SQL strings.
 > Karen: complete this section once translation_service.py is implemented
 > and #14 is merged.
 >
-> **Note before starting:** See Blocker 6-A above — BabelDOC's AGPL-3.0 license must be
-> resolved before #14 can merge. Coordinate with Mihai on ADR-009 first.
+> **Note before starting:** BabelDOC's AGPL-3.0 license is resolved for capstone scope via
+> ADR-008 (Open Core / AGPL community edition). `#14` can merge once the team formally
+> accepts ADR-008. See Domain 6 / Warning 6-A for the full picture.
 >
 > Review points when ready:
 > - Confirm translated output is never written to disk or DB.
@@ -516,11 +532,13 @@ See Domain 3 / Blocker 3-B for the full spec.
 
 ---
 
-### 🔴 BLOCKER REM-4 — Resolve BabelDOC AGPL-3.0 license conflict (Before #14 merges)
+### ⚠️ WARNING REM-4 — BabelDOC AGPL-3.0: finalize ADR-008 before commercial launch
 **File:** `backend/pyproject.toml` line 60
 
-Either replace BabelDOC with a MIT/Apache-licensed alternative or create ADR-009 documenting
-the copyleft strategy. Do not merge #14 until this is resolved. See Domain 6 / Blocker 6-A.
+For capstone: team formally accepts ADR-008 (Sprint 3). Add AGPL comment to `pyproject.toml`.
+For post-capstone commercial tier: evaluate `docling` (MIT) or `pdfminer.six`+`reportlab` (MIT/BSD)
+as BabelDOC replacements — BabelDOC maintainer confirmed no commercial license is available (#595).
+See Domain 6 / Warning 6-A.
 
 ---
 
