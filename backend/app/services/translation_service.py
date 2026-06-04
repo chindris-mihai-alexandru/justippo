@@ -36,8 +36,19 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Supported language pairs for m2m100-1.2b (MVP scope: EN / DE / FR)
 # ---------------------------------------------------------------------------
+# CF Workers AI m2m100-1.2b API requires full language names in requests
+# (e.g. "english", not "en") — per working code examples in the official docs:
+# https://developers.cloudflare.com/workers-ai/models/m2m100-1.2b/
+# The parameter description says "language code" but all examples use full names.
+# We accept ISO 639-1 codes externally and map internally.
 
 _SUPPORTED_LANGUAGES: frozenset[str] = frozenset({"en", "de", "fr"})
+
+_ISO_TO_M2M100_LANG: dict[str, str] = {
+    "en": "english",
+    "de": "german",
+    "fr": "french",
+}
 
 _SUPPORTED_PAIRS: list[dict[str, str]] = [
     {"source": src, "target": tgt}
@@ -227,8 +238,11 @@ class TranslationService:
         Raises:
             TranslationError: on non-2xx response or API-level error.
         """
-        # Use "auto" source as English default for m2m100 (model requires explicit lang)
-        effective_source = source_lang if source_lang != "auto" else "en"
+        # m2m100 requires full language names ("english", not "en").
+        # "auto" defaults to English (most common source in EU doc use case).
+        iso_source = source_lang if source_lang != "auto" else "en"
+        full_source = _ISO_TO_M2M100_LANG.get(iso_source, iso_source)
+        full_target = _ISO_TO_M2M100_LANG.get(target_lang, target_lang)
 
         url = get_gateway_url("workers-ai", "@cf/meta/m2m100-1.2b")
         headers = {
@@ -237,8 +251,8 @@ class TranslationService:
         }
         payload = {
             "text": text,
-            "source_lang": effective_source,
-            "target_lang": target_lang,
+            "source_lang": full_source,
+            "target_lang": full_target,
         }
 
         async with httpx.AsyncClient(timeout=timeout) as client:

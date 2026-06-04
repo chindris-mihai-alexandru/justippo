@@ -329,4 +329,5 @@ async def test_call_m2m100_auto_source_defaults_to_en() -> None:
         await svc._call_m2m100(text="Hello", source_lang="auto", target_lang="de")
 
     assert len(captured) == 1
-    assert captured[0]["source_lang"] == "en"
+    # "auto" maps to "en" ISO then to "english" full name for m2m100
+    assert captured[0]["source_lang"] == "english"
