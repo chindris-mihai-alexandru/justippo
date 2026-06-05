@@ -150,7 +150,7 @@ class TestMatrixClientMocked:
         monkeypatch.setattr("app.core.config.settings.MATRIX_ACCESS_TOKEN", "test-token")
         monkeypatch.setattr("app.core.config.settings.MATRIX_DEVICE_ID", "TESTDEVICE")
 
-    @patch("app.integrations.matrix.client.AsyncClient")
+    @patch("nio.AsyncClient")
     @pytest.mark.asyncio
     async def test_create_secure_room(self, MockAsyncClient: MagicMock) -> None:
         from nio import RoomCreateResponse
@@ -172,7 +172,7 @@ class TestMatrixClientMocked:
         mock_instance.room_create.assert_called_once()
         await client.close()
 
-    @patch("app.integrations.matrix.client.AsyncClient")
+    @patch("nio.AsyncClient")
     @pytest.mark.asyncio
     async def test_send_document(self, MockAsyncClient: MagicMock) -> None:
         from nio import RoomSendResponse, UploadResponse
@@ -204,7 +204,7 @@ class TestMatrixClientMocked:
         mock_instance.room_send.assert_called_once()
         await client.close()
 
-    @patch("app.integrations.matrix.client.AsyncClient")
+    @patch("nio.AsyncClient")
     @pytest.mark.asyncio
     async def test_get_room_events(self, MockAsyncClient: MagicMock) -> None:
         from nio import RoomMessagesResponse

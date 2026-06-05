@@ -32,13 +32,6 @@ import logging
 from io import BytesIO
 from typing import Any
 
-from nio import (
-    AsyncClient,
-    RoomCreateResponse,
-    RoomMessagesResponse,
-    UploadResponse,
-)
-
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -57,11 +50,13 @@ class MatrixClient:
     """
 
     def __init__(self) -> None:
-        self._client: AsyncClient | None = None
+        self._client: Any = None
 
-    async def _get_client(self) -> AsyncClient:
+    async def _get_client(self) -> Any:
         """Lazily initialize and return the nio AsyncClient."""
         if self._client is None:
+            from nio import AsyncClient
+
             self._client = AsyncClient(
                 homeserver=settings.MATRIX_HOMESERVER_URL,
             )
@@ -102,6 +97,8 @@ class MatrixClient:
             name=f"{settings.MATRIX_ROOM_PREFIX}-exchange",
             preset=1,  # trusted_private_chat — invite-only, all members can send
         )
+
+        from nio import RoomCreateResponse
 
         if not isinstance(response, RoomCreateResponse):
             raise MatrixClientError(f"Failed to create room: {response}")
@@ -152,6 +149,8 @@ class MatrixClient:
             filesize=len(doc_bytes),
         )
 
+        from nio import UploadResponse
+
         if not isinstance(upload_response, UploadResponse):
             raise MatrixClientError(f"Upload failed: {upload_response}")
 
@@ -201,6 +200,8 @@ class MatrixClient:
             start="",  # from the latest
             limit=limit,
         )
+
+        from nio import RoomMessagesResponse
 
         if not isinstance(response, RoomMessagesResponse):
             raise MatrixClientError(f"Failed to get room events: {response}")
