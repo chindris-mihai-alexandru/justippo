@@ -6,7 +6,7 @@ into Vectorize Hindsight for Sprint 1 RAG validation.
 Data flow:
   EUR-Lex HTML (public, no auth) -> BeautifulSoup text extraction
   -> RecursiveCharacterTextSplitter (512-tok chunks, 64-tok overlap)
-  -> HindsightRAGService.ingest() per document
+  -> Hindsight.aretain() per chunk (via hindsight-client SDK)
   -> 5-query recall validation -> RECALL: X/5 passed
 
 Usage:
@@ -211,12 +211,11 @@ def _fetch_html(client: httpx.Client, celex: str) -> bytes | None:
             resp = client.get(url, timeout=30)
             if resp.status_code == 200:
                 return resp.content
-            if resp.status_code in (429, 503):
-                time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
-                continue
             if resp.status_code == 404:
-                return None
-            time.sleep(RETRY_BASE_SLEEP)
+                return None  # permanent — don't retry
+            # 429/503 = rate-limited/overloaded; 500/502/504 = transient server error.
+            # All use exponential backoff so we don't hammer a struggling server.
+            time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
         except Exception:
             # Catches TimeoutException, ConnectError, RemoteProtocolError,
             # ReadError, SSL errors, etc. — all treated as transient.
@@ -287,233 +286,237 @@ async def run() -> int:
 
     # 1: Ensure bank
     hs = Hindsight(base_url=HINDSIGHT_URL)
-    print("\n[1] Ensuring memory bank ...")
+
     try:
-        await hs.acreate_bank(  # type: ignore[attr-defined]
-            bank_id=BANK_ID,
-            name="EvidenceEU Document Corpus",
-            mission=(
-                "EU cross-border document intelligence assistant with deep knowledge of "
-                "regulations on freedom of movement, employment rights, professional "
-                "qualifications, social security, equal treatment, and cross-border services."
-            ),
-        )
-        print(f"  {GREEN}OK{RESET}  Bank '{BANK_ID}' ready")
-    except Exception as exc:
-        print(f"  {DIM}  (already exists or: {exc}){RESET}")
-
-    # 2: Splitter
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=CHUNK_SIZE_CHARS,
-        chunk_overlap=CHUNK_OVERLAP_CHARS,
-        separators=["\n\n", "\n", ". ", " ", ""],
-        keep_separator=False,
-    )
-
-    # 3: Download, chunk, ingest
-    print(f"\n[2] Processing {len(DOCUMENTS)} documents ...")
-    indexed_count = 0
-    skipped_count = 0
-    failed: list[str] = []
-
-    with httpx.Client(
-        headers={"User-Agent": "EvidenceEU-Seeder/1.0 (academic; contact@evidence.eu)"},
-        follow_redirects=True,
-    ) as http_client:
-        for celex, regulation_id, topic in tqdm(DOCUMENTS, desc="Seeding", unit="doc"):
-            doc_id = f"eurlex-{celex}"
-
-            # Idempotency: skip already-indexed documents
-            if not DRY_RUN and _already_indexed(http_client, doc_id):
-                skipped_count += 1
-                indexed_count += 1  # counts toward the 50 target
-                continue
-
-            # Fetch HTML bytes (in-memory only — never written to disk)
-            html = _fetch_html(http_client, celex)
-            if html is None:
-                tqdm.write(f"  {YELLOW}SKIP{RESET} {celex} — not found / fetch failed")
-                failed.append(celex)
-                continue
-
-            # Extract text
-            text = _extract_text(html)
-            if len(text) < 200:
-                tqdm.write(f"  {YELLOW}SKIP{RESET} {celex} — too short ({len(text)} chars)")
-                failed.append(celex)
-                continue
-
-            # Chunk
-            chunks = splitter.split_text(text)
-            if not chunks:
-                failed.append(celex)
-                continue
-
-            # Tags passed separately — hindsight-client MemoryItem.metadata
-            # rejects list values; keep metadata values as plain strings only.
-            doc_tags = [topic, "eu-regulation", "en"]
-            metadata: dict[str, Any] = {
-                "source_url": EURLEX_HTML.format(celex=celex),
-                "doc_id": doc_id,
-                "lang": "en",
-                "regulation_id": regulation_id,
-                "topic": topic,
-                "celex": celex,
-            }
-            context = f"{regulation_id} — {topic.replace('_', ' ').title()}"
-
-            if DRY_RUN:
-                tqdm.write(
-                    f"  {CYAN}DRY{RESET} {celex} — {len(chunks)} chunks, {len(text):,} chars"
-                )
-                indexed_count += 1
-                continue
-
-            # Ingest one chunk at a time using the correct SDK signature:
-            #   aretain(bank_id, content: str, document_id, context, metadata, tags)
-            # Hindsight is configured with RETAIN_EXTRACTION_MODE=chunks, so there
-            # are no LLM calls during ingest — only embeddings are generated.
-            # This means no Groq rate-limit risk regardless of corpus size.
-            # metadata values must all be str (SDK enforces dict[str, str]).
-            str_metadata: dict[str, str] = {k: str(v) for k, v in metadata.items()}
-
-            doc_ok = True
-            for chunk in chunks:
-                for attempt in range(MAX_RETRIES + 1):
-                    try:
-                        await hs.aretain(  # type: ignore[attr-defined]
-                            bank_id=BANK_ID,
-                            content=chunk,
-                            document_id=doc_id,
-                            context=context,
-                            metadata=str_metadata,
-                            tags=doc_tags,
-                        )
-                        break  # success
-                    except Exception as exc:
-                        err_str = str(exc)
-                        # Retry on transient server errors
-                        if attempt < MAX_RETRIES and any(
-                            code in err_str for code in ("429", "503", "500", "rate")
-                        ):
-                            await asyncio.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
-                        else:
-                            tqdm.write(f"  {RED}FAIL{RESET} {celex} — {err_str[:120]}")
-                            doc_ok = False
-                            break
-                if not doc_ok:
-                    break
-
-            if doc_ok:
-                indexed_count += 1
-                tqdm.write(
-                    f"  {GREEN}OK{RESET}  {celex} ({regulation_id}) — {len(chunks)} chunks"
-                )
-            else:
-                failed.append(celex)
-
-    _hr()
-    print(f"  Indexed : {indexed_count}")
-    print(f"  Skipped : {skipped_count} (already in Hindsight)")
-    print(f"  Failed  : {len(failed)}")
-    if failed:
-        print(f"  Failed IDs: {', '.join(failed[:15])}")
-
-    if indexed_count < 50:
-        print(f"\n{RED}ERROR: Only {indexed_count}/50 documents indexed. Exit 1.{RESET}")
-        await hs.aclose()
-        return 1
-
-    # 4: Validation
-    if DRY_RUN:
-        print(f"\n{DIM}[3] Dry run — skipping validation.{RESET}")
-        print(f"\n{BOLD}RECALL: N/A (dry run){RESET}\n")
-        await hs.aclose()
-        return 0
-
-    print("\n[3] Waiting 15 s for Hindsight fact extraction ...")
-    await asyncio.sleep(15)
-
-    print(f"\n[4] Validation queries (budget=high) ...")
-    _hr()
-
-    W_Q, W_R, W_S = 38, 42, 14
-    print(
-        f"{BOLD}{'Query':<{W_Q}} {'Top-1 Result':<{W_R}} "
-        f"{'Correct Src?':<{W_S}} P/F{RESET}"
-    )
-    print("-" * (W_Q + W_R + W_S + 6))
-
-    passed = 0
-    for vq in VALIDATION_QUERIES:
-        qshort = f"{vq['id']}: {vq['query'][:33]}"
+        print("\n[1] Ensuring memory bank ...")
         try:
-            resp = await hs.arecall(  # type: ignore[attr-defined]
+            await hs.acreate_bank(  # type: ignore[attr-defined]
                 bank_id=BANK_ID,
-                query=vq["query"],
-                budget="high",
-                # No types filter — chunks mode stores items as "chunks" type,
-                # not "world"/"experience". Omitting types returns all item types.
-                include_chunks=True,
-                max_tokens=2048,
+                name="EvidenceEU Document Corpus",
+                mission=(
+                    "EU cross-border document intelligence assistant with deep knowledge of "
+                    "regulations on freedom of movement, employment rights, professional "
+                    "qualifications, social security, equal treatment, and cross-border services."
+                ),
             )
-            results = getattr(resp, "results", []) or []
-            # chunks is a dict {chunk_key: ChunkObject} where chunk_key is
-            # "{bank_id}_{doc_id}_{chunk_index}" — the CELEX is embedded in
-            # the key itself (e.g. "evidence-eu-docs_eurlex-32004L0038_0").
-            chunks_dict: dict = getattr(resp, "chunks", {}) or {}
+            print(f"  {GREEN}OK{RESET}  Bank '{BANK_ID}' ready")
+        except Exception as exc:
+            print(f"  {DIM}  (already exists or: {exc}){RESET}")
 
-            if not results and not chunks_dict:
-                top1 = "(no results)"
-                correct = False
-            else:
-                top_text = getattr(results[0], "text", "") if results else ""
-                if top_text:
-                    top1 = top_text[:39].replace("\n", " ") + "..."
-                elif chunks_dict:
-                    top1 = f"(chunk: {next(iter(chunks_dict))[:33]})"
-                else:
-                    top1 = "(results present, no text)"
+        # 2: Splitter
+        splitter = RecursiveCharacterTextSplitter(
+            chunk_size=CHUNK_SIZE_CHARS,
+            chunk_overlap=CHUNK_OVERLAP_CHARS,
+            separators=["\n\n", "\n", ". ", " ", ""],
+            keep_separator=False,
+        )
 
-                expect = vq["expect_celex"].lower()
-                correct = False
+        # 3: Download, chunk, ingest
+        print(f"\n[2] Processing {len(DOCUMENTS)} documents ...")
+        indexed_count = 0
+        skipped_count = 0
+        failed: list[str] = []
 
-                # Check top-10 results via document_id + metadata
-                for item in results[:10]:
-                    doc_id = str(getattr(item, "document_id", "") or "").lower()
-                    meta = getattr(item, "metadata", {}) or {}
-                    meta_celex = str(meta.get("celex", "")).lower()
-                    if expect in doc_id or expect in meta_celex:
-                        correct = True
+        with httpx.Client(
+            headers={"User-Agent": "EvidenceEU-Seeder/1.0 (academic; contact@evidence.eu)"},
+            follow_redirects=True,
+        ) as http_client:
+            for celex, regulation_id, topic in tqdm(DOCUMENTS, desc="Seeding", unit="doc"):
+                doc_id = f"eurlex-{celex}"
+
+                # Idempotency: skip already-indexed documents
+                if not DRY_RUN and _already_indexed(http_client, doc_id):
+                    skipped_count += 1
+                    indexed_count += 1  # counts toward the 50 target
+                    continue
+
+                # Fetch HTML bytes (in-memory only — never written to disk)
+                html = _fetch_html(http_client, celex)
+                if html is None:
+                    tqdm.write(f"  {YELLOW}SKIP{RESET} {celex} — not found / fetch failed")
+                    failed.append(celex)
+                    continue
+
+                # Extract text
+                text = _extract_text(html)
+                if len(text) < 200:
+                    tqdm.write(f"  {YELLOW}SKIP{RESET} {celex} — too short ({len(text)} chars)")
+                    failed.append(celex)
+                    continue
+
+                # Chunk
+                chunks = splitter.split_text(text)
+                if not chunks:
+                    failed.append(celex)
+                    continue
+
+                # Tags passed separately — hindsight-client MemoryItem.metadata
+                # rejects list values; keep metadata values as plain strings only.
+                doc_tags = [topic, "eu-regulation", "en"]
+                metadata: dict[str, Any] = {
+                    "source_url": EURLEX_HTML.format(celex=celex),
+                    "doc_id": doc_id,
+                    "lang": "en",
+                    "regulation_id": regulation_id,
+                    "topic": topic,
+                    "celex": celex,
+                }
+                context = f"{regulation_id} — {topic.replace('_', ' ').title()}"
+
+                if DRY_RUN:
+                    tqdm.write(
+                        f"  {CYAN}DRY{RESET} {celex} — {len(chunks)} chunks, {len(text):,} chars"
+                    )
+                    indexed_count += 1
+                    continue
+
+                # Ingest one chunk at a time using the correct SDK signature:
+                #   aretain(bank_id, content: str, document_id, context, metadata, tags)
+                # Hindsight is configured with RETAIN_EXTRACTION_MODE=chunks, so there
+                # are no LLM calls during ingest — only embeddings are generated.
+                # This means no Groq rate-limit risk regardless of corpus size.
+                # metadata values must all be str (SDK enforces dict[str, str]).
+                str_metadata: dict[str, str] = {k: str(v) for k, v in metadata.items()}
+
+                doc_ok = True
+                for chunk in chunks:
+                    for attempt in range(MAX_RETRIES + 1):
+                        try:
+                            await hs.aretain(  # type: ignore[attr-defined]
+                                bank_id=BANK_ID,
+                                content=chunk,
+                                document_id=doc_id,
+                                context=context,
+                                metadata=str_metadata,
+                                tags=doc_tags,
+                            )
+                            break  # success
+                        except Exception as exc:
+                            err_str = str(exc)
+                            # Retry on transient server errors
+                            if attempt < MAX_RETRIES and any(
+                                code in err_str for code in ("429", "503", "500", "rate")
+                            ):
+                                await asyncio.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+                            else:
+                                tqdm.write(f"  {RED}FAIL{RESET} {celex} — {err_str[:120]}")
+                                doc_ok = False
+                                break
+                    if not doc_ok:
                         break
 
-                # Also check chunk keys — pattern: {bank_id}_{doc_id}_{idx}
-                if not correct:
-                    for chunk_key in chunks_dict:
-                        if expect in chunk_key.lower():
+                if doc_ok:
+                    indexed_count += 1
+                    tqdm.write(
+                        f"  {GREEN}OK{RESET}  {celex} ({regulation_id}) — {len(chunks)} chunks"
+                    )
+                else:
+                    failed.append(celex)
+
+        _hr()
+        print(f"  Indexed : {indexed_count}")
+        print(f"  Skipped : {skipped_count} (already in Hindsight)")
+        print(f"  Failed  : {len(failed)}")
+        if failed:
+            print(f"  Failed IDs: {', '.join(failed[:15])}")
+
+        if indexed_count < 50:
+            print(f"\n{RED}ERROR: Only {indexed_count}/50 documents indexed. Exit 1.{RESET}")
+            return 1
+
+        # 4: Validation
+        if DRY_RUN:
+            print(f"\n{DIM}[3] Dry run — skipping validation.{RESET}")
+            print(f"\n{BOLD}RECALL: N/A (dry run){RESET}\n")
+            return 0
+
+        print("\n[3] Waiting 15 s for Hindsight fact extraction ...")
+        await asyncio.sleep(15)
+
+        print(f"\n[4] Validation queries (budget=high) ...")
+        _hr()
+
+        W_Q, W_R, W_S = 38, 42, 14
+        print(
+            f"{BOLD}{'Query':<{W_Q}} {'Top-1 Result':<{W_R}} "
+            f"{'Correct Src?':<{W_S}} P/F{RESET}"
+        )
+        print("-" * (W_Q + W_R + W_S + 6))
+
+        passed = 0
+        for vq in VALIDATION_QUERIES:
+            qshort = f"{vq['id']}: {vq['query'][:33]}"
+            try:
+                resp = await hs.arecall(  # type: ignore[attr-defined]
+                    bank_id=BANK_ID,
+                    query=vq["query"],
+                    budget="high",
+                    # No types filter — chunks mode stores items as "chunks" type,
+                    # not "world"/"experience". Omitting types returns all item types.
+                    include_chunks=True,
+                    max_tokens=2048,
+                )
+                results = getattr(resp, "results", []) or []
+                # chunks is a dict {chunk_key: ChunkObject} where chunk_key is
+                # "{bank_id}_{doc_id}_{chunk_index}" — the CELEX is embedded in
+                # the key itself (e.g. "evidence-eu-docs_eurlex-32004L0038_0").
+                chunks_dict: dict = getattr(resp, "chunks", {}) or {}
+
+                if not results and not chunks_dict:
+                    top1 = "(no results)"
+                    correct = False
+                else:
+                    top_text = getattr(results[0], "text", "") if results else ""
+                    if top_text:
+                        top1 = top_text[:39].replace("\n", " ") + "..."
+                    elif chunks_dict:
+                        top1 = f"(chunk: {next(iter(chunks_dict))[:33]})"
+                    else:
+                        top1 = "(results present, no text)"
+
+                    expect = vq["expect_celex"].lower()
+                    correct = False
+
+                    # Check top-10 results via document_id + metadata.
+                    # Use a local variable to avoid shadowing the outer doc_id.
+                    for item in results[:10]:
+                        item_doc_id = str(getattr(item, "document_id", "") or "").lower()
+                        meta = getattr(item, "metadata", {}) or {}
+                        meta_celex = str(meta.get("celex", "")).lower()
+                        if expect in item_doc_id or expect in meta_celex:
                             correct = True
                             break
 
-            pf_label  = f"{GREEN}PASS{RESET}" if correct else f"{RED}FAIL{RESET}"
-            src_label = f"{GREEN}Yes{RESET}"  if correct else f"{RED}No{RESET}"
-            # pad src_label accounting for invisible ANSI codes
-            src_pad = src_label + " " * (W_S - 3)
-            print(f"{qshort:<{W_Q}} {top1:<{W_R}} {src_pad} {pf_label}")
+                    # Also check chunk keys — pattern: {bank_id}_{doc_id}_{idx}
+                    if not correct:
+                        for chunk_key in chunks_dict:
+                            if expect in chunk_key.lower():
+                                correct = True
+                                break
 
-            if correct:
-                passed += 1
+                pf_label  = f"{GREEN}PASS{RESET}" if correct else f"{RED}FAIL{RESET}"
+                src_label = f"{GREEN}Yes{RESET}"  if correct else f"{RED}No{RESET}"
+                # pad src_label accounting for invisible ANSI codes
+                src_pad = src_label + " " * (W_S - 3)
+                print(f"{qshort:<{W_Q}} {top1:<{W_R}} {src_pad} {pf_label}")
 
-        except Exception as exc:
-            err = f"ERROR: {str(exc)[:33]}"
-            print(f"{qshort:<{W_Q}} {err:<{W_R}} {'No':<{W_S}} {RED}FAIL{RESET}")
+                if correct:
+                    passed += 1
 
-    _hr()
-    verdict = GREEN if passed >= 4 else RED
-    print(f"\n{BOLD}{verdict}RECALL: {passed}/5 passed{RESET}\n")
+            except Exception as exc:
+                err = f"ERROR: {str(exc)[:33]}"
+                print(f"{qshort:<{W_Q}} {err:<{W_R}} {'No':<{W_S}} {RED}FAIL{RESET}")
 
-    await hs.aclose()
-    # Spec: exit 1 if <50 docs (already checked above) or recall critically low
-    return 0
+        _hr()
+        verdict = GREEN if passed >= 4 else RED
+        print(f"\n{BOLD}{verdict}RECALL: {passed}/5 passed{RESET}\n")
+
+        # Spec: exit 1 if <50 docs (already checked above) or recall critically low
+        return 0
+
+    finally:
+        # Always close the Hindsight client — even on unexpected exceptions.
+        await hs.aclose()
 
 
 # ── Multilingual validation queries ──────────────────────────────────────────
@@ -607,12 +610,11 @@ def _fetch_html_lang(client: httpx.Client, celex: str, lang: str) -> bytes | Non
             resp = client.get(url, timeout=30)
             if resp.status_code == 200:
                 return resp.content
-            if resp.status_code in (429, 503):
-                time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
-                continue
             if resp.status_code == 404:
-                return None
-            time.sleep(RETRY_BASE_SLEEP)
+                return None  # permanent — don't retry
+            # 429/503 = rate-limited/overloaded; 500/502/504 = transient server error.
+            # All use exponential backoff so we don't hammer a struggling server.
+            time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
         except Exception:
             # Catches TimeoutException, ConnectError, RemoteProtocolError,
             # ReadError, SSL errors, etc. — all treated as transient.
@@ -781,13 +783,21 @@ async def _validate_language(lang: str, hs: Any) -> tuple[int, list[dict[str, An
                     doc_id_val = str(getattr(item, "document_id", "") or "").lower()
                     meta = getattr(item, "metadata", {}) or {}
                     meta_celex = str(meta.get("celex", "")).lower()
-                    if expect in doc_id_val or expect in meta_celex:
+                    meta_lang = str(meta.get("lang", "")).lower()
+                    celex_match = expect in doc_id_val or expect in meta_celex
+                    # Only credit results from the target language — prevents an EN
+                    # result for the same regulation from masking a missing DE/FR entry.
+                    lang_match = meta_lang == lang or doc_id_val.endswith(f"-{lang}")
+                    if celex_match and lang_match:
                         correct = True
                         break
 
                 if not correct:
                     for chunk_key in chunks_dict:
-                        if expect in chunk_key.lower():
+                        # chunk key pattern: {bank_id}_{doc_id}_{idx}
+                        # doc_id for lang is eurlex-{celex}-{lang}, so both CELEX
+                        # and lang suffix must appear in the key.
+                        if expect in chunk_key.lower() and f"-{lang}" in chunk_key.lower():
                             correct = True
                             break
 
