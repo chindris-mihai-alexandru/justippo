@@ -90,12 +90,14 @@ class MatrixClient:
             len(participants),
         )
 
+        from nio.api import RoomPreset, RoomVisibility
+
         response = await client.room_create(
-            visibility=0,  # private
+            visibility=RoomVisibility.private,
             is_direct=len(participants) == 1,
             invite=participants,
             name=f"{settings.MATRIX_ROOM_PREFIX}-exchange",
-            preset=1,  # trusted_private_chat — invite-only, all members can send
+            preset=RoomPreset.trusted_private_chat,
         )
 
         from nio import RoomCreateResponse
