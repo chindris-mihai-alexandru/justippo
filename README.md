@@ -84,6 +84,10 @@ make seed
 
 **API docs:** http://localhost:8000/api/docs
 
+**Live (Cloudflare Workers):**
+- API: https://evidence-eu-api.mc146.workers.dev
+- Proxy: https://evidence-eu-worker.mc146.workers.dev
+
 ---
 
 ## Project Structure
@@ -97,7 +101,7 @@ evidence-eu/
 │   │   │   ├── config.py     # Pydantic settings (12-factor, feature flags)
 │   │   │   └── middleware.py # GDPR consent + audit log middleware
 │   │   ├── api/v1/
-│   │   │   └── endpoints/    # search, documents, translate, exchange, health
+│   │   │   └── endpoints/    # health, search, documents, translate, exchange
 │   │   ├── services/         # rag_service, translation_service, ocr_service
 │   │   └── integrations/     # cloudflare/, ocr/, translation/, rag/, matrix/
 │   └── tests/                # pytest unit + integration tests
@@ -121,9 +125,9 @@ evidence-eu/
 
 | Sprint | Dates | Deliverable |
 |--------|-------|-------------|
-| **Sprint 1** | Jun 1 – Jun 14 | Cloudflare infra, RAG pipeline, EU document indexing (EN), basic search endpoint + frontend scaffold |
-| **Sprint 2** | Jun 15 – Jun 28 | BabelDOC translation pipeline, OCR, document upload/viewer, SSE streaming, full Cloudflare integration |
-| **Sprint 3** | Jun 29 – Jul 12 | Matrix protocol exchange, testing, documentation, final demo polish |
+| **Sprint 1** | Jun 1 – Jun 14 | Cloudflare infra, Hindsight RAG pipeline, EU public document corpus (55 docs, EN/DE/FR), SSE streaming search, OCR (Mistral + Tesseract), OCR→translate pipeline (m2m100-1.2b), Matrix protocol integration, GDPRConsentMiddleware, AuditLogMiddleware |
+| **Sprint 2** | Jun 15 – Jun 28 | BabelDOC layout-preserving translation pipeline, document upload/viewer UI, end-to-end Cloudflare integration, full frontend |
+| **Sprint 3** | Jun 29 – Jul 12 | Cross-border document viewer, testing, final documentation, demo polish |
 
 ---
 
