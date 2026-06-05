@@ -72,6 +72,20 @@ RETRY_BASE_SLEEP = 1.5
 
 EURLEX_HTML = "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:{celex}"
 
+# ── Multilingual config ───────────────────────────────────────────────────────
+# Languages for the DE+FR seeding pass (run via --multilingual / make seed-multilingual).
+# EN seeding uses the EURLEX_HTML template above and is NOT modified here.
+LANGUAGES: list[str] = ["de", "fr"]
+
+# EUR-Lex stable link: two-letter ISO 639-1 code uppercased in the URL path.
+# Verified against EUR-Lex linking docs:
+#   https://eur-lex.europa.eu/content/help/data-reuse/linking.html
+# Pattern: /legal-content/{LANG}/TXT/HTML/?uri=CELEX:{celex}
+# Example: DE → /legal-content/DE/TXT/HTML/?uri=CELEX:32004L0038
+EURLEX_HTML_LANG = (
+    "https://eur-lex.europa.eu/legal-content/{lang}/TXT/HTML/?uri=CELEX:{celex}"
+)
+
 # ── 55 CELEX document IDs across 6 topic areas ───────────────────────────────
 # (celex_id, regulation_id, topic_area)
 DOCUMENTS: list[tuple[str, str, str]] = [
@@ -495,5 +509,510 @@ async def run() -> int:
     return 0
 
 
+# ── Multilingual validation queries ──────────────────────────────────────────
+# 3 queries per language, each a paraphrase of the EN validation concepts:
+#   freedom of movement, employment rights, professional qualifications recognition.
+# Queries are written in the target language so the embedding model is tested
+# with native-language input — closest to real user behaviour.
+
+VALIDATION_QUERIES_DE: list[dict[str, Any]] = [
+    {
+        "id": "DE-V1",
+        "label": "Freizügigkeit — Aufenthaltsrecht",
+        "query": (
+            "Welche Rechte haben EU-Bürger auf Aufenthalt und Freizügigkeit "
+            "in einem anderen Mitgliedstaat?"
+        ),
+        "expect_celex": "32004L0038",
+    },
+    {
+        "id": "DE-V2",
+        "label": "Arbeitnehmerrechte — Arbeitszeit",
+        "query": (
+            "Maximale wöchentliche Arbeitszeit und Mindestruhezeiten für Arbeitnehmer "
+            "in der EU"
+        ),
+        "expect_celex": "32003L0088",
+    },
+    {
+        "id": "DE-V3",
+        "label": "Berufsqualifikationen — Anerkennung",
+        "query": (
+            "Anerkennung von Berufsqualifikationen und Diplomen aus einem anderen "
+            "EU-Mitgliedstaat"
+        ),
+        "expect_celex": "32005L0036",
+    },
+]
+
+VALIDATION_QUERIES_FR: list[dict[str, Any]] = [
+    {
+        "id": "FR-V1",
+        "label": "Libre circulation — droit de séjour",
+        "query": (
+            "Quels droits ont les citoyens européens en matière de séjour et de "
+            "libre circulation dans un autre État membre?"
+        ),
+        "expect_celex": "32004L0038",
+    },
+    {
+        "id": "FR-V2",
+        "label": "Droits des travailleurs — temps de travail",
+        "query": (
+            "Durée maximale hebdomadaire du travail et périodes de repos minimales "
+            "pour les salariés dans l'Union européenne"
+        ),
+        "expect_celex": "32003L0088",
+    },
+    {
+        "id": "FR-V3",
+        "label": "Qualifications professionnelles — reconnaissance",
+        "query": (
+            "Reconnaissance des qualifications professionnelles et des diplômes "
+            "obtenus dans un autre État membre de l'UE"
+        ),
+        "expect_celex": "32005L0036",
+    },
+]
+
+_LANG_QUERIES: dict[str, list[dict[str, Any]]] = {
+    "de": VALIDATION_QUERIES_DE,
+    "fr": VALIDATION_QUERIES_FR,
+}
+
+# Human-readable labels for output
+_LANG_LABEL: dict[str, str] = {"de": "DE", "fr": "FR"}
+
+
+# ── Language-aware fetch ──────────────────────────────────────────────────────
+
+def _fetch_html_lang(client: httpx.Client, celex: str, lang: str) -> bytes | None:
+    """Fetch EUR-Lex HTML for celex in target language (in-memory only).
+
+    Uses the two-letter ISO 639-1 code uppercased in the URL path:
+      DE → /legal-content/DE/TXT/HTML/?uri=CELEX:{celex}
+      FR → /legal-content/FR/TXT/HTML/?uri=CELEX:{celex}
+    Returns None on permanent failure. Retries on 429/503.
+    """
+    url = EURLEX_HTML_LANG.format(lang=lang.upper(), celex=celex)
+    for attempt in range(MAX_RETRIES + 1):
+        try:
+            resp = client.get(url, timeout=30)
+            if resp.status_code == 200:
+                return resp.content
+            if resp.status_code in (429, 503):
+                time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+                continue
+            if resp.status_code == 404:
+                return None
+            time.sleep(RETRY_BASE_SLEEP)
+        except (httpx.TimeoutException, httpx.ConnectError):
+            time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+    return None
+
+
+# ── Multilingual ingest ───────────────────────────────────────────────────────
+
+async def _ingest_language(lang: str, hs: Any, splitter: Any) -> tuple[int, int, list[str]]:
+    """Download, chunk, and index all DOCUMENTS for a given language.
+
+    doc_id format: ``eurlex-{celex}-{lang}``
+    This prevents collision with EN entries (``eurlex-{celex}``) and ensures
+    the idempotency check correctly distinguishes DE and FR entries from EN ones.
+
+    NOTE: German compound words (e.g. "Arbeitnehmerfreizügigkeit") can produce
+    longer tokens than their English/French equivalents, which may skew
+    chunk-size estimates when using a character-based splitter calibrated for
+    English text. If retrieval quality degrades on DE queries, consider tuning
+    CHUNK_SIZE_CHARS downward (e.g., 1800) for DE or switching to a
+    language-aware tokenizer (tiktoken cl100k_base).
+    # TODO: tune chunk size for DE if recall drops below 2/3 after Sprint 2.
+
+    Returns (indexed_count, skipped_count, failed_celex_list).
+    """
+    label = _LANG_LABEL[lang]
+    indexed_count = 0
+    skipped_count = 0
+    failed: list[str] = []
+
+    with httpx.Client(
+        headers={"User-Agent": "EvidenceEU-Seeder/1.0 (academic; contact@evidence.eu)"},
+        follow_redirects=True,
+    ) as http_client:
+        for celex, regulation_id, topic in tqdm(
+            DOCUMENTS, desc=f"Seeding [{label}]", unit="doc"
+        ):
+            # doc_id includes lang to prevent collision with EN entries
+            doc_id = f"eurlex-{celex}-{lang}"
+
+            # Idempotency: skip already-indexed DE/FR documents
+            if not DRY_RUN and _already_indexed(http_client, doc_id):
+                skipped_count += 1
+                indexed_count += 1
+                continue
+
+            # Fetch HTML in target language (in-memory only — never written to disk)
+            html = _fetch_html_lang(http_client, celex, lang)
+            if html is None:
+                tqdm.write(f"  {YELLOW}SKIP{RESET} [{label}] {celex} — not found / fetch failed")
+                failed.append(celex)
+                continue
+
+            text = _extract_text(html)
+            if len(text) < 200:
+                tqdm.write(
+                    f"  {YELLOW}SKIP{RESET} [{label}] {celex} — too short ({len(text)} chars)"
+                )
+                failed.append(celex)
+                continue
+
+            chunks = splitter.split_text(text)
+            if not chunks:
+                failed.append(celex)
+                continue
+
+            metadata: dict[str, str] = {
+                "source_url": EURLEX_HTML_LANG.format(lang=lang.upper(), celex=celex),
+                "doc_id": doc_id,
+                "lang": lang,
+                "regulation_id": regulation_id,
+                "topic": topic,
+                "celex": celex,
+            }
+            context = f"{regulation_id} — {topic.replace('_', ' ').title()} [{label}]"
+            doc_tags = [topic, "eu-regulation", lang]
+
+            if DRY_RUN:
+                tqdm.write(
+                    f"  {CYAN}DRY{RESET} [{label}] {celex} — {len(chunks)} chunks, "
+                    f"{len(text):,} chars"
+                )
+                indexed_count += 1
+                continue
+
+            doc_ok = True
+            for chunk in chunks:
+                for attempt in range(MAX_RETRIES + 1):
+                    try:
+                        await hs.aretain(  # type: ignore[attr-defined]
+                            bank_id=BANK_ID,
+                            content=chunk,
+                            document_id=doc_id,
+                            context=context,
+                            metadata=metadata,
+                            tags=doc_tags,
+                        )
+                        break
+                    except Exception as exc:
+                        err_str = str(exc)
+                        if attempt < MAX_RETRIES and any(
+                            code in err_str for code in ("429", "503", "500", "rate")
+                        ):
+                            await asyncio.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+                        else:
+                            tqdm.write(
+                                f"  {RED}FAIL{RESET} [{label}] {celex} — {err_str[:120]}"
+                            )
+                            doc_ok = False
+                            break
+                if not doc_ok:
+                    break
+
+            if doc_ok:
+                indexed_count += 1
+                tqdm.write(
+                    f"  {GREEN}OK{RESET}  [{label}] {celex} ({regulation_id}) — "
+                    f"{len(chunks)} chunks"
+                )
+            else:
+                failed.append(celex)
+
+    return indexed_count, skipped_count, failed
+
+
+# ── Multilingual validation ───────────────────────────────────────────────────
+
+async def _validate_language(lang: str, hs: Any) -> tuple[int, list[dict[str, Any]]]:
+    """Run 3 recall queries for lang; return (passed_count, result_rows).
+
+    Each row: {id, label, query, lang, top1, correct, expect_celex}
+    """
+    label = _LANG_LABEL[lang]
+    queries = _LANG_QUERIES[lang]
+    passed = 0
+    rows: list[dict[str, Any]] = []
+
+    for vq in queries:
+        try:
+            resp = await hs.arecall(  # type: ignore[attr-defined]
+                bank_id=BANK_ID,
+                query=vq["query"],
+                budget="high",
+                include_chunks=True,
+                max_tokens=2048,
+            )
+            results = getattr(resp, "results", []) or []
+            chunks_dict: dict = getattr(resp, "chunks", {}) or {}
+
+            if not results and not chunks_dict:
+                top1 = "(no results)"
+                correct = False
+            else:
+                top_text = getattr(results[0], "text", "") if results else ""
+                top1 = top_text[:39].replace("\n", " ") + "..."
+                expect = vq["expect_celex"].lower()
+                correct = False
+
+                for item in results[:10]:
+                    doc_id_val = str(getattr(item, "document_id", "") or "").lower()
+                    meta = getattr(item, "metadata", {}) or {}
+                    meta_celex = str(meta.get("celex", "")).lower()
+                    if expect in doc_id_val or expect in meta_celex:
+                        correct = True
+                        break
+
+                if not correct:
+                    for chunk_key in chunks_dict:
+                        if expect in chunk_key.lower():
+                            correct = True
+                            break
+
+        except Exception as exc:
+            top1 = f"ERROR: {str(exc)[:33]}"
+            correct = False
+
+        rows.append({
+            "id": vq["id"],
+            "label": vq["label"],
+            "query": vq["query"],
+            "lang": label,
+            "top1": top1,
+            "correct": correct,
+            "expect_celex": vq["expect_celex"],
+        })
+        if correct:
+            passed += 1
+
+    return passed, rows
+
+
+# ── Recall report writer ──────────────────────────────────────────────────────
+
+def _save_recall_report(
+    date_str: str,
+    index_counts: dict[str, int],
+    all_rows: list[dict[str, Any]],
+    lang_passed: dict[str, int],
+) -> None:
+    """Write multilingual recall results to docs/testing/multilingual-recall.md.
+
+    Creates the file (overwriting any previous run) — not written to disk during
+    ingest; this is a post-run summary artifact only.
+    """
+    import os as _os
+    _os.makedirs("docs/testing", exist_ok=True)
+    path = "docs/testing/multilingual-recall.md"
+
+    lines: list[str] = [
+        "# Multilingual Recall Report",
+        "",
+        f"**Date run:** {date_str}  ",
+        f"**Script:** `scripts/seed_documents.py --multilingual`  ",
+        f"**Languages:** {', '.join(lang.upper() for lang in LANGUAGES)}  ",
+        "",
+        "## Index Counts",
+        "",
+        "| Language | Documents Indexed |",
+        "|----------|-------------------|",
+    ]
+    for lang in LANGUAGES:
+        lines.append(f"| {lang.upper()} | {index_counts.get(lang, 0)} |")
+
+    lines += [
+        "",
+        "## Recall Results",
+        "",
+        "| Query | Lang | Top-1 Source | Pass/Fail |",
+        "|-------|------|--------------|-----------|",
+    ]
+    for row in all_rows:
+        pf = "✅ PASS" if row["correct"] else "❌ FAIL"
+        q_short = row["query"][:60].replace("|", "\\|")
+        top1_short = row["top1"][:45].replace("|", "\\|")
+        lines.append(
+            f"| {q_short} | {row['lang']} | {top1_short} | {pf} |"
+        )
+
+    lines += ["", "## Summary", ""]
+    for lang in LANGUAGES:
+        label = lang.upper()
+        p = lang_passed.get(lang, 0)
+        lines.append(f"**RECALL {label}: {p}/3 passed**  ")
+
+    lines += ["", "### Failed Query Diagnosis", ""]
+    failed_rows = [r for r in all_rows if not r["correct"]]
+    if not failed_rows:
+        lines.append("All queries passed — no failures to diagnose. 🎉")
+    else:
+        for row in failed_rows:
+            lines.append(
+                f"- **{row['id']}** (`{row['lang']}`): Expected CELEX `{row['expect_celex']}` "
+                f"in top results. Got: `{row['top1'][:80]}`.  "
+            )
+            lines.append(
+                f"  *Possible causes:* wrong source returned (embedding mismatch), "
+                f"document not indexed in this language, or chunk boundary cut key passage."
+            )
+
+    lines += [
+        "",
+        "---",
+        "*Generated by EvidenceEU seed_documents.py multilingual pass.*",
+    ]
+
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + "\n")
+
+    print(f"  {GREEN}Report saved → {path}{RESET}")
+
+
+# ── Multilingual main ─────────────────────────────────────────────────────────
+
+async def run_multilingual() -> int:
+    """DE + FR seeding pass. Returns 0 on success (≥50 docs per language), 1 on failure."""
+    import datetime as _dt
+
+    print(f"\n{BOLD}EvidenceEU — Multilingual Corpus Seeder (DE + FR){RESET}")
+    print(f"  Hindsight : {HINDSIGHT_URL}")
+    print(f"  Bank      : {BANK_ID}")
+    print(f"  Languages : {', '.join(lang.upper() for lang in LANGUAGES)}")
+    print(f"  Documents : {len(DOCUMENTS)} per language ({len(DOCUMENTS) * len(LANGUAGES)} total)")
+    if DRY_RUN:
+        print(f"  {YELLOW}Mode      : DRY RUN (no ingest){RESET}")
+    _hr()
+
+    # Health check
+    print("\n[0] Health check ...")
+    with httpx.Client() as hc:
+        try:
+            r = hc.get(f"{HINDSIGHT_URL}/health", timeout=10)
+            r.raise_for_status()
+            print(f"  {GREEN}OK{RESET}  {r.json()}")
+        except Exception as exc:
+            print(f"  {RED}FAIL{RESET}  {exc}")
+            print("       Run: docker-compose up hindsight -d")
+            return 1
+
+    hs = Hindsight(base_url=HINDSIGHT_URL)
+
+    # Ensure bank
+    print("\n[1] Ensuring memory bank ...")
+    try:
+        await hs.acreate_bank(  # type: ignore[attr-defined]
+            bank_id=BANK_ID,
+            name="EvidenceEU Document Corpus",
+            mission=(
+                "EU cross-border document intelligence assistant with deep knowledge of "
+                "regulations on freedom of movement, employment rights, professional "
+                "qualifications, social security, equal treatment, and cross-border services."
+            ),
+        )
+        print(f"  {GREEN}OK{RESET}  Bank '{BANK_ID}' ready")
+    except Exception as exc:
+        print(f"  {DIM}  (already exists or: {exc}){RESET}")
+
+    splitter = RecursiveCharacterTextSplitter(
+        chunk_size=CHUNK_SIZE_CHARS,
+        chunk_overlap=CHUNK_OVERLAP_CHARS,
+        separators=["\n\n", "\n", ". ", " ", ""],
+        keep_separator=False,
+    )
+
+    # Ingest phase — each language sequentially to avoid rate-limit spikes
+    index_counts: dict[str, int] = {}
+    exit_code = 0
+
+    for lang in LANGUAGES:
+        label = _LANG_LABEL[lang]
+        print(f"\n[2-{label}] Processing {len(DOCUMENTS)} documents in {label} ...")
+        indexed, skipped, failed = await _ingest_language(lang, hs, splitter)
+        index_counts[lang] = indexed
+
+        _hr()
+        print(f"  [{label}] Indexed : {indexed}")
+        print(f"  [{label}] Skipped : {skipped} (already in Hindsight)")
+        print(f"  [{label}] Failed  : {len(failed)}")
+        if failed:
+            print(f"  [{label}] Failed IDs: {', '.join(failed[:15])}")
+
+        if indexed < 50:
+            print(
+                f"\n{RED}ERROR: [{label}] Only {indexed}/50 documents indexed. Exit 1.{RESET}"
+            )
+            exit_code = 1
+
+    if exit_code != 0:
+        await hs.aclose()
+        return exit_code
+
+    # Validation phase
+    if DRY_RUN:
+        print(f"\n{DIM}Dry run — skipping validation.{RESET}")
+        print(f"\n{BOLD}RECALL DE: N/A (dry run){RESET}")
+        print(f"{BOLD}RECALL FR: N/A (dry run){RESET}\n")
+        await hs.aclose()
+        return 0
+
+    print("\n[3] Waiting 15 s for Hindsight fact extraction ...")
+    await asyncio.sleep(15)
+
+    print(f"\n[4] Multilingual validation queries ...")
+    _hr()
+
+    W_Q, W_R, W_L, W_S = 42, 38, 6, 14
+    print(
+        f"{BOLD}{'Query':<{W_Q}} {'Top-1 Result':<{W_R}} "
+        f"{'Lang':<{W_L}} {'Correct Src?':<{W_S}} P/F{RESET}"
+    )
+    print("-" * (W_Q + W_R + W_L + W_S + 8))
+
+    all_rows: list[dict[str, Any]] = []
+    lang_passed: dict[str, int] = {}
+
+    for lang in LANGUAGES:
+        label = _LANG_LABEL[lang]
+        passed, rows = await _validate_language(lang, hs)
+        lang_passed[lang] = passed
+        all_rows.extend(rows)
+
+        for row in rows:
+            qshort = f"{row['id']}: {row['query'][:35]}"
+            top1 = row["top1"]
+            correct = row["correct"]
+            pf_label  = f"{GREEN}PASS{RESET}" if correct else f"{RED}FAIL{RESET}"
+            src_label = f"{GREEN}Yes{RESET}"  if correct else f"{RED}No{RESET}"
+            src_pad = src_label + " " * (W_S - 3)
+            print(
+                f"{qshort:<{W_Q}} {top1:<{W_R}} {label:<{W_L}} {src_pad} {pf_label}"
+            )
+
+    _hr()
+    for lang in LANGUAGES:
+        label = _LANG_LABEL[lang]
+        p = lang_passed[lang]
+        colour = GREEN if p >= 2 else RED
+        print(f"{BOLD}{colour}RECALL {label}: {p}/3 passed{RESET}")
+
+    # Save report to docs/testing/multilingual-recall.md
+    date_str = _dt.datetime.now().strftime("%Y-%m-%d %H:%M UTC")
+    _save_recall_report(date_str, index_counts, all_rows, lang_passed)
+
+    await hs.aclose()
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit(asyncio.run(run()))
+    if "--multilingual" in sys.argv:
+        sys.exit(asyncio.run(run_multilingual()))
+    else:
+        sys.exit(asyncio.run(run()))

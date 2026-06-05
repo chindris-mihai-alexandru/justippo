@@ -30,6 +30,9 @@ format:
 seed:
 	HINDSIGHT_API_URL=http://localhost:8600 python3 scripts/seed_documents.py
 
+seed-multilingual:
+	HINDSIGHT_API_URL=http://localhost:8600 python3 scripts/seed_documents.py --multilingual
+
 # ── Utilities ─────────────────────────────────────────────────────────────────
 logs:
 	docker compose logs -f
