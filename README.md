@@ -125,9 +125,9 @@ evidence-eu/
 
 | Sprint | Dates | Deliverable |
 |--------|-------|-------------|
-| **Sprint 1** | Jun 1 – Jun 14 | Cloudflare infra, Hindsight RAG pipeline, EU public document corpus (55 docs, EN/DE/FR), SSE streaming search, OCR (Mistral + Tesseract), OCR→translate pipeline (m2m100-1.2b), Matrix protocol integration, GDPRConsentMiddleware, AuditLogMiddleware |
-| **Sprint 2** | Jun 15 – Jun 28 | BabelDOC layout-preserving translation pipeline, document upload/viewer UI, end-to-end Cloudflare integration, full frontend |
-| **Sprint 3** | Jun 29 – Jul 12 | Cross-border document viewer, testing, final documentation, demo polish |
+| **Sprint 1** | Jun 1 – Jun 14 | Cloudflare infra, Hindsight RAG pipeline, EU public document corpus (55 docs, EN/DE/FR), SSE streaming search, OCR service (Mistral + Tesseract fallback), GDPRConsentMiddleware, health/upload/search endpoints, CI/CD pipeline |
+| **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), Matrix protocol integration — **remaining:** BabelDOC layout-preserving translation (#14), domain glossary EN/DE/FR (#32), pytest test suite (#34), OCR quality benchmark (#37), frontend–backend connection (#19) |
+| **Sprint 3** | Jun 29 – Jul 12 | D1/R2 document storage wiring, cross-border document viewer, performance testing, security review, final documentation, demo |
 
 ---
 
