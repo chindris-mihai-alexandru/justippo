@@ -5,6 +5,7 @@
  * - Proxy all /api/v1/* requests to the FastAPI backend origin
  * - Pass through original request headers including CF-Ray
  * - Read the FastAPI origin URL from the FASTAPI_ORIGIN environment variable
+ * - Short-circuit feature-flagged routes at the edge (defense in depth)
  * - Return all other requests with a 404
  */
 
@@ -13,6 +14,8 @@ export interface Env {
   FASTAPI_ORIGIN: string;
   /** Service binding to the backend worker (preferred over HTTP fetch) */
   BACKEND?: { fetch: (req: Request) => Promise<Response> };
+  /** Feature flag: Matrix cross-border document exchange (Sprint 3) */
+  ENABLE_MATRIX_EXCHANGE?: string;
 }
 
 export default {
@@ -22,6 +25,17 @@ export default {
     // Only proxy /api/v1/* — let everything else fall through to a 404
     if (!url.pathname.startsWith("/api/v1/")) {
       return new Response("Not Found", { status: 404 });
+    }
+
+    // Edge-level feature flag short-circuit for Matrix exchange routes.
+    // Does not forward to FastAPI at all when ENABLE_MATRIX_EXCHANGE is not "true".
+    if (url.pathname.startsWith("/api/v1/exchange/")) {
+      if (env.ENABLE_MATRIX_EXCHANGE !== "true") {
+        return new Response(
+          JSON.stringify({ detail: "feature not enabled", flag: "ENABLE_MATRIX_EXCHANGE" }),
+          { status: 403, headers: { "Content-Type": "application/json" } }
+        );
+      }
     }
 
     // Guard: if FASTAPI_ORIGIN is missing, return a clear 503

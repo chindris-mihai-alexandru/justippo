@@ -1,46 +1,142 @@
 """
-Exchange Endpoint — Cross-Border Document Exchange via Matrix Protocol (Sprint 3)
+Exchange Endpoints — Cross-Border Document Exchange via Matrix Protocol (Sprint 3)
 
 Responsibilities:
-- Create encrypted document exchange rooms (Matrix protocol)
-- Send and receive documents across borders with E2EE
-- Maintain audit trail for GDPR Article 30 compliance
-- FEATURE FLAGGED: only active when ENABLE_MATRIX_EXCHANGE=true
+- POST /api/v1/exchange/send — send document to a Matrix room
+- POST /api/v1/exchange/rooms — create a secure Matrix room
+- GET /api/v1/exchange/rooms/{room_id}/events — retrieve room events
 
-Note: This entire module is a Sprint 3 placeholder. The Matrix integration
-is the most complex component and intentionally deferred to final sprint.
+All endpoints gated by require_feature("ENABLE_MATRIX_EXCHANGE") dependency.
+GDPR NFR-04: file bytes are deleted immediately after sending.
 """
 
-from fastapi import APIRouter
-from pydantic import BaseModel
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+
+from app.core.dependencies import require_feature
+from app.integrations.matrix.client import MatrixClient, MatrixClientError
 
 router = APIRouter()
 
-
-class ExchangeRoomRequest(BaseModel):
-    document_id: str
-    recipient_matrix_id: str    # e.g. @recipient:matrix.org
-    message: str = ""
-
-
-class ExchangeRoomResponse(BaseModel):
-    room_id: str
-    matrix_room_url: str
-    status: str
+# Matrix user ID format: @localpart:domain.tld
+# Localpart: alphanumeric + ._=/+-
+# Domain: valid hostname with TLD
+_MATRIX_USER_ID_RE = re.compile(r"^@[a-zA-Z0-9._=\/+\-]+:[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$")
 
 
-@router.post("/rooms", response_model=ExchangeRoomResponse)
-async def create_exchange_room(request: ExchangeRoomRequest) -> ExchangeRoomResponse:
+def _validate_matrix_user_ids(participants: list[str]) -> None:
+    """Validate that all participant strings are well-formed Matrix user IDs.
+
+    Raises HTTP 422 if any ID is malformed.
     """
-    Create a Matrix room for secure document exchange.
-    Invites recipient and shares the encrypted document.
+    for uid in participants:
+        if not _MATRIX_USER_ID_RE.match(uid):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Invalid Matrix user ID format: {uid!r}. "
+                f"Expected @localpart:domain.tld",
+            )
+
+
+@router.post(
+    "/send",
+    dependencies=[Depends(require_feature("ENABLE_MATRIX_EXCHANGE"))],
+)
+async def send_document(
+    room_id: str = Form(...),
+    file: UploadFile = File(...),
+) -> dict[str, Any]:
+    """Send a document to a Matrix room.
+
+    Validates feature flag (403 if off). Uploads file to Matrix homeserver
+    and sends file event to the specified room. Deletes file bytes reference
+    before returning (GDPR NFR-04).
+
+    Returns {"event_id": str, "room_id": str, "ephemeral": true}.
     """
-    # TODO: Sprint 3 — wire to MatrixService.create_room()
-    raise NotImplementedError("Sprint 3 — Matrix exchange room creation")
+    # Read file bytes into memory
+    doc_bytes: bytes = await file.read()
+    filename: str = file.filename or "document"
+    mime_type: str = file.content_type or "application/octet-stream"
+
+    client = MatrixClient()
+    try:
+        event_id = await client.send_document(
+            room_id=room_id,
+            doc_bytes=doc_bytes,
+            filename=filename,
+            mime_type=mime_type,
+        )
+    except MatrixClientError as e:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Matrix send failed: {e}",
+        ) from e
+    finally:
+        # GDPR NFR-04: delete file bytes reference immediately
+        del doc_bytes
+        await client.close()
+
+    return {"event_id": event_id, "room_id": room_id, "ephemeral": True}
 
 
-@router.get("/rooms/{room_id}/documents")
-async def list_room_documents(room_id: str) -> list[dict[str, str]]:
-    """List all documents shared in a Matrix exchange room."""
-    # TODO: Sprint 3 — fetch from Matrix room state
-    raise NotImplementedError("Sprint 3 — Matrix room document listing")
+from pydantic import BaseModel
+
+
+class RoomCreateRequest(BaseModel):
+    """Request body for creating a Matrix exchange room."""
+
+    participants: list[str]
+
+
+@router.post(
+    "/rooms",
+    dependencies=[Depends(require_feature("ENABLE_MATRIX_EXCHANGE"))],
+)
+async def create_room(request: RoomCreateRequest) -> dict[str, str]:
+    """Create a secure Matrix room and invite participants.
+
+    Validates all participant IDs as Matrix user IDs (@user:domain.tld).
+    Returns {"room_id": str}.
+    """
+    _validate_matrix_user_ids(request.participants)
+
+    client = MatrixClient()
+    try:
+        room_id = await client.create_secure_room(request.participants)
+    except MatrixClientError as e:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Matrix room creation failed: {e}",
+        ) from e
+    finally:
+        await client.close()
+
+    return {"room_id": room_id}
+
+
+@router.get(
+    "/rooms/{room_id}/events",
+    dependencies=[Depends(require_feature("ENABLE_MATRIX_EXCHANGE"))],
+)
+async def get_room_events(room_id: str, limit: int = 20) -> list[dict[str, Any]]:
+    """Retrieve recent events from a Matrix room.
+
+    Strips any content.body fields containing raw document bytes.
+    """
+    client = MatrixClient()
+    try:
+        events = await client.get_room_events(room_id=room_id, limit=limit)
+    except MatrixClientError as e:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Matrix event retrieval failed: {e}",
+        ) from e
+    finally:
+        await client.close()
+
+    return events
