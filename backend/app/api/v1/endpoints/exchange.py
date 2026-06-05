@@ -32,12 +32,17 @@ _MATRIX_USER_ID_RE = re.compile(r"^@[a-zA-Z0-9._=\/+\-]+:[a-zA-Z0-9.\-]+\.[a-zA-
 def _validate_matrix_user_ids(participants: list[str]) -> None:
     """Validate that all participant strings are well-formed Matrix user IDs.
 
-    Raises HTTP 422 if any ID is malformed.
+    Raises HTTP 422 if malformed or empty.
     """
+    if not participants:
+        raise HTTPException(
+            status_code=422,
+            detail="participants list must not be empty",
+        )
     for uid in participants:
         if not _MATRIX_USER_ID_RE.match(uid):
             raise HTTPException(
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                status_code=422,
                 detail=f"Invalid Matrix user ID format: {uid!r}. "
                 f"Expected @localpart:domain.tld",
             )
@@ -126,6 +131,9 @@ async def get_room_events(room_id: str, limit: int = 20) -> list[dict[str, Any]]
 
     Strips any content.body fields containing raw document bytes.
     """
+    # Cap limit to prevent abuse
+    limit = min(max(limit, 1), 100)
+
     client = MatrixClient()
     try:
         events = await client.get_room_events(room_id=room_id, limit=limit)

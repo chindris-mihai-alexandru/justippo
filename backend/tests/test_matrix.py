@@ -92,6 +92,14 @@ class TestMatrixUserIdValidation:
     def _enable_flag(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr("app.core.config.settings.ENABLE_MATRIX_EXCHANGE", True)
 
+    def test_empty_participants_returns_422(self, client: TestClient) -> None:
+        response = client.post(
+            "/api/v1/exchange/rooms",
+            json={"participants": []},
+        )
+        assert response.status_code == 422
+        assert "must not be empty" in response.json()["detail"]
+
     def test_invalid_user_id_no_at_sign(self, client: TestClient) -> None:
         response = client.post(
             "/api/v1/exchange/rooms",
