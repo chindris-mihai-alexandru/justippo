@@ -217,7 +217,9 @@ def _fetch_html(client: httpx.Client, celex: str) -> bytes | None:
             if resp.status_code == 404:
                 return None
             time.sleep(RETRY_BASE_SLEEP)
-        except (httpx.TimeoutException, httpx.ConnectError):
+        except Exception:
+            # Catches TimeoutException, ConnectError, RemoteProtocolError,
+            # ReadError, SSL errors, etc. — all treated as transient.
             time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
     return None
 
@@ -466,7 +468,12 @@ async def run() -> int:
                 correct = False
             else:
                 top_text = getattr(results[0], "text", "") if results else ""
-                top1 = top_text[:39].replace("\n", " ") + "..."
+                if top_text:
+                    top1 = top_text[:39].replace("\n", " ") + "..."
+                elif chunks_dict:
+                    top1 = f"(chunk: {next(iter(chunks_dict))[:33]})"
+                else:
+                    top1 = "(results present, no text)"
 
                 expect = vq["expect_celex"].lower()
                 correct = False
@@ -606,7 +613,9 @@ def _fetch_html_lang(client: httpx.Client, celex: str, lang: str) -> bytes | Non
             if resp.status_code == 404:
                 return None
             time.sleep(RETRY_BASE_SLEEP)
-        except (httpx.TimeoutException, httpx.ConnectError):
+        except Exception:
+            # Catches TimeoutException, ConnectError, RemoteProtocolError,
+            # ReadError, SSL errors, etc. — all treated as transient.
             time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
     return None
 
@@ -626,7 +635,7 @@ async def _ingest_language(lang: str, hs: Any, splitter: Any) -> tuple[int, int,
     English text. If retrieval quality degrades on DE queries, consider tuning
     CHUNK_SIZE_CHARS downward (e.g., 1800) for DE or switching to a
     language-aware tokenizer (tiktoken cl100k_base).
-    # TODO: tune chunk size for DE if recall drops below 2/3 after Sprint 2.
+    TODO: tune chunk size for DE if recall drops below 2/3 after Sprint 2.
 
     Returns (indexed_count, skipped_count, failed_celex_list).
     """
@@ -759,7 +768,12 @@ async def _validate_language(lang: str, hs: Any) -> tuple[int, list[dict[str, An
                 correct = False
             else:
                 top_text = getattr(results[0], "text", "") if results else ""
-                top1 = top_text[:39].replace("\n", " ") + "..."
+                if top_text:
+                    top1 = top_text[:39].replace("\n", " ") + "..."
+                elif chunks_dict:
+                    top1 = f"(chunk: {next(iter(chunks_dict))[:33]})"
+                else:
+                    top1 = "(results present, no text)"
                 expect = vq["expect_celex"].lower()
                 correct = False
 
@@ -808,10 +822,16 @@ def _save_recall_report(
 
     Creates the file (overwriting any previous run) — not written to disk during
     ingest; this is a post-run summary artifact only.
+
+    Path is resolved relative to this script file so the report lands in the
+    correct repo location regardless of the working directory the caller uses.
     """
     import os as _os
-    _os.makedirs("docs/testing", exist_ok=True)
-    path = "docs/testing/multilingual-recall.md"
+    from pathlib import Path as _Path
+    _repo_root = _Path(__file__).resolve().parent.parent
+    _out_dir = _repo_root / "docs" / "testing"
+    _out_dir.mkdir(parents=True, exist_ok=True)
+    path = str(_out_dir / "multilingual-recall.md")
 
     lines: list[str] = [
         "# Multilingual Recall Report",
@@ -905,110 +925,112 @@ async def run_multilingual() -> int:
 
     hs = Hindsight(base_url=HINDSIGHT_URL)
 
-    # Ensure bank
-    print("\n[1] Ensuring memory bank ...")
     try:
-        await hs.acreate_bank(  # type: ignore[attr-defined]
-            bank_id=BANK_ID,
-            name="EvidenceEU Document Corpus",
-            mission=(
-                "EU cross-border document intelligence assistant with deep knowledge of "
-                "regulations on freedom of movement, employment rights, professional "
-                "qualifications, social security, equal treatment, and cross-border services."
-            ),
+        # Ensure bank
+        print("\n[1] Ensuring memory bank ...")
+        try:
+            await hs.acreate_bank(  # type: ignore[attr-defined]
+                bank_id=BANK_ID,
+                name="EvidenceEU Document Corpus",
+                mission=(
+                    "EU cross-border document intelligence assistant with deep knowledge of "
+                    "regulations on freedom of movement, employment rights, professional "
+                    "qualifications, social security, equal treatment, and cross-border services."
+                ),
+            )
+            print(f"  {GREEN}OK{RESET}  Bank '{BANK_ID}' ready")
+        except Exception as exc:
+            print(f"  {DIM}  (already exists or: {exc}){RESET}")
+
+        splitter = RecursiveCharacterTextSplitter(
+            chunk_size=CHUNK_SIZE_CHARS,
+            chunk_overlap=CHUNK_OVERLAP_CHARS,
+            separators=["\n\n", "\n", ". ", " ", ""],
+            keep_separator=False,
         )
-        print(f"  {GREEN}OK{RESET}  Bank '{BANK_ID}' ready")
-    except Exception as exc:
-        print(f"  {DIM}  (already exists or: {exc}){RESET}")
 
-    splitter = RecursiveCharacterTextSplitter(
-        chunk_size=CHUNK_SIZE_CHARS,
-        chunk_overlap=CHUNK_OVERLAP_CHARS,
-        separators=["\n\n", "\n", ". ", " ", ""],
-        keep_separator=False,
-    )
+        # Ingest phase — each language sequentially to avoid rate-limit spikes
+        index_counts: dict[str, int] = {}
+        exit_code = 0
 
-    # Ingest phase — each language sequentially to avoid rate-limit spikes
-    index_counts: dict[str, int] = {}
-    exit_code = 0
+        for lang in LANGUAGES:
+            label = _LANG_LABEL[lang]
+            print(f"\n[2-{label}] Processing {len(DOCUMENTS)} documents in {label} ...")
+            indexed, skipped, failed = await _ingest_language(lang, hs, splitter)
+            index_counts[lang] = indexed
 
-    for lang in LANGUAGES:
-        label = _LANG_LABEL[lang]
-        print(f"\n[2-{label}] Processing {len(DOCUMENTS)} documents in {label} ...")
-        indexed, skipped, failed = await _ingest_language(lang, hs, splitter)
-        index_counts[lang] = indexed
+            _hr()
+            print(f"  [{label}] Indexed : {indexed}")
+            print(f"  [{label}] Skipped : {skipped} (already in Hindsight)")
+            print(f"  [{label}] Failed  : {len(failed)}")
+            if failed:
+                print(f"  [{label}] Failed IDs: {', '.join(failed[:15])}")
+
+            if indexed < 50:
+                print(
+                    f"\n{RED}ERROR: [{label}] Only {indexed}/50 documents indexed. Exit 1.{RESET}"
+                )
+                exit_code = 1
+
+        if exit_code != 0:
+            return exit_code
+
+        # Validation phase
+        if DRY_RUN:
+            print(f"\n{DIM}Dry run — skipping validation.{RESET}")
+            print(f"\n{BOLD}RECALL DE: N/A (dry run){RESET}")
+            print(f"{BOLD}RECALL FR: N/A (dry run){RESET}\n")
+            return 0
+
+        print("\n[3] Waiting 15 s for Hindsight fact extraction ...")
+        await asyncio.sleep(15)
+
+        print(f"\n[4] Multilingual validation queries ...")
+        _hr()
+
+        W_Q, W_R, W_L, W_S = 42, 38, 6, 14
+        print(
+            f"{BOLD}{'Query':<{W_Q}} {'Top-1 Result':<{W_R}} "
+            f"{'Lang':<{W_L}} {'Correct Src?':<{W_S}} P/F{RESET}"
+        )
+        print("-" * (W_Q + W_R + W_L + W_S + 8))
+
+        all_rows: list[dict[str, Any]] = []
+        lang_passed: dict[str, int] = {}
+
+        for lang in LANGUAGES:
+            label = _LANG_LABEL[lang]
+            passed, rows = await _validate_language(lang, hs)
+            lang_passed[lang] = passed
+            all_rows.extend(rows)
+
+            for row in rows:
+                qshort = f"{row['id']}: {row['query'][:35]}"
+                top1 = row["top1"]
+                correct = row["correct"]
+                pf_label  = f"{GREEN}PASS{RESET}" if correct else f"{RED}FAIL{RESET}"
+                src_label = f"{GREEN}Yes{RESET}"  if correct else f"{RED}No{RESET}"
+                src_pad = src_label + " " * (W_S - 3)
+                print(
+                    f"{qshort:<{W_Q}} {top1:<{W_R}} {label:<{W_L}} {src_pad} {pf_label}"
+                )
 
         _hr()
-        print(f"  [{label}] Indexed : {indexed}")
-        print(f"  [{label}] Skipped : {skipped} (already in Hindsight)")
-        print(f"  [{label}] Failed  : {len(failed)}")
-        if failed:
-            print(f"  [{label}] Failed IDs: {', '.join(failed[:15])}")
+        for lang in LANGUAGES:
+            label = _LANG_LABEL[lang]
+            p = lang_passed[lang]
+            colour = GREEN if p >= 2 else RED
+            print(f"{BOLD}{colour}RECALL {label}: {p}/3 passed{RESET}")
 
-        if indexed < 50:
-            print(
-                f"\n{RED}ERROR: [{label}] Only {indexed}/50 documents indexed. Exit 1.{RESET}"
-            )
-            exit_code = 1
+        # Save report to docs/testing/multilingual-recall.md
+        date_str = _dt.datetime.now().strftime("%Y-%m-%d %H:%M UTC")
+        _save_recall_report(date_str, index_counts, all_rows, lang_passed)
 
-    if exit_code != 0:
-        await hs.aclose()
-        return exit_code
-
-    # Validation phase
-    if DRY_RUN:
-        print(f"\n{DIM}Dry run — skipping validation.{RESET}")
-        print(f"\n{BOLD}RECALL DE: N/A (dry run){RESET}")
-        print(f"{BOLD}RECALL FR: N/A (dry run){RESET}\n")
-        await hs.aclose()
         return 0
 
-    print("\n[3] Waiting 15 s for Hindsight fact extraction ...")
-    await asyncio.sleep(15)
-
-    print(f"\n[4] Multilingual validation queries ...")
-    _hr()
-
-    W_Q, W_R, W_L, W_S = 42, 38, 6, 14
-    print(
-        f"{BOLD}{'Query':<{W_Q}} {'Top-1 Result':<{W_R}} "
-        f"{'Lang':<{W_L}} {'Correct Src?':<{W_S}} P/F{RESET}"
-    )
-    print("-" * (W_Q + W_R + W_L + W_S + 8))
-
-    all_rows: list[dict[str, Any]] = []
-    lang_passed: dict[str, int] = {}
-
-    for lang in LANGUAGES:
-        label = _LANG_LABEL[lang]
-        passed, rows = await _validate_language(lang, hs)
-        lang_passed[lang] = passed
-        all_rows.extend(rows)
-
-        for row in rows:
-            qshort = f"{row['id']}: {row['query'][:35]}"
-            top1 = row["top1"]
-            correct = row["correct"]
-            pf_label  = f"{GREEN}PASS{RESET}" if correct else f"{RED}FAIL{RESET}"
-            src_label = f"{GREEN}Yes{RESET}"  if correct else f"{RED}No{RESET}"
-            src_pad = src_label + " " * (W_S - 3)
-            print(
-                f"{qshort:<{W_Q}} {top1:<{W_R}} {label:<{W_L}} {src_pad} {pf_label}"
-            )
-
-    _hr()
-    for lang in LANGUAGES:
-        label = _LANG_LABEL[lang]
-        p = lang_passed[lang]
-        colour = GREEN if p >= 2 else RED
-        print(f"{BOLD}{colour}RECALL {label}: {p}/3 passed{RESET}")
-
-    # Save report to docs/testing/multilingual-recall.md
-    date_str = _dt.datetime.now().strftime("%Y-%m-%d %H:%M UTC")
-    _save_recall_report(date_str, index_counts, all_rows, lang_passed)
-
-    await hs.aclose()
-    return 0
+    finally:
+        # Always close the Hindsight client — even on unexpected exceptions.
+        await hs.aclose()
 
 
 if __name__ == "__main__":
