@@ -137,7 +137,15 @@ class TestMatrixUserIdValidation:
 
 # ─── MatrixClient Unit Tests (mocked nio) ────────────────────────────────────
 
+try:
+    import nio  # noqa: F401
 
+    _has_nio = True
+except ModuleNotFoundError:
+    _has_nio = False
+
+
+@pytest.mark.skipif(not _has_nio, reason="matrix-nio not installed (optional dep)")
 class TestMatrixClientMocked:
     """Unit tests for MatrixClient with mocked matrix-nio."""
 
