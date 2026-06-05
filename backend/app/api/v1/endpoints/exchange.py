@@ -24,9 +24,11 @@ from app.integrations.matrix.client import MatrixClient, MatrixClientError
 router = APIRouter()
 
 # Matrix user ID format: @localpart:domain.tld
-# Localpart: alphanumeric + ._=/+-
-# Domain: valid hostname with TLD
-_MATRIX_USER_ID_RE = re.compile(r"^@[a-zA-Z0-9._=\/+\-]+:[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$")
+# Spec (v1.11 §Appendices): localpart MUST contain only a-z, 0-9, ., _, =, -, /
+# We also accept A-Z (lenient) because some homeservers allow uppercase at registration.
+# Domain must be a valid FQDN with TLD (rejects localhost / bare IPs — intentional for
+# cross-border exchange where federation requires proper DNS).
+_MATRIX_USER_ID_RE = re.compile(r"^@[a-zA-Z0-9._=\/\-]+:[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}$")
 
 
 def _validate_matrix_user_ids(participants: list[str]) -> None:
