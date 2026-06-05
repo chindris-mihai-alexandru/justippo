@@ -71,6 +71,9 @@ async def send_document(
     filename: str = file.filename or "document"
     mime_type: str = file.content_type or "application/octet-stream"
 
+    if not doc_bytes:
+        raise HTTPException(status_code=422, detail="Uploaded file is empty")
+
     client = MatrixClient()
     try:
         event_id = await client.send_document(
@@ -83,6 +86,11 @@ async def send_document(
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"Matrix send failed: {e}",
+        ) from e
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Matrix upstream error: {type(e).__name__}",
         ) from e
     finally:
         # GDPR NFR-04: delete file bytes reference immediately
@@ -118,6 +126,11 @@ async def create_room(request: RoomCreateRequest) -> dict[str, str]:
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"Matrix room creation failed: {e}",
         ) from e
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Matrix upstream error: {type(e).__name__}",
+        ) from e
     finally:
         await client.close()
 
@@ -143,6 +156,11 @@ async def get_room_events(room_id: str, limit: int = 20) -> list[dict[str, Any]]
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
             detail=f"Matrix event retrieval failed: {e}",
+        ) from e
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Matrix upstream error: {type(e).__name__}",
         ) from e
     finally:
         await client.close()

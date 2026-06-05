@@ -264,6 +264,16 @@ class TestGDPRBytesCleanup:
     def _enable_flag(self, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setattr("app.core.config.settings.ENABLE_MATRIX_EXCHANGE", True)
 
+    def test_send_empty_file_returns_422(self, client: TestClient) -> None:
+        """Uploading an empty file must be rejected with 422."""
+        response = client.post(
+            "/api/v1/exchange/send",
+            data={"room_id": "!room:matrix.org"},
+            files={"file": ("empty.pdf", b"", "application/pdf")},
+        )
+        assert response.status_code == 422
+        assert "empty" in response.json()["detail"].lower()
+
     def test_send_document_does_not_retain_bytes(self, client: TestClient) -> None:
         """After send_document completes, the doc_bytes local must be deleted."""
         captured_bytes_ref: list[bytes] = []
