@@ -107,7 +107,7 @@ class MatrixClient:
             raise MatrixClientError(f"Failed to create room: {response}")
 
         logger.info("Created room %s", response.room_id)
-        return response.room_id
+        return str(response.room_id)
 
     async def send_document(
         self,
