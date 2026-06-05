@@ -16,6 +16,7 @@ import re
 from typing import Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from pydantic import BaseModel
 
 from app.core.dependencies import require_feature
 from app.integrations.matrix.client import MatrixClient, MatrixClientError
@@ -48,7 +49,7 @@ def _validate_matrix_user_ids(participants: list[str]) -> None:
 )
 async def send_document(
     room_id: str = Form(...),
-    file: UploadFile = File(...),
+    file: UploadFile = File(...),  # noqa: B008
 ) -> dict[str, Any]:
     """Send a document to a Matrix room.
 
@@ -82,9 +83,6 @@ async def send_document(
         await client.close()
 
     return {"event_id": event_id, "room_id": room_id, "ephemeral": True}
-
-
-from pydantic import BaseModel
 
 
 class RoomCreateRequest(BaseModel):
