@@ -29,6 +29,7 @@ import os
 import re
 import sys
 import time
+from pathlib import Path
 from typing import Any
 
 # ── Dependency guard ──────────────────────────────────────────────────────────
@@ -215,11 +216,13 @@ def _fetch_html(client: httpx.Client, celex: str) -> bytes | None:
                 return None  # permanent — don't retry
             # 429/503 = rate-limited/overloaded; 500/502/504 = transient server error.
             # All use exponential backoff so we don't hammer a struggling server.
-            time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+            if attempt < MAX_RETRIES:
+                time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
         except Exception:
             # Catches TimeoutException, ConnectError, RemoteProtocolError,
             # ReadError, SSL errors, etc. — all treated as transient.
-            time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+            if attempt < MAX_RETRIES:
+                time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
     return None
 
 
@@ -603,22 +606,36 @@ def _fetch_html_lang(client: httpx.Client, celex: str, lang: str) -> bytes | Non
       DE → /legal-content/DE/TXT/HTML/?uri=CELEX:{celex}
       FR → /legal-content/FR/TXT/HTML/?uri=CELEX:{celex}
     Returns None on permanent failure. Retries on 429/503.
+
+    IMPORTANT: EUR-Lex silently redirects requests for documents not translated
+    into the requested language to the EN version (or a language-picker page).
+    Because httpx follows redirects transparently we must verify the final URL
+    still contains /{LANG}/ — otherwise we would index EN content under a DE/FR
+    doc_id, corrupting the multilingual index while the 50-doc count passes.
     """
     url = EURLEX_HTML_LANG.format(lang=lang.upper(), celex=celex)
+    lang_path_marker = f"/{lang.upper()}/"  # e.g. "/DE/" or "/FR/"
     for attempt in range(MAX_RETRIES + 1):
         try:
             resp = client.get(url, timeout=30)
             if resp.status_code == 200:
+                # Guard against silent language redirect: if EUR-Lex served a
+                # different language, treat it as "not available in this language".
+                final_url = str(resp.url)
+                if lang_path_marker not in final_url:
+                    return None
                 return resp.content
             if resp.status_code == 404:
                 return None  # permanent — don't retry
             # 429/503 = rate-limited/overloaded; 500/502/504 = transient server error.
             # All use exponential backoff so we don't hammer a struggling server.
-            time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+            if attempt < MAX_RETRIES:
+                time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
         except Exception:
             # Catches TimeoutException, ConnectError, RemoteProtocolError,
             # ReadError, SSL errors, etc. — all treated as transient.
-            time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+            if attempt < MAX_RETRIES:
+                time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
     return None
 
 
@@ -836,9 +853,7 @@ def _save_recall_report(
     Path is resolved relative to this script file so the report lands in the
     correct repo location regardless of the working directory the caller uses.
     """
-    import os as _os
-    from pathlib import Path as _Path
-    _repo_root = _Path(__file__).resolve().parent.parent
+    _repo_root = Path(__file__).resolve().parent.parent
     _out_dir = _repo_root / "docs" / "testing"
     _out_dir.mkdir(parents=True, exist_ok=True)
     path = str(_out_dir / "multilingual-recall.md")
