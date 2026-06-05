@@ -25,12 +25,16 @@ Exit code 1 if fewer than 50 documents successfully indexed.
 from __future__ import annotations
 
 import asyncio
+import datetime
 import os
 import re
 import sys
 import time
 from pathlib import Path
 from typing import Any
+
+# ── TTY detection — strip ANSI colours when output is not a terminal ──────────
+_IS_TTY: bool = sys.stdout.isatty()
 
 # ── Dependency guard ──────────────────────────────────────────────────────────
 _MISSING: list[str] = []
@@ -187,14 +191,17 @@ VALIDATION_QUERIES: list[dict[str, Any]] = [
     },
 ]
 
-# ── Colours ───────────────────────────────────────────────────────────────────
-RESET  = "\033[0m"
-GREEN  = "\033[92m"
-RED    = "\033[91m"
-BOLD   = "\033[1m"
-DIM    = "\033[2m"
-CYAN   = "\033[96m"
-YELLOW = "\033[93m"
+# ── Colours — stripped when not writing to a TTY (e.g. CI log pipes) ──────────
+if _IS_TTY:
+    RESET  = "\033[0m"
+    GREEN  = "\033[92m"
+    RED    = "\033[91m"
+    BOLD   = "\033[1m"
+    DIM    = "\033[2m"
+    CYAN   = "\033[96m"
+    YELLOW = "\033[93m"
+else:
+    RESET = GREEN = RED = BOLD = DIM = CYAN = YELLOW = ""
 
 
 def _hr() -> None:
@@ -203,15 +210,32 @@ def _hr() -> None:
 
 # ── EUR-Lex fetch with exponential backoff ────────────────────────────────────
 
-def _fetch_html(client: httpx.Client, celex: str) -> bytes | None:
-    """Fetch EUR-Lex HTML for celex as bytes (never written to disk).
-    Returns None on permanent failure. Retries on 429/503."""
+def _charset_from_response(resp: httpx.Response) -> str | None:
+    """Extract the declared charset from an httpx response's Content-Type header.
+
+    Returns the charset string (e.g. "utf-8", "iso-8859-1") or None if absent.
+    """
+    ct = resp.headers.get("content-type", "")
+    for part in ct.split(";"):
+        part = part.strip()
+        if part.lower().startswith("charset="):
+            return part[len("charset="):].strip().strip('"').strip("'")
+    return None
+
+
+def _fetch_html(client: httpx.Client, celex: str) -> tuple[bytes, str | None] | None:
+    """Fetch EUR-Lex HTML for celex as (bytes, charset) (never written to disk).
+
+    Returns None on permanent failure. Retries on non-404 errors.
+    The charset is extracted from the Content-Type header so callers can decode
+    bytes correctly — important for non-ASCII EU legal text.
+    """
     url = EURLEX_HTML.format(celex=celex)
     for attempt in range(MAX_RETRIES + 1):
         try:
             resp = client.get(url, timeout=30)
             if resp.status_code == 200:
-                return resp.content
+                return resp.content, _charset_from_response(resp)
             if resp.status_code == 404:
                 return None  # permanent — don't retry
             # 429/503 = rate-limited/overloaded; 500/502/504 = transient server error.
@@ -226,9 +250,27 @@ def _fetch_html(client: httpx.Client, celex: str) -> bytes | None:
     return None
 
 
-def _extract_text(html: bytes) -> str:
-    """Parse EUR-Lex HTML and return clean regulation body text."""
-    soup = BeautifulSoup(html, "html.parser")
+def _extract_text(html: bytes, charset: str | None = None) -> str:
+    """Parse EUR-Lex HTML and return clean regulation body text.
+
+    Args:
+        html: Raw response bytes from EUR-Lex.
+        charset: HTTP Content-Type charset declared by the server (e.g. "utf-8",
+            "iso-8859-1"). When provided, bytes are decoded explicitly before
+            parsing so BeautifulSoup never misdetects the encoding — which is
+            especially important for DE/FR pages with umlauts and accented chars.
+            Falls back to UTF-8 with replacement if charset is absent/unknown.
+    """
+    if charset:
+        try:
+            text_str = html.decode(charset, errors="replace")
+        except (LookupError, UnicodeDecodeError):
+            text_str = html.decode("utf-8", errors="replace")
+        soup = BeautifulSoup(text_str, "html.parser")
+    else:
+        # Let BS4 detect encoding from the HTML <meta charset> tag; pass bytes
+        # directly so it can use the BOM/meta hint rather than guessing.
+        soup = BeautifulSoup(html, "html.parser")
     body = (
         soup.find("div", id="document1")
         or soup.find("div", class_="texte")
@@ -277,7 +319,7 @@ async def run() -> int:
 
     # 0: Health check
     print("\n[0] Health check ...")
-    with httpx.Client() as hc:
+    with httpx.Client(follow_redirects=True) as hc:
         try:
             r = hc.get(f"{HINDSIGHT_URL}/health", timeout=10)
             r.raise_for_status()
@@ -334,14 +376,15 @@ async def run() -> int:
                     continue
 
                 # Fetch HTML bytes (in-memory only — never written to disk)
-                html = _fetch_html(http_client, celex)
-                if html is None:
+                fetch_result = _fetch_html(http_client, celex)
+                if fetch_result is None:
                     tqdm.write(f"  {YELLOW}SKIP{RESET} {celex} — not found / fetch failed")
                     failed.append(celex)
                     continue
+                html, charset = fetch_result
 
-                # Extract text
-                text = _extract_text(html)
+                # Extract text; pass declared charset so BS4 decodes correctly
+                text = _extract_text(html, charset)
                 if len(text) < 200:
                     tqdm.write(f"  {YELLOW}SKIP{RESET} {celex} — too short ({len(text)} chars)")
                     failed.append(celex)
@@ -624,7 +667,7 @@ def _fetch_html_lang(client: httpx.Client, celex: str, lang: str) -> bytes | Non
                 final_url = str(resp.url)
                 if lang_path_marker not in final_url:
                     return None
-                return resp.content
+                return resp.content, _charset_from_response(resp)
             if resp.status_code == 404:
                 return None  # permanent — don't retry
             # 429/503 = rate-limited/overloaded; 500/502/504 = transient server error.
@@ -680,13 +723,15 @@ async def _ingest_language(lang: str, hs: Any, splitter: Any) -> tuple[int, int,
                 continue
 
             # Fetch HTML in target language (in-memory only — never written to disk)
-            html = _fetch_html_lang(http_client, celex, lang)
-            if html is None:
+            fetch_result = _fetch_html_lang(http_client, celex, lang)
+            if fetch_result is None:
                 tqdm.write(f"  {YELLOW}SKIP{RESET} [{label}] {celex} — not found / fetch failed")
                 failed.append(celex)
                 continue
+            html, charset = fetch_result
 
-            text = _extract_text(html)
+            # Pass declared charset so BS4 decodes DE/FR umlauts/accents correctly
+            text = _extract_text(html, charset)
             if len(text) < 200:
                 tqdm.write(
                     f"  {YELLOW}SKIP{RESET} [{label}] {celex} — too short ({len(text)} chars)"
@@ -925,8 +970,6 @@ def _save_recall_report(
 
 async def run_multilingual() -> int:
     """DE + FR seeding pass. Returns 0 on success (≥50 docs per language), 1 on failure."""
-    import datetime as _dt
-
     print(f"\n{BOLD}EvidenceEU — Multilingual Corpus Seeder (DE + FR){RESET}")
     print(f"  Hindsight : {HINDSIGHT_URL}")
     print(f"  Bank      : {BANK_ID}")
@@ -938,7 +981,7 @@ async def run_multilingual() -> int:
 
     # Health check
     print("\n[0] Health check ...")
-    with httpx.Client() as hc:
+    with httpx.Client(follow_redirects=True) as hc:
         try:
             r = hc.get(f"{HINDSIGHT_URL}/health", timeout=10)
             r.raise_for_status()
@@ -1048,7 +1091,7 @@ async def run_multilingual() -> int:
             print(f"{BOLD}{colour}RECALL {label}: {p}/3 passed{RESET}")
 
         # Save report to docs/testing/multilingual-recall.md
-        date_str = _dt.datetime.now().strftime("%Y-%m-%d %H:%M UTC")
+        date_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M UTC")
         _save_recall_report(date_str, index_counts, all_rows, lang_passed)
 
         return 0
