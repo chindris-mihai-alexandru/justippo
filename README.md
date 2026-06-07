@@ -59,34 +59,113 @@ EvidenceEU delivers three capabilities in one platform:
 
 ---
 
-## Quick Start
+## Getting Started & Running the Project
 
-**Prerequisites:** Docker, Docker Compose, `make`
+### Prerequisites
+- **Docker & Docker Compose** (for containerized environment)
+- **Node.js v20+ & npm** (for local frontend development)
+- **Python 3.12+ & uv** (for local backend development)
+- **make** utility
+
+---
+
+### Method A: Running with Docker (Recommended)
+
+This starts the entire stack: Next.js Frontend (`:3000`), FastAPI Backend (`:8000`), ChromaDB (`:8500`), and Hindsight RAG service (`:8600`/`:9999`).
 
 ```bash
-# 1. Clone
+# 1. Clone the repository
 git clone https://github.com/chindris-mihai-alexandru/evidence-eu.git
 cd evidence-eu
 
-# 2. Configure environment
+# 2. Configure environment variables
 cp .env.example backend/.env
 cp frontend/.env.local.example frontend/.env.local
-# Edit backend/.env — set APP_SECRET_KEY at minimum
 
-# 3. Start all services (backend :8000, frontend :3000, chromadb :8500)
+# 3. Spin up the containers (with file-system watch enabled)
 make dev
 
-# 4. Seed EU public documents (Sprint 1 — runs skeleton for now)
+# 4. Seed the initial document corpus (runs RAG ingestion)
 make seed
-
-# 5. Open http://localhost:3000
 ```
 
-**API docs:** http://localhost:8000/api/docs
+Once running:
+- **Web App:** [http://localhost:3000](http://localhost:3000)
+- **Backend API Docs (Swagger):** [http://localhost:8000/docs](http://localhost:8000/docs)
+- **Hindsight Control Panel:** [http://localhost:9999](http://localhost:9999)
 
-**Live (Cloudflare Workers):**
-- API: https://evidence-eu-api.mc146.workers.dev
-- Proxy: https://evidence-eu-worker.mc146.workers.dev
+---
+
+### Method B: Running Locally (Without Docker)
+
+For faster iteration and IDE debugging, you can run the components directly on your host machine.
+
+#### 1. Backend Setup
+Make sure you have [uv](https://github.com/astral-sh/uv) installed:
+```bash
+cd backend
+
+# Install dependencies in a virtual environment
+uv venv
+source .venv/bin/activate
+uv pip install -e .
+
+# Start the FastAPI server (reloads on changes)
+uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+#### 2. Frontend Setup
+```bash
+cd frontend
+
+# Install node dependencies
+npm install
+
+# Start Next.js development server
+npm run dev
+```
+
+---
+
+### Essential Development Commands
+
+All tasks are consolidated in the root `Makefile`:
+
+```bash
+# Start full stack development environment
+make dev
+
+# Rebuild containers and start
+make dev-build
+
+# Seed RAG database with EU public documents (standard English corpus)
+make seed
+
+# Seed RAG database with multilingual corpus (EN/DE/FR)
+make seed-multilingual
+
+# Lint the codebase
+make lint
+
+# Automatically format the codebase
+make format
+
+# Run pytest suite inside backend container
+make test-backend
+
+# Run Vitest unit tests for the frontend
+make test-frontend
+
+# Run Playwright E2E tests
+make test-e2e
+
+# Stop all containers and clean build caches/volumes
+make clean
+```
+
+**Live Deployments (Cloudflare Edge):**
+- **API Worker:** [https://evidence-eu-api.mc146.workers.dev](https://evidence-eu-api.mc146.workers.dev)
+- **Proxy Worker:** [https://evidence-eu-worker.mc146.workers.dev](https://evidence-eu-worker.mc146.workers.dev)
 
 ---
 
