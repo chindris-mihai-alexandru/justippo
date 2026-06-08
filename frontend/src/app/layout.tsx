@@ -16,6 +16,15 @@ export const metadata: Metadata = {
   title: "EvidenceEU — Multilingual Document Intelligence",
   description:
     "Search, translate, and exchange cross-border documents across EU languages with formatting preserved.",
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: '32x32' },
+      { url: '/favicon.png', type: 'image/png', sizes: '64x64' },
+    ],
+    apple: [
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
