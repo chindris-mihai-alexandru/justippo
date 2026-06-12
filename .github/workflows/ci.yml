@@ -93,6 +93,22 @@ jobs:
           NEXT_PUBLIC_API_URL: https://evidence-eu-worker.mc146.workers.dev
           NEXT_PUBLIC_SUPPORTED_LANGUAGES: en,de,fr
 
+      - name: Build Storybook
+        run: npm run build-storybook
+
+      - name: Accessibility tests via Storybook test-runner
+        run: npx concurrently -k -s first \"npm run storybook -- --ci\" \"npx wait-on tcp:6006 && npm run test-storybook -- --url http://localhost:6006\"
+        env:
+          TARGET_URL: http://localhost:6006
+
+      - name: Chromatic visual testing
+        uses: chromaui/action@v1
+        with:
+          projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
+          onlyChanged: true
+          exitZeroOnChanges: true
+          storybookBuildDir: storybook-static
+
   deploy:
     name: Deploy to Cloudflare
     runs-on: ubuntu-latest
