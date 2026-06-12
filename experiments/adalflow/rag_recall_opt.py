@@ -50,7 +50,6 @@ try:
         RetrieverOutput,
     )
     from adalflow.core import (
-        Component,
         DataClass,
         Generator,
         GeneratorOutput,
