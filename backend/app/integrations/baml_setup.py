@@ -16,12 +16,14 @@ import logging
 import os
 
 from app.core.config import settings
-from app.integrations.cloudflare.gateway import get_gateway_url
 
 logger = logging.getLogger(__name__)
 
-# Default model for glossary extraction — free tier, strong structured output
-_DEFAULT_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"
+# Default model — free tier on Workers AI, routed through CF AI Gateway compat endpoint.
+# The compat endpoint expects `provider/model` format in the request body, so our model
+# name must include the `workers-ai/` prefix. Without it, the Gateway doesn't know which
+# provider backend to route to.
+_DEFAULT_MODEL = "workers-ai/@cf/meta/llama-4-scout-17b-16e-instruct"
 
 
 def configure() -> None:
@@ -36,9 +38,17 @@ def configure() -> None:
     - BAML_GLOSSARY_MODEL (optional override, defaults to Llama-4-Scout free tier)
     """
     # Base URL via Cloudflare AI Gateway (REM-8 compliant)
+    # CF AI Gateway's OpenAI-compatible endpoint is at /compat/chat/completions.
+    # BAML's openai provider appends /chat/completions automatically, so we
+    # give it the gateway base URL (without /chat/completions suffix).
     if "BAML_GLOSSARY_BASE_URL" not in os.environ:
-        gateway_url = get_gateway_url("openai", "")  # base for /chat/completions
-        os.environ["BAML_GLOSSARY_BASE_URL"] = gateway_url.rstrip("/")
+        account_id = settings.CLOUDFLARE_ACCOUNT_ID or settings.CF_ACCOUNT_ID
+        gateway_id = settings.CLOUDFLARE_GATEWAY_ID or settings.CF_AI_GATEWAY_ID
+        gateway_url = (
+            f"https://gateway.ai.cloudflare.com/v1/"
+            f"{account_id}/{gateway_id}/compat"
+        )
+        os.environ["BAML_GLOSSARY_BASE_URL"] = gateway_url
         logger.debug("BAML_GLOSSARY_BASE_URL set to %s", gateway_url)
 
     # API key — uses Cloudflare API Token (same as Workers auth)

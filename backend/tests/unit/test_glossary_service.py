@@ -80,6 +80,19 @@ class TestLanguageValidation:
         with pytest.raises(ValueError, match="Unsupported language"):
             extract_terms("Some text", "")
 
+    def test_none_text_returns_empty(self) -> None:
+        """None text should be treated as empty string (graceful degradation)."""
+        with patch(
+            "app.services.glossary_service._get_baml_client", return_value=_mock_baml_client([])
+        ):
+            result = extract_terms(None, "en")
+            assert result == []
+
+    def test_none_lang_raises_value_error(self) -> None:
+        """None source_lang should raise ValueError immediately."""
+        with pytest.raises(ValueError, match="source_lang must not be None"):
+            extract_terms("Some text", None)
+
 
 # ── Text handling ────────────────────────────────────────────────────────────
 
@@ -167,7 +180,7 @@ class TestErrorHandling:
 
 class TestGatewayRouting:
     def test_baml_setup_uses_gateway_url(self) -> None:
-        """Verify baml_setup.configure() sets BAML_GLOSSARY_BASE_URL to CF Gateway."""
+        """Verify baml_setup.configure() sets BAML_GLOSSARY_BASE_URL to CF Gateway compat endpoint."""
         import os
 
         from app.integrations.baml_setup import configure
@@ -177,20 +190,19 @@ class TestGatewayRouting:
         os.environ.pop("BAML_GLOSSARY_API_KEY", None)
         os.environ.pop("BAML_GLOSSARY_MODEL", None)
 
-        fake_url = "https://gateway.ai.cloudflare.com/v1/acct-123/gw-456/openai"
-        with (
-            patch("app.integrations.baml_setup.get_gateway_url", return_value=fake_url),
-            patch("app.integrations.baml_setup.settings") as mock_settings,
-        ):
+        with patch("app.integrations.baml_setup.settings") as mock_settings:
             mock_settings.CLOUDFLARE_ACCOUNT_ID = "acct-123"
             mock_settings.CLOUDFLARE_GATEWAY_ID = "gw-456"
             mock_settings.CLOUDFLARE_API_TOKEN = "test-token"
             configure()
             assert "BAML_GLOSSARY_BASE_URL" in os.environ
-            assert "gateway.ai.cloudflare.com" in os.environ["BAML_GLOSSARY_BASE_URL"]
-            assert "acct-123" in os.environ["BAML_GLOSSARY_BASE_URL"]
-            assert "gw-456" in os.environ["BAML_GLOSSARY_BASE_URL"]
+            base_url = os.environ["BAML_GLOSSARY_BASE_URL"]
+            assert "gateway.ai.cloudflare.com" in base_url
+            assert "acct-123" in base_url
+            assert "gw-456" in base_url
+            assert "/compat" in base_url
             assert os.environ["BAML_GLOSSARY_API_KEY"] == "test-token"
+            assert os.environ["BAML_GLOSSARY_MODEL"].startswith("workers-ai/")
 
     def test_baml_setup_no_direct_llm_url(self) -> None:
         """Verify the gateway URL does NOT contain any direct provider base URL."""
@@ -202,21 +214,18 @@ class TestGatewayRouting:
         os.environ.pop("BAML_GLOSSARY_API_KEY", None)
         os.environ.pop("BAML_GLOSSARY_MODEL", None)
 
-        fake_url = "https://gateway.ai.cloudflare.com/v1/acct-123/gw-456/openai"
-        with (
-            patch("app.integrations.baml_setup.get_gateway_url", return_value=fake_url),
-            patch("app.integrations.baml_setup.settings") as mock_settings,
-        ):
+        with patch("app.integrations.baml_setup.settings") as mock_settings:
             mock_settings.CLOUDFLARE_ACCOUNT_ID = "acct-123"
             mock_settings.CLOUDFLARE_GATEWAY_ID = "gw-456"
             mock_settings.CLOUDFLARE_API_TOKEN = "token"
             configure()
             base_url = os.environ["BAML_GLOSSARY_BASE_URL"]
-            # Must route through CF Gateway, not directly to OpenAI/Mistral/Groq
+            # Must route through CF Gateway compat endpoint, not any direct provider
             assert "api.openai.com" not in base_url
             assert "api.mistral" not in base_url
             assert "api.groq.com" not in base_url
             assert "openrouter.ai" not in base_url
+            assert "/compat" in base_url
 
     def test_baml_setup_idempotent(self) -> None:
         """Multiple calls to configure() should not change already-set values."""

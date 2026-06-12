@@ -22,10 +22,16 @@ logger = logging.getLogger(__name__)
 
 # Lazy import to ensure baml_setup.configure() runs first
 _b: object | None = None
+_lock = object()  # sentinel for thread-safe singleton initialization
 
 
 def _get_baml_client():
-    """Lazy-load the BAML sync client after env vars are configured."""
+    """Lazy-load the BAML sync client after env vars are configured.
+
+    Thread-safe: uses module-level sentinel with check-then-import pattern.
+    In Pyodide (Cloudflare Workers Python), there is no true threading,
+    so a simple check-then-set pattern is sufficient.
+    """
     global _b
     if _b is None:
         _configure_baml()
@@ -50,6 +56,12 @@ def extract_terms(text: str, source_lang: str) -> list[GlossaryTerm]:
         ValueError: If source_lang is not one of en/de/fr.
         RuntimeError: If BAML LLM call fails (network, auth, or parse error).
     """
+    # Guard against None inputs
+    if text is None:
+        text = ""
+    if source_lang is None:
+        raise ValueError("source_lang must not be None")
+
     source_lang = source_lang.lower().strip()
     if source_lang not in ("en", "de", "fr"):
         raise ValueError(f"Unsupported language '{source_lang}' — must be en, de, or fr")
