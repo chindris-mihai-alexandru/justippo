@@ -90,7 +90,7 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          NEXT_PUBLIC_API_URL: http://localhost:8000
+          NEXT_PUBLIC_API_URL: https://evidence-eu-worker.mc146.workers.dev
           NEXT_PUBLIC_SUPPORTED_LANGUAGES: en,de,fr
 
   deploy:
@@ -142,3 +142,19 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           FASTAPI_ORIGIN: ${{ secrets.FASTAPI_ORIGIN }}
+
+      - name: Build frontend for Cloudflare Pages
+        working-directory: frontend
+        run: |
+          npm install --silent
+          npm run build
+        env:
+          NEXT_PUBLIC_API_URL: https://evidence-eu-worker.mc146.workers.dev
+          NEXT_PUBLIC_SUPPORTED_LANGUAGES: en,de,fr
+
+      - name: Deploy frontend to Cloudflare Pages
+        working-directory: frontend
+        run: wrangler pages deploy .vercel/output/static --project-name evidence-eu-frontend --branch main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
