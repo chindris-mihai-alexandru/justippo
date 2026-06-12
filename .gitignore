@@ -77,3 +77,9 @@ backend/tmp/
 
 # Logs
 *.log
+build-storybook.log
+
+# Root artifacts (defensive — packages should only exist in frontend/)
+/node_modules/
+/package.json
+/package-lock.json

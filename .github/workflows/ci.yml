@@ -112,7 +112,8 @@ jobs:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
           onlyChanged: true
           exitZeroOnChanges: true
-          storybookBuildDir: frontend/storybook-static
+          workingDir: frontend
+          storybookBuildDir: storybook-static
 
   deploy:
     name: Deploy to Cloudflare
@@ -167,7 +168,7 @@ jobs:
       - name: Build frontend for Cloudflare Pages
         working-directory: frontend
         run: |
-          npm install --silent
+          npm install --no-audit --no-fund
           npm run build
         env:
           NEXT_PUBLIC_API_URL: https://evidence-eu-worker.mc146.workers.dev
