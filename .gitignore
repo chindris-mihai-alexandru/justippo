@@ -83,3 +83,6 @@ build-storybook.log
 /node_modules/
 /package.json
 /package-lock.json
+
+# Experiment outputs (generated data, NOT source code)
+experiments/**/optimized_prompt.json

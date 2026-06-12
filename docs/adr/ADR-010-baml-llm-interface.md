@@ -147,4 +147,33 @@ No schema changes to ADR-005 — `GlossaryTerm` fields map 1:1 to the existing D
 
 ---
 
+## Appendix A: Workflow Split — AdalFlow ↔ BAML
+
+**Date:** 2026-06-13
+**Origin:** `experiments/adalflow/rag_recall_opt.py` (multilingual RAG recall prompt optimization)
+
+**Decision:** Prompt optimization and type-safe execution are separate concerns handled by
+separate tools with a one-way handoff.
+
+| Concern | Tool | Where |
+|---------|------|-------|
+| **Prompt discovery** — experiment with wording, structure, and instruction ordering to maximize recall | **AdalFlow** (LLM-AutoDiff) | `experiments/adalflow/rag_recall_opt.py` — non-runtime, isolated |
+| **Type-safe execution** — enforce typed output (answer string, source citations, language) from optimized prompts | **BAML** (typed DSL) | `backend/baml_src/` — will host `GenerateRAGAnswer()` function when RAG synthesis is adopted |
+
+**Workflow:**
+1. AdalFlow optimizes the RAG synthesis prompt on the multilingual eval set
+   (`docs/testing/multilingual-recall.md`).
+2. The optimized prompt is saved to `experiments/adalflow/optimized_prompt.json`.
+3. When/if BAML is adopted for RAG synthesis (Sprint 2+), the optimized prompt text
+   is copied into a new `.baml` function (`GenerateRAGAnswer`) under
+   `backend/baml_src/`.
+4. AdalFlow continues to own prompt iteration; BAML owns the runtime contract.
+
+**Why not AdalFlow in production?**
+AdalFlow is an optimization framework, not a typed-interface compiler. It generates
+unstructured text, not validated Pydantic models. BAML provides compile-time type
+safety for generation outputs — the right tool for production request paths.
+
+---
+
 **Co-Authored-By:** AdaL <adal@sylph.ai>

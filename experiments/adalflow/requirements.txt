@@ -1,0 +1,10 @@
+# AdalFlow Prompt Optimization Experiment — Requirements
+# 
+# Install: pip install -r experiments/adalflow/requirements.txt
+# 
+# These are ISOLATED from backend/pyproject.toml. They are NEVER imported
+# by production code. If the experiment graduates to production, add the
+# relevant packages to pyproject.toml under a new [project.optional-dependencies] group.
+
+adalflow>=0.2.0
+openai>=1.0.0
