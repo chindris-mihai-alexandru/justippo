@@ -131,7 +131,7 @@ jobs:
 
       - name: Install Wrangler and uv
         run: |
-          npm install -g wrangler --silent
+          npm install -g wrangler
           curl -LsSf https://astral.sh/uv/install.sh | sh
           echo "$HOME/.local/bin" >> $GITHUB_PATH
 
