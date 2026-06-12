@@ -565,13 +565,13 @@ def _build_cf_gateway_client(model: str) -> Tuple[ModelClient, Dict[str, Any]]:
     CF AI Gateway proxies OpenAI-compatible APIs, so we use adal.OpenAIClient
     with base_url set to the gateway path.
     """
-    if _BASE_URL:
+    if _BASE_URL and _CF_API_TOKEN:
         client = adal.OpenAIClient(api_key=_CF_API_TOKEN, base_url=_BASE_URL)
     else:
         # Fallback: use OpenAI directly (requires OPENAI_API_KEY)
         logger.warning(
-            "CF Account ID / Gateway ID not set. Falling back to direct OpenAI API.\n"
-            "Set CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_GATEWAY_ID env vars for CF Gateway routing."
+            "CF Account ID / Gateway ID / API Token not fully set. Falling back to direct OpenAI API.\n"
+            "Set CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_GATEWAY_ID, and CLOUDFLARE_API_TOKEN env vars for CF Gateway routing."
         )
         client = adal.OpenAIClient()
 
