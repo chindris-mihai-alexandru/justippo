@@ -79,13 +79,21 @@ git clone https://github.com/chindris-mihai-alexandru/evidence-eu.git
 cd evidence-eu
 
 # 2. Configure environment variables
-cp .env.example backend/.env
+cp .env.example .env                      # Root .env — Docker Compose interpolation (Hindsight LLM key)
+cp .env.example backend/.env              # Backend .env — FastAPI config
 cp frontend/.env.local.example frontend/.env.local
 
-# 3. Spin up the containers (with file-system watch enabled)
+# 3. Edit .env and set your Groq API key (required for Hindsight RAG)
+#    Get a free key at https://console.groq.com/keys
+sed -i 's/^HINDSIGHT_LLM_API_KEY=.*/HINDSIGHT_LLM_API_KEY=your-groq-key-here/' .env
+
+# 4. Install Python deps for the seed script (on host, not in Docker)
+pip install langchain-text-splitters hindsight-client
+
+# 5. Spin up the containers (with file-system watch enabled)
 make dev
 
-# 4. Seed the initial document corpus (runs RAG ingestion)
+# 6. Seed the initial document corpus (runs RAG ingestion)
 make seed
 ```
 
@@ -162,6 +170,17 @@ make test-e2e
 # Stop all containers and clean build caches/volumes
 make clean
 ```
+
+### Troubleshooting
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| `HINDSIGHT_LLM_API_KEY variable is not set` | Missing root `.env` file | `cp .env.example .env` then edit in your Groq key |
+| `ModuleNotFoundError: No module named 'langchain_text_splitters'` | Python deps not installed on host | `pip install langchain-text-splitters hindsight-client` |
+| `Bind for 0.0.0.0:8600 failed: port is already allocated` | Old Hindsight container running | `docker stop $(docker ps -q --filter ancestor=ghcr.io/vectorize-io/hindsight)` then retry |
+| `Cannot send a request, as the client has been closed` | HuggingFace model download race condition on first boot | `docker compose down hindsight && docker compose up -d hindsight` (restart usually fixes it) |
+
+---
 
 **Live Deployments (Cloudflare Edge):**
 - **API Worker:** [https://evidence-eu-api.mc146.workers.dev](https://evidence-eu-api.mc146.workers.dev)
