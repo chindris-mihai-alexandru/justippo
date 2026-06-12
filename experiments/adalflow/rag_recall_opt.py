@@ -39,20 +39,24 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(_REPO_ROOT / "backend"))
 
 # ── AdalFlow imports ─────────────────────────────────────────────────────────
+# AdalFlow v1.1.3: Parameter, ParameterType, RetrieverOutput, GradComponent
+# are top-level. Generator, DataClass, Component, ModelClient are in core.
 try:
     import adalflow as adal
+    from adalflow import (  # noqa: E402 — must be after adalflow import
+        GradComponent,
+        Parameter,
+        ParameterType,
+        RetrieverOutput,
+    )
     from adalflow.core import (
         Component,
         DataClass,
         Generator,
         GeneratorOutput,
         ModelClient,
-        Parameter,
-        ParameterType,
         Retriever,
-        RetrieverOutput,
     )
-    from adalflow.eval import retriever_recall
     from adalflow.optim import AdalComponent, EvalFnToTextLoss, Trainer
 except ImportError as exc:
     print(f"Missing adalflow. Run: pip install -r experiments/adalflow/requirements.txt\n{exc}")
@@ -317,7 +321,7 @@ RAG_TEMPLATE = r"""<SYS>
 Answer:"""
 
 
-class MultilingualRAGRecall(Component):
+class MultilingualRAGRecall(GradComponent):
     """
     Trainable RAG component for multilingual recall optimization.
 
@@ -482,16 +486,6 @@ class MultilingualRAGAdal(AdalComponent):
             teacher_model_config=teacher_model_config or {},
         )
 
-    def _build_retrieved_context(self, task_output) -> str:
-        """Extract the context from task output (retriever documents)."""
-        if hasattr(task_output, "data"):
-            data = task_output.data
-            if isinstance(data, str):
-                return data
-            if hasattr(data, "retrieved_context"):
-                return data.retrieved_context or ""
-        return ""
-
     def prepare_task(self, sample: EvidenceEURecallData) -> Tuple[Callable, Dict[str, Any]]:
         """Tell the Trainer how to invoke the task."""
         if self.task.training:
@@ -546,7 +540,7 @@ class MultilingualRAGAdal(AdalComponent):
             language=sample.language,
             ground_truth_passage=sample.ground_truth_passage,
             retrieved_context=retrieved_context,
-            answer=str(y_pred.data) if y_pred.data else "",
+            answer=str(y_pred.data) if y_pred and y_pred.data else "",
         )
 
         y_pred.eval_input = pred_data
@@ -572,10 +566,7 @@ def _build_cf_gateway_client(model: str) -> Tuple[ModelClient, Dict[str, Any]]:
     with base_url set to the gateway path.
     """
     if _BASE_URL:
-        client = adal.OpenAIClient()
-        # Override the client to use CF Gateway
-        client.api_key = _CF_API_TOKEN
-        client.base_url = _BASE_URL
+        client = adal.OpenAIClient(api_key=_CF_API_TOKEN, base_url=_BASE_URL)
     else:
         # Fallback: use OpenAI directly (requires OPENAI_API_KEY)
         logger.warning(
@@ -659,7 +650,7 @@ def run_optimization(
     logger.info("=" * 60)
 
     trainer = Trainer(adaltask=adal_component, max_steps=max_steps, raw_shots=0, bootstrap_shots=0)
-    ckpt, training_log = trainer(
+    ckpt, training_log = trainer.fit(
         train_dataset=train_set,
         val_dataset=val_set,
         test_dataset=test_set,
