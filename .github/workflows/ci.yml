@@ -67,6 +67,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Node 20
         uses: actions/setup-node@v4
@@ -96,10 +98,13 @@ jobs:
       - name: Build Storybook
         run: npm run build-storybook
 
-      - name: Accessibility tests via Storybook test-runner
-        run: npx concurrently -k -s first \"npm run storybook -- --ci\" \"npx wait-on tcp:6006 && npm run test-storybook -- --url http://localhost:6006\"
-        env:
-          TARGET_URL: http://localhost:6006
+      - name: Accessibility + interaction tests via test-runner
+        run: |
+          npx serve storybook-static -l 6006 --no-request-logging &
+          SERVE_PID=$!
+          npx wait-on tcp:6006 --timeout 60000
+          npx test-storybook --url http://localhost:6006 --maxWorkers=2
+          kill $SERVE_PID
 
       - name: Chromatic visual testing
         uses: chromaui/action@v1
@@ -107,7 +112,7 @@ jobs:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
           onlyChanged: true
           exitZeroOnChanges: true
-          storybookBuildDir: storybook-static
+          storybookBuildDir: frontend/storybook-static
 
   deploy:
     name: Deploy to Cloudflare
