@@ -363,6 +363,16 @@ community edition scope (no commercial SaaS distribution occurs during the capst
 > **Karen:** `#14` is unblocked for capstone purposes once the team accepts ADR-008.
 > Complete Domain 8 of this report after `translation_service.py` lands.
 
+**Note (2026-06-12) — dependency prune shrinks license-audit surface:**
+Six unused AI packages were removed from the `rag` extra in `backend/pyproject.toml`
+(`langchain`, `langchain-community`, `langchain-openai`, `llama-index`, `chromadb`, `openai`)
+along with the dead `OPENROUTER_API_KEY` / `GROQ_API_KEY` / `OPENAI_API_KEY` placeholders in
+`config.py`, `worker.py`, and both `.env.example` files — none were imported or referenced by
+client code. The Sprint 3 GDPR/licensing review (#26) now has six fewer packages (and their
+transitive trees) to audit. Remaining `rag` deps: `langchain-text-splitters` (MIT, standalone —
+used by `scripts/seed_documents.py`), `sentence-transformers` (Apache-2.0), `hindsight-client`
+(see Warning 6-B), `beautifulsoup4` (MIT), `tqdm` (MPL-2.0/MIT).
+
 ### ⚠️ WARNING 6-B — `hindsight-client` license not publicly documented
 The `hindsight-client` package (Vectorize Hindsight) is commercial. Confirm with Chris
 Latimer that the free/evaluation tier permits use in a capstone submission and public GitHub

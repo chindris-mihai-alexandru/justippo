@@ -39,12 +39,6 @@ class Settings(BaseSettings):
     CLOUDFLARE_GATEWAY_ID: str = ""
     CLOUDFLARE_API_TOKEN: str = ""
 
-    # ── LLM ───────────────────────────────────────────────────────────────
-    OPENROUTER_API_KEY: str = ""
-    GROQ_API_KEY: str = ""
-    OPENAI_API_KEY: str = ""
-    DEFAULT_LLM_PROVIDER: str = "openrouter"
-
     # ── RAG / Vector DB ───────────────────────────────────────────────────
     VECTOR_DB_PROVIDER: str = "chromadb"
     CHROMADB_URL: str = "http://chromadb:8500"

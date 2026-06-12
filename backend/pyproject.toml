@@ -37,14 +37,8 @@ core = [
     "passlib[bcrypt]>=1.7.4",
 ]
 rag = [
-    "langchain>=0.2.0",
-    "langchain-community>=0.2.0",
-    "langchain-openai>=0.1.0",
     "langchain-text-splitters>=0.2.0",
-    "llama-index>=0.10.0",
-    "chromadb>=0.5.0",
     "sentence-transformers>=3.0.0",
-    "openai>=1.30.0",
     "hindsight-client>=0.7.0",
     "beautifulsoup4>=4.12.0",
     "tqdm>=4.66.0",
@@ -54,7 +48,7 @@ rag = [
 # Standard tier (free, 15K credits) is sufficient for the ~55-doc public corpus.
 # User-uploaded documents are NEVER routed through Reducto — in-house OCR only.
 reducto = [
-    "reductoai>=1.0.0",  # pip install adalflow-reducto or pip install reductoai
+    "reductoai>=0.22.0",  # pip install reductoai (latest on PyPI is 0.x; >=1.0.0 was unresolvable)
     "aiofiles>=23.0.0",
 ]
 ocr = [
@@ -116,4 +110,5 @@ ignore_missing_imports = true
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+pythonpath = [".", ".."]
 addopts = "--cov=app --cov-report=term-missing --cov-report=xml"
