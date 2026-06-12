@@ -16,16 +16,18 @@ from typing import TYPE_CHECKING
 from app.integrations.baml_setup import configure as _configure_baml
 
 if TYPE_CHECKING:
+    from baml_client.sync_client import BamlSyncClient
     from baml_client.types import GlossaryTerm
+
+    from typing import cast as _cast
 
 logger = logging.getLogger(__name__)
 
 # Lazy import to ensure baml_setup.configure() runs first
-_b: object | None = None
-_lock = object()  # sentinel for thread-safe singleton initialization
+_b: BamlSyncClient | None = None
 
 
-def _get_baml_client():
+def _get_baml_client() -> BamlSyncClient:
     """Lazy-load the BAML sync client after env vars are configured.
 
     Thread-safe: uses module-level sentinel with check-then-import pattern.
