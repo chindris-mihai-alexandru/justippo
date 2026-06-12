@@ -58,6 +58,8 @@ services:
       - "9999:9999"   # Control-plane UI
     volumes:
       - hindsight_data:/home/hindsight/.pg0
+    env_file:
+      - ./.env
     environment:
       # LLM backend — used for recall/reflect queries only.
       # Ingestion uses RETAIN_EXTRACTION_MODE=chunks (zero LLM calls) to avoid
