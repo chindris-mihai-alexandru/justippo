@@ -16,10 +16,9 @@ from typing import TYPE_CHECKING
 from app.integrations.baml_setup import configure as _configure_baml
 
 if TYPE_CHECKING:
+
     from baml_client.sync_client import BamlSyncClient
     from baml_client.types import GlossaryTerm
-
-    from typing import cast as _cast
 
 logger = logging.getLogger(__name__)
 
