@@ -49,6 +49,14 @@ rag = [
     "beautifulsoup4>=4.12.0",
     "tqdm>=4.66.0",
 ]
+# ADR-009: Optional Reducto parsing for public EUR-Lex corpus only.
+# EU data residency + ZDR require Growth/Enterprise plan (configured server-side).
+# Standard tier (free, 15K credits) is sufficient for the ~55-doc public corpus.
+# User-uploaded documents are NEVER routed through Reducto — in-house OCR only.
+reducto = [
+    "reductoai>=1.0.0",  # pip install adalflow-reducto or pip install reductoai
+    "aiofiles>=23.0.0",
+]
 ocr = [
     "pytesseract>=0.3.10",
     "Pillow>=10.3.0",
@@ -69,7 +77,7 @@ database = [
     "aiosqlite>=0.20.0",
 ]
 all = [
-    "evidence-eu-backend[core,rag,ocr,translation,database]",
+    "evidence-eu-backend[core,rag,ocr,translation,database,reducto]",
 ]
 dev = [
     "evidence-eu-backend[all]",

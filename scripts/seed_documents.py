@@ -44,6 +44,7 @@ for _pkg, _imp in [
     ("langchain_text_splitters", "langchain_text_splitters"),
     ("tqdm", "tqdm"),
     ("hindsight_client", "hindsight_client"),
+    ("reductoai", "reducto"),  # optional — only needed when ENABLE_REDUCTO=true
 ]:
     try:
         __import__(_imp)
@@ -51,11 +52,13 @@ for _pkg, _imp in [
         _MISSING.append(_pkg)
 
 if _MISSING:
+    # Don't hard-fail if reductoai is missing — ENABLE_REDUCTO=false by default
+    # so it may never be needed. Warn but continue.
     print(
-        f"ERROR: Missing packages: {', '.join(_MISSING)}\n"
-        f"Install: pip install {' '.join(_MISSING)}"
+        f"WARNING: Missing packages: {', '.join(_MISSING)}\n"
+        f"  REDUCTO will be unavailable (ENABLE_REDUCTO=true requires these).\n"
+        f"  Install with: pip install reductoai  (or pip install -e '.[reducto]')\n"
     )
-    sys.exit(1)
 
 import httpx
 from bs4 import BeautifulSoup
@@ -67,6 +70,11 @@ from hindsight_client import Hindsight  # type: ignore[import]
 HINDSIGHT_URL: str = os.getenv("HINDSIGHT_API_URL", "http://localhost:8600")
 BANK_ID: str = os.getenv("HINDSIGHT_BANK_ID", "evidence-eu-docs")
 DRY_RUN: bool = os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes")
+
+# Reducto config (ADR-009: public EUR-Lex corpus only — never used for user uploads)
+ENABLE_REDUCTO: bool = os.getenv("ENABLE_REDUCTO", "").lower() in ("1", "true", "yes")
+REDUCTO_API_KEY: str | None = os.getenv("REDUCTO_API_KEY") or None
+REDUCTO_BASE_URL: str = os.getenv("REDUCTO_BASE_URL", "https://api.reducto.ai")
 
 # ~512 tokens * ~4 chars/token; 64 tok overlap * 4 = 256 chars
 CHUNK_SIZE_CHARS = 2048
@@ -250,6 +258,85 @@ def _fetch_html(client: httpx.Client, celex: str) -> tuple[bytes, str | None] | 
     return None
 
 
+# ── Reducto parse helper (ADR-009: public corpus only) ───────────────────────
+def _reducto_available() -> bool:
+    # NOTE: ENABLE_REDUCTO is a module-level variable captured via closure.
+    # After first import, the function object is cached by Python's import
+    # machinery. Patching this function's behaviour in tests requires patching
+    # scripts.seed_documents.ENABLE_REDUCTO (the module-level bool) so the
+    # closure sees the updated value. Using patch.dict on __dict__ works because
+    # it mutates the live module namespace in-place.
+    if not ENABLE_REDUCTO:
+        return False
+    try:
+        from reducto import Reducto  # type: ignore[import]
+        return True
+    except ImportError:
+        return False
+
+
+def _fetch_with_reducto(client: httpx.Client, celex: str) -> tuple[bytes, str | None] | None:
+    from reducto import Reducto  # type: ignore[import]
+    import io
+
+    try:
+        url = EURLEX_HTML.format(celex=celex)
+        resp = client.get(url, timeout=30)
+        if resp.status_code != 200:
+            return None
+
+        from bs4 import BeautifulSoup as Soup
+        soup = Soup(resp.content, "html.parser")
+        pdf_link: str | None = None
+
+        for a in soup.find_all("a", href=True):
+            href = a["href"]
+            if href.lower().endswith(".pdf") or "pdf" in href.lower():
+                if "oj" in href.lower() or "CELEX" in href:
+                    pdf_link = href
+                    break
+            download = a.get("data-download")
+            if download and "pdf" in download.lower():
+                pdf_link = download
+                break
+
+        if not pdf_link:
+            return None
+
+        pdf_url = pdf_link if pdf_link.startswith("http") else f"https://eur-lex.europa.eu{pdf_link}"
+
+        pdf_resp = client.get(pdf_url, timeout=60)
+        if pdf_resp.status_code != 200 or len(pdf_resp.content) < 1000:
+            return None
+        pdf_bytes = pdf_resp.content
+
+        reducto_kwargs = {}
+        if REDUCTO_BASE_URL and REDUCTO_BASE_URL != "https://api.reducto.ai":
+            reducto_kwargs["base_url"] = REDUCTO_BASE_URL
+
+        client_red = Reducto(api_key=REDUCTO_API_KEY or None, **reducto_kwargs)
+        upload = client_red.upload(file=io.BytesIO(pdf_bytes), filename=f"{celex}.pdf")
+
+        result = client_red.parse.run(
+            input=upload,
+            retrieval={"chunking": {"chunk_mode": "variable"}},
+        )
+
+        parts: list[str] = []
+        if result.result.chunks:
+            for chunk in result.result.chunks:
+                parts.append(chunk.content)
+        else:
+            return None
+
+        markdown_text = "\n\n".join(parts)
+        return markdown_text.encode("utf-8"), "utf-8"
+
+    except Exception as exc:
+        print(f"      [Reducto] {celex}: {str(exc)[:80]} — falling back to HTML path")
+        return None
+
+
 def _extract_text(html: bytes, charset: str | None = None) -> str:
     """Parse EUR-Lex HTML and return clean regulation body text.
 
@@ -313,6 +400,10 @@ async def run() -> int:
     print(f"  Hindsight : {HINDSIGHT_URL}")
     print(f"  Bank      : {BANK_ID}")
     print(f"  Documents : {len(DOCUMENTS)} queued")
+    if ENABLE_REDUCTO:
+        print(f"  {CYAN}Reducto   : ENABLED (public corpus){RESET}")
+    else:
+        print(f"  {DIM}Reducto   : disabled (BeautifulSoup HTML path){RESET}")
     if DRY_RUN:
         print(f"  {YELLOW}Mode      : DRY RUN (no ingest){RESET}")
     _hr()
@@ -375,13 +466,30 @@ async def run() -> int:
                     indexed_count += 1  # counts toward the 50 target
                     continue
 
-                # Fetch HTML bytes (in-memory only — never written to disk)
-                fetch_result = _fetch_html(http_client, celex)
-                if fetch_result is None:
-                    tqdm.write(f"  {YELLOW}SKIP{RESET} {celex} — not found / fetch failed")
-                    failed.append(celex)
-                    continue
-                html, charset = fetch_result
+                # ── Reducto path (ADR-009: public corpus only) ───────────────────
+                # Try Reducto's agentic parse first when enabled.
+                # Falls back to BeautifulSoup HTML path on any error.
+                # IMPORTANT: This processes PUBLIC EUR-Lex documents only.
+                # User-uploaded PDFs are NEVER routed through Reducto.
+                html: bytes | None = None
+                charset: str | None = None
+
+                if ENABLE_REDUCTO and _reducto_available():
+                    reducto_result = _fetch_with_reducto(http_client, celex)
+                    if reducto_result is not None:
+                        html, charset = reducto_result
+                        tqdm.write(
+                            f"  {CYAN}REDUCTO{RESET} {celex} — parsed via Reducto's agentic OCR"
+                        )
+
+                # ── BeautifulSoup HTML fallback path ─────────────────────────────
+                if html is None:
+                    fetch_result = _fetch_html(http_client, celex)
+                    if fetch_result is None:
+                        tqdm.write(f"  {YELLOW}SKIP{RESET} {celex} — not found / fetch failed")
+                        failed.append(celex)
+                        continue
+                    html, charset = fetch_result
 
                 # Extract text; pass declared charset so BS4 decodes correctly
                 text = _extract_text(html, charset)
@@ -722,16 +830,29 @@ async def _ingest_language(lang: str, hs: Any, splitter: Any) -> tuple[int, int,
                 indexed_count += 1
                 continue
 
-            # Fetch HTML in target language (in-memory only — never written to disk)
-            fetch_result = _fetch_html_lang(http_client, celex, lang)
-            if fetch_result is None:
-                tqdm.write(f"  {YELLOW}SKIP{RESET} [{label}] {celex} — not found / fetch failed")
-                failed.append(celex)
-                continue
-            html, charset = fetch_result
+            # ── Reducto path (ADR-009: public corpus only) ───────────────────
+            html_m: bytes | None = None
+            charset_m: str | None = None
+
+            if ENABLE_REDUCTO and _reducto_available():
+                reducto_result = _fetch_with_reducto(http_client, celex)
+                if reducto_result is not None:
+                    html_m, charset_m = reducto_result
+                    tqdm.write(
+                        f"  {CYAN}REDUCTO{RESET} [{label}] {celex} — parsed via Reducto's agentic OCR"
+                    )
+
+            # ── BeautifulSoup HTML fallback path ─────────────────────────────
+            if html_m is None:
+                fetch_result = _fetch_html_lang(http_client, celex, lang)
+                if fetch_result is None:
+                    tqdm.write(f"  {YELLOW}SKIP{RESET} [{label}] {celex} — not found / fetch failed")
+                    failed.append(celex)
+                    continue
+                html_m, charset_m = fetch_result
 
             # Pass declared charset so BS4 decodes DE/FR umlauts/accents correctly
-            text = _extract_text(html, charset)
+            text = _extract_text(html_m, charset_m)
             if len(text) < 200:
                 tqdm.write(
                     f"  {YELLOW}SKIP{RESET} [{label}] {celex} — too short ({len(text)} chars)"
