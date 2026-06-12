@@ -49,76 +49,91 @@ def _make_httpx_response(
 
 # ── _reducto_available tests ──────────────────────────────────────────────────
 
+
 class TestReductoAvailability:
     def test_returns_false_when_flag_disabled(self) -> None:
         with patch.dict("scripts.seed_documents.__dict__", {"ENABLE_REDUCTO": False}):
             from scripts.seed_documents import _reducto_available
+
             assert _reducto_available() is False
 
     def test_returns_false_when_flag_enabled_but_package_missing(self) -> None:
-        with patch.dict("scripts.seed_documents.__dict__", {"ENABLE_REDUCTO": True}):
-            with patch.dict(sys.modules, {"reducto": None}):
-                from scripts.seed_documents import _reducto_available
-                assert _reducto_available() is False
+        with (
+            patch.dict("scripts.seed_documents.__dict__", {"ENABLE_REDUCTO": True}),
+            patch.dict(sys.modules, {"reducto": None}),
+        ):
+            from scripts.seed_documents import _reducto_available
+
+            assert _reducto_available() is False
 
     def test_returns_true_when_flag_enabled_and_package_installed(self) -> None:
         fake_reducto_mod = MagicMock()
-        with patch.dict("scripts.seed_documents.__dict__", {"ENABLE_REDUCTO": True}):
-            with patch.dict(sys.modules, {"reducto": fake_reducto_mod}):
-                from scripts.seed_documents import _reducto_available
-                assert _reducto_available() is True
+        with (
+            patch.dict("scripts.seed_documents.__dict__", {"ENABLE_REDUCTO": True}),
+            patch.dict(sys.modules, {"reducto": fake_reducto_mod}),
+        ):
+            from scripts.seed_documents import _reducto_available
+
+            assert _reducto_available() is True
 
 
 # ── _fetch_with_reducto tests ─────────────────────────────────────────────────
 
+
 class TestFetchWithReducto:
     def test_returns_none_when_html_fetch_fails(self) -> None:
-        with patch("scripts.seed_documents.ENABLE_REDUCTO", True):
-            with patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"):
-                with patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://api.reducto.ai"):
-                    from scripts.seed_documents import _fetch_with_reducto
+        with (
+            patch("scripts.seed_documents.ENABLE_REDUCTO", True),
+            patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"),
+            patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://api.reducto.ai"),
+        ):
+            from scripts.seed_documents import _fetch_with_reducto
 
-                    mock_client = MagicMock()
-                    mock_client.get.return_value = _make_httpx_response(404)
+            mock_client = MagicMock()
+            mock_client.get.return_value = _make_httpx_response(404)
 
-                    result = _fetch_with_reducto(mock_client, "32004L0038")
-                    assert result is None
-                    mock_client.get.assert_called_once()
+            result = _fetch_with_reducto(mock_client, "32004L0038")
+            assert result is None
+            mock_client.get.assert_called_once()
 
     def test_returns_none_when_no_pdf_link_found(self) -> None:
         html = b"<html><body><p>No PDF here</p></body></html>"
-        with patch("scripts.seed_documents.ENABLE_REDUCTO", True):
-            with patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"):
-                with patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://api.reducto.ai"):
-                    from scripts.seed_documents import _fetch_with_reducto
+        with (
+            patch("scripts.seed_documents.ENABLE_REDUCTO", True),
+            patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"),
+            patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://api.reducto.ai"),
+        ):
+            from scripts.seed_documents import _fetch_with_reducto
 
-                    mock_client = MagicMock()
-                    mock_client.get.return_value = _make_httpx_response(
-                        200, html, headers={"content-type": "text/html; charset=utf-8"}
-                    )
+            mock_client = MagicMock()
+            mock_client.get.return_value = _make_httpx_response(
+                200, html, headers={"content-type": "text/html; charset=utf-8"}
+            )
 
-                    result = _fetch_with_reducto(mock_client, "32004L0038")
-                    assert result is None
+            result = _fetch_with_reducto(mock_client, "32004L0038")
+            assert result is None
 
     def test_returns_none_when_pdf_too_small(self) -> None:
         small_pdf = b"%PDF-1.4" + b"x" * 100
-        with patch("scripts.seed_documents.ENABLE_REDUCTO", True):
-            with patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"):
-                with patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://api.reducto.ai"):
-                    from scripts.seed_documents import _fetch_with_reducto
+        with (
+            patch("scripts.seed_documents.ENABLE_REDUCTO", True),
+            patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"),
+            patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://api.reducto.ai"),
+        ):
+            from scripts.seed_documents import _fetch_with_reducto
 
-                    mock_client = MagicMock()
-                    mock_client.get.side_effect = [
-                        _make_httpx_response(
-                            200,
-                            b'<html><body><a href="/pdf/doc.pdf">PDF</a></body></html>',
-                            headers={"content-type": "text/html"},
-                        ),
-                        _make_httpx_response(200, small_pdf),
-                    ]
+            mock_client = MagicMock()
+            mock_client.get.side_effect = [
+                _make_httpx_response(
+                    200,
+                    b'<html><body><a href="/pdf/doc.pdf">PDF</a></body></html>',
+                    headers={"content-type": "text/html"},
+                ),
+                _make_httpx_response(200, small_pdf),
+            ]
 
-                    result = _fetch_with_reducto(mock_client, "32004L0038")
-                    assert result is None
+            result = _fetch_with_reducto(mock_client, "32004L0038")
+            assert result is None
 
     def test_returns_markdown_on_successful_parse(self) -> None:
         fake_client_instance = MagicMock()
@@ -128,24 +143,26 @@ class TestFetchWithReducto:
         fake_client_instance.parse.run.return_value = _REDUCTO_PARSE_RESULT
         fake_redacto_class = MagicMock(return_value=fake_client_instance)
 
-        with patch.dict(sys.modules, {"reducto": MagicMock(Reducto=fake_redacto_class)}):
-            with patch("scripts.seed_documents.ENABLE_REDUCTO", True):
-                with patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"):
-                    with patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://api.reducto.ai"):
-                        from scripts.seed_documents import _fetch_with_reducto
+        with (
+            patch.dict(sys.modules, {"reducto": MagicMock(Reducto=fake_redacto_class)}),
+            patch("scripts.seed_documents.ENABLE_REDUCTO", True),
+            patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"),
+            patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://api.reducto.ai"),
+        ):
+            from scripts.seed_documents import _fetch_with_reducto
 
-                        mock_client = MagicMock()
-                        mock_client.get.side_effect = [
-                            _make_httpx_response(
-                                200,
-                                b'<html><body><a href="/pdf/32004L0038.pdf" '
-                                b'data-download="PDF">Download</a></body></html>',
-                                headers={"content-type": "text/html"},
-                            ),
-                            _make_httpx_response(200, _FAKE_PDF_BYTES),
-                        ]
+            mock_client = MagicMock()
+            mock_client.get.side_effect = [
+                _make_httpx_response(
+                    200,
+                    b'<html><body><a href="/pdf/32004L0038.pdf" '
+                    b'data-download="PDF">Download</a></body></html>',
+                    headers={"content-type": "text/html"},
+                ),
+                _make_httpx_response(200, _FAKE_PDF_BYTES),
+            ]
 
-                        result = _fetch_with_reducto(mock_client, "32004L0038")
+            result = _fetch_with_reducto(mock_client, "32004L0038")
 
         assert result is not None
         html_bytes, charset = result
@@ -169,27 +186,26 @@ class TestFetchWithReducto:
         fake_client_instance.parse.run.return_value = _REDUCTO_PARSE_RESULT
         fake_redacto_class = MagicMock(return_value=fake_client_instance)
 
-        with patch.dict(sys.modules, {"reducto": MagicMock(Reducto=fake_redacto_class)}):
-            with patch("scripts.seed_documents.ENABLE_REDUCTO", True):
-                with patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"):
-                    with patch(
-                        "scripts.seed_documents.REDUCTO_BASE_URL",
-                        "https://eu.api.reducto.ai",
-                    ):
-                        from scripts.seed_documents import _fetch_with_reducto
+        with (
+            patch.dict(sys.modules, {"reducto": MagicMock(Reducto=fake_redacto_class)}),
+            patch("scripts.seed_documents.ENABLE_REDUCTO", True),
+            patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"),
+            patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://eu.api.reducto.ai"),
+        ):
+            from scripts.seed_documents import _fetch_with_reducto
 
-                        mock_client = MagicMock()
-                        mock_client.get.side_effect = [
-                            _make_httpx_response(
-                                200,
-                                b'<html><body><a href="/pdf/doc.pdf" '
-                                b'data-download="PDF">Download</a></body></html>',
-                                headers={"content-type": "text/html"},
-                            ),
-                            _make_httpx_response(200, _FAKE_PDF_BYTES),
-                        ]
+            mock_client = MagicMock()
+            mock_client.get.side_effect = [
+                _make_httpx_response(
+                    200,
+                    b'<html><body><a href="/pdf/doc.pdf" '
+                    b'data-download="PDF">Download</a></body></html>',
+                    headers={"content-type": "text/html"},
+                ),
+                _make_httpx_response(200, _FAKE_PDF_BYTES),
+            ]
 
-                        _fetch_with_reducto(mock_client, "32004L0038")
+            _fetch_with_reducto(mock_client, "32004L0038")
 
         _, kwargs = fake_redacto_class.call_args
         assert kwargs.get("base_url") == "https://eu.api.reducto.ai"
@@ -199,23 +215,25 @@ class TestFetchWithReducto:
         fake_client_instance.upload.side_effect = RuntimeError("Rate limited")
         fake_redacto_class = MagicMock(return_value=fake_client_instance)
 
-        with patch.dict(sys.modules, {"reducto": MagicMock(Reducto=fake_redacto_class)}):
-            with patch("scripts.seed_documents.ENABLE_REDUCTO", True):
-                with patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"):
-                    with patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://api.reducto.ai"):
-                        from scripts.seed_documents import _fetch_with_reducto
+        with (
+            patch.dict(sys.modules, {"reducto": MagicMock(Reducto=fake_redacto_class)}),
+            patch("scripts.seed_documents.ENABLE_REDUCTO", True),
+            patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"),
+            patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://api.reducto.ai"),
+        ):
+            from scripts.seed_documents import _fetch_with_reducto
 
-                        mock_client = MagicMock()
-                        mock_client.get.side_effect = [
-                            _make_httpx_response(
-                                200,
-                                b'<html><body><a href="/pdf/doc.pdf">PDF</a></body></html>',
-                                headers={"content-type": "text/html"},
-                            ),
-                            _make_httpx_response(200, _FAKE_PDF_BYTES),
-                        ]
+            mock_client = MagicMock()
+            mock_client.get.side_effect = [
+                _make_httpx_response(
+                    200,
+                    b'<html><body><a href="/pdf/doc.pdf">PDF</a></body></html>',
+                    headers={"content-type": "text/html"},
+                ),
+                _make_httpx_response(200, _FAKE_PDF_BYTES),
+            ]
 
-                        result = _fetch_with_reducto(mock_client, "32004L0038")
+            result = _fetch_with_reducto(mock_client, "32004L0038")
 
         assert result is None
 
@@ -230,28 +248,31 @@ class TestFetchWithReducto:
         fake_client_instance.parse.run.return_value = empty_result
         fake_redacto_class = MagicMock(return_value=fake_client_instance)
 
-        with patch.dict(sys.modules, {"reducto": MagicMock(Reducto=fake_redacto_class)}):
-            with patch("scripts.seed_documents.ENABLE_REDUCTO", True):
-                with patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"):
-                    with patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://api.reducto.ai"):
-                        from scripts.seed_documents import _fetch_with_reducto
+        with (
+            patch.dict(sys.modules, {"reducto": MagicMock(Reducto=fake_redacto_class)}),
+            patch("scripts.seed_documents.ENABLE_REDUCTO", True),
+            patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"),
+            patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://api.reducto.ai"),
+        ):
+            from scripts.seed_documents import _fetch_with_reducto
 
-                        mock_client = MagicMock()
-                        mock_client.get.side_effect = [
-                            _make_httpx_response(
-                                200,
-                                b'<html><body><a href="/pdf/doc.pdf">PDF</a></body></html>',
-                                headers={"content-type": "text/html"},
-                            ),
-                            _make_httpx_response(200, _FAKE_PDF_BYTES),
-                        ]
+            mock_client = MagicMock()
+            mock_client.get.side_effect = [
+                _make_httpx_response(
+                    200,
+                    b'<html><body><a href="/pdf/doc.pdf">PDF</a></body></html>',
+                    headers={"content-type": "text/html"},
+                ),
+                _make_httpx_response(200, _FAKE_PDF_BYTES),
+            ]
 
-                        result = _fetch_with_reducto(mock_client, "32004L0038")
+            result = _fetch_with_reducto(mock_client, "32004L0038")
 
         assert result is None
 
 
 # ── Integration: Reducto path vs BeautifulSoup fallback ───────────────────────
+
 
 class TestReductoVsBeautifulSoupRouting:
     def test_beautiful_soup_is_default_when_reducto_disabled(self) -> None:
@@ -265,18 +286,32 @@ class TestReductoVsBeautifulSoupRouting:
         p_available = patch("scripts.seed_documents._reducto_available", return_value=False)
         p_fetch_reducto = patch("scripts.seed_documents._fetch_with_reducto")
         p_fetch_html = patch("scripts.seed_documents._fetch_html")
-        p_extract = patch("scripts.seed_documents._extract_text", return_value="Regulation text here")
+        p_extract = patch(
+            "scripts.seed_documents._extract_text", return_value="Regulation text here"
+        )
         p_hs_cls = patch("scripts.seed_documents.Hindsight", return_value=mock_hs)
         p_http = patch("scripts.seed_documents.httpx.Client")
         p_tqdm = patch("scripts.seed_documents.tqdm", side_effect=lambda x, **kw: x)
         p_url = patch("scripts.seed_documents.HINDSIGHT_URL", "http://localhost:8600")
         p_sleep = patch("asyncio.sleep", AsyncMock())
 
-        with p_reducto, p_available, p_fetch_reducto as mock_fetch_reducto, \
-             p_fetch_html as mock_fetch_html, p_extract, p_hs_cls, p_http, p_tqdm, p_url, p_sleep:
+        with (
+            p_reducto,
+            p_available,
+            p_fetch_reducto as mock_fetch_reducto,
+            p_fetch_html as mock_fetch_html,
+            p_extract,
+            p_hs_cls,
+            p_http,
+            p_tqdm,
+            p_url,
+            p_sleep,
+        ):
             mock_fetch_html.return_value = (b"<html>content</html>", "utf-8")
-            from scripts.seed_documents import run
             import asyncio
+
+            from scripts.seed_documents import run
+
             asyncio.run(run())
 
             mock_fetch_reducto.assert_not_called()
@@ -300,12 +335,24 @@ class TestReductoVsBeautifulSoupRouting:
         p_url = patch("scripts.seed_documents.HINDSIGHT_URL", "http://localhost:8600")
         p_sleep = patch("asyncio.sleep", AsyncMock())
 
-        with p_reducto, p_available, p_fetch_reducto as mock_reducto, \
-             p_fetch_html as mock_fetch_html, p_extract, p_hs_cls, p_http, p_tqdm, p_url, p_sleep:
+        with (
+            p_reducto,
+            p_available,
+            p_fetch_reducto as mock_reducto,
+            p_fetch_html as mock_fetch_html,
+            p_extract,
+            p_hs_cls,
+            p_http,
+            p_tqdm,
+            p_url,
+            p_sleep,
+        ):
             mock_reducto.return_value = None
             mock_fetch_html.return_value = (b"<html>fallback</html>", "utf-8")
-            from scripts.seed_documents import run
             import asyncio
+
+            from scripts.seed_documents import run
+
             asyncio.run(run())
 
             mock_reducto.assert_called()
@@ -329,15 +376,27 @@ class TestReductoVsBeautifulSoupRouting:
         p_url = patch("scripts.seed_documents.HINDSIGHT_URL", "http://localhost:8600")
         p_sleep = patch("asyncio.sleep", AsyncMock())
 
-        with p_reducto, p_available, p_fetch_reducto as mock_reducto, \
-             p_fetch_html as mock_fetch_html, p_extract, p_hs_cls, p_http, p_tqdm, p_url, p_sleep:
+        with (
+            p_reducto,
+            p_available,
+            p_fetch_reducto as mock_reducto,
+            p_fetch_html as mock_fetch_html,
+            p_extract,
+            p_hs_cls,
+            p_http,
+            p_tqdm,
+            p_url,
+            p_sleep,
+        ):
             mock_reducto.return_value = None
             mock_fetch_html.return_value = (
                 b"<html><body><div id='document1'><p>BS4 text</p></div></body></html>",
                 "utf-8",
             )
-            from scripts.seed_documents import run
             import asyncio
+
+            from scripts.seed_documents import run
+
             asyncio.run(run())
 
             mock_reducto.assert_called()
@@ -361,13 +420,24 @@ class TestReductoVsBeautifulSoupRouting:
         p_url = patch("scripts.seed_documents.HINDSIGHT_URL", "http://localhost:8600")
         p_sleep = patch("asyncio.sleep", AsyncMock())
 
-        with p_reducto, p_available, p_fetch_reducto as mock_reducto, \
-             p_fetch_html as mock_fetch_html, p_extract as mock_extract, \
-             p_hs_cls, p_http, p_tqdm, p_url, p_sleep:
+        with (
+            p_reducto,
+            p_available,
+            p_fetch_reducto as mock_reducto,
+            p_fetch_html as mock_fetch_html,
+            p_extract as mock_extract,
+            p_hs_cls,
+            p_http,
+            p_tqdm,
+            p_url,
+            p_sleep,
+        ):
             mock_reducto.return_value = (b"Reducto's markdown output", "utf-8")
             mock_extract.return_value = "Reducto's markdown output"
-            from scripts.seed_documents import run
             import asyncio
+
+            from scripts.seed_documents import run
+
             asyncio.run(run())
 
             mock_reducto.assert_called()
@@ -375,6 +445,7 @@ class TestReductoVsBeautifulSoupRouting:
 
 
 # ── Multilingual path ─────────────────────────────────────────────────────────
+
 
 class TestReductoMultilingualPath:
     def test_reducto_tried_first_in_multilingual_when_enabled(self) -> None:
@@ -395,12 +466,24 @@ class TestReductoMultilingualPath:
         p_url = patch("scripts.seed_documents.HINDSIGHT_URL", "http://localhost:8600")
         p_sleep = patch("asyncio.sleep", AsyncMock())
 
-        with p_reducto, p_available, p_fetch_reducto as mock_reducto, \
-             p_fetch_lang as mock_fetch_lang, p_extract, p_hs_cls, p_http, p_tqdm, p_url, p_sleep:
+        with (
+            p_reducto,
+            p_available,
+            p_fetch_reducto as mock_reducto,
+            p_fetch_lang as mock_fetch_lang,
+            p_extract,
+            p_hs_cls,
+            p_http,
+            p_tqdm,
+            p_url,
+            p_sleep,
+        ):
             mock_reducto.return_value = None
             mock_fetch_lang.return_value = (b"<html>FR content</html>", "utf-8")
-            from scripts.seed_documents import run_multilingual
             import asyncio
+
+            from scripts.seed_documents import run_multilingual
+
             asyncio.run(run_multilingual())
 
             mock_reducto.assert_called()
@@ -408,6 +491,7 @@ class TestReductoMultilingualPath:
 
 
 # ── GDPR surface: public corpus only ─────────────────────────────────────────
+
 
 class TestReductoGDPRScope:
     """ADR-009: Reducto's data-retention config is EU-regional, applied at init.
@@ -428,6 +512,7 @@ class TestReductoGDPRScope:
 
     def test_reducto_flag_can_be_enabled_via_env(self) -> None:
         import importlib
+
         import scripts.seed_documents as sd
 
         with patch.dict("os.environ", {"ENABLE_REDUCTO": "true"}):

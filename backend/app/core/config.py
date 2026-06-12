@@ -58,8 +58,8 @@ class Settings(BaseSettings):
     # ── OCR ───────────────────────────────────────────────────────────────
     OCR_PROVIDER: str = "mistral"
     MISTRAL_API_KEY: str = ""
-    MISTRAL_OCR_ENABLED: bool = True   # Set to false to skip Mistral and use Tesseract directly
-    TESSERACT_LANG: str = "eng"        # Tesseract language pack(s), e.g. "eng+deu+fra"
+    MISTRAL_OCR_ENABLED: bool = True  # Set to false to skip Mistral and use Tesseract directly
+    TESSERACT_LANG: str = "eng"  # Tesseract language pack(s), e.g. "eng+deu+fra"
 
     # ── Translation ───────────────────────────────────────────────────────
     # Sprint 2: Cloudflare Workers AI m2m100-1.2b (free, Pyodide-safe, EN/DE/FR)
@@ -67,7 +67,7 @@ class Settings(BaseSettings):
     # Post-graduation commercial: Doclingo API or Argos Translate (MIT)
     # Note: DeepL API is excluded — ToS §8.1.1(f) prohibits use in translation products.
     TRANSLATION_PROVIDER: str = "cf_workers_ai"  # cf_workers_ai | babeldoc_sidecar
-    CF_WORKERS_AI_API_TOKEN: str = ""            # Set via Cloudflare Worker secret or .env
+    CF_WORKERS_AI_API_TOKEN: str = ""  # Set via Cloudflare Worker secret or .env
     CF_WORKERS_AI_TRANSLATION_MODEL: str = "@cf/meta/m2m100-1.2b"
 
     # ── Matrix Protocol ───────────────────────────────────────────────────
@@ -77,9 +77,9 @@ class Settings(BaseSettings):
     MATRIX_ROOM_PREFIX: str = "evidence-eu"
 
     # ── Feature Flags ─────────────────────────────────────────────────────
-    ENABLE_MATRIX_EXCHANGE: bool = False       # Sprint 3
-    ENABLE_HEALTHCARE_PHASE2: bool = False     # Phase 2 — never true in capstone
-    ENABLE_FHIR_PARSING: bool = False          # Phase 2
+    ENABLE_MATRIX_EXCHANGE: bool = False  # Sprint 3
+    ENABLE_HEALTHCARE_PHASE2: bool = False  # Phase 2 — never true in capstone
+    ENABLE_FHIR_PARSING: bool = False  # Phase 2
 
     # ── GDPR ──────────────────────────────────────────────────────────────
     DATA_RESIDENCY_REGION: str = "EU"
@@ -97,7 +97,7 @@ class Settings(BaseSettings):
         if self.APP_ENV == "production" and self.APP_SECRET_KEY == "change-me-in-production":
             raise ValueError(
                 "APP_SECRET_KEY must be set to a secure random value in production. "
-                "Use: python -c \"import secrets; print(secrets.token_hex(32))\""
+                'Use: python -c "import secrets; print(secrets.token_hex(32))"'
             )
         return self
 
@@ -106,10 +106,7 @@ class Settings(BaseSettings):
         """Construct the Cloudflare AI Gateway base URL."""
         account_id = self.CLOUDFLARE_ACCOUNT_ID or self.CF_ACCOUNT_ID
         gateway_id = self.CLOUDFLARE_GATEWAY_ID or self.CF_AI_GATEWAY_ID
-        return (
-            f"https://gateway.ai.cloudflare.com/v1/"
-            f"{account_id}/{gateway_id}"
-        )
+        return f"https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}"
 
     @property
     def is_production(self) -> bool:

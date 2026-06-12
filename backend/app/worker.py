@@ -68,5 +68,6 @@ class Default(WorkerEntrypoint):  # type: ignore[misc]
         if _asgi_app is None:
             # Now resolves: /session/metadata/main.py → app.main
             from app.main import app as fastapi_app  # noqa: PLC0415
+
             _asgi_app = fastapi_app
         return await asgi.fetch(_asgi_app, request, self.env)
