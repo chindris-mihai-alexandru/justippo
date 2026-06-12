@@ -321,6 +321,15 @@ RAG_TEMPLATE = r"""<SYS>
 Answer:"""
 
 
+def _extract_answer(output: GeneratorOutput) -> GeneratorOutput:
+    """Extract plain text answer from LLM output (strip whitespace, normalize)."""
+    if output and output.data:
+        text = str(output.data)
+        text = re.sub(r"^Answer:\s*", "", text, flags=re.MULTILINE).strip()
+        output.data = text
+    return output
+
+
 class MultilingualRAGRecall(GradComponent):
     """
     Trainable RAG component for multilingual recall optimization.
@@ -334,7 +343,9 @@ class MultilingualRAGRecall(GradComponent):
         model_client: ModelClient,
         model_kwargs: Dict[str, Any] | None = None,
     ):
-        super().__init__()
+        super().__init__(
+            desc="Multilingual RAG recall component — optimized via text-grad prompt tuning"
+        )
         self.retriever = SimulatedMultilingualRetriever(eval_set)
         self.rag_prompt = Parameter(
             data=_INITIAL_RAG_PROMPT,
@@ -349,18 +360,8 @@ class MultilingualRAGRecall(GradComponent):
             prompt_kwargs={
                 "rag_prompt": self.rag_prompt,
             },
-            output_processors=self._extract_answer,
+            output_processors=adal.func_to_data_component(_extract_answer),
         )
-
-    @staticmethod
-    def _extract_answer(output: GeneratorOutput) -> GeneratorOutput:
-        """Extract plain text answer from LLM output (strip whitespace, normalize)."""
-        if output and output.data:
-            text = str(output.data)
-            # Strip the "Answer:" prefix if present
-            text = re.sub(r"^Answer:\s*", "", text, flags=re.MULTILINE).strip()
-            output.data = text
-        return output
 
     def call(self, query: str, language: str, id: str = None) -> GeneratorOutput:
         """Inference/eval mode."""
