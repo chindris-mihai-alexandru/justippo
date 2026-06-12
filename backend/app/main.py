@@ -22,6 +22,11 @@ from app.core.middleware import GDPRConsentMiddleware
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     """Startup and shutdown lifecycle events."""
+    # Sprint 2: Configure BAML Gateway routing before any generation call
+    from app.integrations.baml_setup import configure as configure_baml
+
+    configure_baml()
+
     # TODO: Sprint 1 — initialize SQLite/D1 database tables via SQLModel
     # TODO: Sprint 1 — warm up ChromaDB / Cloudflare Vectorize connection
     # TODO: Sprint 1 — load multilingual embedding model into memory

@@ -86,6 +86,9 @@ dev = [
 ]
 
 [dependency-groups]
+rag = [
+    "baml-py>=0.222.0",
+]
 workers = [
     "workers-py",
 ]
