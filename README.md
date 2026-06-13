@@ -41,21 +41,7 @@ EvidenceEU delivers three capabilities in one platform:
 
 ## Tech Stack
 
-| Component | Technology | Purpose |
-|-----------|-----------|---------|
-| Frontend | Next.js 14 (App Router, TypeScript) | Web UI — search, upload, exchange |
-| Backend | Python 3.12, FastAPI, SSE | API layer, streaming results |
-| RAG | LangChain + Vectorize Hindsight | Multilingual hybrid search (4-way) |
-| Vector DB | ChromaDB (dev) / Cloudflare Vectorize (prod) | Document embeddings |
-| LLM Gateway | Cloudflare AI Gateway | Proxy, caching, cost control |
-| OCR | Mistral OCR + Tesseract fallback | PDF and scan text extraction |
-| Translation | BabelDOC (DocLayout-YOLO) | Layout-preserving document translation |
-| Secure Comms | Matrix protocol | E2EE cross-border document exchange |
-| Database | SQLite (dev) / Cloudflare D1 (prod) | Metadata and job tracking |
-| Infra | Cloudflare Pages + Workers | Frontend CDN + serverless API routing |
-| CI/CD | GitHub Actions | Lint, test, coverage, deploy |
-| Containers | Docker + Docker Compose | Local dev environment |
-| Testing | pytest + Vitest + Playwright | Unit, integration, e2e |
+![EvidenceEU Tech Stack](assets/tech-stack-visual-chalkboard.png)
 
 ---
 
