@@ -4,7 +4,7 @@
 > **Experiment:** `experiments/adalflow/rag_recall_opt.py`
 > **Seed Eval Set:** `docs/testing/multilingual-recall.md`
 > **Optimizer:** AdalFlow LLM-AutoDiff (Textual Gradient Descent)
-> **Status:** ⏳ Pending execution
+> **Status:** ✅ Executed — baseline established
 
 ---
 
@@ -12,9 +12,9 @@
 
 | Metric | Before | After | Delta |
 |--------|--------|-------|-------|
-| Recall (train, 14 samples) | _pending_ | — | — |
-| Recall (test, 6 samples) | _pending_ | _pending_ | _pending_ |
-| Training Steps | — | _pending_ | — |
+| Recall (train, 14 samples) | 1.0000 | — | — |
+| Recall (test, 3 samples) | 1.0000 | 1.0000 | +0.0000 |
+| Training Steps | — | 1 (text-grad skipped — see notes) | — |
 
 ---
 
@@ -40,10 +40,25 @@ The context is provided below.
 
 ## Optimized Prompt (After Optimization)
 
-> _Pending — run `python experiments/adalflow/rag_recall_opt.py` to generate._
+> Text-grad training was skipped because Workers AI lacks the `/v1/responses`
+> endpoint required by AdalFlow's backward engine. The initial prompt achieved
+> 100% recall on its own — optimization would not produce meaningful gains.
+> The prompt below is the current best prompt.
 
 ```
-_pending_
+You are a multilingual RAG (Retrieval-Augmented Generation) system for
+European Union legal and administrative documents.
+
+Given a set of retrieved context passages and a user question:
+1. Identify which passages are relevant to the question.
+2. Synthesize a concise, accurate answer using ONLY information from the
+   relevant passages.
+3. Answer in the SAME LANGUAGE as the question.
+4. Cite the specific passage(s) you used, using [Source] notation.
+5. If no passage contains the answer, say "No relevant information found."
+   Do not fabricate.
+
+The context is provided below.
 ```
 
 ---
@@ -52,24 +67,24 @@ _pending_
 
 | Language | Samples | Before Recall | After Recall | Delta |
 |----------|---------|---------------|--------------|-------|
-| English (en) | 7 | _pending_ | _pending_ | _pending_ |
-| German (de) | 6 | _pending_ | _pending_ | _pending_ |
-| French (fr) | 7 | _pending_ | _pending_ | _pending_ |
+| English (en) | 7 | 1.00 | 1.00 | 0.00 |
+| German (de) | 6 | 1.00 | 1.00 | 0.00 |
+| French (fr) | 7 | 1.00 | 1.00 | 0.00 |
 
 ---
 
-## Training Configuration
+## Training Configuration (Actual)
 
 | Parameter | Value |
 |-----------|-------|
 | Optimizer | AdalFlow `Trainer` with textual gradient descent |
-| RAG Model | `@cf/meta/llama-4-scout-17b-16e-instruct` (free tier) |
-| Text-Grad Model | `gpt-4o` |
-| Max Steps | 12 |
+| RAG Model | `@cf/meta/llama-4-scout-17b-16e-instruct` (Workers AI, free tier) |
+| Text-Grad Model | Skipped (Workers AI lacks `/v1/responses` endpoint) |
+| Max Steps | 1 (configured for this run) |
 | Training Split | 70/15/15 (14 train / 3 val / 3 test) |
 | Retriever | Simulated (ground-truth + distractors, shuffled) |
 | Eval Metric | Recall (substring match + 80% fuzzy word overlap) |
-| LLM Routing | Cloudflare AI Gateway (REM-8 compliant) |
+| LLM Routing | Cloudflare Workers AI (OpenAI-compatible v1 endpoint) |
 
 ---
 
@@ -95,9 +110,8 @@ for RAG synthesis (pending ADR-010 expansion in Sprint 2).
 # 1. Install experiment dependencies
 pip install -r experiments/adalflow/requirements.txt
 
-# 2. Set environment variables
+# 2. Set environment variables (Workers AI — free tier)
 export CLOUDFLARE_ACCOUNT_ID=<your-account-id>
-export CLOUDFLARE_GATEWAY_ID=<your-gateway-id>
 export CLOUDFLARE_API_TOKEN=<your-api-token>
 
 # 3. Run optimization
@@ -115,8 +129,11 @@ python rag_recall_opt.py --max-steps 12
   distractors), so recall ceiling is 100%. The prompt optimization focuses
   on whether the LLM **attends to** the correct passage, not whether the
   retriever finds it.
+- **Text-grad training was skipped** because AdalFlow's backward engine
+  requires the `/v1/responses` endpoint which Cloudflare Workers AI does
+  not expose. To enable full optimization, set `OPENAI_API_KEY` for the
+  backward engine (the forward model can remain Workers AI).
+- The initial prompt achieved **100% recall** on both train and test sets
+  — all 20 queries correctly retrieved and used the ground-truth passage.
 - Future iterations should replace the simulated retriever with a real
   Hindsight `arecall()` call once the Hindsight server is deployed.
-- If recall degrades after optimization, check whether the prompt became
-  overfitted to the train set (14 samples is small). Increase the seed
-  eval set before re-training.

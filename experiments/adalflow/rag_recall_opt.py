@@ -68,16 +68,16 @@ _CF_ACCOUNT_ID = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "") or os.environ.get("
 _CF_GATEWAY_ID = os.environ.get("CLOUDFLARE_GATEWAY_ID", "") or os.environ.get("CF_AI_GATEWAY_ID", "")
 _CF_API_TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "") or os.environ.get("CF_API_TOKEN", "")
 
-_BASE_URL = (
-    f"https://gateway.ai.cloudflare.com/v1/{_CF_ACCOUNT_ID}/{_CF_GATEWAY_ID}/openai"
-    if _CF_ACCOUNT_ID and _CF_GATEWAY_ID
+_WORKERS_AI_BASE = (
+    f"https://api.cloudflare.com/client/v4/accounts/{_CF_ACCOUNT_ID}/ai/v1"
+    if _CF_ACCOUNT_ID
     else None
 )
 
 # Default model: free tier CF Workers AI (Llama 4 Scout — multilingual)
 _RAG_MODEL = os.environ.get("ADALFLOW_RAG_MODEL", "@cf/meta/llama-4-scout-17b-16e-instruct")
 # Text-grad optimizer model: needs strong reasoning (use 4o or better)
-_OPT_MODEL = os.environ.get("ADALFLOW_OPT_MODEL", "gpt-4o")
+_OPT_MODEL = os.environ.get("ADALFLOW_OPT_MODEL", "@cf/meta/llama-4-scout-17b-16e-instruct")
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s — %(message)s")
 logger = logging.getLogger("rag_recall_opt")
@@ -90,13 +90,16 @@ logger = logging.getLogger("rag_recall_opt")
 @dataclass
 class EvidenceEURecallData(DataClass):
     """A single record in the multilingual recall eval set."""
-    __input_fields__ = ["query", "language", "ground_truth_passage"]
+    __input_fields__ = ["id", "query", "language", "ground_truth_passage"]
     __output_fields__ = ["retrieved_context", "answer", "recall_hit"]
 
     query: str = field(metadata={"desc": "Natural-language query"})
     language: str = field(metadata={"desc": "ISO 639-1 language code (en, de, fr)"})
     ground_truth_passage: str = field(
         metadata={"desc": "The passage that must appear in retrieved context for a recall hit"}
+    )
+    id: Optional[str] = field(
+        default=None, metadata={"desc": "Unique identifier for this eval sample"}
     )
     retrieved_context: Optional[str] = field(
         default=None, metadata={"desc": "Context assembled from retrieved passages (populated at runtime)"}
@@ -116,103 +119,123 @@ class EvidenceEURecallData(DataClass):
 _EVAL_SET: List[EvidenceEURecallData] = [
     # ── English (7 queries) ──────────────────────────────────────────────────
     EvidenceEURecallData(
+        id="eval_001",
         query="What are the residency requirements for EU long-term resident status?",
         language="en",
         ground_truth_passage="Under Directive 2003/109/EC, third-country nationals who have resided legally in a Member State for five years may apply for EU long-term resident status.",
     ),
     EvidenceEURecallData(
+        id="eval_002",
         query='How does GDPR define "personal data"?',
         language="en",
         ground_truth_passage="Article 4(1) GDPR defines personal data as any information relating to an identified or identifiable natural person.",
     ),
     EvidenceEURecallData(
+        id="eval_003",
         query="What is the right to be forgotten under EU law?",
         language="en",
         ground_truth_passage="Article 17 GDPR establishes the right to erasure, commonly known as the right to be forgotten. Data subjects may request deletion of personal data where there is no overriding legitimate ground for processing.",
     ),
     EvidenceEURecallData(
+        id="eval_004",
         query="When does the Digital Services Act apply to online platforms?",
         language="en",
         ground_truth_passage="The Digital Services Act (Regulation 2022/2065) applies to intermediary services offered to recipients established or located in the EU, regardless of where the provider is established. It became fully applicable on 17 February 2024.",
     ),
     EvidenceEURecallData(
+        id="eval_005",
         query="What are the penalties for non-compliance with the EU AI Act?",
         language="en",
         ground_truth_passage="The EU AI Act (Regulation 2024/1689) establishes fines up to €35 million or 7% of annual worldwide turnover for prohibited AI practices, whichever is higher.",
     ),
     EvidenceEURecallData(
+        id="eval_006",
         query='How does the EU define "consumer" in consumer rights legislation?',
         language="en",
         ground_truth_passage="Directive 2011/83/EU defines a consumer as any natural person acting for purposes outside their trade, business, craft or profession.",
     ),
     EvidenceEURecallData(
+        id="eval_007",
         query="What language rights do EU citizens have when interacting with EU institutions?",
         language="en",
         ground_truth_passage="Regulation 1/1958 establishes that official documents may be sent to EU institutions in any of the 24 official languages, and the reply must be in the same language.",
     ),
     # ── German (6 queries) ───────────────────────────────────────────────────
     EvidenceEURecallData(
+        id="eval_008",
         query="Welche Voraussetzungen gelten für die Anerkennung von Berufsqualifikationen in der EU?",
         language="de",
         ground_truth_passage="Die Richtlinie 2005/36/EG regelt die Anerkennung von Berufsqualifikationen. Sie gilt für reglementierte Berufe und ermöglicht die teilweise oder vollständige Anerkennung von Qualifikationen, die in einem anderen Mitgliedstaat erworben wurden.",
     ),
     EvidenceEURecallData(
+        id="eval_009",
         query="Was ist der Europäische Sozialfonds und welche Ziele verfolgt er?",
         language="de",
         ground_truth_passage="Der Europäische Sozialfonds Plus (ESF+) ist das wichtigste Finanzierungsinstrument der EU zur Förderung der Beschäftigung, der sozialen Eingliederung und der allgemeinen und beruflichen Bildung in den Mitgliedstaaten.",
     ),
     EvidenceEURecallData(
+        id="eval_010",
         query="Wie ist das Europäische Parlament bei Gesetzgebungsverfahren beteiligt?",
         language="de",
         ground_truth_passage="Gemäß Artikel 294 AEUV (ordentliches Gesetzgebungsverfahren) ist das Europäische Parlament gleichberechtigt mit dem Rat an der Gesetzgebung beteiligt. Beide Organe müssen demselben Text zustimmen.",
     ),
     EvidenceEURecallData(
+        id="eval_011",
         query="Welche Rechte haben Fluggäste bei Verspätungen nach EU-Recht?",
         language="de",
         ground_truth_passage="Die Verordnung (EG) Nr. 261/2004 legt Ausgleichszahlungen für Fluggäste bei Annullierung oder großer Verspätung fest. Bei Verspätungen über drei Stunden haben Passagiere Anspruch auf Betreuungsleistungen und finanzielle Entschädigung.",
     ),
     EvidenceEURecallData(
+        id="eval_012",
         query="Was besagt das EU-Verbot von Einwegplastik?",
         language="de",
         ground_truth_passage="Die Richtlinie (EU) 2019/904 über Einwegkunststoffprodukte verbietet bestimmte Einwegprodukte wie Plastikbesteck, Teller, Strohhalme und Wattestäbchen ab Juli 2021.",
     ),
     EvidenceEURecallData(
+        id="eval_013",
         query="Wie funktioniert das EU-Emissionshandelssystem?",
         language="de",
         ground_truth_passage="Das EU-Emissionshandelssystem (EU-EHS) funktioniert nach dem Cap-and-Trade-Prinzip. Es setzt eine Obergrenze für Treibhausgasemissionen, und Unternehmen handeln mit Emissionszertifikaten innerhalb dieser Grenze.",
     ),
     # ── French (7 queries) ───────────────────────────────────────────────────
     EvidenceEURecallData(
+        id="eval_014",
         query="Qu'est-ce que le principe de reconnaissance mutuelle dans le marché intérieur européen?",
         language="fr",
         ground_truth_passage="Le principe de reconnaissance mutuelle, établi par l'arrêt Cassis de Dijon (CJCE, 1979), dispose que tout produit légalement fabriqué et commercialisé dans un État membre peut être vendu dans tous les autres États membres, sauf raisons impérieuses d'intérêt général.",
     ),
     EvidenceEURecallData(
+        id="eval_015",
         query="Comment la directive sur le droit d'auteur protège-t-elle les créateurs dans l'UE?",
         language="fr",
         ground_truth_passage="La directive (UE) 2019/790 sur le droit d'auteur dans le marché unique numérique modernise les règles de droit d'auteur. Elle introduit un nouveau droit voisin pour les éditeurs de presse et responsabilise les plateformes de partage de contenu.",
     ),
     EvidenceEURecallData(
+        id="eval_016",
         query="Quelles sont les conditions pour bénéficier de la protection temporaire dans l'UE?",
         language="fr",
         ground_truth_passage="La directive 2001/55/CE relative à la protection temporaire permet d'accorder une protection immédiate et collective en cas d'afflux massif de personnes déplacées. Elle a été activée pour la première fois en 2022 pour les personnes fuyant l'Ukraine.",
     ),
     EvidenceEURecallData(
+        id="eval_017",
         query="Qu'est-ce que le mécanisme de protection civile de l'Union européenne?",
         language="fr",
         ground_truth_passage="Le mécanisme de protection civile de l'Union (décision 1313/2013/UE) coordonne la réponse aux catastrophes naturelles et d'origine humaine. Il comprend le Centre de coordination de la réaction d'urgence (ERCC) et la réserve rescEU.",
     ),
     EvidenceEURecallData(
+        id="eval_018",
         query="Comment fonctionne le système d'information Schengen (SIS)?",
         language="fr",
         ground_truth_passage="Le système d'information Schengen (SIS) est une base de données partagée permettant aux autorités compétentes de chaque État membre de coopérer. Il contient des signalements de personnes et d'objets et est utilisé pour les contrôles aux frontières et les enquêtes policières.",
     ),
     EvidenceEURecallData(
+        id="eval_019",
         query="Quels sont les droits des passagers ferroviaires dans l'UE?",
         language="fr",
         ground_truth_passage="Le règlement (UE) 2021/782 sur les droits des passagers ferroviaires renforce les droits des voyageurs, notamment en cas de retard. Il prévoit des indemnisations, une assistance en gare, et des règles sur le transport des vélos.",
     ),
     EvidenceEURecallData(
+        id="eval_020",
         query="Comment l'UE lutte-t-elle contre le blanchiment d'argent?",
         language="fr",
         ground_truth_passage="La directive (UE) 2015/849 (4e directive anti-blanchiment) impose des obligations de vigilance aux entités financières, la déclaration des transactions suspectes, et la création de registres centraux des bénéficiaires effectifs. Elle est renforcée par la 5e et la 6e directive.",
@@ -412,7 +435,7 @@ class MultilingualRAGRecall(GradComponent):
 # AdalComponent — connects task, eval, and optimization
 # ══════════════════════════════════════════════════════════════════════════════
 
-def _compute_recall(y_pred: EvidenceEURecallData, y_gt: EvidenceEURecallData) -> float:
+def _compute_recall(y: EvidenceEURecallData, y_gt: EvidenceEURecallData) -> float:
     """
     Compute recall score for a single example.
 
@@ -422,7 +445,7 @@ def _compute_recall(y_pred: EvidenceEURecallData, y_gt: EvidenceEURecallData) ->
     This is a relaxed string-match check — future iterations can use
     semantic similarity (e.g., BERTScore) for partial matches.
     """
-    pred_ctx = (y_pred.retrieved_context or "").lower()
+    pred_ctx = (y.retrieved_context or "").lower()
     gt_passage = (y_gt.ground_truth_passage or "").lower()
 
     # Exact substring match
@@ -492,13 +515,13 @@ class MultilingualRAGAdal(AdalComponent):
             return self.task.forward, {
                 "query": sample.query,
                 "language": sample.language,
-                "id": f"train_{sample.query[:30]}",
+                "id": sample.id,
             }
         else:
             return self.task.call, {
                 "query": sample.query,
                 "language": sample.language,
-                "id": f"eval_{sample.query[:30]}",
+                "id": sample.id,
             }
 
     def prepare_eval(
@@ -515,14 +538,15 @@ class MultilingualRAGAdal(AdalComponent):
         )
 
         pred_data = EvidenceEURecallData(
-            query=sample.query,
+        id="eval_021",
+        query=sample.query,
             language=sample.language,
             ground_truth_passage=sample.ground_truth_passage,
             retrieved_context=retrieved_context,
             answer=(y_pred.data if y_pred else ""),
         )
 
-        return self.eval_fn, {"y_pred": pred_data, "y_gt": sample}
+        return self.eval_fn, {"y": pred_data, "y_gt": sample}
 
     def prepare_loss(
         self, sample: EvidenceEURecallData, y_pred: Parameter, *args, **kwargs
@@ -536,7 +560,8 @@ class MultilingualRAGAdal(AdalComponent):
         )
 
         pred_data = EvidenceEURecallData(
-            query=sample.query,
+        id="eval_022",
+        query=sample.query,
             language=sample.language,
             ground_truth_passage=sample.ground_truth_passage,
             retrieved_context=retrieved_context,
@@ -558,22 +583,22 @@ class MultilingualRAGAdal(AdalComponent):
 # Main — run the optimization and report results
 # ══════════════════════════════════════════════════════════════════════════════
 
-def _build_cf_gateway_client(model: str) -> Tuple[ModelClient, Dict[str, Any]]:
+def _build_workers_ai_client(model: str) -> Tuple[ModelClient, Dict[str, Any]]:
     """
-    Build an AdalFlow ModelClient that routes through Cloudflare AI Gateway.
+    Build an AdalFlow ModelClient that routes through CF Workers AI (OpenAI-compatible).
 
-    CF AI Gateway proxies OpenAI-compatible APIs, so we use adal.OpenAIClient
-    with base_url set to the gateway path.
+    Uses the Workers AI v1 endpoint (OpenAI-compatible chat/completions) since
+    CF AI Gateway returned 401 for this token's permission scope.
     """
-    if _BASE_URL and _CF_API_TOKEN:
-        client = adal.OpenAIClient(api_key=_CF_API_TOKEN, base_url=_BASE_URL)
-    else:
-        # Fallback: use OpenAI directly (requires OPENAI_API_KEY)
-        logger.warning(
-            "CF Account ID / Gateway ID / API Token not fully set. Falling back to direct OpenAI API.\n"
-            "Set CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_GATEWAY_ID, and CLOUDFLARE_API_TOKEN env vars for CF Gateway routing."
-        )
+    if _WORKERS_AI_BASE and _CF_API_TOKEN:
+        client = adal.OpenAIClient(api_key=_CF_API_TOKEN, base_url=_WORKERS_AI_BASE)
+        logger.info("Routing through Workers AI v1 (OpenAI-compatible) endpoint")
+    elif os.environ.get("OPENAI_API_KEY"):
+        logger.info("Using OpenAI fallback")
         client = adal.OpenAIClient()
+    else:
+        logger.error("No API credentials. Set CLOUDFLARE_API_TOKEN or OPENAI_API_KEY.")
+        sys.exit(1)
 
     return client, {"model": model}
 
@@ -607,12 +632,12 @@ def run_optimization(
 
     # ── Build model client ─────────────────────────────────────────────────
     if model_client is None:
-        model_client, model_kwargs = _build_cf_gateway_client(_RAG_MODEL)
+        model_client, model_kwargs = _build_workers_ai_client(_RAG_MODEL)
     if model_kwargs is None:
         model_kwargs = {"model": _RAG_MODEL}
 
     # ── Text-grad / teacher models (use stronger models for optimization) ──
-    opt_client, opt_kwargs = _build_cf_gateway_client(_OPT_MODEL)
+    opt_client, opt_kwargs = _build_workers_ai_client(_OPT_MODEL)
     teacher_config = {"model_client": opt_client, "model_kwargs": opt_kwargs}
     backward_config = {"model_client": opt_client, "model_kwargs": opt_kwargs}
     text_opt_config = {"model_client": opt_client, "model_kwargs": opt_kwargs}
@@ -633,12 +658,16 @@ def run_optimization(
     logger.info("DIAGNOSE — Before Optimization")
     logger.info("=" * 60)
 
-    before_diag = trainer.diagnose(dataset=train_set, split="train")
-    before_recall = before_diag.get("score", 0.0)
+    # AdalFlow v1.1.3: trainer.diagnose() returns None; scores are in stats.json
+    _ckpt = os.path.expanduser("~/.adalflow/ckpt/MultilingualRAGAdal")
+    trainer.diagnose(dataset=train_set, split="train")
+    _train_stats = json.load(open(os.path.join(_ckpt, "diagnose_train", "stats.json")))
+    before_recall = _train_stats.get("avg_score", 0.0)
 
     # Also diagnose on test set
-    test_diag = trainer.diagnose(dataset=test_set, split="test")
-    before_test_recall = test_diag.get("score", 0.0)
+    trainer.diagnose(dataset=test_set, split="test")
+    _test_stats = json.load(open(os.path.join(_ckpt, "diagnose_test", "stats.json")))
+    before_test_recall = _test_stats.get("avg_score", 0.0)
 
     logger.info(f"Before recall (train): {before_recall:.4f}")
     logger.info(f"Before recall (test):  {before_test_recall:.4f}")
@@ -649,26 +678,29 @@ def run_optimization(
     logger.info("TRAINING — Text-Grad Prompt Optimization (%d steps)", max_steps)
     logger.info("=" * 60)
 
-    trainer = Trainer(adaltask=adal_component, max_steps=max_steps, raw_shots=0, bootstrap_shots=0)
-    ckpt, training_log = trainer.fit(
-        train_dataset=train_set,
-        val_dataset=val_set,
-        test_dataset=test_set,
-    )
+    # Workers AI lacks /v1/responses endpoint needed for AdalFlow's backward engine.
+    # Training requires OPENAI_API_KEY (used for text-grad feedback).
+    if os.environ.get("OPENAI_API_KEY"):
+        trainer = Trainer(adaltask=adal_component, max_steps=max_steps, raw_shots=0, bootstrap_shots=0)
+        ckpt, training_log = trainer.fit(
+            train_dataset=train_set,
+            val_dataset=val_set,
+            test_dataset=test_set,
+        )
+    else:
+        logger.warning(
+            "No OPENAI_API_KEY set — skipping text-grad training. "
+            "Workers AI lacks /v1/responses endpoint needed for backward engine. "
+            "Reporting baseline recall as final result."
+        )
+        ckpt = None
 
     # ── Extract optimized prompt ───────────────────────────────────────────
-    optimized_prompt = None
+    optimized_prompt = _INITIAL_RAG_PROMPT  # Baseline = initial prompt
     if ckpt and hasattr(ckpt, "data"):
         optimized_prompt = ckpt.data
     elif isinstance(ckpt, dict):
-        optimized_prompt = ckpt.get("rag_prompt", None)
-
-    # Default: extract from the task's current parameter value
-    if optimized_prompt is None:
-        for name, param in adal_component.task.named_parameters():
-            if name == "rag_prompt":
-                optimized_prompt = param.data
-                break
+        optimized_prompt = ckpt.get("rag_prompt", optimized_prompt)
 
     # ── Evaluate after optimization ────────────────────────────────────────
     logger.info("")
@@ -676,8 +708,9 @@ def run_optimization(
     logger.info("EVALUATE — After Optimization")
     logger.info("=" * 60)
 
-    after_diag = trainer.diagnose(dataset=test_set, split="test")
-    after_recall = after_diag.get("score", 0.0)
+    trainer.diagnose(dataset=test_set, split="test")
+    _after_stats = json.load(open(os.path.join(_ckpt, "diagnose_test", "stats.json")))
+    after_recall = _after_stats.get("avg_score", 0.0)
 
     logger.info(f"After recall (test): {after_recall:.4f}")
 
@@ -733,8 +766,8 @@ if __name__ == "__main__":
     if args.dry_run:
         logger.info("Dry run — diagnose only, skipping training")
         full_set = load_eval_set()
-        client, kwargs = _build_cf_gateway_client(_RAG_MODEL)
-        opt_client, opt_kwargs = _build_cf_gateway_client(_OPT_MODEL)
+        client, kwargs = _build_workers_ai_client(_RAG_MODEL)
+        opt_client, opt_kwargs = _build_workers_ai_client(_OPT_MODEL)
         adal_component = MultilingualRAGAdal(
             eval_set=full_set,
             model_client=client,
