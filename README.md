@@ -273,8 +273,8 @@ Phase 3 (Year 2-3)
 | [ADR-007](docs/adr/ADR-007-memory-rag-layer.md) | Memory/RAG layer — single-vendor discipline (Hindsight; Letta/Cognee deferred) |
 | [ADR-008](docs/adr/ADR-008-licensing-strategy.md) | Licensing strategy — AGPL open core with dual licensing |
 | [ADR-009](docs/adr/ADR-009-reducto-vs-inhouse-ocr.md) | Reducto (public corpus only) vs in-house OCR (user uploads) — GDPR boundary |
-| [ADR-010](docs/adr/ADR-010-baml-llm-interface.md) | BAML LLM interface for type-safe AI function calling |
-| [ADR-011](docs/adr/ADR-011-ui-testing.md) | UI testing strategy — Playwright + Chromatic + Vitest |
+| [ADR-010](docs/adr/ADR-010-baml-llm-interface.md) | BAML type-safe LLM generation (glossary only) + AdalFlow offline prompt optimization |
+| [ADR-011](docs/adr/ADR-011-ui-testing.md) | UI testing strategy — Storybook 8.6 + Chromatic TurboSnap + Vitest boundary (Playwright deferred) |
 
 ---
 

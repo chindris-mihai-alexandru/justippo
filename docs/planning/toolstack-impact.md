@@ -364,7 +364,7 @@ Adding these mostly reshapes tasks already on the board — it's not "one new ta
 ### Repository files read
 - `README.md` — project overview, tech stack, sprint roadmap
 - `use-case.md` — canonical v3.0 spec (source of truth)
-- `docs/adr/ADR-001` through `ADR-008` — all Architecture Decision Records
+- `docs/adr/ADR-001` through `ADR-011` — all Architecture Decision Records
 - `backend/app/core/config.py` — Pydantic settings (125 lines)
 - `backend/app/core/middleware.py` — GDPRConsentMiddleware + AuditLogMiddleware
 - `backend/app/services/rag_service.py` — RAG service (305 lines, HindsightRAGService)

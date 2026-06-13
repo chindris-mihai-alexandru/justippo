@@ -7,7 +7,7 @@ This file provides guidance to agents (i.e., ADAL) when working with code in thi
 ## Project Overview
 
 **EvidenceEU** — Multilingual document intelligence platform for cross-border document users in Europe.
-**Status:** Sprint 1 active. Backend deployed to Cloudflare Workers. 8 ADRs in `docs/adr/`.
+**Status:** Sprint 2 active. Backend deployed to Cloudflare Workers. 11 ADRs in `docs/adr/`.
 **Team:** Mihai Chindriș (PO/Dev), Karen Mariano (Translation/UX), Ahmed Hassan (Frontend), Akira Dheena (QA/Docs)
 **Program:** MSSE Capstone, Quantic School of Business and Technology
 **Deadline:** 3 sprints ending ~Jul 12, 2026
@@ -23,7 +23,7 @@ This file provides guidance to agents (i.e., ADAL) when working with code in thi
 | `conversations-tracker.md` | Outreach templates + meeting log for advisors and teammates |
 | `diagrams/*.json` | tldraw MCP payloads for 4 architecture diagrams (rendered at localhost:3000) |
 | `assets/media_assets.json` | Generated image/media asset references |
-| `docs/adr/` | 8 Architecture Decision Records (ADR-001 through ADR-008) |
+| `docs/adr/` | 11 Architecture Decision Records (ADR-001 through ADR-011) |
 | `docs/requirements.md` | Software Requirements Specification (SRS) — review open in #40 |
 | `docs/submission/pre-freeze-checklist.md` | Capstone submission checklist — updated incrementally |
 

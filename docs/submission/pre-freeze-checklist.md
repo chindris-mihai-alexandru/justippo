@@ -26,7 +26,7 @@ The final pass of this checklist runs the week of July 7–12 before tagging `v1
 
 ## 2. Documentation
 
-- [ ] All 8 ADRs present in `docs/adr/`:
+- [ ] All 11 ADRs present in `docs/adr/`:
   - [ ] ADR-001 (RAG vector database strategy)
   - [ ] ADR-002 (BabelDOC translation engine)
   - [ ] ADR-003 (Matrix protocol for secure exchange)
@@ -35,6 +35,9 @@ The final pass of this checklist runs the week of July 7–12 before tagging `v1
   - [ ] ADR-006 (PDF extraction — license-driven choice)
   - [ ] ADR-007 (memory/RAG layer — Hindsight single-vendor discipline)
   - [ ] ADR-008 (licensing strategy — open core with AGPL shield)
+  - [ ] ADR-009 (Reducto for public corpus vs in-house OCR for user uploads — GDPR boundary)
+  - [ ] ADR-010 (BAML type-safe LLM generation — glossary only + AdalFlow offline prompt optimization)
+  - [ ] ADR-011 (UI testing strategy — Storybook 8.6 + Chromatic TurboSnap + Vitest boundary)
 - [ ] `docs/security/gdpr-compliance-report.md` exists with **no BLOCKER findings**
 - [ ] `docs/requirements.md` reviewed and merged — closes GitHub issue #40
 - [ ] `docs/design-and-testing.md` complete with traceability matrix appended — closes GitHub issue #27
