@@ -162,14 +162,14 @@ make clean
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | `HINDSIGHT_LLM_API_KEY variable is not set` | Missing root `.env` file | `cp .env.example .env` then edit in your Groq key |
-| `ModuleNotFoundError: No module named 'langchain_text_splitters'` | Python deps not installed on host | `pip install langchain-text-splitters hindsight-client` |
+| `ModuleNotFoundError: No module named 'hindsight'` | Python deps not installed on host | `uv pip install hindsight-client` |
 | `Bind for 0.0.0.0:8600 failed: port is already allocated` | Old Hindsight container running | `docker stop $(docker ps -q --filter ancestor=ghcr.io/vectorize-io/hindsight)` then retry |
 | `Cannot send a request, as the client has been closed` | HuggingFace model download race condition on first boot | `docker compose down hindsight && docker compose up -d hindsight` (restart usually fixes it) |
 
 ---
 
 **Live Deployments (Cloudflare Edge):**
-- **Frontend:** [https://evidence-eu.pages.dev](https://evidence-eu.pages.dev) *(Cloudflare Pages)*
+- **Frontend:** Cloudflare Pages deploy *(URL confirmed once Pages project is published)*
 - **API Worker:** [https://evidence-eu-api.mc146.workers.dev](https://evidence-eu-api.mc146.workers.dev)
 - **Proxy Worker:** [https://evidence-eu-worker.mc146.workers.dev](https://evidence-eu-worker.mc146.workers.dev)
 
@@ -179,23 +179,22 @@ make clean
 
 ```
 evidence-eu/
-├── evidenceeu/
-│   ├── backend/              # FastAPI Python backend (Cloudflare Python Worker)
-│   │   ├── app/
-│   │   │   ├── main.py           # FastAPI app entry point + lifespan
-│   │   │   ├── worker.py         # Cloudflare WorkerEntrypoint + sys.modules injection
-│   │   │   ├── core/
-│   │   │   │   ├── config.py     # Pydantic settings (12-factor, feature flags)
-│   │   │   │   └── middleware.py # GDPR consent + audit log middleware
-│   │   │   ├── api/v1/
-│   │   │   │   └── endpoints/    # health, search, documents, translate, exchange
-│   │   │   ├── services/         # rag_service, translation_service, ocr_service, glossary_service
-│   │   │   └── integrations/     # cloudflare/, ocr/, translation/, rag/, matrix/
-│   │   ├── baml_src/             # BAML type-safe LLM generation (glossary extraction)
-│   │   └── tests/                # pytest unit + integration tests
-│   └── worker/               # TypeScript Proxy Worker (routes /api/v1/* via Service Binding)
-│       ├── index.ts
-│       └── wrangler.toml
+├── backend/                  # FastAPI Python backend (Cloudflare Python Worker)
+│   ├── app/
+│   │   ├── main.py           # FastAPI app entry point + lifespan
+│   │   ├── worker.py         # Cloudflare WorkerEntrypoint + sys.modules injection
+│   │   ├── core/
+│   │   │   ├── config.py     # Pydantic settings (12-factor, feature flags)
+│   │   │   └── middleware.py # GDPR consent + audit log middleware
+│   │   ├── api/v1/
+│   │   │   └── endpoints/    # health, search, documents, translate, exchange
+│   │   ├── services/         # rag_service, translation_service, ocr_service, glossary_service
+│   │   └── integrations/     # cloudflare/, ocr/, translation/, rag/, matrix/
+│   ├── baml_src/             # BAML type-safe LLM generation (glossary extraction)
+│   └── tests/                # pytest unit + integration tests
+├── worker/                   # TypeScript Proxy Worker (routes /api/v1/* via Service Binding)
+│   ├── index.ts
+│   └── wrangler.toml
 ├── frontend/                 # Next.js 14 App Router frontend
 │   └── src/
 │       ├── app/              # Pages: /, /search, /upload, /exchange
@@ -266,7 +265,7 @@ Phase 3 (Year 2-3)
 | ADR | Decision |
 |-----|---------|
 | [ADR-001](docs/adr/ADR-001-rag-vector-db.md) | ChromaDB (dev) + Cloudflare Vectorize (prod) |
-| [ADR-002](docs/adr/ADR-002-translation-babeldoc.md) | BabelDOC for layout-preserving translation |
+| [ADR-002](docs/adr/ADR-002-translation-babeldoc.md) | BabelDOC for layout-preserving translation (capstone uses m2m100-1.2b; BabelDOC deferred to post-grad sidecar) |
 | [ADR-003](docs/adr/ADR-003-matrix-protocol.md) | Matrix protocol for secure cross-border exchange |
 | [ADR-004](docs/adr/ADR-004-cloudflare-infrastructure.md) | Cloudflare-native edge infrastructure |
 | [ADR-005](docs/adr/ADR-005-glossary-terminology.md) | Domain glossary for legal term consistency (EN/DE/FR) |
