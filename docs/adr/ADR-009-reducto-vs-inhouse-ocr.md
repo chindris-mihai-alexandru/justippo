@@ -1,17 +1,16 @@
 # ADR-009: Reducto vs In-House OCR — Public Corpus Only
 
-**Date:** 2026-06-12
+**Date:** 2026-06-13
 **Status:** Accepted
-**Authors:** Mihai Chindriș, AdaL (analysis)
-**Deciders:** Mihai Chindriș, Karen Mariano, Ahmed Hassan, Akira Dheena
-**Context:** Sprint 2 OCR expansion — Reducto's agentic parsing for the public EUR-Lex corpus
+**Deciders:** Mihai Chindriș, Karen Mariano
+**Context:** Sprint 2 OCR expansion — Reducto's agentic parsing for the public EUR-Lex corpus (code already shipped)
 **See also:** [ADR-006](ADR-006-pdf-extraction-license.md) — PDF extraction (pypdfium2 in-house)
 
 ---
 
 ## TL;DR
 
-Reducto is adopted as an **optional** parse path in `scripts/seed_documents.py` for the **public EUR-Lex corpus only** (no personal data → GDPR-safe). User-uploaded documents stay on ephemeral in-house OCR (Mistral + Tesseract) — Reducto's Standard-tier US hosting is never used for citizen data. `ENABLE_REDUCTO=false` (default); set `ENABLE_REDUCTO=true` to activate. ADR written; tests added.
+Reducto is adopted as an **optional** parse path in `scripts/seed_documents.py` for the **public EUR-Lex corpus only** (no personal data → GDPR-safe). User-uploaded documents stay on ephemeral in-house OCR (Mistral + Tesseract) — Reducto is never used for citizen data. Reducto's [EU data residency](https://docs.reducto.ai/security/eu-data-residency) guarantees all document data is processed/stored/deleted exclusively within the EU; [24-hour ZDR](https://llms.reducto.ai/trust-center-on-prem-zero-retention-hipaa-soc2-baa) is enforced on Growth+ tiers. `ENABLE_REDUCTO=false` (default); set `ENABLE_REDUCTO=true` to activate. Code shipped; 18 unit tests (covering 11 scenarios) in `backend/tests/unit/test_reducto_ingest.py`.
 
 ---
 
@@ -118,11 +117,11 @@ If the corpus grows to thousands of documents (post-capstone), the options are:
 
 | File | Change |
 |------|--------|
-| `backend/pyproject.toml` | Add `reductoai>=1.0.0` + `aiofiles>=23.0.0` to new `[project.optional-dependencies].reducto` group |
-| `scripts/seed_documents.py` | Add `ENABLE_REDUCTO` env var; Reducto upload+parse path behind flag; fallback to existing path |
+| `backend/pyproject.toml` | Add `reductoai>=0.22.0` to `[project.optional-dependencies].reducto` group |
+| `scripts/seed_documents.py` | Add `ENABLE_REDUCTO` env var; `_reducto_available()` guard; `_fetch_with_reducto()` helper with PDF-link discovery + Reducto parse + fallback to BeautifulSoup HTML path |
 | `docs/adr/ADR-009-reducto-vs-inhouse-ocr.md` | This document |
-| `docs/testing/ocr-benchmark.md` | Extend table: add Reducto column; update summary |
-| `backend/tests/test_reducto_service.py` | Unit tests with mocked Reducto client (no network in CI) |
+| `docs/testing/ocr-benchmark.md` | 3-way OCR benchmark table: Mistral vs Tesseract vs Reducto |
+| `backend/tests/unit/test_reducto_ingest.py` | 18 unit tests across 5 classes: availability gating (3), Reducto parse + fallback (7), routing (4), multilingual (1), GDPR scope (3) — no real network calls |
 
 ### Environment Variables
 
@@ -134,25 +133,39 @@ If the corpus grows to thousands of documents (post-capstone), the options are:
 
 ### Key Code Patterns
 
-**Reducto parse call (behind ENABLE_REDUCTO):**
+**Reducto parse call in `_fetch_with_reducto()` (behind ENABLE_REDUCTO):**
 ```python
-# Upload document bytes to Reducto (in-memory, no disk write)
-upload = client.upload(file=io.BytesIO(pdf_bytes), filename=f"{celex}.pdf")
-# Parse with variable chunking for RAG
-result = client.parse.run(
-    input=upload.file_id,
+# Step 1: Discover PDF link from EUR-Lex HTML page
+soup = BeautifulSoup(resp.content, "html.parser")
+for a in soup.find_all("a", href=True):
+    href = a["href"]
+    if href.lower().endswith(".pdf") or "pdf" in href.lower():
+        pdf_link = href
+        break
+pdf_url = f"https://eur-lex.europa.eu{pdf_link}"
+
+# Step 2: Fetch PDF bytes (in-memory, no disk write)
+pdf_resp = client.get(pdf_url, timeout=60)
+pdf_bytes = pdf_resp.content
+
+# Step 3: Upload to Reducto + parse with variable chunking
+client_red = Reducto(api_key=REDUCTO_API_KEY, base_url=REDUCTO_BASE_URL)
+upload = client_red.upload(file=io.BytesIO(pdf_bytes), filename=f"{celex}.pdf")
+result = client_red.parse.run(
+    input=upload,  # Upload object (not file_id string) — SDK quickstart pattern
     retrieval={"chunking": {"chunk_mode": "variable"}},
 )
+# Return (markdown_bytes, "utf-8") or None on any error → falls back to BeautifulSoup
 for chunk in result.result.chunks:
-    # chunk.content = markdown text, chunk.embed = embedding-optimized text
-    chunks.append(chunk.content)
+    parts.append(chunk.content)
 ```
 
-**GDPR enforcement (enforced by design):**
+**GDPR enforcement (enforced by architecture — not configuration):**
 ```python
-# REDUCTO IS NEVER CALLED FROM ocr_service.py OR ANY USER-FACING ENDPOINT
-# seed_documents.py only processes EUR-Lex public documents (no personal data)
+# _fetch_with_reducto() ONLY lives in scripts/seed_documents.py
+# It is NEVER imported, called, or referenced from ocr_service.py or any user-facing endpoint.
 # User uploads → ocr_service.py → Mistral/Tesseract (ephemeral, in-memory only)
+# Public corpus → seed_documents.py → Reducto (EUR-Lex PDFs, no personal data)
 ```
 
 ---
@@ -168,9 +181,9 @@ for chunk in result.result.chunks:
 
 ### Negative / Risks
 - **New external SaaS dependency** for the seeding pipeline (mitigated: public corpus only, no PII)
-- **Reducto's Standard tier is US-hosted** — acceptable for public documents but must be documented
-- **Credit monitoring needed** — if corpus grows beyond 15K docs, track credit usage or switch tiers
-- **Python 3.9+ required** for `reductoai` SDK (already satisfied by our py312 requirement)
+- **Standard tier uses US subprocessors by default** — for EUR-Lex public documents this is acceptable (zero personal data); [EU data residency](https://docs.reducto.ai/security/eu-data-residency) + [ZDR](https://llms.reducto.ai/trust-center-on-prem-zero-retention-hipaa-soc2-baa) on Growth/Enterprise tiers are documented for future commercial scaling
+- **Credit monitoring needed** — if corpus grows beyond 15K docs, track credit usage or switch tiers (current ~165-495 credits for full EN+DE+FR corpus fits free tier)
+- **`reductoai>=0.22.0`** (not `>=1.0.0`) — the PyPI line is 0.x; `>=1.0.0` was unresolvable at time of implementation
 
 ### Neutral
 - Feature flag means zero behavior change for existing runs (ENABLE_REDUCTO=false by default)

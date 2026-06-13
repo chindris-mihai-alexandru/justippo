@@ -208,7 +208,7 @@ evidence-eu/
 │       ├── app/              # Pages: /, /search, /upload, /exchange
 │       ├── lib/api.ts        # Typed API client
 │       └── types/index.ts    # Shared TypeScript types
-├── docs/adr/                 # Architecture Decision Records (ADR-001 to ADR-008)
+├── docs/adr/                 # Architecture Decision Records (ADR-001 to ADR-011)
 ├── scripts/
 │   └── seed_documents.py     # EU public document indexing
 ├── .github/workflows/ci.yml  # GitHub Actions CI
@@ -271,7 +271,10 @@ Phase 3 (Year 2-3)
 | [ADR-005](docs/adr/ADR-005-glossary-terminology.md) | Domain glossary for legal term consistency (EN/DE/FR) |
 | [ADR-006](docs/adr/ADR-006-pdf-extraction-license.md) | PDF extraction library — license-driven choice (PyMuPDF → pypdfium2) |
 | [ADR-007](docs/adr/ADR-007-memory-rag-layer.md) | Memory/RAG layer — single-vendor discipline (Hindsight; Letta/Cognee deferred) |
-| [ADR-008](docs/adr/ADR-008-licensing-strategy.md) | Licensing strategy — AGPL open core with dual licensing (proposed) |
+| [ADR-008](docs/adr/ADR-008-licensing-strategy.md) | Licensing strategy — AGPL open core with dual licensing |
+| [ADR-009](docs/adr/ADR-009-reducto-vs-inhouse-ocr.md) | Reducto (public corpus only) vs in-house OCR (user uploads) — GDPR boundary |
+| [ADR-010](docs/adr/ADR-010-baml-llm-interface.md) | BAML LLM interface for type-safe AI function calling |
+| [ADR-011](docs/adr/ADR-011-ui-testing.md) | UI testing strategy — Playwright + Chromatic + Vitest |
 
 ---
 
