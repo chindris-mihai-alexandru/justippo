@@ -41,7 +41,7 @@ EvidenceEU delivers three capabilities in one platform:
 
 ## Tech Stack
 
-![EvidenceEU Tech Stack](assets/tech-stack-visual-chalkboard.png)
+![EvidenceEU Tech Stack](assets/tech-stack.png)
 
 ---
 
