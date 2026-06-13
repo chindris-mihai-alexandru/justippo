@@ -28,7 +28,7 @@ EvidenceEU delivers three capabilities in one platform:
 | Pillar | What It Does |
 |--------|-------------|
 | **🔍 Search & Intelligence** | RAG-powered search across EU public documents in any EU language — query in German, get answers from French regulations, with source citations |
-| **📄 Translation & Formatting** | Upload a PDF bureaucratic or legal document and receive a translated version with tables, columns, signatures, and layout fully preserved (BabelDOC) |
+| **📄 Translation & Formatting** | Upload a PDF bureaucratic or legal document and receive a translated version with tables, columns, signatures, and layout fully preserved (m2m100-1.2b for capstone; BabelDOC layout-preserving translation as post-graduation community-edition sidecar) |
 | **🔒 Cross-Border Exchange** | Securely share and receive translated documents across borders via Matrix protocol (E2EE, federated, GDPR-native) |
 
 ---
@@ -74,7 +74,7 @@ cp frontend/.env.local.example frontend/.env.local
 sed -i 's/^HINDSIGHT_LLM_API_KEY=.*/HINDSIGHT_LLM_API_KEY=your-groq-key-here/' .env
 
 # 4. Install Python deps for the seed script (on host, not in Docker)
-pip install langchain-text-splitters hindsight-client
+uv pip install hindsight-client
 
 # 5. Spin up the containers (with file-system watch enabled)
 make dev
@@ -169,6 +169,7 @@ make clean
 ---
 
 **Live Deployments (Cloudflare Edge):**
+- **Frontend:** [https://evidence-eu.pages.dev](https://evidence-eu.pages.dev) *(Cloudflare Pages)*
 - **API Worker:** [https://evidence-eu-api.mc146.workers.dev](https://evidence-eu-api.mc146.workers.dev)
 - **Proxy Worker:** [https://evidence-eu-worker.mc146.workers.dev](https://evidence-eu-worker.mc146.workers.dev)
 
@@ -178,27 +179,41 @@ make clean
 
 ```
 evidence-eu/
-├── backend/                  # FastAPI Python backend
-│   ├── app/
-│   │   ├── main.py           # FastAPI app entry point + lifespan
-│   │   ├── core/
-│   │   │   ├── config.py     # Pydantic settings (12-factor, feature flags)
-│   │   │   └── middleware.py # GDPR consent + audit log middleware
-│   │   ├── api/v1/
-│   │   │   └── endpoints/    # health, search, documents, translate, exchange
-│   │   ├── services/         # rag_service, translation_service, ocr_service
-│   │   └── integrations/     # cloudflare/, ocr/, translation/, rag/, matrix/
-│   └── tests/                # pytest unit + integration tests
+├── evidenceeu/
+│   ├── backend/              # FastAPI Python backend (Cloudflare Python Worker)
+│   │   ├── app/
+│   │   │   ├── main.py           # FastAPI app entry point + lifespan
+│   │   │   ├── worker.py         # Cloudflare WorkerEntrypoint + sys.modules injection
+│   │   │   ├── core/
+│   │   │   │   ├── config.py     # Pydantic settings (12-factor, feature flags)
+│   │   │   │   └── middleware.py # GDPR consent + audit log middleware
+│   │   │   ├── api/v1/
+│   │   │   │   └── endpoints/    # health, search, documents, translate, exchange
+│   │   │   ├── services/         # rag_service, translation_service, ocr_service, glossary_service
+│   │   │   └── integrations/     # cloudflare/, ocr/, translation/, rag/, matrix/
+│   │   ├── baml_src/             # BAML type-safe LLM generation (glossary extraction)
+│   │   └── tests/                # pytest unit + integration tests
+│   └── worker/               # TypeScript Proxy Worker (routes /api/v1/* via Service Binding)
+│       ├── index.ts
+│       └── wrangler.toml
 ├── frontend/                 # Next.js 14 App Router frontend
 │   └── src/
 │       ├── app/              # Pages: /, /search, /upload, /exchange
+│       ├── components/       # UI components with Storybook stories
 │       ├── lib/api.ts        # Typed API client
 │       └── types/index.ts    # Shared TypeScript types
-├── docs/adr/                 # Architecture Decision Records (ADR-001 to ADR-011)
+├── experiments/
+│   └── adalflow/             # Offline Text-Grad prompt optimization (not production)
 ├── scripts/
-│   └── seed_documents.py     # EU public document indexing
-├── .github/workflows/ci.yml  # GitHub Actions CI
-├── docker-compose.yml        # Local dev: backend + frontend + chromadb
+│   └── seed_documents.py     # EU public document indexing (Reducto + multilingual)
+├── assets/                   # Project visuals (tech stack diagram, etc.)
+├── docs/
+│   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-011)
+│   ├── planning/             # Sprint planning + task impact classification
+│   ├── security/             # GDPR compliance report
+│   └── testing/              # OCR benchmark, a11y report, performance report
+├── .github/workflows/ci.yml  # GitHub Actions CI (lint → test → deploy)
+├── docker-compose.yml        # Local dev: backend + frontend + chromadb + hindsight
 ├── Makefile                  # dev, test, lint, seed, clean
 └── pyproject.toml            # Python dependencies + tool config
 ```
@@ -210,7 +225,7 @@ evidence-eu/
 | Sprint | Dates | Deliverable |
 |--------|-------|-------------|
 | **Sprint 1** | Jun 1 – Jun 14 | Cloudflare infra, Hindsight RAG pipeline, EU public document corpus (55 docs, EN/DE/FR), SSE streaming search, OCR service (Mistral + Tesseract fallback), GDPRConsentMiddleware, health/upload/search endpoints, CI/CD pipeline |
-| **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), Matrix protocol integration — **remaining:** BabelDOC layout-preserving translation (#14), domain glossary EN/DE/FR (#32), pytest test suite (#34), OCR quality benchmark (#37), frontend–backend connection (#19) |
+| **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), Reducto public-corpus OCR (ADR-009), BAML glossary extraction (ADR-010), Storybook 8.6 + Chromatic a11y CI (ADR-011), Matrix protocol integration — **remaining:** domain glossary D1 persistence + injection (#32), 3-way OCR benchmark (#37), frontend–backend connection (#19), Playwright E2E (#36) |
 | **Sprint 3** | Jun 29 – Jul 12 | D1/R2 document storage wiring, cross-border document viewer, performance testing, security review, final documentation, demo |
 
 ---
@@ -267,6 +282,8 @@ Phase 3 (Year 2-3)
 ## License
 
 MIT © 2026 EvidenceEU Team — Quantic School of Business and Technology, MSSE Capstone
+
+> **Note:** Licensing model is under active team review (see [ADR-008](docs/adr/ADR-008-licensing-strategy.md) and [#42](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/42)). An AGPL open-core model with dual commercial licensing is proposed for post-capstone. The final decision will be made in Sprint 3.
 
 ---
 
