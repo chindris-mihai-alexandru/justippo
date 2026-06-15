@@ -1,12 +1,13 @@
 """
-OCR Benchmark Runner — Sprint 2.
+OCR Benchmark Runner — Sprint 2 (3-way: Mistral + Tesseract + Reducto).
 
 Integrates with pytest (runs via `pytest tests/benchmark/`), reuses
 existing OCRService and mock infrastructure from test_ocr_service.py.
 
 Ephemeral: all PDFs are generated in-memory via fpdf2; no disk writes.
 Measures: time (ms), text quality (1-5 heuristic), confidence score,
-fallback correctness, path used (Mistral vs Tesseract).
+fallback correctness, path used (Mistral vs Tesseract vs Reducto).
+DE/FR language detection and chunking validation included.
 
 DRY: reuses _make_httpx_response from test_ocr_service.py pattern and
 the SampleMeta dataclass from the fixture generator.
@@ -16,6 +17,7 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
+from io import BytesIO
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -47,6 +49,39 @@ class BenchmarkResult:
 # ---------------------------------------------------------------------------
 # Quality heuristic (DRY: one place, reused across all samples)
 # ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# Language detection (heuristic, no external deps — reuse)
+# ---------------------------------------------------------------------------
+
+def _detect_language(text: str) -> str:
+    """Character-frequency based language detection for DE/FR/EN validation.
+
+    Returns 'de', 'fr', 'en', or 'mixed'.
+    """
+    de_markers = (
+        sum(1 for c in text if c in "äßöü")
+        + text.count(" der ")
+        + text.count(" die ")
+        + text.count(" und ")
+        + text.count(" das ")
+    )
+    fr_markers = (
+        sum(1 for c in text if c in "éèêëçàùûîôâ")
+        + text.count(" le ")
+        + text.count(" la ")
+        + text.count(" les ")
+        + text.count(" des ")
+    )
+    en_markers = text.count(" the ") + text.count(" and ") + text.count(" is ") + text.count(" of ")
+    if de_markers > max(fr_markers, en_markers, 2):
+        return "de"
+    if fr_markers > max(de_markers, en_markers, 2):
+        return "fr"
+    if en_markers > 2 or (de_markers == 0 and fr_markers == 0):
+        return "en"
+    return "mixed"
+
 
 def _rate_quality(text: str, expected_chars_min: int) -> int:
     """Rate extracted text quality on a 1-5 scale.
@@ -423,4 +458,135 @@ class TestOCRBenchmarkLive:
         assert result.pages == 5, f"Expected 5 pages, got {result.pages}"
         assert result.confidence is not None and result.confidence > 0.9, (
             f"Multi-page confidence should be high, got {result.confidence}"
+        )
+
+# ---------------------------------------------------------------------------
+# Reducto 3-way benchmark (ADR-009: public corpus only -- local only)
+# ---------------------------------------------------------------------------
+
+
+class TestReductoBenchmark3Way:
+    """Reducto OCR benchmark -- calls the real Reducto API.
+
+    Prerequisites:
+    - REDUCTO_API_KEY must be set in backend/.env
+    - Run locally only (not in CI) -- requires network + real API key
+    - ADR-009: Reducto is NEVER used for user-uploaded documents.
+      This benchmark validates the public-corpus-only path.
+    """
+
+    @pytest.mark.asyncio
+    async def test_reducto_all_de_fr_mixed_samples(self) -> None:
+        """Run all DE, FR, and mixed-language samples through Reducto.
+
+        Validates: language detection, chunking (500-2000 chars), and
+        that all samples return parseable content.
+        """
+        from reducto import Reducto  # type: ignore[import]
+
+        samples = generate_all_samples()
+        target = [s for s in samples if s.expected_language in ("de", "fr", "mixed")]
+        assert len(target) >= 3, "Should have at least 3 DE/FR/mixed samples"
+
+        import os
+        from pathlib import Path
+
+        key = os.getenv("REDUCTO_API_KEY", "")
+        if not key:
+            env_file = Path(__file__).resolve().parents[2] / ".env"
+            if env_file.exists():
+                for line in env_file.read_text().splitlines():
+                    if line.startswith("REDUCTO_API_KEY="):
+                        key = line.split("=", 1)[1].strip()
+                        break
+
+        client = Reducto(api_key=key)
+        results: list[dict[str, object]] = []
+
+        for sample in target:
+            start = time.perf_counter()
+            try:
+                upload = client.upload(file=BytesIO(sample.pdf_bytes))
+                parse_result = client.parse.run(
+                    input=upload,
+                    retrieval={"chunking": {"chunk_mode": "variable"}},
+                )
+                elapsed_ms = (time.perf_counter() - start) * 1000
+
+                chunks = parse_result.result.chunks if parse_result.result.chunks else []
+                full_text = "\n\n".join(ch.content for ch in chunks)
+                chunk_sizes = [len(ch.content) for ch in chunks]
+                detected_lang = _detect_language(full_text)
+                chunking_ok = (
+                    all(500 <= cs <= 2000 for cs in chunk_sizes)
+                    if chunk_sizes else False
+                )
+
+                results.append({
+                    "name": sample.name,
+                    "detected_lang": detected_lang,
+                    "chunks": len(chunks),
+                    "chunking_ok": chunking_ok,
+                    "time_ms": round(elapsed_ms, 1),
+                    "error": None,
+                })
+
+                assert len(chunks) > 0, f"{sample.name}: Reducto should return chunks"
+                assert chunking_ok, (
+                    f"{sample.name}: chunk sizes {chunk_sizes} must be 500-2000 chars"
+                )
+                if sample.expected_language == "mixed":
+                    assert detected_lang in ("de", "fr"), (
+                        f"{sample.name}: mixed should detect de or fr, got {detected_lang}"
+                    )
+                else:
+                    assert detected_lang == sample.expected_language, (
+                        f"{sample.name}: expected {sample.expected_language}, got {detected_lang}"
+                    )
+            except Exception as exc:
+                results.append({
+                    "name": sample.name,
+                    "time_ms": round((time.perf_counter() - start) * 1000, 1),
+                    "error": str(exc)[:200],
+                })
+                pytest.fail(f"{sample.name}: Reducto API error: {exc}")
+
+        total = len(results)
+        lang_ok = sum(
+            1 for r in results
+            if not r.get("error") and r.get("detected_lang") is not None
+        )
+        chunk_ok = sum(1 for r in results if r.get("chunking_ok"))
+        assert lang_ok == total, f"Language detection: {lang_ok}/{total}"
+        assert chunk_ok == total, f"Chunking validation: {chunk_ok}/{total}"
+
+    @pytest.mark.asyncio
+    async def test_reducto_not_used_for_user_uploads(self) -> None:
+        """Verify Reducto is architecturally scoped to public corpus only.
+
+        ADR-009: Reducto is NEVER imported in ocr_service.py or any user-facing
+        endpoint. The seeding pipeline (scripts/seed_documents.py) is the only caller.
+        """
+        import ast
+        from pathlib import Path
+
+        ocr_service_path = (
+            Path(__file__).resolve().parents[2] / "app" / "services" / "ocr_service.py"
+        )
+        source = ocr_service_path.read_text()
+        tree = ast.parse(source)
+
+        imports: list[str] = []
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                imports.extend(alias.name for alias in node.names)
+            elif isinstance(node, ast.ImportFrom):
+                module = node.module or ""
+                imports.append(module)
+
+        reducto_refs = [i for i in imports if "reducto" in i.lower()]
+        assert not reducto_refs, (
+            f"ocr_service.py must NOT import Reducto (ADR-009). Found: {reducto_refs}"
+            f"\nReducto belongs exclusively in scripts/seed_documents.py "
+            f"for public EUR-Lex corpus parsing."
         )
