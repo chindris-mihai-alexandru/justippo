@@ -118,3 +118,5 @@ addopts = "--cov=app --cov-report=term-missing --cov-report=xml"
 
 [tool.coverage.run]
 omit = ["app/worker.py"]
+branch = true
+relative_files = true

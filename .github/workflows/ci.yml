@@ -47,7 +47,7 @@ jobs:
           echo "OK: No direct provider URLs found."
 
       - name: Test with coverage
-        run: pytest tests/ -v --cov=app --cov-report=xml --cov-report=term-missing
+        run: pytest tests/ -v --cov=app --cov-branch --cov-report=xml --cov-report=term-missing
         env:
           APP_SECRET_KEY: ci-test-secret
           APP_ENV: test
@@ -55,8 +55,10 @@ jobs:
       - name: Upload coverage report
         uses: codecov/codecov-action@v4
         with:
-          file: backend/coverage.xml
+          files: coverage.xml
           flags: backend
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
 
   frontend:
     name: Frontend (Node 20)

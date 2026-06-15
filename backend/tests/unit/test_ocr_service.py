@@ -82,6 +82,15 @@ class TestParseMistralResponse:
         pages = OCRService._parse_mistral_response(data)
         assert pages[0]["confidence"] is None
 
+    def test_confidence_scores_dict_with_none_avg_returns_none(self) -> None:
+        """Branch: confidence_scores is a dict but average_page_confidence_score is None."""
+        data = {
+            "pages": [{"index": 0, "markdown": "text",
+                       "confidence_scores": {"average_page_confidence_score": None}}]
+        }
+        pages = OCRService._parse_mistral_response(data)
+        assert pages[0]["confidence"] is None
+
     def test_empty_pages_list(self) -> None:
         pages = OCRService._parse_mistral_response({"pages": []})
         assert pages == []

@@ -110,7 +110,7 @@ def _chunk_text(text: str, size: int = _CHUNK_SIZE, overlap: int = _CHUNK_OVERLA
         return []
     chunks: list[str] = []
     start = 0
-    while start < len(text):
+    while start < len(text):  # pragma: no branch
         end = start + size
         chunks.append(text[start:end])
         if end >= len(text):
