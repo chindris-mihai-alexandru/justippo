@@ -13,7 +13,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from io import BytesIO
-from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -185,7 +184,7 @@ def sample_05_table_data() -> SampleMeta:
     # Table header
     col_widths = [50, 35, 35, 35, 35]
     headers = ["Country", "Applications", "Approved", "Rejected", "Pending"]
-    for w, h in zip(col_widths, headers):
+    for w, h in zip(col_widths, headers, strict=True):
         pdf.cell(w, 7, h, border=1, align="C")
     pdf.ln()
     # Table rows
@@ -197,7 +196,7 @@ def sample_05_table_data() -> SampleMeta:
         ["Belgium", "2,890", "2,500", "280", "110"],
     ]
     for row in rows:
-        for w, cell in zip(col_widths, row):
+        for w, cell in zip(col_widths, row, strict=True):
             pdf.cell(w, 6, cell, border=1, align="C")
         pdf.ln()
     pdf.ln(5)
@@ -371,7 +370,7 @@ def sample_10_multi_page() -> SampleMeta:
         "public documents, and developing a commercial tier with Doclingo "
         "for production-quality layout-preserving translation.",
     ]
-    for i, (title, body) in enumerate(zip(titles, bodies)):
+    for _i, (title, body) in enumerate(zip(titles, bodies, strict=True)):
         pdf.add_page()
         pdf.set_font("Helvetica", size=12)
         pdf.cell(0, 10, title, ln=True, align="C")
