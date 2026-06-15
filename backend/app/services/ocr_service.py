@@ -32,7 +32,7 @@ from typing import TYPE_CHECKING, TypedDict
 import httpx
 
 from app.core.config import settings
-from app.integrations.cloudflare.gateway import get_gateway_url
+from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_gateway_url
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -440,13 +440,26 @@ class OCRService:
         }
 
         async with httpx.AsyncClient(timeout=_MISTRAL_TIMEOUT_SECONDS) as client:
+            headers: dict[str, str] = {
+                "Content-Type": "application/json",
+            }
+            # BYOK: when the gateway has a stored Mistral key (Provider Keys in
+            # dashboard), it injects the Authorization header automatically.
+            # We still send the key as a fallback for environments where BYOK
+            # is not yet configured (local dev, CI). When both BYOK and a local
+            # key are present, the gateway ignores our Authorization in favour
+            # of the stored key.
+            if settings.MISTRAL_API_KEY:
+                headers["Authorization"] = f"Bearer {settings.MISTRAL_API_KEY}"
+            # Authenticate to the gateway itself (required for local calls).
+            # In production Workers with Service Bindings, this is handled
+            # automatically by the platform — but including it is harmless.
+            headers.update(get_gateway_auth_headers())
+
             response = await client.post(
                 gateway_url,
                 json=payload,
-                headers={
-                    "Authorization": f"Bearer {settings.MISTRAL_API_KEY}",
-                    "Content-Type": "application/json",
-                },
+                headers=headers,
             )
 
         if response.status_code >= 500:

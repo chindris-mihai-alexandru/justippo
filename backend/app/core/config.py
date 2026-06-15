@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     CF_ACCOUNT_ID: str = ""
     CF_API_TOKEN: str = ""
     CF_AI_GATEWAY_ID: str = "evidence-eu-gateway"
+    CF_AIG_AUTHORIZATION: str = ""
     CF_VECTORIZE_INDEX_NAME: str = "evidence-eu-docs"
     CLOUDFLARE_ACCOUNT_ID: str = ""
     CLOUDFLARE_GATEWAY_ID: str = ""

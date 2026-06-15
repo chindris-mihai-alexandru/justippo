@@ -151,11 +151,13 @@ jobs:
         run: |
           echo "$APP_SECRET_KEY" | wrangler secret put APP_SECRET_KEY --name evidence-eu-api
           echo "$MISTRAL_API_KEY" | wrangler secret put MISTRAL_API_KEY --name evidence-eu-api
+          echo "$CF_AIG_AUTHORIZATION" | wrangler secret put CF_AIG_AUTHORIZATION --name evidence-eu-api
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
+          CF_AIG_AUTHORIZATION: ${{ secrets.CF_AIG_AUTHORIZATION }}
 
       - name: Deploy proxy Worker
         working-directory: worker
