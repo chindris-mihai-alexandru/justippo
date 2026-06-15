@@ -14,7 +14,7 @@ Sprint 1 established the full edge-native infrastructure and the core backend pi
 
 ### 1.1 Infrastructure Layer
 
-The decision to adopt Cloudflare's edge stack was formalised in **[ADR-004](../adr/ADR-004-cloudflare-infra.md)**. The deployed topology at Sprint 1 close was:
+The decision to adopt Cloudflare's edge stack was formalised in **[ADR-004](../adr/ADR-004-cloudflare-infrastructure.md)**. The deployed topology at Sprint 1 close was:
 
 ```
 Browser
@@ -36,7 +36,7 @@ All LLM calls were routed exclusively through **Cloudflare AI Gateway**, enforce
 
 ### 1.2 Storage & Retrieval Layer
 
-The vector store strategy was defined in **[ADR-001](../adr/ADR-001-rag-vector-db.md)**: ChromaDB for local development, Cloudflare Vectorize for production, abstracted behind a `VectorStoreClient` interface toggled by the `VECTOR_DB_PROVIDER` environment variable. The Hindsight RAG orchestration layer was adopted per **[ADR-007](../adr/ADR-007-hindsight-rag.md)**, implementing four retrieval modes:
+The vector store strategy was defined in **[ADR-001](../adr/ADR-001-rag-vector-db.md)**: ChromaDB for local development, Cloudflare Vectorize for production, abstracted behind a `VectorStoreClient` interface toggled by the `VECTOR_DB_PROVIDER` environment variable. The Hindsight RAG orchestration layer was adopted per **[ADR-007](../adr/ADR-007-memory-rag-layer.md)**, implementing four retrieval modes:
 
 | Mode | Mechanism | Sprint 1 Status |
 |------|-----------|-----------------|
@@ -47,7 +47,7 @@ The vector store strategy was defined in **[ADR-001](../adr/ADR-001-rag-vector-d
 
 ### 1.3 Document Processing Layer
 
-PDF extraction was migrated from PyMuPDF (AGPL) to **pypdfium2 (Apache-2.0)** as recorded in **[ADR-006](../adr/ADR-006-pdf-extraction.md)**, clearing a commercial licensing blocker introduced by the open-core strategy (**[ADR-008](../adr/ADR-008-licensing-strategy.md)**). The OCR pipeline used Mistral OCR as primary with Tesseract as fallback, operating entirely in-memory with no disk writes.
+PDF extraction was migrated from PyMuPDF (AGPL) to **pypdfium2 (Apache-2.0)** as recorded in **[ADR-006](../adr/ADR-006-pdf-extraction-license.md)**, clearing a commercial licensing blocker introduced by the open-core strategy (**[ADR-008](../adr/ADR-008-licensing-strategy.md)**). The OCR pipeline used Mistral OCR as primary with Tesseract as fallback, operating entirely in-memory with no disk writes.
 
 ### 1.4 Compliance & Middleware
 
