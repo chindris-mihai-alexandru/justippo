@@ -414,3 +414,89 @@ class TestDocLayoutYOLOIntegration:
             pages = await service.process(_FAKE_PDF_BYTES, "application/pdf")
 
         assert len(pages) == 2
+
+
+# ---------------------------------------------------------------------------
+# _process_tesseract — unavailable guards + _run_tesseract_sync paths
+# ---------------------------------------------------------------------------
+
+
+class TestProcessTesseractGuards:
+    @pytest.mark.asyncio
+    async def test_returns_empty_when_tesseract_not_available(self) -> None:
+        """When pytesseract is absent, _process_tesseract returns [] gracefully."""
+        service = OCRService()
+        with (
+            patch("app.services.ocr_service._TESSERACT_AVAILABLE", False),
+            patch("app.services.ocr_service.settings") as mock_settings,
+        ):
+            mock_settings.TESSERACT_LANG = "eng"
+            pages = await service._process_tesseract(b"bytes", "image/png")
+        assert pages == []
+
+    @pytest.mark.asyncio
+    async def test_returns_empty_when_pdf_deps_unavailable_for_pdf(self) -> None:
+        """When pypdfium2/Pillow absent and input is PDF, returns [] gracefully."""
+        service = OCRService()
+        with (
+            patch("app.services.ocr_service._TESSERACT_AVAILABLE", True),
+            patch("app.services.ocr_service._PDF_DEPS_AVAILABLE", False),
+            patch("app.services.ocr_service.settings") as mock_settings,
+        ):
+            mock_settings.TESSERACT_LANG = "eng"
+            pages = await service._process_tesseract(b"bytes", "application/pdf")
+        assert pages == []
+
+    @pytest.mark.asyncio
+    async def test_delegates_to_run_tesseract_sync_via_executor(self) -> None:
+        """Happy path: both guards pass → run_in_executor calls _run_tesseract_sync."""
+        service = OCRService()
+        expected = [OCRPage(page=1, text="executor result", confidence=None)]
+
+        with (
+            patch("app.services.ocr_service._TESSERACT_AVAILABLE", True),
+            patch("app.services.ocr_service._PDF_DEPS_AVAILABLE", True),
+            patch("app.services.ocr_service.settings") as mock_settings,
+            patch.object(service, "_run_tesseract_sync", return_value=expected) as mock_sync,
+        ):
+            mock_settings.TESSERACT_LANG = "deu"
+            pages = await service._process_tesseract(b"pdf bytes", "application/pdf")
+
+        mock_sync.assert_called_once_with(b"pdf bytes", "application/pdf", "deu")
+        assert pages == expected
+
+
+class TestRunTesseractSync:
+    def test_pdf_path_calls_render_and_tesseract(self) -> None:
+        """_run_tesseract_sync PDF branch: calls _render_pdf_bytes_to_pil_images + pytesseract."""
+        mock_image = MagicMock()
+        with (
+            patch(
+                "app.services.ocr_service._render_pdf_bytes_to_pil_images",
+                return_value=[mock_image],
+            ),
+            patch("app.services.ocr_service.pytesseract") as mock_tess,
+        ):
+            mock_tess.image_to_string.return_value = "Extracted text"
+            results = OCRService._run_tesseract_sync(b"pdf", "application/pdf", "eng")
+
+        assert len(results) == 1
+        assert results[0]["page"] == 1
+        assert results[0]["text"] == "Extracted text"
+        assert results[0]["confidence"] is None
+
+    def test_image_path_uses_bytesio(self) -> None:
+        """_run_tesseract_sync image branch: uses BytesIO + PIL Image.open."""
+        mock_img = MagicMock()
+        with (
+            patch("app.services.ocr_service.Image") as mock_pil,
+            patch("app.services.ocr_service.pytesseract") as mock_tess,
+        ):
+            mock_pil.open.return_value = mock_img
+            mock_tess.image_to_string.return_value = "Image text"
+            results = OCRService._run_tesseract_sync(b"\x89PNG\r\n", "image/png", "eng")
+
+        assert len(results) == 1
+        assert results[0]["page"] == 1
+        assert results[0]["text"] == "Image text"
+        assert results[0]["confidence"] is None

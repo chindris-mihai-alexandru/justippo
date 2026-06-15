@@ -327,3 +327,28 @@ async def test_call_m2m100_auto_source_defaults_to_en() -> None:
     assert len(captured) == 1
     # "auto" maps to "en" ISO then to "english" full name for m2m100
     assert captured[0]["source_lang"] == "english"
+
+
+# ---------------------------------------------------------------------------
+# _call_m2m100 — unexpected result shape raises TranslationError
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_call_m2m100_unexpected_result_shape_raises() -> None:
+    """When CF Workers AI returns result that is not a dict, raise TranslationError."""
+    from app.services.translation_service import TranslationError
+
+    svc = TranslationService()
+
+    bad_payload = {"success": True, "result": "not-a-dict", "errors": []}
+    mock_resp = _mock_m2m100_response(bad_payload)
+
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.post = AsyncMock(return_value=mock_resp)
+
+    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
+        with pytest.raises(TranslationError, match="Unexpected CF Workers AI response shape"):
+            await svc._call_m2m100(text="Hello", source_lang="en", target_lang="de")
