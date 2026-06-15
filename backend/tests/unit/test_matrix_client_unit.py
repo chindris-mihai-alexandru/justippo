@@ -94,7 +94,6 @@ _install_fake_nio()
 
 from app.integrations.matrix.client import MatrixClient, MatrixClientError  # noqa: E402
 
-
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
@@ -281,14 +280,16 @@ class TestSendDocument:
         # Return something that is NOT an UploadResponse
         mock_nio.upload = AsyncMock(return_value=(MagicMock(spec=[]), None))
 
-        with patch.object(client, "_get_client", new_callable=AsyncMock, return_value=mock_nio):
-            with pytest.raises(MatrixClientError, match="Upload failed"):
-                await client.send_document(
-                    room_id="!room:matrix.org",
-                    doc_bytes=b"bytes",
-                    filename="doc.pdf",
-                    mime_type="application/pdf",
-                )
+        with (
+            patch.object(client, "_get_client", new_callable=AsyncMock, return_value=mock_nio),
+            pytest.raises(MatrixClientError, match="Upload failed"),
+        ):
+            await client.send_document(
+                room_id="!room:matrix.org",
+                doc_bytes=b"bytes",
+                filename="doc.pdf",
+                mime_type="application/pdf",
+            )
 
     @pytest.mark.asyncio
     async def test_send_failure_raises_error(self) -> None:
@@ -300,14 +301,16 @@ class TestSendDocument:
         mock_nio.upload = AsyncMock(return_value=(fake_upload, None))
         mock_nio.room_send = AsyncMock(return_value=MagicMock(spec=[]))  # no event_id
 
-        with patch.object(client, "_get_client", new_callable=AsyncMock, return_value=mock_nio):
-            with pytest.raises(MatrixClientError, match="Send failed"):
-                await client.send_document(
-                    room_id="!room:matrix.org",
-                    doc_bytes=b"bytes",
-                    filename="doc.pdf",
-                    mime_type="application/pdf",
-                )
+        with (
+            patch.object(client, "_get_client", new_callable=AsyncMock, return_value=mock_nio),
+            pytest.raises(MatrixClientError, match="Send failed"),
+        ):
+            await client.send_document(
+                room_id="!room:matrix.org",
+                doc_bytes=b"bytes",
+                filename="doc.pdf",
+                mime_type="application/pdf",
+            )
 
 
 # ---------------------------------------------------------------------------
@@ -376,6 +379,8 @@ class TestGetRoomEvents:
         # Return something that is NOT a RoomMessagesResponse
         mock_nio.room_messages = AsyncMock(return_value=MagicMock(spec=[]))
 
-        with patch.object(client, "_get_client", new_callable=AsyncMock, return_value=mock_nio):
-            with pytest.raises(MatrixClientError, match="Failed to get room events"):
-                await client.get_room_events("!room:matrix.org")
+        with (
+            patch.object(client, "_get_client", new_callable=AsyncMock, return_value=mock_nio),
+            pytest.raises(MatrixClientError, match="Failed to get room events"),
+        ):
+            await client.get_room_events("!room:matrix.org")

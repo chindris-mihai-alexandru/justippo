@@ -25,7 +25,6 @@ All pdfium / pytesseract / PIL calls are mocked — no heavy deps required.
 from __future__ import annotations
 
 import sys
-from io import BytesIO
 from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -42,7 +41,6 @@ from app.services.ocr_service import (
     _infer_mime_type,
     _run_doclayout_analysis,
 )
-
 
 # ---------------------------------------------------------------------------
 # DRY helpers / fixtures

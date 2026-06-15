@@ -349,6 +349,8 @@ async def test_call_m2m100_unexpected_result_shape_raises() -> None:
     mock_client.__aexit__ = AsyncMock(return_value=False)
     mock_client.post = AsyncMock(return_value=mock_resp)
 
-    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
-        with pytest.raises(TranslationError, match="Unexpected CF Workers AI response shape"):
-            await svc._call_m2m100(text="Hello", source_lang="en", target_lang="de")
+    with (
+        patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client),
+        pytest.raises(TranslationError, match="Unexpected CF Workers AI response shape"),
+    ):
+        await svc._call_m2m100(text="Hello", source_lang="en", target_lang="de")
