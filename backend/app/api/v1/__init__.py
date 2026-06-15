@@ -23,5 +23,5 @@ router.include_router(exchange.router, prefix="/exchange", tags=["exchange"])
 
 # Phase 2 — Healthcare endpoints (never enabled during capstone)
 if settings.ENABLE_HEALTHCARE_PHASE2:
-    from app.api.v1.endpoints import healthcare  # type: ignore[attr-defined]
+    from app.api.v1.endpoints import healthcare
     router.include_router(healthcare.router, prefix="/healthcare", tags=["healthcare"])
