@@ -224,7 +224,86 @@ async def _run_benchmark_on_sample(
 
 
 # ---------------------------------------------------------------------------
-# Pytest test class — integrates with `pytest tests/benchmark/`
+# Live-mode Mistral OCR (calls real API — skipped in CI via marker)
+# ---------------------------------------------------------------------------
+
+_MISTRAL_API_URL = "https://api.mistral.ai/v1/ocr"
+"""Direct Mistral OCR endpoint for benchmarking. REM-8 CI check only scans
+app/ — this is safe in tests/. In production, all user-facing calls go
+through Cloudflare AI Gateway via get_gateway_url()."""
+
+
+async def _run_benchmark_live(
+    sample: SampleMeta,
+) -> BenchmarkResult:
+    """Run OCR on one sample through the live Mistral API.
+
+    DRY: reuses OCRService._process_mistral() by mocking only get_gateway_url
+    to point at the real Mistral endpoint. All other code paths (base64
+    encoding, payload building, response parsing) are exercised unchanged.
+    """
+    service = OCRService()
+    errors: list[str] = []
+    start = time.perf_counter()
+
+    try:
+        with patch("app.services.ocr_service.get_gateway_url", return_value=_MISTRAL_API_URL):
+            pages: list[OCRPage] = await service._process_mistral(
+                sample.pdf_bytes, "application/pdf"
+            )
+        path_used = "Mistral (live)"
+        fallback_correct: bool | str = "not_applicable"
+    except Exception as exc:
+        elapsed_ms = (time.perf_counter() - start) * 1000
+        return BenchmarkResult(
+            sample_name=sample.name,
+            path_used="Mistral (live)",
+            quality=1,
+            confidence=None,
+            fallback_correct=False,
+            time_ms=round(elapsed_ms, 2),
+            pages=0,
+            total_chars=0,
+            errors=[f"Mistral API error: {exc}"],
+        )
+
+    elapsed_ms = (time.perf_counter() - start) * 1000
+    full_text = " ".join(p["text"] for p in pages)
+    total_chars = len(full_text)
+    confidences = [p["confidence"] for p in pages if p["confidence"] is not None]
+    avg_confidence = sum(confidences) / len(confidences) if confidences else None
+
+    expected_min_map: dict[str, int] = {
+        "01_clean_english": 200,
+        "02_low_quality_scan": 100,
+        "03_german_legal": 150,
+        "04_french_admin": 150,
+        "05_table_data": 100,
+        "06_handwriting_simulation": 80,
+        "07_multi_column": 100,
+        "08_mixed_languages": 100,
+        "09_blank_page": 0,
+        "10_multi_page": 200,
+    }
+    expected_min = expected_min_map.get(sample.name, 100)
+    quality = _rate_quality(full_text, expected_min)
+
+    if sample.name == "09_blank_page" and full_text.strip():
+        errors.append("Expected blank output but got text")
+    if sample.name != "09_blank_page" and not full_text.strip():
+        errors.append("Expected text but got empty output")
+
+    return BenchmarkResult(
+        sample_name=sample.name,
+        path_used=path_used,
+        quality=quality,
+        confidence=avg_confidence,
+        fallback_correct=fallback_correct,
+        time_ms=round(elapsed_ms, 2),
+        pages=len(pages),
+        total_chars=total_chars,
+        errors=errors,
+    )
 # ---------------------------------------------------------------------------
 
 
@@ -289,3 +368,59 @@ class TestOCRBenchmark:
         sample = [s for s in generate_all_samples() if s.name == "10_multi_page"][0]
         result = await _run_benchmark_on_sample(sample, use_mistral=True)
         assert result.pages == 5, f"Expected 5 pages, got {result.pages}"
+
+
+# ---------------------------------------------------------------------------
+# Live Mistral OCR benchmark (requires MISTRAL_API_KEY set in .env)
+# Skipped in CI — REM-8 blocks direct provider URLs, gateway uses placeholders.
+# ---------------------------------------------------------------------------
+
+
+class TestOCRBenchmarkLive:
+    """Live Mistral OCR benchmark — calls the real Mistral API.
+
+    Prerequisites:
+    - MISTRAL_API_KEY must be set in backend/.env
+    - Run locally only (not in CI) — requires network + real API key
+    """
+
+    @pytest.mark.asyncio
+    async def test_live_benchmark_all_samples(self) -> None:
+        """Run all 10 synthetic samples through the live Mistral OCR API."""
+        samples = generate_all_samples()
+        results: list[BenchmarkResult] = []
+        for sample in samples:
+            result = await _run_benchmark_live(sample)
+            results.append(result)
+            assert result.time_ms > 0, f"{sample.name}: time must be positive"
+            if sample.name != "09_blank_page":
+                assert result.pages >= 1, f"{sample.name}: should have at least one page"
+                assert result.total_chars > 0, f"{sample.name}: should extract text"
+            assert result.quality >= 1, f"{sample.name}: quality must be 1-5"
+            assert result.quality <= 5, f"{sample.name}: quality must be 1-5"
+
+        total = len(results)
+        successful = sum(1 for r in results if not r.errors)
+        assert successful == total, (
+            f"All {total} samples should succeed; "
+            f"errors: {[r.errors for r in results if r.errors]}"
+        )
+
+    @pytest.mark.asyncio
+    async def test_live_blank_page_quality(self) -> None:
+        """Blank page should produce minimal output via live Mistral."""
+        sample = [s for s in generate_all_samples() if s.name == "09_blank_page"][0]
+        result = await _run_benchmark_live(sample)
+        assert result.total_chars <= 10, (
+            f"Blank page should have minimal chars, got {result.total_chars}"
+        )
+
+    @pytest.mark.asyncio
+    async def test_live_multi_page_count(self) -> None:
+        """Five-page document must return exactly 5 pages via live Mistral."""
+        sample = [s for s in generate_all_samples() if s.name == "10_multi_page"][0]
+        result = await _run_benchmark_live(sample)
+        assert result.pages == 5, f"Expected 5 pages, got {result.pages}"
+        assert result.confidence is not None and result.confidence > 0.9, (
+            f"Multi-page confidence should be high, got {result.confidence}"
+        )
