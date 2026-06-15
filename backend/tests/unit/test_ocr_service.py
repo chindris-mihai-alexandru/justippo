@@ -509,3 +509,44 @@ class TestRunTesseractSync:
         assert results[0]["page"] == 1
         assert results[0]["text"] == "Image text"
         assert results[0]["confidence"] is None
+
+
+# ---------------------------------------------------------------------------
+# Both paths fail — graceful degradation (not silent crash)
+# ---------------------------------------------------------------------------
+
+
+class TestBothPathsFailGracefully:
+    """When both Mistral returns 5xx and Tesseract returns empty, process()
+    must not crash — it returns empty list so the caller can surface a
+    meaningful user-facing error."""
+
+    @pytest.mark.asyncio
+    async def test_mistral_5xx_and_tesseract_empty_returns_empty_list(self) -> None:
+        """Mistral 503 + Tesseract returns [] → graceful empty result, no raise."""
+        service = OCRService()
+        mock_503 = MagicMock()
+        mock_503.status_code = 503
+        mock_503.text = "Service Unavailable"
+
+        with (
+            patch("app.services.ocr_service.settings") as mock_settings,
+            patch("app.services.ocr_service.httpx.AsyncClient") as mock_client_cls,
+            patch("app.services.ocr_service._run_doclayout_analysis", new_callable=AsyncMock),
+            patch.object(service, "_process_tesseract", new_callable=AsyncMock) as mock_tess,
+        ):
+            mock_settings.MISTRAL_OCR_ENABLED = True
+            mock_settings.MISTRAL_API_KEY = "test-key"
+
+            mock_client = AsyncMock()
+            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+            mock_client.__aexit__ = AsyncMock(return_value=False)
+            mock_client.post = AsyncMock(return_value=mock_503)
+            mock_client_cls.return_value = mock_client
+
+            mock_tess.return_value = []  # Tesseract also failed
+
+            pages = await service.process(_FAKE_PDF_BYTES, "application/pdf")
+
+        mock_tess.assert_called_once()
+        assert pages == [], "Both paths failed: should return empty list gracefully"

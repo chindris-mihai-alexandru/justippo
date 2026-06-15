@@ -83,6 +83,7 @@ dev = [
     "mypy>=1.10.0",
     "types-passlib",
     "types-python-jose",
+    "fpdf2>=2.8.0",
 ]
 
 [dependency-groups]

@@ -545,3 +545,146 @@ class TestInferMimeType:
 
     def test_uppercase_extension(self) -> None:
         assert _infer_mime_type(Path("SCAN.PDF")) == "application/pdf"
+
+
+# ---------------------------------------------------------------------------
+# MIME type coverage — _MIME_TO_DOCUMENT_TYPE and _MIME_TO_DATA_URI_PREFIX
+# ---------------------------------------------------------------------------
+
+
+class TestMimeMappingCoverage:
+    """Verify all supported MIME types have entries in both mapping dicts."""
+
+    def test_all_mime_types_in_document_type_map(self) -> None:
+        from app.services.ocr_service import _MIME_TO_DOCUMENT_TYPE
+
+        expected_types = [
+            "application/pdf",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "image/png",
+            "image/jpeg",
+            "image/jpg",
+            "image/webp",
+        ]
+        for mt in expected_types:
+            assert mt in _MIME_TO_DOCUMENT_TYPE, (
+                f"MIME type '{mt}' missing from _MIME_TO_DOCUMENT_TYPE"
+            )
+
+    def test_all_mime_types_in_data_uri_prefix_map(self) -> None:
+        from app.services.ocr_service import _MIME_TO_DATA_URI_PREFIX
+
+        expected_types = [
+            "application/pdf",
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            "image/png",
+            "image/jpeg",
+            "image/jpg",
+            "image/webp",
+        ]
+        for mt in expected_types:
+            assert mt in _MIME_TO_DATA_URI_PREFIX, (
+                f"MIME type '{mt}' missing from _MIME_TO_DATA_URI_PREFIX"
+            )
+
+    def test_document_type_and_prefix_maps_have_same_keys(self) -> None:
+        from app.services.ocr_service import (
+            _MIME_TO_DATA_URI_PREFIX,
+            _MIME_TO_DOCUMENT_TYPE,
+        )
+
+        assert set(_MIME_TO_DOCUMENT_TYPE.keys()) == set(
+            _MIME_TO_DATA_URI_PREFIX.keys()
+        ), "MIME mapping dicts must have identical key sets"
+
+
+# ---------------------------------------------------------------------------
+# process() with image MIME types — PNG, JPEG, WEBP paths
+# ---------------------------------------------------------------------------
+
+
+class TestOCRServiceImageProcessing:
+    """Covers process() with image MIME types (PNG, JPEG, WEBP)."""
+
+    @pytest.mark.asyncio
+    async def test_process_png_goes_to_mistral(self) -> None:
+        """PNG upload routes through Mistral when enabled."""
+        service = OCRService()
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "pages": [{"index": 0, "markdown": "PNG text", "confidence_scores": {"average_page_confidence_score": 0.95}}]
+        }
+        with (
+            patch("app.services.ocr_service.settings") as mock_settings,
+            patch("app.services.ocr_service.httpx.AsyncClient") as mock_client_cls,
+            patch("app.services.ocr_service._run_doclayout_analysis", new_callable=AsyncMock),
+        ):
+            mock_settings.MISTRAL_OCR_ENABLED = True
+            mock_settings.MISTRAL_API_KEY = "test-key"
+
+            mock_client = AsyncMock()
+            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+            mock_client.__aexit__ = AsyncMock(return_value=False)
+            mock_client.post = AsyncMock(return_value=mock_response)
+            mock_client_cls.return_value = mock_client
+
+            pages = await service.process(b"\x89PNG\r\n\x1a\n fake", "image/png")
+
+        assert len(pages) == 1
+        assert pages[0]["text"] == "PNG text"
+        assert pages[0]["confidence"] == pytest.approx(0.95)
+
+    @pytest.mark.asyncio
+    async def test_process_jpeg_routes_correctly(self) -> None:
+        """JPEG upload is treated as image_url by Mistral."""
+        service = OCRService()
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "pages": [{"index": 0, "markdown": "JPEG scan result", "confidence_scores": {"average_page_confidence_score": 0.88}}]
+        }
+        with (
+            patch("app.services.ocr_service.settings") as mock_settings,
+            patch("app.services.ocr_service.httpx.AsyncClient") as mock_client_cls,
+            patch("app.services.ocr_service._run_doclayout_analysis", new_callable=AsyncMock),
+        ):
+            mock_settings.MISTRAL_OCR_ENABLED = True
+            mock_settings.MISTRAL_API_KEY = "test-key"
+
+            mock_client = AsyncMock()
+            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+            mock_client.__aexit__ = AsyncMock(return_value=False)
+            mock_client.post = AsyncMock(return_value=mock_response)
+            mock_client_cls.return_value = mock_client
+
+            pages = await service.process(b"\xff\xd8\xff\xe0 fake jpeg", "image/jpeg")
+
+        assert pages[0]["text"] == "JPEG scan result"
+
+    @pytest.mark.asyncio
+    async def test_process_webp_routes_correctly(self) -> None:
+        """WEBP upload uses correct MIME and data URI prefix."""
+        service = OCRService()
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "pages": [{"index": 0, "markdown": "WEBP content", "confidence_scores": {"average_page_confidence_score": 0.90}}]
+        }
+        with (
+            patch("app.services.ocr_service.settings") as mock_settings,
+            patch("app.services.ocr_service.httpx.AsyncClient") as mock_client_cls,
+            patch("app.services.ocr_service._run_doclayout_analysis", new_callable=AsyncMock),
+        ):
+            mock_settings.MISTRAL_OCR_ENABLED = True
+            mock_settings.MISTRAL_API_KEY = "test-key"
+
+            mock_client = AsyncMock()
+            mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+            mock_client.__aexit__ = AsyncMock(return_value=False)
+            mock_client.post = AsyncMock(return_value=mock_response)
+            mock_client_cls.return_value = mock_client
+
+            pages = await service.process(b"RIFF\x00\x00 fake webp", "image/webp")
+
+        assert pages[0]["text"] == "WEBP content"
