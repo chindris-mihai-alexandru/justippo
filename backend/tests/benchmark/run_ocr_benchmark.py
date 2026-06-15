@@ -224,31 +224,31 @@ async def _run_benchmark_on_sample(
 
 
 # ---------------------------------------------------------------------------
-# Live-mode Mistral OCR (calls real API — skipped in CI via marker)
+# Live-mode Mistral OCR (uses real Cloudflare AI Gateway — production code path)
 # ---------------------------------------------------------------------------
-
-_MISTRAL_API_URL = "https://api.mistral.ai/v1/ocr"
-"""Direct Mistral OCR endpoint for benchmarking. REM-8 CI check only scans
-app/ — this is safe in tests/. In production, all user-facing calls go
-through Cloudflare AI Gateway via get_gateway_url()."""
 
 
 async def _run_benchmark_live(
     sample: SampleMeta,
 ) -> BenchmarkResult:
-    """Run OCR on one sample through the live Mistral API.
+    """Run OCR through the production code path: Cloudflare AI Gateway → Mistral.
 
-    DRY: reuses OCRService._process_mistral() by mocking only get_gateway_url
-    to point at the real Mistral endpoint. All other code paths (base64
-    encoding, payload building, response parsing) are exercised unchanged.
+    DRY: calls service.process() with real settings, mocking only the
+    non-blocking _run_doclayout_analysis. All other code (base64 encoding,
+    gateway URL construction, payload building, response parsing) is the
+    exact same code that runs in production — no URL bypass.
     """
     service = OCRService()
     errors: list[str] = []
     start = time.perf_counter()
 
     try:
-        with patch("app.services.ocr_service.get_gateway_url", return_value=_MISTRAL_API_URL):
-            pages: list[OCRPage] = await service._process_mistral(
+        with patch(
+            "app.services.ocr_service._run_doclayout_analysis",
+            new_callable=AsyncMock,
+            return_value={},
+        ):
+            pages: list[OCRPage] = await service.process(
                 sample.pdf_bytes, "application/pdf"
             )
         path_used = "Mistral (live)"

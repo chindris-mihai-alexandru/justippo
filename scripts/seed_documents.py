@@ -315,7 +315,7 @@ def _fetch_with_reducto(client: httpx.Client, celex: str) -> tuple[bytes, str | 
             reducto_kwargs["base_url"] = REDUCTO_BASE_URL
 
         client_red = Reducto(api_key=REDUCTO_API_KEY or None, **reducto_kwargs)
-        upload = client_red.upload(file=io.BytesIO(pdf_bytes), filename=f"{celex}.pdf")
+        upload = client_red.upload(file=io.BytesIO(pdf_bytes))
 
         result = client_red.parse.run(
             input=upload,
