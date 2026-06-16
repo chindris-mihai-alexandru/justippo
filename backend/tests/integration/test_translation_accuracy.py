@@ -21,11 +21,11 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
 import pytest
 import yaml
-from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.services.glossary_service import extract_terms
 from app.services.translation_service import TranslationService
@@ -97,7 +97,7 @@ def load_test_cases() -> list[TranslationTestCase]:
     if not _YAML_PATH.exists():
         pytest.skip(f"Test cases YAML not found: {_YAML_PATH}", allow_module_level=True)
 
-    with open(_YAML_PATH, "r", encoding="utf-8") as f:
+    with open(_YAML_PATH, encoding="utf-8") as f:
         data = yaml.safe_load(f)
 
     raw = data.get("test_cases", []) if isinstance(data, dict) else data
@@ -643,7 +643,7 @@ def test_generate_findings_report() -> None:
     report_lines = [
         "# Translation Accuracy Findings Report",
         "",
-        f"**Generated:** 2026-06-16",
+        "**Generated:** 2026-06-16",
         f"**Test Cases:** {len(cases)}",
         f"**Categories:** {len(categories)}",
         "",
