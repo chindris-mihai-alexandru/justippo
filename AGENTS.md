@@ -48,16 +48,16 @@ Browser → Cloudflare Pages (Next.js) → Proxy Worker (worker/index.ts) → AP
 
 ---
 
-## Key Entry Points
+## Design Before Implementation (QRSPI)
 
-| What | File |
-|------|------|
-| FastAPI app (local) | `backend/app/main.py` |
-| FastAPI app (Cloudflare) | `backend/app/worker.py` |
-| Proxy Worker | `worker/index.ts` |
-| CI/CD | `.github/workflows/ci.yml` |
-| Backend config | `backend/app/core/config.py` |
-| Feature flags | `backend/app/core/dependencies.py` |
+Before writing code for any task, follow this process:
+
+1. **Product design** — What does this feature do for the user? Success criteria? Scope boundaries?
+2. **Technical design** — Function signatures, API contracts, component props, test seams, module layout. Ask architecture questions before choosing patterns (e.g., "Should this use a new endpoint or extend an existing one?"). Do NOT start implementation until this is confirmed.
+3. **Plan** — Step-by-step in what order to build and test.
+4. **Implement** — Write code, following the design exactly. If the design proves wrong mid-implementation, stop and revise the design first.
+
+Each PR must include a **"Deviations from plan"** section noting where implementation diverged from spec and why.
 
 ---
 
@@ -98,23 +98,12 @@ cd worker  && npx wrangler deploy
 
 ---
 
-## CI/CD Pipeline
-
-1. **Backend**: Ruff → MyPy → REM-8 security grep → pytest + Codecov
-2. **Frontend**: ESLint → Prettier → Vitest → production build → Storybook → Chromatic → Playwright
-3. **Deploy** (main only): Python Worker → Proxy Worker → CF Pages
-
-**GitHub Secrets**: `CF_API_TOKEN`, `CF_ACCOUNT_ID`, `APP_SECRET_KEY`, `FASTAPI_ORIGIN`
-
----
-
 ## Project Decisions (Don't Re-Litigate)
 
 - **Phase 1 market:** Cross-border migrants, legal professionals, HR — NOT healthcare
 - **Phase 2 market:** Healthcare / EHDS — architecture supports it, capstone excludes it
 - **Odoo:** Evaluated and rejected
 - **3 languages in MVP:** English, German, French
-- **Domain name:** TBD (`evidence.eu` taken)
 
 ---
 
@@ -126,88 +115,18 @@ cd worker  && npx wrangler deploy
 
 ---
 
-## GitHub Issues — Open (18)
+## Task Status (current sprint)
 
-### Sprint 2 (12 open)
-
-| # | Title | Assignees | Status |
-|---|-------|-----------|--------|
-| #11 | UI wireframes | Ahmed, Akira, Karen | Open |
-| #14 | BabelDOC translation pipeline | Karen | Open |
-| #15 | Mistral OCR + Tesseract fallback | Mihai, Akira | Reopened |
-| #18 | Multilingual output viewer | Ahmed | Open |
-| #20 | Translation accuracy test cases | Akira, Karen | Reopened |
-| #21 | End-to-end demo: EN→DE pipeline | Mihai, Ahmed, Karen | Open |
-| #32 | Domain glossary management | Karen | Open |
-| #37 | 3-way OCR benchmark | Akira | Reopened |
-| #40 | Review & finalize SRS | All | Open |
-| #42 | AGPL vs Proprietary (ADR-008) | All | Open |
-| #45 | BabelDOC sidecar runtime | Mihai, Karen | Open |
-| #46 | Licensing follow-up (depends on #42) | Mihai, Karen | Open |
-
-### Sprint 3 (6 open)
-
-| # | Title | Assignees | Status |
-|---|-------|-----------|--------|
-| #24 | Cross-border document comparison view | Ahmed | Open |
-| #26 | Security review & GDPR compliance | Mihai, Karen | Open |
-| #27 | Final Design & Testing document | Akira, Karen, Mihai | Open |
-| #28 | Production deploy (final) | Mihai, Ahmed | Open |
-| #29 | Record 15–20 min demo | All | Open |
-| #30 | Final code freeze & submission | Mihai | Open |
+See `docs/current-sprint.md` — open GitHub issues, ClickUp tasks, and Sprint 2/3 status. Update this doc when task status changes.
 
 ---
 
-## ClickUp — Sprint 2 (18 tasks) & Sprint 3 (13 tasks)
+## Context Shards (per-subdirectory instructions)
 
-**Sprint 2 list:** `901218355210` | **Sprint 3 list:** `901218355212` | **Space:** `90121672895`
-
-### Sprint 3 Status
-
-| Status | Tasks |
-|--------|-------|
-| ✅ Complete (5) | A11y CI, Perf testing, Favicon, DE+FR seeding, Matrix integration |
-| 🔄 In Progress (2) | Design & Testing doc, Security review |
-| 📋 To Do (6) | Code freeze, Demo recording, Prod deploy, Cross-border view, Sprint 3 review, AGPL decision |
-
----
-
-## Config Files
-
-| File | Purpose |
-|------|---------|
-| `backend/wrangler.toml` | Python Worker config |
-| `worker/wrangler.toml` | Proxy config (D1 + BACKEND service binding) |
-| `frontend/wrangler.toml` | Pages config |
-| `backend/pyproject.toml` | Python deps, dep groups, hatchling build |
-| `docker-compose.yml` | Local dev stack (backend + Hindsight + proxy) |
-| `.env` (root) | Docker Compose interpolation — canonical Groq key here |
-| `backend/.env` | Backend runtime — must match root `.env` |
-
----
-
-## Capstone Rubric (Non-Negotiable)
-
-- GitHub repo shared with `quantic-grader`
-- Deployed web app (Cloudflare Pages + Workers)
-- Task board (ClickUp)
-- Design and testing document
-- GitHub Actions CI/CD
-- Minimum 3 sprints
-- 15–20 min recorded demo — all 4 on camera with government-issued ID
-- Sprint review recordings
-
----
-
-## Advisory Contacts (for reference only)
-
-| Person | Org | Topic |
-|--------|-----|-------|
-| Chris Latimer | Vectorize (Hindsight) | RAG architecture |
-| Maria Sukhareva | AI Realist, Nuremberg | Multilingual NLP, German market |
-| Dr. Robert Steele | Quantic Faculty | Capstone scope, grading |
-
-Outreach templates in `conversations-tracker.md`. Update clinical framing to cross-border before sending.
+| Directory | File | When to read |
+|-----------|------|-------------|
+| `backend/` | `backend/AGENTS.md` | Writing Python/Pyodide code, adding endpoints, modifying services |
+| `frontend/` | `frontend/AGENTS.md` | Writing React/Next.js/Tailwind code, Storybook stories |
 
 ---
 
@@ -219,6 +138,6 @@ Outreach templates in `conversations-tracker.md`. Update clinical framing to cro
 | `docs/design-and-testing.md` | Testing strategy, architecture details |
 | `docs/requirements.md` | SRS spec |
 | `docs/adr/` | Architecture decision records (11 total) |
-| `docs/submission/pre-freeze-checklist.md` | Submission readiness |
+| `docs/current-sprint.md` | Current sprint task status |
 | `docs/testing/` | Test cases, benchmark results |
 | `diagrams/*.json` | tldraw architecture diagrams |
