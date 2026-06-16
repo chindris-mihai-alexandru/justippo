@@ -123,7 +123,7 @@ jobs:
           retention-days: 7
 
       - name: Chromatic visual testing
-        uses: chromaui/action@v11
+        uses: chromaui/action@v16
         with:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
           onlyChanged: true
