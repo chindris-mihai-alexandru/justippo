@@ -1,4 +1,4 @@
-.PHONY: dev dev-build test-backend test-frontend test-e2e lint format seed clean logs
+.PHONY: dev dev-build test-backend test-frontend test-e2e lint format seed clean logs perf-locust perf-k6 perf-all
 
 # ── Local Development ─────────────────────────────────────────────────────────
 dev:
@@ -32,6 +32,21 @@ seed:
 
 seed-multilingual:
 	HINDSIGHT_API_URL=http://localhost:8600 python3 scripts/seed_documents.py --multilingual
+
+# ── Performance Tests ──────────────────────────────────────────────────────────
+PERF_USERS ?= 10
+PERF_DURATION ?= 60
+PERF_TARGET_HOST ?= http://localhost:8000
+
+perf-locust:
+	locust -f backend/tests/benchmark/locustfile.py --headless \
+		-u $(PERF_USERS) -r 5 --run-time $(PERF_DURATION)s \
+		--host $(PERF_TARGET_HOST)
+
+perf-k6:
+	K6_TARGET_HOST=$(PERF_TARGET_HOST) k6 run backend/tests/benchmark/k6_search.js
+
+perf-all: perf-locust perf-k6
 
 # ── Utilities ─────────────────────────────────────────────────────────────────
 logs:
