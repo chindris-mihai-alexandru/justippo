@@ -236,31 +236,57 @@ class TestUploadOCRFailure:
 class TestGDPREphemeralProcessing:
     """Verify that document upload never writes file content to disk (NFR-04)."""
 
-    def test_no_disk_writes_during_upload(self, client: TestClient, tmp_path: Any) -> None:
-        """Assert the upload handler never calls open() for writing or creates temp files."""
+    def test_no_disk_writes_during_upload(self, client: TestClient) -> None:
+        """Assert the upload handler never persists bytes via open(), os.open(), or tempfile.
+
+        NFR-04 requires that no user-uploaded content is written to disk. This test
+        instruments all three common disk-write vectors and asserts none fire in a
+        write/create mode during an upload request.
+        """
         import builtins
+        import os
 
         original_open = builtins.open
+        original_os_open = os.open
         disk_writes: list[str] = []
 
-        def patched_open(*args: Any, **kwargs: Any) -> Any:
-            mode = args[1] if len(args) > 1 else kwargs.get("mode", "r")
-            if any(m in str(mode) for m in ("w", "a", "x")):
-                disk_writes.append(f"{args[0]}:{mode}")
-            return original_open(*args, **kwargs)
+        def patched_open(file: Any, mode: str = "r", *args: Any, **kwargs: Any) -> Any:
+            if any(m in str(mode) for m in ("w", "a", "x", "+")):
+                disk_writes.append(f"builtins.open:{file}:{mode}")
+            return original_open(file, mode, *args, **kwargs)
+
+        def patched_os_open(path: Any, flags: int, *args: Any, **kwargs: Any) -> Any:
+            # O_WRONLY=1, O_RDWR=2, O_CREAT=0o100, O_APPEND=0o2000 — any write intent
+            write_flags = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND
+            if flags & write_flags:
+                disk_writes.append(f"os.open:{path}:flags={flags}")
+            return original_os_open(path, flags, *args, **kwargs)
+
+        def patched_mkstemp(*args: Any, **kwargs: Any) -> Any:
+            disk_writes.append("tempfile.mkstemp")
+            raise AssertionError("tempfile.mkstemp called — NFR-04 violation")
+
+        def patched_named_tmp(*args: Any, **kwargs: Any) -> Any:
+            disk_writes.append("tempfile.NamedTemporaryFile")
+            raise AssertionError("tempfile.NamedTemporaryFile called — NFR-04 violation")
 
         with (
             patch("app.api.v1.endpoints.documents._ocr.process", new_callable=AsyncMock) as mock_ocr,
             patch("builtins.open", side_effect=patched_open),
+            patch("os.open", side_effect=patched_os_open),
+            patch("tempfile.mkstemp", side_effect=patched_mkstemp),
+            patch("tempfile.NamedTemporaryFile", side_effect=patched_named_tmp),
         ):
             mock_ocr.return_value = _ocr_pages("Test content")
-            client.post(
+            response = client.post(
                 "/api/v1/documents/",
                 data={"target_lang": "de"},
                 files={"file": ("secret.pdf", b"%PDF-sensitive-content", "application/pdf")},
             )
 
-        # NFR-04: No file content shall be persisted server-side
+        # Upload must still succeed (sanity — we didn't break the happy path)
+        assert response.status_code == 200, response.text
+        # NFR-04: No file content shall be persisted server-side via any vector
         assert disk_writes == [], (
             f"NFR-04 violation: upload handler wrote to disk: {disk_writes}"
         )
