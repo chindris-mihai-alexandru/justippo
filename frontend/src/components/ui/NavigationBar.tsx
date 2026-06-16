@@ -19,8 +19,8 @@ import { useState } from "react";
 import styles from "./NavigationBar.module.css";
 
 const NAV_LINKS = [
-  { href: "/search",   label: "Search",   icon: "🔍", id: "nav-search"   },
-  { href: "/upload",   label: "Upload",   icon: "📄", id: "nav-upload"   },
+  { href: "/search", label: "Search", icon: "🔍", id: "nav-search" },
+  { href: "/upload", label: "Upload", icon: "📄", id: "nav-upload" },
   { href: "/exchange", label: "Exchange", icon: "🔄", id: "nav-exchange" },
 ] as const;
 
@@ -36,7 +36,9 @@ export function NavigationBar() {
       <div className={styles["nav-inner"]}>
         {/* ── Logo ──────────────────────────────────────────────── */}
         <Link href="/" className={styles["nav-logo"]} aria-label="EvidenceEU home" id="nav-logo">
-          <span className={styles["nav-logo-mark"]} aria-hidden="true">EU</span>
+          <span className={styles["nav-logo-mark"]} aria-hidden="true">
+            EU
+          </span>
           <span className={styles["nav-logo-text"]}>
             Evidence<span>EU</span>
           </span>
@@ -54,7 +56,9 @@ export function NavigationBar() {
                   aria-current={isActive ? "page" : undefined}
                   className={`${styles["nav-link"]} ${isActive ? styles["nav-link--active"] : ""}`}
                 >
-                  <span className={styles["nav-link-icon"]} aria-hidden="true">{icon}</span>
+                  <span className={styles["nav-link-icon"]} aria-hidden="true">
+                    {icon}
+                  </span>
                   {label}
                 </Link>
               </li>
@@ -122,7 +126,9 @@ export function NavigationBar() {
                     className={`${styles["nav-link"]} ${isActive ? styles["nav-link--active"] : ""}`}
                     onClick={() => setIsMobileOpen(false)}
                   >
-                    <span className={styles["nav-link-icon"]} aria-hidden="true">{icon}</span>
+                    <span className={styles["nav-link-icon"]} aria-hidden="true">
+                      {icon}
+                    </span>
                     {label}
                   </Link>
                 </li>

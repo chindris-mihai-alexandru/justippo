@@ -31,9 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className="min-h-screen bg-gray-50 font-sans antialiased">
         <NavigationBar />
-        <div className="max-w-6xl mx-auto">
-          {children}
-        </div>
+        <div className="max-w-6xl mx-auto">{children}</div>
         {/* TODO: Sprint 2 — GDPR consent banner component */}
       </body>
     </html>

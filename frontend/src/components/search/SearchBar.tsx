@@ -6,14 +6,14 @@
  * Extracted from SearchPage for Storybook isolation and reusability.
  */
 
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import styles from "../../app/search/SearchPage.module.css";
 
 const LANGUAGES = [
   { code: "auto", label: "Auto" },
-  { code: "en",   label: "EN"   },
-  { code: "de",   label: "DE"   },
-  { code: "fr",   label: "FR"   },
+  { code: "en", label: "EN" },
+  { code: "de", label: "DE" },
+  { code: "fr", label: "FR" },
 ] as const;
 
 export interface SearchBarProps {
@@ -31,6 +31,14 @@ export function SearchBar({
 }: SearchBarProps) {
   const [query, setQuery] = useState(initialQuery);
   const [language, setLanguage] = useState(initialLanguage);
+
+  useEffect(() => {
+    setQuery(initialQuery);
+  }, [initialQuery]);
+
+  useEffect(() => {
+    setLanguage(initialLanguage);
+  }, [initialLanguage]);
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -50,7 +58,9 @@ export function SearchBar({
         role="search"
         aria-label="Search EU documents"
       >
-        <span className={styles["sp-search-icon"]} aria-hidden="true">🔍</span>
+        <span className={styles["sp-search-icon"]} aria-hidden="true">
+          🔍
+        </span>
         <input
           id="search-input"
           type="search"
@@ -70,7 +80,9 @@ export function SearchBar({
           aria-label="Select language"
         >
           {LANGUAGES.map(({ code, label }) => (
-            <option key={code} value={code}>{label}</option>
+            <option key={code} value={code}>
+              {label}
+            </option>
           ))}
         </select>
         <button

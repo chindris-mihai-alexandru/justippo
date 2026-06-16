@@ -14,63 +14,58 @@
  * in Sprint 2 / Sprint 3 as each function is implemented.
  */
 
-import { describe, it, expect } from "vitest";
-import {
-  search,
-  searchStream,
-  uploadDocument,
-  translateDocument,
-  createExchangeRoom,
-} from "../../lib/api";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { search, uploadDocument, translateDocument, createExchangeRoom } from "../../lib/api";
 
-describe("lib/api — stub contract tests", () => {
-  // ── Sprint 1 stubs ──────────────────────────────────────────────────────
+// Mock fetch globally
+global.fetch = vi.fn();
 
-  it("search() throws a Sprint 1 not-implemented error", async () => {
-    await expect(
-      search({ query: "patient rights", language: "en" })
-    ).rejects.toThrow(/Sprint 1/i);
+describe("lib/api — connected endpoints", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
   });
 
-  it("searchStream() throws a Sprint 2 not-implemented error", () => {
-    expect(() =>
-      searchStream("patient rights", "en", () => {}, () => {})
-    ).toThrow(/Sprint 2/i);
+  it("search() calls POST /api/v1/search/", async () => {
+    (global.fetch as any).mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ answer: "test answer" }),
+    });
+
+    const res = await search({ query: "patient rights" });
+    expect(res.answer).toBe("test answer");
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining("/api/v1/search/"),
+      expect.objectContaining({ method: "POST" })
+    );
   });
 
-  // ── Sprint 2 stubs ──────────────────────────────────────────────────────
+  it("uploadDocument() calls POST /api/v1/documents/", async () => {
+    (global.fetch as any).mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ doc_id: "12345" }),
+    });
 
-  it("uploadDocument() throws a Sprint 2 not-implemented error", async () => {
     const file = new File(["dummy"], "test.pdf", { type: "application/pdf" });
-    await expect(uploadDocument(file)).rejects.toThrow(/Sprint 2/i);
+    const res = await uploadDocument(file);
+
+    expect(res.documentId).toBe("12345");
+    expect(global.fetch).toHaveBeenCalledWith(
+      expect.stringContaining("/api/v1/documents/"),
+      expect.objectContaining({ method: "POST" })
+    );
   });
 
-  it("translateDocument() throws a Sprint 2 not-implemented error", async () => {
-    await expect(
-      translateDocument("doc-123", "de")
-    ).rejects.toThrow(/Sprint 2/i);
-  });
+  it("translateDocument() calls POST /api/v1/translate/", async () => {
+    (global.fetch as any).mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ jobId: "job-1", status: "queued" }),
+    });
 
-  // ── Sprint 3 stubs ──────────────────────────────────────────────────────
+    const res = await translateDocument("doc-123", "de");
+    expect(res.jobId).toBe("job-1");
+  });
 
   it("createExchangeRoom() throws a Sprint 3 not-implemented error", async () => {
-    await expect(
-      createExchangeRoom("doc-123", "@user:matrix.org")
-    ).rejects.toThrow(/Sprint 3/i);
-  });
-
-  // ── Type shape validation ───────────────────────────────────────────────
-
-  it("search() returns a rejected Promise (not undefined)", async () => {
-    // Ensure we await to prevent unhandled rejection warnings
-    const result = search({ query: "test" });
-    expect(result).toBeInstanceOf(Promise);
-    await result.catch(() => {}); // consume the rejection
-  });
-
-  it("SearchRequest allows optional fields", () => {
-    // Type-level: if this compiles, the interface is correct
-    const req = { query: "test" };
-    expect(req.query).toBe("test");
+    await expect(createExchangeRoom("doc-123", "@user:matrix.org")).rejects.toThrow(/Sprint 3/i);
   });
 });

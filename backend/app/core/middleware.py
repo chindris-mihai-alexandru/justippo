@@ -50,8 +50,9 @@ class GDPRConsentMiddleware(BaseHTTPMiddleware):
         if any(path.startswith(prefix) for prefix in _CONSENT_EXEMPT_PREFIXES):
             return await call_next(request)
 
-        # All other endpoints require the consent header.
-        if not request.headers.get("X-GDPR-Consent"):
+        # All other endpoints require the consent header or query parameter (for SSE EventSource)
+        consent = request.headers.get("X-GDPR-Consent") or request.query_params.get("gdpr_consent")
+        if not consent:
             return Response(
                 content='{"detail": "GDPR consent required. Provide X-GDPR-Consent header."}',
                 status_code=451,
@@ -91,7 +92,7 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         import hashlib
         import time
-        from datetime import UTC, datetime
+        from datetime import datetime, timezone
 
         from app.db.d1_client import D1Client
 
@@ -121,7 +122,7 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
         nonce = request.headers.get("x-request-id", str(time.monotonic_ns()))
         request_id_hash = hashlib.sha256(nonce.encode()).hexdigest()[:8]
 
-        timestamp = datetime.now(UTC).isoformat()
+        timestamp = datetime.now(timezone.utc).isoformat()
 
         # Write to D1 — gracefully skip when binding unavailable (dev/CI)
         db = D1Client.from_scope(request.scope)

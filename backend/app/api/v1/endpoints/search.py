@@ -90,7 +90,11 @@ async def _sse_generator(
     disconnected = False
 
     try:
-        results: list[dict[str, Any]] = await rag.query(q=q, top_k=top_k)
+        try:
+            results: list[dict[str, Any]] = await asyncio.wait_for(rag.query(q=q, top_k=top_k), timeout=15.0)
+        except asyncio.TimeoutError as exc:
+            logger.error("RAG query timed out after 15 seconds")
+            raise RuntimeError("RAG search timed out. The backend service may be starting up or unresponsive.") from exc
 
         for result in results:
             # Check for disconnect before each yield to avoid pointless work.

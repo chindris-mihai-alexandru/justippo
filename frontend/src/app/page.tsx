@@ -67,8 +67,8 @@ export default function HomePage() {
         </h1>
 
         <p className={styles["hp-subline"]}>
-          Search, translate, and exchange EU legal and administrative documents
-          in English, German, and French — with full layout preservation.
+          Search, translate, and exchange EU legal and administrative documents in English, German,
+          and French — with full layout preservation.
         </p>
 
         {/* ── Search bar ─────────────────────────────────────────── */}
@@ -79,7 +79,9 @@ export default function HomePage() {
             role="search"
             aria-label="Search EU documents"
           >
-            <span className={styles["hp-search-icon"]} aria-hidden="true">🔍</span>
+            <span className={styles["hp-search-icon"]} aria-hidden="true">
+              🔍
+            </span>
             <input
               id="home-search-input"
               type="search"
@@ -103,11 +105,20 @@ export default function HomePage() {
           </form>
 
           <p className={styles["hp-search-hint"]}>
-            Try: {EXAMPLE_QUERIES.map((q, i) => (
+            Try:{" "}
+            {EXAMPLE_QUERIES.map((q, i) => (
               <span key={q}>
                 <button
                   type="button"
-                  style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: "inherit", font: "inherit", textDecoration: "underline dotted" }}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    cursor: "pointer",
+                    color: "inherit",
+                    font: "inherit",
+                    textDecoration: "underline dotted",
+                  }}
                   onClick={() => setQuery(q)}
                 >
                   {q}
@@ -150,10 +161,7 @@ export default function HomePage() {
       </div>
 
       {/* ── Use-case Cards ───────────────────────────────────────── */}
-      <section
-        className={styles["hp-cards-section"]}
-        aria-labelledby="hp-usecases-title"
-      >
+      <section className={styles["hp-cards-section"]} aria-labelledby="hp-usecases-title">
         <p className={styles["hp-section-label"]}>Who is it for</p>
         <h2 id="hp-usecases-title" className={styles["hp-section-title"]}>
           Built for cross-border document workflows

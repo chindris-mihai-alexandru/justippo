@@ -26,8 +26,8 @@ export function GlossaryOverridePanel({ id }: GlossaryOverridePanelProps) {
       <div className={styles["gop-header"]}>
         <h4 className={styles["gop-title"]}>Glossary Override — Change History</h4>
         <p className={styles["gop-subtitle"]}>
-          These substitutions were applied automatically based on your active
-          glossary settings (ADR-005). You can revert any change below.
+          These substitutions were applied automatically based on your active glossary settings
+          (ADR-005). You can revert any change below.
         </p>
       </div>
 
@@ -36,28 +36,40 @@ export function GlossaryOverridePanel({ id }: GlossaryOverridePanelProps) {
           <li key={entry.id} className={styles["gop-entry"]}>
             <div className={styles["gop-entry-term"]}>
               <span className={styles["gop-label"]}>Original term</span>
-              <strong className={styles["gop-term-name"]} lang="de">{entry.term}</strong>
+              <strong className={styles["gop-term-name"]} lang="de">
+                {entry.term}
+              </strong>
             </div>
 
             <div className={styles["gop-entry-comparison"]}>
               <div className={`${styles["gop-value"]} ${styles["gop-value--literal"]}`}>
                 <span className={styles["gop-label"]}>Literal translation</span>
-                <span className={styles["gop-value-text"]}>&ldquo;{entry.literalTranslation}&rdquo;</span>
+                <span className={styles["gop-value-text"]}>
+                  &ldquo;{entry.literalTranslation}&rdquo;
+                </span>
               </div>
-              <span className={styles["gop-arrow"]} aria-hidden="true">→</span>
+              <span className={styles["gop-arrow"]} aria-hidden="true">
+                →
+              </span>
               <div className={`${styles["gop-value"]} ${styles["gop-value--override"]}`}>
                 <span className={styles["gop-label"]}>Applied override</span>
-                <span className={styles["gop-value-text"]}>&ldquo;{entry.glossaryOverride}&rdquo;</span>
+                <span className={styles["gop-value-text"]}>
+                  &ldquo;{entry.glossaryOverride}&rdquo;
+                </span>
               </div>
             </div>
 
             <div className={styles["gop-entry-meta"]}>
               <span className={styles["gop-meta-item"]}>
-                <span className={styles["gop-meta-icon"]} aria-hidden="true">🕐</span>
+                <span className={styles["gop-meta-icon"]} aria-hidden="true">
+                  🕐
+                </span>
                 Applied: {entry.appliedAt}
               </span>
               <span className={styles["gop-meta-item"]}>
-                <span className={styles["gop-meta-icon"]} aria-hidden="true">📋</span>
+                <span className={styles["gop-meta-icon"]} aria-hidden="true">
+                  📋
+                </span>
                 Rule: {entry.ruleSource}
               </span>
             </div>
@@ -76,9 +88,8 @@ export function GlossaryOverridePanel({ id }: GlossaryOverridePanelProps) {
 
       <div className={styles["gop-footer"]}>
         <p className={styles["gop-footer-note"]}>
-          <span aria-hidden="true">ℹ️</span>{" "}
-          Reverting a term affects only this document session. Manage your
-          permanent glossary rules in{" "}
+          <span aria-hidden="true">ℹ️</span> Reverting a term affects only this document session.
+          Manage your permanent glossary rules in{" "}
           <a href="/admin/glossary" className={styles["gop-link"]}>
             Settings → Glossary
           </a>

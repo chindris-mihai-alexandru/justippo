@@ -31,13 +31,17 @@
   border: 1.5px solid var(--color-border-strong);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-md);
-  transition: border-color var(--transition-base), box-shadow var(--transition-base);
+  transition:
+    border-color var(--transition-base),
+    box-shadow var(--transition-base);
   overflow: hidden;
 }
 
 .sp-search-form:focus-within {
   border-color: var(--eu-blue-700);
-  box-shadow: var(--shadow-md), 0 0 0 4px rgba(29, 78, 216, 0.1);
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 4px rgba(29, 78, 216, 0.1);
 }
 
 .sp-search-icon {
@@ -76,7 +80,7 @@
   outline: none;
   min-width: 80px;
   align-self: stretch;
-  
+
   /* Reset browser styling to allow height stretch & centering */
   appearance: none;
   -webkit-appearance: none;
@@ -103,7 +107,9 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  transition: opacity var(--transition-fast), transform var(--transition-fast);
+  transition:
+    opacity var(--transition-fast),
+    transform var(--transition-fast);
   white-space: nowrap;
 }
 
@@ -120,18 +126,24 @@
 .sp-spinner {
   width: 14px;
   height: 14px;
-  border: 2px solid rgba(255,255,255,0.4);
+  border: 2px solid rgba(255, 255, 255, 0.4);
   border-top-color: #fff;
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
 
 @keyframes spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sp-spinner { animation: none; border-top-color: #fff; opacity: 0.8; }
+  .sp-spinner {
+    animation: none;
+    border-top-color: #fff;
+    opacity: 0.8;
+  }
 }
 
 /* ── Results ─────────────────────────────────────────────────────── */
@@ -177,12 +189,20 @@
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sp-answer-block { animation: none; }
+  .sp-answer-block {
+    animation: none;
+  }
 }
 
 .sp-answer-label {
@@ -224,7 +244,10 @@
   border-radius: var(--radius-lg);
   padding: var(--space-4) var(--space-5);
   box-shadow: var(--shadow-sm);
-  transition: box-shadow var(--transition-fast), border-color var(--transition-fast), transform var(--transition-fast);
+  transition:
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
   animation: fadeIn 0.3s ease both;
 }
 

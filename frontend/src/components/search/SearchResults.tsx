@@ -37,9 +37,7 @@ export function SearchResults({
         <p className={styles["sp-results-title"]}>
           Results for <strong>&ldquo;{query}&rdquo;</strong>
         </p>
-        <span className={styles["sp-results-lang-badge"]}>
-          {queryLanguage.toUpperCase()}
-        </span>
+        <span className={styles["sp-results-lang-badge"]}>{queryLanguage.toUpperCase()}</span>
       </div>
 
       {/* Answer */}
@@ -51,9 +49,7 @@ export function SearchResults({
       {/* Sources */}
       {sources.length > 0 && (
         <>
-          <h2 className={styles["sp-sources-title"]}>
-            Sources ({sources.length})
-          </h2>
+          <h2 className={styles["sp-sources-title"]}>Sources ({sources.length})</h2>
           <ul className={styles["sp-source-list"]}>
             {sources.map((src, i) => (
               <li
@@ -70,9 +66,7 @@ export function SearchResults({
                   >
                     {src.title}
                   </a>
-                  <span className={styles["sp-source-lang"]}>
-                    {src.language.toUpperCase()}
-                  </span>
+                  <span className={styles["sp-source-lang"]}>{src.language.toUpperCase()}</span>
                 </div>
                 <p className={styles["sp-source-excerpt"]}>{src.excerpt}</p>
               </li>
@@ -83,11 +77,13 @@ export function SearchResults({
 
       {sources.length === 0 && (
         <div className={styles["sp-state-box"]}>
-          <span className={styles["sp-state-icon"]} aria-hidden="true">📭</span>
+          <span className={styles["sp-state-icon"]} aria-hidden="true">
+            📭
+          </span>
           <h2 className={styles["sp-state-title"]}>No sources returned</h2>
           <p className={styles["sp-state-body"]}>
-            The backend returned an answer with no source citations.
-            Real citations will appear in Sprint 2 when Hindsight RAG is wired.
+            The backend returned an answer with no source citations. Real citations will appear in
+            Sprint 2 when Hindsight RAG is wired.
           </p>
         </div>
       )}

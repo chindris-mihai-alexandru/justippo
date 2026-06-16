@@ -37,9 +37,13 @@ export default function DocumentViewerPage() {
             <Link href="/search" className={styles["dvp-breadcrumb-link"]} id="btn-back">
               ← Search Results
             </Link>
-            <span className={styles["dvp-breadcrumb-sep"]} aria-hidden="true">/</span>
+            <span className={styles["dvp-breadcrumb-sep"]} aria-hidden="true">
+              /
+            </span>
             <span className={styles["dvp-breadcrumb-current"]}>Document Viewer</span>
-            <span className={styles["dvp-breadcrumb-sep"]} aria-hidden="true">/</span>
+            <span className={styles["dvp-breadcrumb-sep"]} aria-hidden="true">
+              /
+            </span>
             <span
               className={styles["dvp-breadcrumb-filename"]}
               title={FILENAME}
@@ -64,7 +68,9 @@ export default function DocumentViewerPage() {
             >
               EN
             </button>
-            <span className={styles["dvp-lang-sep"]} aria-hidden="true">|</span>
+            <span className={styles["dvp-lang-sep"]} aria-hidden="true">
+              |
+            </span>
             <button
               id="btn-lang-de"
               type="button"
