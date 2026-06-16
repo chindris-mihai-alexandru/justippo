@@ -91,7 +91,9 @@ class SearchSSEUser(HttpUser):
     wait_time = between(0.5, 2.0)
     host = os.environ.get("PERF_TARGET_HOST", "http://localhost:8000")
 
-    _query_idx: int = 0
+    def on_start(self) -> None:
+        """Initialize per-instance state (avoids class-variable race condition)."""
+        self._query_idx = 0
 
     @task
     def search_sse(self) -> None:

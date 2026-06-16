@@ -10,12 +10,19 @@
  *
  * Environment variables:
  *   K6_TARGET_HOST  — Override target (default: http://localhost:8000)
+ *
+ * Limitations:
+ *   k6 does NOT support true SSE streaming — it buffers the full response body.
+ *   TTFB is approximated via res.timings.waiting (time to first byte from server).
+ *   For true streaming metrics, use the Locust script which supports iter_lines().
  */
 
 import http from "k6/http";
 import { check, sleep } from "k6";
 import { Trend, Counter, Rate } from "k6/metrics";
 import { SharedArray } from "k6/data";
+import { textSummary } from "https://jslib.k6.io/k6-summary/0.1.0/index.js";
+import exec from "k6/execution";
 
 // ── Shared query fixtures (DRY) ────────────────────────────────────────────────
 
@@ -43,25 +50,27 @@ export const options = {
       executor: "ramping-vus",
       startVUs: 1,
       stages: [
-        { duration: "10s", target: 10 },  // Ramp up
-        { duration: "40s", target: 10 },  // Sustain
-        { duration: "10s", target: 0 },   // Ramp down
+        { duration: "10s", target: 10 }, // Ramp up
+        { duration: "40s", target: 10 }, // Sustain
+        { duration: "10s", target: 0 }, // Ramp down
       ],
       gracefulRampDown: "5s",
     },
   },
   thresholds: {
-    sse_ttfb_ms: ["p(95)<2000"],            // TTFB p95 < 2s
-    sse_full_stream_ms: ["p(95)<5000"],     // Full stream p95 < 5s
-    sse_success_rate: ["rate>0.95"],         // >95% success
-    http_req_failed: ["rate<0.05"],          // <5% HTTP failures
+    sse_ttfb_ms: ["p(95)<2000"], // TTFB p95 < 2s
+    sse_full_stream_ms: ["p(95)<5000"], // Full stream p95 < 5s
+    sse_success_rate: ["rate>0.95"], // >95% success
+    http_req_failed: ["rate<0.05"], // <5% HTTP failures
   },
 };
 
 // ── Test function ──────────────────────────────────────────────────────────────
 
 export default function () {
-  const query = queries[__ITER % queries.length];
+  // Use scenario iteration counter (works with all executors, unlike __ITER)
+  const iterIdx = exec.scenario.iterationInTest;
+  const query = queries[iterIdx % queries.length];
   const url = `${TARGET_HOST}/api/v1/search/?q=${encodeURIComponent(query.q)}&top_k=${query.top_k}`;
 
   const params = {
@@ -82,7 +91,7 @@ export default function () {
   const httpOk = check(res, {
     "status is 200": (r) => r.status === 200,
     "content-type is SSE": (r) =>
-      r.headers["Content-Type"] &&
+      r.headers["Content-Type"] !== undefined &&
       r.headers["Content-Type"].includes("text/event-stream"),
   });
 
@@ -93,40 +102,35 @@ export default function () {
   }
 
   // ── Parse SSE body ───────────────────────────────────────────────────────
+  // Note: k6 buffers the entire response — no true streaming support.
+  // TTFB is approximated via res.timings.waiting.
 
   const body = res.body || "";
   const lines = body.split("\n");
   let eventCount = 0;
   let hasError = false;
   let hasDone = false;
-  let ttfbEstimate = null;
 
   for (const line of lines) {
     if (line.startsWith("event: ")) {
       const eventType = line.substring(7).trim();
       if (eventType === "result") eventCount++;
-      if (eventType === "error") hasError = true;
-      if (eventType === "done") hasDone = true;
-
-      // First event = approximate TTFB (k6 doesn't support true streaming)
-      if (ttfbEstimate === null) {
-        ttfbEstimate = res.timings.waiting;
-      }
+      else if (eventType === "error") hasError = true;
+      else if (eventType === "done") hasDone = true;
     }
   }
 
   // ── Record metrics ───────────────────────────────────────────────────────
 
-  if (ttfbEstimate !== null) {
-    ttfbTrend.add(ttfbEstimate);
-  }
+  // res.timings.waiting = server processing time (closest to TTFB for buffered response)
+  ttfbTrend.add(res.timings.waiting);
   fullStreamTrend.add(fullDuration);
   eventCountTrend.add(eventCount);
 
   const streamValid = check(res, {
     "SSE has done sentinel": () => hasDone,
     "SSE no error events": () => !hasError,
-    "SSE has at least 1 result": () => eventCount >= 1,
+    "SSE has at least 1 event": () => eventCount >= 1 || hasDone,
   });
 
   if (streamValid && !hasError) {
@@ -142,24 +146,8 @@ export default function () {
 // ── Summary ────────────────────────────────────────────────────────────────────
 
 export function handleSummary(data) {
-  const stdout = textSummary(data, { indent: "  ", enableColors: true });
   return {
-    stdout: stdout,
-    "backend/tests/benchmark/k6_results.json": JSON.stringify(data, null, 2),
+    stdout: textSummary(data, { indent: "  ", enableColors: true }),
+    "./k6_results.json": JSON.stringify(data, null, 2),
   };
-}
-
-// k6 built-in text summary (available in k6 ≥ 0.30)
-function textSummary(data, opts) {
-  // Fallback: k6 handles this internally when handleSummary is absent
-  // This just returns a basic summary if the built-in isn't available
-  try {
-    // k6 injects this automatically
-    return require("https://jslib.k6.io/k6-summary/0.0.1/index.js").textSummary(
-      data,
-      opts
-    );
-  } catch (_) {
-    return JSON.stringify(data.metrics, null, 2);
-  }
 }

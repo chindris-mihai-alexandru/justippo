@@ -86,3 +86,6 @@ build-storybook.log
 
 # Experiment outputs (generated data, NOT source code)
 experiments/**/optimized_prompt.json
+
+# Performance test artifacts
+k6_results.json
