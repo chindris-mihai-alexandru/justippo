@@ -2,22 +2,17 @@
  * api.test.ts — Vitest unit tests for lib/api.ts (GitHub Issue #35)
  *
  * Covers:
- * - search() throws the expected "not implemented" error (Sprint 1 stub)
- * - searchStream() throws the expected "not implemented" error (Sprint 2 stub)
- * - uploadDocument() throws the expected "not implemented" error (Sprint 2 stub)
- * - translateDocument() throws the expected "not implemented" error (Sprint 2 stub)
- * - createExchangeRoom() throws the expected "not implemented" error (Sprint 3 stub)
+ * - search() POSTs to /api/v1/search/ and returns the parsed answer
+ * - uploadDocument() POSTs multipart FormData to /api/v1/documents/ and maps doc_id → documentId
+ * - translateDocument() POSTs to /api/v1/translate/ and returns the job
+ * - createExchangeRoom() throws a Sprint 3 "not implemented" error (stub until Sprint 3)
  *
- * NOTE: These tests verify the stubs are correctly shaped and will fail fast
- * when real implementations are added without removing the throw. They serve
- * as a contract boundary — each will be replaced with a real fetch-mock test
- * in Sprint 2 / Sprint 3 as each function is implemented.
+ * fetch is mocked via vi.fn() + vi.stubGlobal so no real network calls are made.
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   search,
-  searchStream,
   uploadDocument,
   translateDocument,
   createExchangeRoom,
