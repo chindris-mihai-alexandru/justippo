@@ -16,6 +16,7 @@ All OCR calls are mocked — no real Mistral or Tesseract calls are made.
 
 from __future__ import annotations
 
+from typing import Any
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -225,6 +226,44 @@ class TestUploadOCRFailure:
                 files={"file": ("doc.pdf", b"%PDF", "application/pdf")},
             )
         assert "unsupported PDF version" in response.json()["detail"]
+
+
+# ---------------------------------------------------------------------------
+# GDPR NFR-04: No file content persisted to disk (ephemeral processing)
+# ---------------------------------------------------------------------------
+
+
+class TestGDPREphemeralProcessing:
+    """Verify that document upload never writes file content to disk (NFR-04)."""
+
+    def test_no_disk_writes_during_upload(self, client: TestClient, tmp_path: Any) -> None:
+        """Assert the upload handler never calls open() for writing or creates temp files."""
+        import builtins
+
+        original_open = builtins.open
+        disk_writes: list[str] = []
+
+        def patched_open(*args: Any, **kwargs: Any) -> Any:
+            mode = args[1] if len(args) > 1 else kwargs.get("mode", "r")
+            if any(m in str(mode) for m in ("w", "a", "x")):
+                disk_writes.append(f"{args[0]}:{mode}")
+            return original_open(*args, **kwargs)
+
+        with (
+            patch("app.api.v1.endpoints.documents._ocr.process", new_callable=AsyncMock) as mock_ocr,
+            patch("builtins.open", side_effect=patched_open),
+        ):
+            mock_ocr.return_value = _ocr_pages("Test content")
+            client.post(
+                "/api/v1/documents/",
+                data={"target_lang": "de"},
+                files={"file": ("secret.pdf", b"%PDF-sensitive-content", "application/pdf")},
+            )
+
+        # NFR-04: No file content shall be persisted server-side
+        assert disk_writes == [], (
+            f"NFR-04 violation: upload handler wrote to disk: {disk_writes}"
+        )
 
 
 # ---------------------------------------------------------------------------
