@@ -61,7 +61,7 @@ jobs:
           fail_ci_if_error: false
 
   frontend:
-    name: Frontend (Node 20)
+    name: Frontend (Node 22)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -72,10 +72,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Set up Node 20
+      - name: Set up Node 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package.json
 
@@ -100,6 +100,9 @@ jobs:
       - name: Build Storybook
         run: npm run build-storybook
 
+      - name: Install Playwright browsers + deps (Storybook test-runner + E2E)
+        run: npx playwright install --with-deps chromium firefox webkit
+
       - name: Accessibility + interaction tests via test-runner
         run: |
           npx serve storybook-static -l 6006 --no-request-logging &
@@ -107,9 +110,6 @@ jobs:
           npx wait-on tcp:6006 --timeout 60000
           npx test-storybook --url http://localhost:6006 --maxWorkers=2
           kill $SERVE_PID
-
-      - name: Install Playwright browsers + deps (E2E)
-        run: npx playwright install --with-deps chromium firefox webkit
 
       - name: End-to-end tests (Playwright)
         run: npm run test:e2e
@@ -140,10 +140,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Node 20
+      - name: Set up Node 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Install Wrangler and uv
         run: |
