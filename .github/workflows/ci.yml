@@ -100,9 +100,6 @@ jobs:
       - name: Build Storybook
         run: npm run build-storybook
 
-      - name: Install Playwright browsers (for test-runner)
-        run: npx playwright install chromium
-
       - name: Accessibility + interaction tests via test-runner
         run: |
           npx serve storybook-static -l 6006 --no-request-logging &
@@ -110,6 +107,20 @@ jobs:
           npx wait-on tcp:6006 --timeout 60000
           npx test-storybook --url http://localhost:6006 --maxWorkers=2
           kill $SERVE_PID
+
+      - name: Install Playwright browsers + deps (E2E)
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: End-to-end tests (Playwright)
+        run: npm run test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/playwright-report/
+          retention-days: 7
 
       - name: Chromatic visual testing
         uses: chromaui/action@v1

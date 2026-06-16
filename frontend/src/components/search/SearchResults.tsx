@@ -33,7 +33,7 @@ export function SearchResults({
   return (
     <div aria-live="polite">
       {/* Result header */}
-      <div className={styles["sp-results-header"]}>
+      <div className={styles["sp-results-header"]} data-testid="search-results-header">
         <p className={styles["sp-results-title"]}>
           Results for <strong>&ldquo;{query}&rdquo;</strong>
         </p>
@@ -45,7 +45,7 @@ export function SearchResults({
       {/* Answer */}
       <div className={styles["sp-answer-block"]}>
         <p className={styles["sp-answer-label"]}>Answer</p>
-        <p className={styles["sp-answer-text"]}>{answer}</p>
+        <p className={styles["sp-answer-text"]} data-testid="search-answer">{answer}</p>
       </div>
 
       {/* Sources */}
@@ -54,11 +54,12 @@ export function SearchResults({
           <h2 className={styles["sp-sources-title"]}>
             Sources ({sources.length})
           </h2>
-          <ul className={styles["sp-source-list"]}>
+          <ul className={styles["sp-source-list"]} data-testid="search-source-list">
             {sources.map((src, i) => (
               <li
                 key={src.url ?? i}
                 className={styles["sp-source-card"]}
+                data-testid="search-source-card"
                 style={{ animationDelay: `${i * 60}ms` }}
               >
                 <div className={styles["sp-source-header"]}>

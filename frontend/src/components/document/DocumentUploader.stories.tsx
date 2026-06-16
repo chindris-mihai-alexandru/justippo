@@ -2,14 +2,14 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { userEvent, within, expect } from "@storybook/test";
 import { DocumentUploader } from "./DocumentUploader";
 
-const meta: Meta<typeof DocumentUploader> = {
+const meta = {
   title: "Document/DocumentUploader",
   component: DocumentUploader,
   parameters: {
     // TODO: Sprint 3 — fix pre-existing contrast issues in DocumentUploader.module.css
     a11y: { test: "off" },
   },
-};
+} satisfies Meta<typeof DocumentUploader>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;

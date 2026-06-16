@@ -1,12 +1,16 @@
+"use client";
+
 /**
  * Document Viewer Page — Page 2 (Sprint 2)
  *
  * Assembles DocumentViewer (left) + ExchangePanel (right) in a
- * two-column layout. Breadcrumb navigation at the top links back
- * to Search Results as shown in the wireframe.
+ * two-column layout. Breadcrumb navigation at the top links back to
+ * Search Results as shown in the wireframe.
+ *
+ * E2E wiring (Task 4 / #36):
+ * - Language toggle buttons now control column visibility state so the
+ *   multilingual viewer can be exercised end-to-end.
  */
-
-"use client";
 
 import "@/app/tokens.css";
 import styles from "./DocumentViewerPage.module.css";
@@ -20,6 +24,8 @@ const TOTAL_PAGES = 24;
 
 export default function DocumentViewerPage() {
   const [currentPage, setCurrentPage] = useState(1);
+  const [showEnglish, setShowEnglish] = useState(true);
+  const [showGerman, setShowGerman] = useState(true);
 
   return (
     <>
@@ -58,9 +64,10 @@ export default function DocumentViewerPage() {
             <button
               id="btn-lang-en"
               type="button"
-              className={`${styles["dvp-lang-btn"]} ${styles["dvp-lang-btn--active"]}`}
-              aria-pressed="true"
-              aria-label="Show English column (currently active)"
+              className={`${styles["dvp-lang-btn"]} ${showEnglish ? styles["dvp-lang-btn--active"] : ""}`}
+              aria-pressed={showEnglish}
+              aria-label="Show English column"
+              onClick={() => setShowEnglish((v) => !v)}
             >
               EN
             </button>
@@ -68,9 +75,10 @@ export default function DocumentViewerPage() {
             <button
               id="btn-lang-de"
               type="button"
-              className={`${styles["dvp-lang-btn"]} ${styles["dvp-lang-btn--active"]}`}
-              aria-pressed="true"
-              aria-label="Show German column (currently active)"
+              className={`${styles["dvp-lang-btn"]} ${showGerman ? styles["dvp-lang-btn--active"] : ""}`}
+              aria-pressed={showGerman}
+              aria-label="Show German column"
+              onClick={() => setShowGerman((v) => !v)}
             >
               DE
             </button>
@@ -92,6 +100,8 @@ export default function DocumentViewerPage() {
                 currentPage={currentPage}
                 totalPages={TOTAL_PAGES}
                 onPageChange={setCurrentPage}
+                showEnglish={showEnglish}
+                showGerman={showGerman}
               />
             </div>
 

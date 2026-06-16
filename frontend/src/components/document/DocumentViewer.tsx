@@ -23,6 +23,8 @@ interface DocumentViewerProps {
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  showEnglish?: boolean;
+  showGerman?: boolean;
 }
 
 export function DocumentViewer({
@@ -30,6 +32,8 @@ export function DocumentViewer({
   currentPage,
   totalPages,
   onPageChange,
+  showEnglish = true,
+  showGerman = true,
 }: DocumentViewerProps) {
   const [showGlossaryPanel, setShowGlossaryPanel] = useState(false);
 
@@ -109,6 +113,8 @@ export function DocumentViewer({
             lang="en"
             role="document"
             aria-label="Original document in English"
+            hidden={!showEnglish}
+            data-testid="viewer-column-en"
           >
             <h2 className={styles["dv-doc-heading"]}>{EN_CONTENT.heading}</h2>
             <h3 className={styles["dv-doc-subheading"]}>{EN_CONTENT.subheading}</h3>
@@ -133,6 +139,8 @@ export function DocumentViewer({
             lang="de"
             role="document"
             aria-label="Übersetzung des Dokuments auf Deutsch"
+            hidden={!showGerman}
+            data-testid="viewer-column-de"
           >
             <h2 className={styles["dv-doc-heading"]}>{DE_CONTENT.heading}</h2>
             <h3 className={styles["dv-doc-subheading"]}>{DE_CONTENT.subheading}</h3>

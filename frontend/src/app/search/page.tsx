@@ -117,7 +117,7 @@ function SearchPageInner() {
       )}
 
       {state.status === "error" && (
-        <div className={`${styles["sp-state-box"]} ${styles["sp-state-box--error"]}`} role="alert">
+        <div className={`${styles["sp-state-box"]} ${styles["sp-state-box--error"]}`} role="alert" data-testid="search-error-box">
           <span className={styles["sp-state-icon"]} aria-hidden="true">⚠️</span>
           <h2 className={styles["sp-state-title"]}>Search failed</h2>
           <p className={styles["sp-state-body"]}>{state.message}</p>

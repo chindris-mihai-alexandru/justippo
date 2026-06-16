@@ -8,9 +8,11 @@
  * All requests route through NEXT_PUBLIC_API_URL (set in .env.local).
  *
  * TODO: Sprint 1 — implement search() and searchStream()
- * TODO: Sprint 2 — implement uploadDocument(), translateDocument(), getTranslationStatus()
+ * TODO: Sprint 2 — implement translateDocument(), getTranslationStatus()
  * TODO: Sprint 3 — implement createExchangeRoom(), listRoomDocuments()
  */
+
+import type { SupportedLanguage } from "@/types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -54,9 +56,28 @@ export function searchStream(
 
 // ── Sprint 2 ──────────────────────────────────────────────────────────────────
 
-export async function uploadDocument(file: File): Promise<{ documentId: string }> {
-  // TODO: Sprint 2 — POST /api/v1/documents/upload (multipart/form-data)
-  throw new Error("Sprint 2 — document upload not implemented");
+export async function uploadDocument(
+  file: File,
+  targetLanguage: SupportedLanguage = "en"
+): Promise<{ documentId: string }> {
+  // TODO: #19 — finalize integration once backend is fully wired.
+  // This client already hits the real POST /api/v1/documents/ endpoint shape.
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("target_lang", targetLanguage);
+
+  const res = await fetch(`${API_BASE}/api/v1/documents/`, {
+    method: "POST",
+    body: formData,
+  });
+
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { detail?: string };
+    throw new Error(err.detail || `Upload failed (${res.status})`);
+  }
+
+  const data = (await res.json()) as { doc_id: string };
+  return { documentId: data.doc_id };
 }
 
 export async function translateDocument(
@@ -64,6 +85,8 @@ export async function translateDocument(
   targetLanguage: string
 ): Promise<TranslationJob> {
   // TODO: Sprint 2 — POST /api/v1/translate/
+  void documentId;
+  void targetLanguage;
   throw new Error("Sprint 2 — translation request not implemented");
 }
 
@@ -74,5 +97,7 @@ export async function createExchangeRoom(
   recipientMatrixId: string
 ): Promise<{ roomId: string; matrixRoomUrl: string }> {
   // TODO: Sprint 3 — POST /api/v1/exchange/rooms
+  void documentId;
+  void recipientMatrixId;
   throw new Error("Sprint 3 — exchange room creation not implemented");
 }

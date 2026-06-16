@@ -65,7 +65,19 @@ function validateFile(file: File): { valid: true } | { valid: false; message: st
   return { valid: true };
 }
 
-export function DocumentUploader() {
+export interface DocumentUploaderProps {
+  onFileSelect?: (file: File) => void;
+  onSubmit?: (file: File) => void;
+  onCancel?: () => void;
+  isUploading?: boolean;
+}
+
+export function DocumentUploader({
+  onFileSelect,
+  onSubmit,
+  onCancel,
+  isUploading = false,
+}: DocumentUploaderProps = {}) {
   const [state, setState] = useState<UploadState>({ status: "idle" });
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -76,7 +88,8 @@ export function DocumentUploader() {
       return;
     }
     setState({ status: "selected", file });
-  }, []);
+    onFileSelect?.(file);
+  }, [onFileSelect]);
 
   const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -197,7 +210,7 @@ export function DocumentUploader() {
       {/*
         ERROR REGION
         aria-live="assertive" → announces error IMMEDIATELY to screen readers.
-        role="alert"           → fallback for AT that ignore aria-live.
+        role="alert"           → fallback for AT that may not honour aria-live.
         The error is shown BEFORE any network call — no data leaves the device.
       */}
       <div
@@ -232,17 +245,25 @@ export function DocumentUploader() {
         <div className={styles["uploader-submit-row"]}>
           <button
             id="btn-upload-submit"
+            data-testid="btn-upload-submit"
             type="button"
             className={styles["uploader-submit-btn"]}
             aria-label={`Submit ${state.status === "selected" ? state.file.name : ""} for processing`}
+            disabled={isUploading}
+            onClick={() => state.status === "selected" && onSubmit?.(state.file)}
           >
-            Upload for Analysis
+            {isUploading ? "Processing…" : "Upload for Analysis"}
           </button>
           <button
             id="btn-upload-cancel"
+            data-testid="btn-upload-cancel"
             type="button"
             className={styles["uploader-cancel-btn"]}
-            onClick={reset}
+            onClick={() => {
+              reset();
+              onCancel?.();
+            }}
+            disabled={isUploading}
           >
             Cancel
           </button>

@@ -14,7 +14,7 @@
  * in Sprint 2 / Sprint 3 as each function is implemented.
  */
 
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import {
   search,
   searchStream,
@@ -22,6 +22,14 @@ import {
   translateDocument,
   createExchangeRoom,
 } from "../../lib/api";
+
+const mockFetch = vi.fn();
+beforeEach(() => {
+  vi.stubGlobal("fetch", mockFetch);
+});
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe("lib/api — stub contract tests", () => {
   // ── Sprint 1 stubs ──────────────────────────────────────────────────────
@@ -40,9 +48,21 @@ describe("lib/api — stub contract tests", () => {
 
   // ── Sprint 2 stubs ──────────────────────────────────────────────────────
 
-  it("uploadDocument() throws a Sprint 2 not-implemented error", async () => {
+  it("uploadDocument() POSTs multipart and returns documentId", async () => {
     const file = new File(["dummy"], "test.pdf", { type: "application/pdf" });
-    await expect(uploadDocument(file)).rejects.toThrow(/Sprint 2/i);
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ doc_id: "doc-upload-123" }),
+    });
+
+    const result = await uploadDocument(file, "de");
+
+    expect(result).toEqual({ documentId: "doc-upload-123" });
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+    const [url, init] = mockFetch.mock.calls[0];
+    expect(url).toContain("/api/v1/documents/");
+    expect(init?.method).toBe("POST");
+    expect(init?.body).toBeInstanceOf(FormData);
   });
 
   it("translateDocument() throws a Sprint 2 not-implemented error", async () => {

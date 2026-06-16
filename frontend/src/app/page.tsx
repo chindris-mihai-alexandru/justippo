@@ -107,6 +107,7 @@ export default function HomePage() {
               <span key={q}>
                 <button
                   type="button"
+                  data-testid="example-query"
                   style={{ background: "none", border: "none", padding: 0, cursor: "pointer", color: "inherit", font: "inherit", textDecoration: "underline dotted" }}
                   onClick={() => setQuery(q)}
                 >
