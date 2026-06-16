@@ -29,7 +29,7 @@ src/components/{domain}/
 
 ```bash
 npm run test         # Vitest (unit)
-npx playwright test  # E2E (Playwright)
+npm run test:e2e     # Playwright (E2E)
 npm run storybook    # Storybook dev server
 ```
 
