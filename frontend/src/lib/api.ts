@@ -7,8 +7,6 @@
  *
  * All requests route through NEXT_PUBLIC_API_URL (set in .env.local).
  *
- * TODO: Sprint 1 — implement search() and searchStream()
- * TODO: Sprint 2 — implement translateDocument(), getTranslationStatus()
  * TODO: Sprint 3 — implement createExchangeRoom(), listRoomDocuments()
  */
 
@@ -36,18 +34,21 @@ export interface TranslationJob {
   downloadUrl?: string;
 }
 
-// Helper to get default headers including GDPR Consent
-function getHeaders(extraHeaders: Record<string, string> = {}): Record<string, string> {
-  const headers: Record<string, string> = { ...extraHeaders };
-  if (typeof window !== "undefined") {
-    const consent = localStorage.getItem("gdpr-consent") || "true";
-    if (consent) {
-      headers["X-GDPR-Consent"] = consent;
+/** Safely read GDPR consent from localStorage (graceful in SSR/test). */
+function getGdprConsent(): string {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      return localStorage.getItem("gdpr-consent") || "true";
     }
-  } else {
-    headers["X-GDPR-Consent"] = "true";
+  } catch {
+    // localStorage may be blocked (privacy mode) or unavailable in test/SSR
   }
-  return headers;
+  return "true";
+}
+
+/** Build headers dict with GDPR consent + any extras. */
+function getHeaders(extraHeaders: Record<string, string> = {}): Record<string, string> {
+  return { "X-GDPR-Consent": getGdprConsent(), ...extraHeaders };
 }
 
 // ── Sprint 1 ──────────────────────────────────────────────────────────────────
@@ -75,14 +76,7 @@ export function searchStream(
   url.searchParams.set("q", query);
   url.searchParams.set("language", language);
 
-  if (typeof window !== "undefined") {
-    const consent = localStorage.getItem("gdpr-consent") || "true";
-    if (consent) {
-      url.searchParams.set("gdpr_consent", consent);
-    }
-  } else {
-    url.searchParams.set("gdpr_consent", "true");
-  }
+  url.searchParams.set("gdpr_consent", getGdprConsent());
 
   const eventSource = new EventSource(url.toString());
   const sources: SearchResult["sources"] = [];

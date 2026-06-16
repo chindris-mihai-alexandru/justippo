@@ -7,7 +7,6 @@ account_id = "9f26393d5ba4186296b36e2af8714b1c"
 [vars]
 APP_ENV = "production"
 APP_VERSION = "0.1.0"
-CF_ACCOUNT_ID = "9f26393d5ba4186296b36e2af8714b1c"
 # APP_SECRET_KEY is injected as a wrangler secret (not a plain var) via CI.
 
 
