@@ -27,6 +27,12 @@ from typing import Any
 from locust import HttpUser, between, events, task
 from locust.runners import MasterRunner
 
+# ── Constants ──────────────────────────────────────────────────────────────────
+
+# Max time to wait for the full SSE stream to complete (seconds).
+# Prevents greenlet blocking forever if server hangs mid-stream.
+SSE_STREAM_TIMEOUT_S = float(os.environ.get("SSE_STREAM_TIMEOUT_S", "30"))
+
 # ── Load shared query fixtures (DRY) ──────────────────────────────────────────
 
 QUERIES_PATH = Path(__file__).parent / "queries.json"
@@ -98,6 +104,9 @@ class SearchSSEUser(HttpUser):
     @task
     def search_sse(self) -> None:
         """Execute an SSE search and measure TTFB + full stream time."""
+        if not QUERIES:
+            return  # Guard: empty fixture file
+
         query = QUERIES[self._query_idx % len(QUERIES)]
         self._query_idx += 1
 
@@ -107,12 +116,14 @@ class SearchSSEUser(HttpUser):
         event_count = 0
         has_error = False
         has_done = False
+        timed_out = False
 
         with self.client.get(
             "/api/v1/search/",
             params=params,
             stream=True,
             catch_response=True,
+            timeout=SSE_STREAM_TIMEOUT_S,
             name=f"/api/v1/search/ [{query['category']}]",
             headers={"Accept": "text/event-stream", "X-GDPR-Consent": "true"},
         ) as response:
@@ -121,33 +132,47 @@ class SearchSSEUser(HttpUser):
                 _metrics["error_count"].append(time.perf_counter() - start)
                 return
 
-            # Parse SSE stream
-            for line in response.iter_lines():
-                if ttfb is None:
-                    ttfb = (time.perf_counter() - start) * 1000
-                    _metrics["ttfb_ms"].append(ttfb)
+            # Parse SSE stream with timeout guard
+            try:
+                for line in response.iter_lines():
+                    # Check wall-clock timeout (protects against slow/hung streams)
+                    if (time.perf_counter() - start) > SSE_STREAM_TIMEOUT_S:
+                        timed_out = True
+                        break
 
-                if not line:
-                    continue
+                    if ttfb is None:
+                        ttfb = (time.perf_counter() - start) * 1000
+                        _metrics["ttfb_ms"].append(ttfb)
 
-                decoded = line.decode("utf-8") if isinstance(line, bytes) else line
+                    if not line:
+                        continue
 
-                if decoded.startswith("event: "):
-                    event_type = decoded[7:].strip()
-                    if event_type == "error":
-                        has_error = True
-                    elif event_type == "done":
-                        has_done = True
-                elif decoded.startswith("data: "):
-                    event_count += 1
+                    decoded = line.decode("utf-8") if isinstance(line, bytes) else line
+
+                    if decoded.startswith("event: "):
+                        event_type = decoded[7:].strip()
+                        if event_type == "error":
+                            has_error = True
+                        elif event_type == "done":
+                            has_done = True
+                    elif decoded.startswith("data: "):
+                        event_count += 1
+            except Exception as exc:  # noqa: BLE001
+                response.failure(f"Stream read error: {exc}")
+                _metrics["error_count"].append(time.perf_counter() - start)
+                return
 
             elapsed_ms = (time.perf_counter() - start) * 1000
             _metrics["full_stream_ms"].append(elapsed_ms)
             _metrics["event_counts"].append(event_count)
 
             # Validate stream structure
-            if not has_done:
+            if timed_out:
+                response.failure(f"SSE stream timed out after {SSE_STREAM_TIMEOUT_S}s")
+                _metrics["error_count"].append(elapsed_ms)
+            elif not has_done:
                 response.failure("SSE stream missing 'done' sentinel")
+                _metrics["error_count"].append(elapsed_ms)
             elif has_error:
                 response.failure("SSE stream contained error event")
                 _metrics["error_count"].append(elapsed_ms)
