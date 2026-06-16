@@ -96,7 +96,14 @@ def _parse_thresholds(data: dict[str, float] | None) -> QualityThresholdsDef:
 def _parse_expected_terms(data: list[dict[str, str]] | None) -> list[ExpectedTermDef]:
     if not data:
         return []
-    return [ExpectedTermDef(source=t["source"], target=t["target"]) for t in data]
+    terms = []
+    for t in data:
+        if "source" not in t or "target" not in t:
+            raise ValueError(f"Malformed expected_terms entry (missing 'source' or 'target'): {t}")
+        if not t["source"] or not t["target"]:
+            raise ValueError(f"Empty source/target in expected_terms entry: {t}")
+        terms.append(ExpectedTermDef(source=t["source"], target=t["target"]))
+    return terms
 
 
 def load_test_cases() -> list[TranslationTestCase]:
@@ -110,10 +117,15 @@ def load_test_cases() -> list[TranslationTestCase]:
     raw = data.get("test_cases", []) if isinstance(data, dict) else data
 
     cases: list[TranslationTestCase] = []
+    seen_ids: set[str] = set()
     for entry in raw:
         # Skip the defaults anchor (it's a dict without 'id')
         if not isinstance(entry, dict) or "id" not in entry:
             continue
+        tc_id = entry["id"]
+        if tc_id in seen_ids:
+            raise ValueError(f"Duplicate test case id '{tc_id}' in YAML — each id must be unique")
+        seen_ids.add(tc_id)
         tc = TranslationTestCase(
             id=entry["id"],
             category=entry.get("category", ""),
@@ -177,7 +189,13 @@ def _term_present(term: str, text: str) -> bool:
     can't handle well (e.g., 'residence permit', 'power of attorney').
     Single-word terms require word boundaries to avoid false positives
     (e.g., 'action' should not match 'interaction', 'share' should not match 'shared').
+
+    Note: Python 3 \b works with Unicode letters (ü, ö, ä, é, è), so German/French
+    terms are handled correctly. ß→SS case folding is NOT supported by re.IGNORECASE
+    (known Python limitation), but no current test cases use ß.
     """
+    if not term:
+        return False
     if " " in term:
         # Multi-word: substring is sufficient (word boundaries don't span spaces)
         return term.lower() in text.lower()
@@ -614,7 +632,6 @@ async def test_translation_accuracy(
             if not passed:
                 finding.passed = False
                 finding.failures.extend(failures)
-
 
         elif check_name == "numeric_preservation":
             passed, failures = _check_numeric_preservation(
