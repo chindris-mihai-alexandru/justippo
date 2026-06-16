@@ -7,7 +7,7 @@ test.describe("Search flow", () => {
   test("renders empty state and allows searching", async ({ page }) => {
     const search = new SearchPage(page);
     await search.goto();
-    await expect(page.locator("text=Enter a query")).toBeVisible();
+    await expect(page.getByText("Enter a query")).toBeVisible();
   });
 
   test("displays mocked search results", async ({ page }) => {
