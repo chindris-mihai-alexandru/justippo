@@ -11,9 +11,10 @@ Usage:
         -u 50 -r 10 --run-time 120s --host http://localhost:8000
 
 Environment variables:
-    PERF_TARGET_HOST  — Override target (default: http://localhost:8000)
-    PERF_USERS        — Number of concurrent users (default: 10)
-    PERF_DURATION     — Test duration in seconds (default: 60)
+    PERF_TARGET_HOST      — Override target (default: http://localhost:8000)
+    PERF_USERS            — Number of concurrent users (default: 10)
+    PERF_DURATION         — Test duration in seconds (default: 60)
+    SSE_STREAM_TIMEOUT_S  — Max seconds to wait for SSE stream (default: 30)
 """
 
 from __future__ import annotations
@@ -38,11 +39,19 @@ SSE_STREAM_TIMEOUT_S = float(os.environ.get("SSE_STREAM_TIMEOUT_S", "30"))
 QUERIES_PATH = Path(__file__).parent / "queries.json"
 
 
+_REQUIRED_QUERY_FIELDS = {"id", "q", "top_k", "category", "language"}
+
+
 def _load_queries() -> list[dict[str, Any]]:
-    """Load query fixtures from shared JSON file."""
+    """Load and validate query fixtures from shared JSON file."""
     with QUERIES_PATH.open() as f:
         data = json.load(f)
-    return data["queries"]
+    queries = data["queries"]
+    for i, entry in enumerate(queries):
+        missing = _REQUIRED_QUERY_FIELDS - set(entry.keys())
+        if missing:
+            raise ValueError(f"queries.json entry {i} missing required fields: {missing}")
+    return queries
 
 
 QUERIES = _load_queries()
@@ -165,6 +174,9 @@ class SearchSSEUser(HttpUser):
             elapsed_ms = (time.perf_counter() - start) * 1000
             _metrics["full_stream_ms"].append(elapsed_ms)
             _metrics["event_counts"].append(event_count)
+            # If no lines were received, TTFB = full elapsed (empty stream edge case)
+            if ttfb is None:
+                _metrics["ttfb_ms"].append(elapsed_ms)
 
             # Validate stream structure
             if timed_out:
