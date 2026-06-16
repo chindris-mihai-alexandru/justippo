@@ -285,7 +285,7 @@ See: [`docs/testing/multilingual-recall.md`](testing/multilingual-recall.md) and
 | FR-09 | Side-by-side viewer | `DocumentViewer.tsx` | Storybook stories | ADR-011 |
 | FR-10 | Document comparison view | `DocumentComparison.tsx` | Storybook stories | ADR-011 |
 | FR-11 | Matrix secure exchange | `ExchangePanel.tsx` (stub) | Storybook stories | ADR-003 |
-| FR-12 | Glossary API endpoint | `endpoints/translate.py` | `tests/unit/test_translate.py` | ADR-005 |
+| FR-12 | Glossary API endpoint | `endpoints/translate.py` | `tests/unit/test_coverage_gaps.py` | ADR-005 |
 | FR-13 | Health check endpoint | `endpoints/health.py` | `tests/unit/test_health.py` | ADR-004 |
 | FR-14 | 3-language MVP (EN/DE/FR) | All services | Translation test cases (20 TCs) | ADR-002 |
 | NFR-01 | p95 latency ≤ 5s | SSE endpoint + AI Gateway | `tests/benchmark/k6_search.js` thresholds | ADR-004 |
