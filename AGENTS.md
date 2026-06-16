@@ -18,7 +18,7 @@ Runtime instruction set for AI coding agents. Every line prevents a mistake or t
 - Run `make lint` before committing
 - Run `make test-backend` or `cd backend && uv run pytest <test> -v` before committing
 - Use `uv` for Python deps (not pip)
-- Route all LLM calls through `app/integrations/gateway.py`
+- Route all LLM calls through `app/integrations/cloudflare/gateway.py`
 
 ### ASK FIRST
 - Modifying `worker.py` (sys.modules injection — do not remove)
@@ -27,7 +27,7 @@ Runtime instruction set for AI coding agents. Every line prevents a mistake or t
 - Modifying GDPR middleware or consent flow
 
 ### NEVER
-- Direct LLM API URLs outside `app/integrations/gateway.py` (CI enforces via REM-8 grep)
+- Direct LLM API URLs outside `app/integrations/cloudflare/gateway.py` (CI enforces via REM-8 grep)
 - Disk writes in backend — runs in Pyodide (Cloudflare Python Worker), in-memory only
 - Propose Odoo as alternative or fallback (evaluated and rejected)
 - Add healthcare features to MVP scope (architecture supports it, capstone does not build it)
@@ -43,7 +43,7 @@ Browser → Cloudflare Pages (Next.js) → Proxy Worker (worker/index.ts) → AP
 
 - Proxy → API Worker via **Service Binding** (not HTTP) — defined in `worker/wrangler.toml`
 - `worker.py` injects `app` into `sys.modules` to fix Wrangler's bundle flattening
-- All LLM calls → `app/integrations/gateway.py` → Cloudflare AI Gateway (CI-enforced)
+- All LLM calls → `app/integrations/cloudflare/gateway.py` → Cloudflare AI Gateway (CI-enforced)
 - `GDPRConsentMiddleware` runs on every request; missing consent headers → `451 Unavailable For Legal Reasons`
 
 ---
