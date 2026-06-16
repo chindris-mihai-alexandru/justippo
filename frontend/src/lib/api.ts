@@ -87,7 +87,7 @@ export function searchStream(
   const eventSource = new EventSource(url.toString());
   const sources: SearchResult["sources"] = [];
 
-  eventSource.addEventListener("result", (e) => {
+  eventSource.addEventListener("result", (e: any) => {
     try {
       const data = JSON.parse(e.data);
       if (data.text) onToken(data.text);
@@ -97,7 +97,16 @@ export function searchStream(
     }
   });
 
-  eventSource.addEventListener("error", (e) => {
+  eventSource.addEventListener("source", (e: any) => {
+    try {
+      const data = JSON.parse(e.data);
+      sources.push(data);
+    } catch (err) {
+      console.error("Failed to parse SSE source", err);
+    }
+  });
+
+  eventSource.addEventListener("error", (e: any) => {
     let errMsg = "SSE connection failed.";
     // Can be an EventSource generic error or our custom 'error' frame
     if (e.data) {

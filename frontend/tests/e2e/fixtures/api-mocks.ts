@@ -32,22 +32,34 @@ const UPLOAD_RESULT = {
   pages: [{ page: 1, text: "Extracted text content.", confidence: 0.97 }],
 };
 
-/** Mock GET /api/v1/search/ to return a successful canned result */
+/** Mock GET /api/v1/search/ to return a successful canned SSE result */
 export async function mockSearchSuccess(page: Page): Promise<void> {
-  await page.route("**/api/v1/search/**", (route) =>
+  await page.route("**/api/v1/search/**", (route) => {
+    const sseBody =
+      `event: result\ndata: {"text": "EU Directive 2011/24 "}\n\n` +
+      `event: result\ndata: {"text": "grants patients the right "}\n\n` +
+      `event: result\ndata: {"text": "to receive healthcare in any EU member state."}\n\n` +
+      `event: source\ndata: ${JSON.stringify(SEARCH_RESULT.sources[0])}\n\n` +
+      `event: done\ndata: {}\n\n`;
+
     route.fulfill({
       status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(SEARCH_RESULT),
-    })
-  );
+      contentType: "text/event-stream",
+      body: sseBody,
+    });
+  });
 }
 
-/** Mock GET /api/v1/search/ to return a server error */
+/** Mock GET /api/v1/search/ to return an SSE error */
 export async function mockSearchError(page: Page): Promise<void> {
-  await page.route("**/api/v1/search/**", (route) =>
-    route.fulfill({ status: 500, body: "Internal Server Error" })
-  );
+  await page.route("**/api/v1/search/**", (route) => {
+    const sseBody = `event: error\ndata: {"message": "Search failed"}\n\n`;
+    route.fulfill({
+      status: 200, // Even errors are often sent over active SSE with status 200
+      contentType: "text/event-stream",
+      body: sseBody,
+    });
+  });
 }
 
 /** Mock POST /api/v1/documents/ to return a successful upload result */

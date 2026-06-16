@@ -50,6 +50,10 @@ class GDPRConsentMiddleware(BaseHTTPMiddleware):
         if any(path.startswith(prefix) for prefix in _CONSENT_EXEMPT_PREFIXES):
             return await call_next(request)
 
+        # CORS Preflight requests don't send custom headers, so they must be exempt
+        if request.method == "OPTIONS":
+            return await call_next(request)
+
         # All other endpoints require the consent header or query parameter (for SSE EventSource)
         consent = request.headers.get("X-GDPR-Consent") or request.query_params.get("gdpr_consent")
         if not consent:

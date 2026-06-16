@@ -157,7 +157,7 @@ export function DocumentUploader({
   const isDragover = state.status === "dragover";
   const hasError = state.status === "error";
   const hasFile = state.status === "selected" || state.status === "uploading";
-  const isUploading = state.status === "uploading";
+  const internalIsUploading = state.status === "uploading" || isUploading;
   const isSuccess = state.status === "success";
 
   const dropzoneClass = [
@@ -300,10 +300,10 @@ export function DocumentUploader({
             type="button"
             className={styles["uploader-submit-btn"]}
             aria-label={`Submit ${state.status === "selected" ? state.file.name : ""} for processing`}
-            disabled={isUploading}
+            disabled={internalIsUploading}
             onClick={() => state.status === "selected" && onSubmit?.(state.file)}
           >
-            {isUploading ? "Processing…" : "Upload for Analysis"}
+            {internalIsUploading ? "Processing…" : "Upload for Analysis"}
           </button>
           <button
             id="btn-upload-cancel"
@@ -314,7 +314,7 @@ export function DocumentUploader({
               reset();
               onCancel?.();
             }}
-            disabled={isUploading}
+            disabled={internalIsUploading}
           >
             {isSuccess ? "Close" : "Cancel"}
           </button>
