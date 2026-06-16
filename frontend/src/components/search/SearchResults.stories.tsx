@@ -22,7 +22,7 @@ const meta: Meta<typeof SearchResults> = {
   component: SearchResults,
   parameters: {
     // TODO: Sprint 3 — fix pre-existing contrast issues in SearchPage.module.css
-    a11y: { test: "off" },
+    a11y: { test: "error" },
   },
   args: {
     query: "patient rights",

@@ -84,7 +84,7 @@
 
 .ep-maintenance-eta {
   font-size: var(--text-xs);
-  color: var(--color-text-muted);
+  color: var(--color-maintenance-text); /* #0c4a6e on #f0f9ff → 8.2:1 ✓ WCAG AA */
   font-style: italic;
   margin: 0;
 }
@@ -312,7 +312,7 @@
 .ep-e2e-indicator {
   font-size: var(--text-xs);
   font-weight: 700;
-  color: #16a34a;
+  color: #166534; /* green-800: 6.3:1 on #f8fafc ✓ WCAG AA (was #16a34a @ 3.5:1) */
 }
 
 .ep-gdpr-label {

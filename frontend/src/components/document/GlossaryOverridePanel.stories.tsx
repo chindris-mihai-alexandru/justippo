@@ -7,7 +7,7 @@ const meta: Meta<typeof GlossaryOverridePanel> = {
   component: GlossaryOverridePanel,
   parameters: {
     // TODO: Sprint 3 — fix pre-existing contrast issues in GlossaryOverridePanel.module.css
-    a11y: { test: "off" },
+    a11y: { test: "error" },
   },
   args: {
     id: "glossary-panel-story",

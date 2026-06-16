@@ -6,8 +6,7 @@ const meta = {
   title: "Document/DocumentUploader",
   component: DocumentUploader,
   parameters: {
-    // TODO: Sprint 3 — fix pre-existing contrast issues in DocumentUploader.module.css
-    a11y: { test: "off" },
+    a11y: { test: "error" },
   },
 } satisfies Meta<typeof DocumentUploader>;
 
@@ -27,10 +26,10 @@ export const DragOver: Story = {
 export const FileSelected: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const dropzone = canvas.getByRole("button", { name: /drag and drop/i });
 
+    const fileInput = canvasElement.querySelector<HTMLInputElement>("#file-input")!;
     const file = new File(["dummy"], "contract.pdf", { type: "application/pdf" });
-    await userEvent.upload(dropzone.querySelector("input")!, file);
+    await userEvent.upload(fileInput, file);
 
     await expect(canvas.getByText(/contract.pdf/)).toBeInTheDocument();
     await expect(
@@ -42,12 +41,12 @@ export const FileSelected: Story = {
 export const ErrorFileTooLarge: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const dropzone = canvas.getByRole("button", { name: /drag and drop/i });
 
+    const fileInput = canvasElement.querySelector<HTMLInputElement>("#file-input")!;
     const bigFile = new File(["x".repeat(20 * 1024 * 1024)], "huge.pdf", {
       type: "application/pdf",
     });
-    await userEvent.upload(dropzone.querySelector("input")!, bigFile);
+    await userEvent.upload(fileInput, bigFile);
 
     await expect(canvas.getByRole("alert")).toHaveTextContent(/above the 15 MB limit/i);
   },

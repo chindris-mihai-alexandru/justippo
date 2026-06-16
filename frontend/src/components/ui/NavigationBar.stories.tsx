@@ -6,8 +6,7 @@ const meta: Meta<typeof NavigationBar> = {
   title: "UI/NavigationBar",
   component: NavigationBar,
   parameters: {
-    // TODO: Sprint 3 — fix pre-existing contrast issues in NavigationBar.module.css
-    a11y: { test: "off" },
+    a11y: { test: "error" },
     nextjs: {
       appDirectory: true,
       navigation: {

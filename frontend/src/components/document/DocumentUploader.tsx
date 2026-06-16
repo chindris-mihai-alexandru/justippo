@@ -178,6 +178,17 @@ export function DocumentUploader({
 
   return (
     <div className={styles["uploader-wrapper"]}>
+      {/* File input lives OUTSIDE the role="button" to avoid nested-interactive violation */}
+      <input
+        ref={inputRef}
+        id="file-input"
+        type="file"
+        className={styles["uploader-input-hidden"]}
+        accept={ALLOWED_EXTENSIONS}
+        aria-hidden="true"
+        tabIndex={-1}
+        onChange={handleInputChange}
+      />
       <div
         id="drop-zone"
         className={dropzoneClass}
@@ -191,16 +202,6 @@ export function DocumentUploader({
         onKeyDown={handleKeyDown}
         onClick={() => inputRef.current?.click()}
       >
-        <input
-          ref={inputRef}
-          id="file-input"
-          type="file"
-          className={styles["uploader-input-hidden"]}
-          accept={ALLOWED_EXTENSIONS}
-          aria-hidden="true"
-          tabIndex={-1}
-          onChange={handleInputChange}
-        />
 
         {!hasFile && !isSuccess && !hasError && (
           <div className={styles["uploader-idle-content"]} aria-hidden={isDragover}>

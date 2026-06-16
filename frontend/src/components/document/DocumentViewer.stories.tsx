@@ -7,7 +7,7 @@ const meta: Meta<typeof DocumentViewer> = {
   component: DocumentViewer,
   parameters: {
     // TODO: Sprint 3 — fix pre-existing contrast issues in DocumentViewer.module.css
-    a11y: { test: "off" },
+    a11y: { test: "error" },
   },
   args: {
     filename: "directive-2011-24-eu.pdf",
