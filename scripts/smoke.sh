@@ -13,12 +13,12 @@ fail() { echo "  [✗] $1"; FAILED=1; }
 
 echo "=== Smoke Test ==="
 
-# 1. Backend health
-HEALTH=$(curl -sf --max-time 10 "$API_URL/health" 2>/dev/null || true)
+# 1. Backend v1 health (through proxy — proxy only forwards /api/v1/*)
+HEALTH=$(curl -sf --max-time 10 "$API_URL/api/v1/health/" 2>/dev/null || true)
 if echo "$HEALTH" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('status')=='ok'" 2>/dev/null; then
-  pass "Backend /health returns ok"
+  pass "Backend /api/v1/health/ returns ok"
 else
-  fail "Backend /health — got: $(echo "$HEALTH" | head -c 200)"
+  fail "Backend /api/v1/health/ — got: $(echo "$HEALTH" | head -c 200)"
 fi
 
 # 2. Frontend loads
@@ -29,20 +29,20 @@ else
   fail "Frontend status: $STATUS"
 fi
 
-# 3. 404 actually returns 404 (not a soft-fail SPA catch-all)
-STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$API_URL/nonexistent" 2>/dev/null || echo "000")
+# 3. Backend 404 returns 404 (through proxy, not proxy's own catch-all)
+STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$API_URL/api/v1/nonexistent" 2>/dev/null || echo "000")
 if [ "$STATUS" = "404" ]; then
   pass "API 404 returns $STATUS"
 else
   fail "API 404 expected 404, got $STATUS"
 fi
 
-# 4. API v1 health returns JSON with version
-HEALTH_V1=$(curl -sf --max-time 10 "$API_URL/api/v1/health/" 2>/dev/null || true)
-if echo "$HEALTH_V1" | python3 -c "import sys,json; d=json.load(sys.stdin); assert 'version' in d" 2>/dev/null; then
-  pass "API v1 health returns version"
+# 4. Readiness probe returns expected shape
+READY=$(curl -sf --max-time 10 "$API_URL/api/v1/health/ready" 2>/dev/null || true)
+if echo "$READY" | python3 -c "import sys,json; d=json.load(sys.stdin); assert 'dependencies' in d" 2>/dev/null; then
+  pass "Readiness probe returns dependencies"
 else
-  fail "API v1 health — got: $(echo "$HEALTH_V1" | head -c 200)"
+  fail "Readiness probe — got: $(echo "$READY" | head -c 200)"
 fi
 
 # 5. Frontend sets security headers

@@ -71,6 +71,8 @@ Each PR must include a **"Deviations from plan"** section noting where implement
 | Hindsight crashes with "LLM API key required" | Docker Compose `.env` doesn't inject into containers | Add `env_file: - ./.env` to hindsight service in `docker-compose.yml` |
 | pytest fails with import errors | Wrong dep group installed | Backend uses `workers` group for deploy, full groups for local dev |
 | Backend 451 on all requests | Missing `X-GDPR-Consent` header | Include consent header in requests (see middleware.py) |
+| D1 migrations not applied | New migration SQL isn't added to CI deploy step | Add `wrangler d1 execute` step to `.github/workflows/ci.yml` |
+| `wrangler deploy` breaks on API change | `compatibility_date` is stale (2024-05-02) | Bump cautiously — test locally first, then update all 3 wrangler.toml files |
 
 ---
 
@@ -92,8 +94,9 @@ cd backend && uv run pytest tests/path/to/test_file.py::test_name -v
 
 ### Deploy (CI auto-deploys on push to main)
 ```bash
-cd backend && npx wrangler deploy
-cd worker  && npx wrangler deploy
+cd backend && uv run --group workers pywrangler deploy
+cd worker  && npx wrangler deploy --env production
+cd frontend && npx wrangler pages deploy out --project-name evidence-eu-frontend --branch main
 ```
 
 ---
