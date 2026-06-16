@@ -6,6 +6,8 @@ Responsibilities:
 - AuditLogMiddleware: write structured audit entries for all document operations
 """
 
+from datetime import UTC
+
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
@@ -96,7 +98,7 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
         import hashlib
         import time
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         from app.db.d1_client import D1Client
 
@@ -126,7 +128,7 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
         nonce = request.headers.get("x-request-id", str(time.monotonic_ns()))
         request_id_hash = hashlib.sha256(nonce.encode()).hexdigest()[:8]
 
-        timestamp = datetime.now(timezone.utc).isoformat()
+        timestamp = datetime.now(UTC).isoformat()
 
         # Write to D1 — gracefully skip when binding unavailable (dev/CI)
         db = D1Client.from_scope(request.scope)

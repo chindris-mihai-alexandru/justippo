@@ -11,7 +11,8 @@ Sprint 3: replace in-memory job store with D1, add SSE progress streaming.
 """
 from __future__ import annotations
 
-from typing import Union, Any
+from typing import Any
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
@@ -26,7 +27,7 @@ class TranslationRequest(BaseModel):
     source_language: str = Field(default="auto", description="ISO 639-1 or 'auto'")
     target_language: str = Field(description="ISO 639-1: en | de | fr")
     preserve_layout: bool = True
-    pages: Union[list[dict[str, Any]], None] = Field(
+    pages: list[dict[str, Any]] | None = Field(
         default=None,
         description="Pre-extracted OCR pages: [{page: int, text: str}]. "
                     "If omitted, translation runs on empty content (stub mode).",
@@ -37,8 +38,8 @@ class TranslationResponse(BaseModel):
     job_id: str
     status: str                                   # queued | processing | done | failed
     translated_pages: list[dict[str, Any]] = []
-    error: Union[str, None] = None
-    download_url: Union[str, None] = None               # Sprint 3: R2 signed URL
+    error: str | None = None
+    download_url: str | None = None               # Sprint 3: R2 signed URL
 
 
 class LanguagePairsResponse(BaseModel):

@@ -92,7 +92,7 @@ async def _sse_generator(
     try:
         try:
             results: list[dict[str, Any]] = await asyncio.wait_for(rag.query(q=q, top_k=top_k), timeout=15.0)
-        except asyncio.TimeoutError as exc:
+        except TimeoutError as exc:
             logger.error("RAG query timed out after 15 seconds")
             raise RuntimeError("RAG search timed out. The backend service may be starting up or unresponsive.") from exc
 
