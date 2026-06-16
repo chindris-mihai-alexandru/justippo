@@ -1,7 +1,7 @@
 # Performance Test Report — `/api/v1/search/` SSE Endpoint
 
 **Date:** 2026-06-16  
-**Author:** Akira Dheena (QA/Docs)  
+**Author:** Mihai Chindriș  
 **Sprint:** 2  
 **Endpoint:** `GET /api/v1/search/?q={query}&top_k={top_k}`  
 **Protocol:** Server-Sent Events (SSE)  

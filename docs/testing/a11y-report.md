@@ -1,7 +1,7 @@
 # Accessibility (A11y) Audit Report — EvidenceEU Frontend
 
 **Date:** 2026-06-16  
-**Author:** Akira Dheena (QA/Docs)  
+**Author:** Mihai Chindriș  
 **Sprint:** 2  
 **Standard:** WCAG 2.1 Level AA  
 **Tools:** axe-core 4.12 via @storybook/addon-a11y + Storybook test-runner  
