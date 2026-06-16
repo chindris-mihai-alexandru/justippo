@@ -1,0 +1,8 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    { "source": "/search", "destination": "/search.html" },
+    { "source": "/upload", "destination": "/upload.html" },
+    { "source": "/exchange", "destination": "/exchange.html" }
+  ]
+}

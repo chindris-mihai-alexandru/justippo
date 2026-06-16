@@ -1,0 +1,50 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * Playwright E2E configuration — EvidenceEU Frontend
+ *
+ * Design choices:
+ * - Runs against the static Next.js export (`npm run build`) so tests exercise
+ *   the production bundle and do not depend on a live dev server.
+ * - CI runs Chromium + Firefox + WebKit for cross-browser coverage. Local runs
+ *   default to Chromium to keep feedback fast; set CI=true or use test:e2e:ci
+ *   to run all browsers locally.
+ * - Network routes in tests mock the backend (Task #19 is still open), so
+ *   the suite is deterministic and fast.
+ * - Traces are captured on the first retry of a failed test only.
+ */
+
+const CI = !!process.env.CI;
+const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
+
+export default defineConfig({
+  testDir: "./tests/e2e/specs",
+  outputDir: "./test-results",
+  timeout: 30_000,
+  expect: { timeout: 10_000 },
+  fullyParallel: true,
+  forbidOnly: CI,
+  retries: CI ? 2 : 0,
+  workers: CI ? 4 : undefined,
+  reporter: [["list"], ["html", { outputFolder: "playwright-report" }]],
+  use: {
+    baseURL: BASE_URL,
+    trace: "on-first-retry",
+    screenshot: "only-on-failure",
+    actionTimeout: 10_000,
+    navigationTimeout: 15_000,
+  },
+  projects: CI
+    ? [
+        { name: "chromium", use: { ...devices["Desktop Chrome"] } },
+        { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+        { name: "webkit", use: { ...devices["Desktop Safari"] } },
+      ]
+    : [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  webServer: {
+    command: "npx serve out -l 3000",
+    url: BASE_URL,
+    reuseExistingServer: !CI,
+    timeout: 120_000,
+  },
+});
