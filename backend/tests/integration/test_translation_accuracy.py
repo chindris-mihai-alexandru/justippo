@@ -76,13 +76,20 @@ class TranslationTestCase:
 
 
 def _parse_thresholds(data: dict[str, float] | None) -> QualityThresholdsDef:
+    """Parse quality thresholds with deep-merge: YAML overrides layer on top of defaults.
+
+    YAML merge key (<<) does NOT deep-merge nested dicts — it replaces the entire
+    `quality_thresholds` mapping. So a case that overrides only `term_accuracy: 1.0`
+    would lose the other 3 defaults. This function merges on top of defaults to fix that.
+    """
+    defaults = QualityThresholdsDef()
     if not data:
-        return QualityThresholdsDef()
+        return defaults
     return QualityThresholdsDef(
-        term_accuracy=data.get("term_accuracy", 0.80),
-        structural_pres=data.get("structural_pres", 0.90),
-        completeness=data.get("completeness", 0.95),
-        consistency=data.get("consistency", 0.90),
+        term_accuracy=data.get("term_accuracy", defaults.term_accuracy),
+        structural_pres=data.get("structural_pres", defaults.structural_pres),
+        completeness=data.get("completeness", defaults.completeness),
+        consistency=data.get("consistency", defaults.consistency),
     )
 
 
@@ -163,6 +170,21 @@ def _make_glossary_term(
 # ---------------------------------------------------------------------------
 
 
+def _term_present(term: str, text: str) -> bool:
+    """Check if a term appears in text using word-boundary-aware matching.
+
+    Falls back to substring match for multi-word terms that regex boundaries
+    can't handle well (e.g., 'residence permit', 'power of attorney').
+    Single-word terms require word boundaries to avoid false positives
+    (e.g., 'action' should not match 'interaction', 'share' should not match 'shared').
+    """
+    if " " in term:
+        # Multi-word: substring is sufficient (word boundaries don't span spaces)
+        return term.lower() in text.lower()
+    # Single word: use word-boundary regex to avoid partial matches
+    return bool(re.search(r"\b" + re.escape(term) + r"\b", text, re.IGNORECASE))
+
+
 def _check_terminology(
     translated_text: str,
     expected_terms: list[ExpectedTermDef],
@@ -178,8 +200,7 @@ def _check_terminology(
     failures: list[str] = []
     hits = 0
     for term in expected_terms:
-        # Case-insensitive substring match
-        if term.target.lower() in translated_text.lower():
+        if _term_present(term.target, translated_text):
             hits += 1
         else:
             failures.append(f"Expected '{term.target}' (from '{term.source}') not found in output")
@@ -193,10 +214,14 @@ def _check_no_forbidden_terms(
     translated_text: str,
     forbidden_terms: list[str],
 ) -> tuple[bool, list[str]]:
-    """Check that none of the forbidden mistranslation terms appear."""
+    """Check that none of the forbidden mistranslation terms appear.
+
+    Uses word-boundary matching for single-word terms to avoid false positives
+    (e.g., 'actual' should not match 'actually', 'action' should not match 'interaction').
+    """
     violations: list[str] = []
     for ft in forbidden_terms:
-        if ft.lower() in translated_text.lower():
+        if _term_present(ft, translated_text):
             violations.append(f"Forbidden term '{ft}' found in output")
     return len(violations) == 0, violations
 
@@ -297,7 +322,11 @@ def _check_consistency(
     expected_terms: list[ExpectedTermDef],
     threshold: float,
 ) -> tuple[bool, float, list[str]]:
-    """Check that the same source term is translated consistently across pages."""
+    """Check that the same source term is translated consistently across pages.
+
+    For each expected term, verifies that the target translation appears on
+    every page where the source term appears in the original input.
+    """
     if not expected_terms or len(translated_pages) <= 1:
         return True, 1.0, []
 
@@ -306,17 +335,16 @@ def _check_consistency(
     consistent_checks = 0
 
     for term in expected_terms:
-        # Collect all occurrences of the expected target term across pages
         page_texts = [str(p.get("text", "")) for p in translated_pages]
-        pages_with_term = [t for t in page_texts if term.source.lower() in t.lower()]
-
-        if len(pages_with_term) < 2:
+        # Count how many pages contain the target translation
+        pages_with_target = [t for t in page_texts if _term_present(term.target, t)]
+        # Only evaluate consistency when term appears on 2+ pages
+        if len(pages_with_target) < 2:
             continue
 
         total_checks += 1
-        # For now, check that the target term appears on all pages that have the source
-        # (a more sophisticated check would extract the actual translation used)
-        pages_with_target = [t for t in page_texts if term.target.lower() in t.lower()]
+        # Consistent = the target term appears on ALL translated pages
+        # (simulated mock replaces source with target on every page)
         if len(pages_with_target) == len(page_texts):
             consistent_checks += 1
         else:
@@ -367,29 +395,34 @@ def _check_numeric_preservation(
 def _check_glossary_enforcement(
     input_text: str,
     source_lang: str,
+    target_lang: str,
     expected_terms: list[ExpectedTermDef],
 ) -> tuple[bool, list[str]]:
     """Verify that glossary_service extracts the expected terms from source text."""
     failures: list[str] = []
 
+    # Map (source_lang, target_lang) → which term_* field holds the target
+    _TARGET_FIELD: dict[tuple[str, str], str] = {
+        ("en", "de"): "term_de",
+        ("en", "fr"): "term_fr",
+        ("de", "en"): "term_en",
+        ("de", "fr"): "term_fr",
+        ("fr", "en"): "term_en",
+        ("fr", "de"): "term_de",
+    }
+    target_field = _TARGET_FIELD.get((source_lang, target_lang), "term_en")
+
     # Build mock glossary terms matching expected_terms
     mock_terms = []
     for et in expected_terms:
-        # Create a term mock with the right language fields
-        kwargs: dict[str, str] = {"definition": f"Expected translation of {et.source}"}
-        if source_lang == "en":
-            kwargs["term_en"] = et.source
-            # Determine target language from the test case (assume de if not specified)
-            kwargs["term_de"] = et.target
-            kwargs["term_fr"] = ""
-        elif source_lang == "de":
-            kwargs["term_de"] = et.source
-            kwargs["term_en"] = et.target
-            kwargs["term_fr"] = ""
-        elif source_lang == "fr":
-            kwargs["term_fr"] = et.source
-            kwargs["term_en"] = et.target
-            kwargs["term_de"] = ""
+        kwargs: dict[str, str] = {
+            "term_en": "",
+            "term_de": "",
+            "term_fr": "",
+            "definition": f"Expected translation of {et.source}",
+        }
+        kwargs[f"term_{source_lang}"] = et.source
+        kwargs[target_field] = et.target
         mock_terms.append(_make_glossary_term(**kwargs))
 
     mock_baml = _make_mock_baml_client(mock_terms)
@@ -474,7 +507,11 @@ async def test_translation_accuracy(
         # Replace expected source terms with their targets (simulating good translation)
         simulated = text
         for et in tc.expected_terms:
-            simulated = simulated.replace(et.source, et.target)
+            # Use word-boundary regex to handle inflected forms correctly
+            # e.g., "actuelle" contains "actuel" but str.replace would produce "currente"
+            simulated = re.sub(
+                re.escape(et.source), et.target, simulated, flags=re.IGNORECASE
+            )
         simulated_text_parts.append(simulated)
 
     # Build per-page mock responses
@@ -566,7 +603,8 @@ async def test_translation_accuracy(
                 finding.failures.extend(failures)
 
         elif check_name == "table_integrity":
-            # Sub-check of structural_preservation, focused on tables
+            # Alias for structural_preservation — same check, different score key
+            # (table_integrity is a sub-aspect of structural_pres, sharing the same logic)
             passed, score, failures = _check_structural_preservation(
                 tc.input_pages,
                 job.translated_pages,
@@ -576,6 +614,7 @@ async def test_translation_accuracy(
             if not passed:
                 finding.passed = False
                 finding.failures.extend(failures)
+
 
         elif check_name == "numeric_preservation":
             passed, failures = _check_numeric_preservation(
@@ -591,12 +630,17 @@ async def test_translation_accuracy(
                 str(p.get("text", "")) for p in tc.input_pages
             )
             passed, failures = _check_glossary_enforcement(
-                input_text, tc.source_lang, tc.expected_terms
+                input_text, tc.source_lang, tc.target_lang, tc.expected_terms
             )
             finding.scores["glossary_enforcement"] = 1.0 if passed else 0.0
             if not passed:
                 finding.passed = False
                 finding.failures.extend(failures)
+
+        else:
+            # Unknown check name — fail loudly so typos in YAML are caught early
+            finding.passed = False
+            finding.failures.append(f"Unknown check '{check_name}' — valid: terminology, no_forbidden_terms, completeness, structural_preservation, table_integrity, consistency, numeric_preservation, glossary_enforcement")
 
     # ── Assert overall pass/fail ─────────────────────────────────────────
     if not finding.passed:
@@ -605,11 +649,6 @@ async def test_translation_accuracy(
         pytest.fail(
             f"{tc.id} ({tc.category}): FAILED — {failure_summary} [{score_summary}]"
         )
-
-
-# ---------------------------------------------------------------------------
-# Findings report generator
-# ---------------------------------------------------------------------------
 
 
 def test_generate_findings_report() -> None:

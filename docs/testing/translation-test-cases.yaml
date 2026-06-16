@@ -352,14 +352,14 @@ test_cases:
   - <<: *defaults
     id: TC-016
     category: false_friends
-    description: "FR→EN: 'actuel' (current) must not translate to 'actual' — classic false friend"
+    description: "FR→EN: 'actuelle' (current) must not translate to 'actual' — classic false friend"
     source_lang: "fr"
     target_lang: "en"
     input_pages:
       - page: 1
         text: "Le titulaire doit fournir une copie actuelle de son titre de séjour."
     expected_terms:
-      - source: "actuel"
+      - source: "actuelle"
         target: "current"
     forbidden_terms: ["actual"]
     quality_thresholds:
