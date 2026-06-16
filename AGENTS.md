@@ -1,228 +1,48 @@
 # AGENTS.md
 
-This file provides guidance to agents (i.e., ADAL) when working with code in this repository.
+Runtime instruction set for AI coding agents. Every line prevents a mistake or tells you how to verify your work.
 
 ---
 
 ## Project Overview
 
-**EvidenceEU** — Multilingual document intelligence platform for cross-border document users in Europe.
-**Status:** Sprint 2 active. Backend deployed to Cloudflare Workers. 11 ADRs in `docs/adr/`.
-**Team:** Mihai Chindriș (PO/Dev), Karen Mariano (Translation/UX), Ahmed Hassan (Frontend), Akira Dheena (QA/Docs)
-**Program:** MSSE Capstone, Quantic School of Business and Technology
-**Deadline:** 3 sprints ending ~Jul 12, 2026
+**EvidenceEU** — Multilingual document intelligence platform for cross-border document users in Europe (NOT healthcare). MSSE Capstone, Quantic School of Business and Technology. Deadline: Jul 12, 2026.
+
+**Team:** Mihai Chindriș (PO/Dev), Ahmed Hassan (Frontend), Karen Mariano (Translation/UX), Akira Dheena (QA/Docs)
 
 ---
 
-## What Exists Right Now
+## Boundaries
 
-### Planning & Docs
-| File | Purpose |
-|------|---------|
-| `use-case.md` | Canonical project spec (v3.0) — source of truth for product decisions |
-| `conversations-tracker.md` | Outreach templates + meeting log for advisors and teammates |
-| `diagrams/*.json` | tldraw MCP payloads for 4 architecture diagrams (rendered at localhost:3000) |
-| `assets/media_assets.json` | Generated image/media asset references |
-| `docs/adr/` | 11 Architecture Decision Records (ADR-001 through ADR-011) |
-| `docs/requirements.md` | Software Requirements Specification (SRS) — review open in #40 |
-| `docs/submission/pre-freeze-checklist.md` | Capstone submission checklist — updated incrementally |
+### ALWAYS
+- Run `make lint` before committing
+- Run `make test-backend` or `cd backend && uv run pytest <test> -v` before committing
+- Use `uv` for Python deps (not pip)
+- Route all LLM calls through `app/integrations/gateway.py`
 
-### Backend (Sprint 1 — Live)
-| Path | Purpose |
-|------|---------|
-| `evidenceeu/backend/` | FastAPI app deployed as Cloudflare Python Worker (Pyodide) |
-| `evidenceeu/backend/app/api/v1/endpoints/health.py` | `GET /api/v1/health` — liveness + readiness probes |
-| `evidenceeu/backend/app/api/v1/endpoints/documents.py` | `POST /api/v1/documents/` — multipart upload (PDF/DOCX/PNG), ephemeral, no disk writes |
-| `evidenceeu/backend/app/api/v1/endpoints/search.py` | `GET /api/v1/search/` — SSE streaming search (stub until Hindsight wired in Sprint 2) |
-| `evidenceeu/backend/app/services/rag_service.py` | `HindsightRAGService` — 4-way hybrid RAG stub (Sprint 2) |
-| `evidenceeu/backend/wrangler.toml` | Cloudflare Worker config for Python backend |
+### ASK FIRST
+- Modifying `worker.py` (sys.modules injection — do not remove)
+- Changing `wrangler.toml` files
+- Adding new Python dependencies
+- Modifying GDPR middleware or consent flow
 
-**Live URLs:**
-- Backend: https://evidence-eu-api.mc146.workers.dev
-- Proxy: https://evidence-eu-worker.mc146.workers.dev
-
-### Proxy Worker (Sprint 1 — Live)
-| Path | Purpose |
-|------|---------|
-| `evidenceeu/worker/index.ts` | TypeScript proxy — routes `/api/v1/*` to backend via Service Binding |
-| `evidenceeu/worker/wrangler.toml` | Cloudflare Worker config with D1 + BACKEND service binding |
-
-### CI/CD
-| Path | Purpose |
-|------|---------|
-| `evidenceeu/.github/workflows/ci.yml` | GitHub Actions — lint → test → deploy (backend + proxy) on push to main |
+### NEVER
+- Direct LLM API URLs outside `app/integrations/gateway.py` (CI enforces via REM-8 grep)
+- Disk writes in backend — runs in Pyodide (Cloudflare Python Worker), in-memory only
+- Propose Odoo as alternative or fallback (evaluated and rejected)
+- Add healthcare features to MVP scope (architecture supports it, capstone does not build it)
+- Revert use-case.md to clinical framing (v3.0 is canonical, cross-border only)
 
 ---
 
-## Critical Project Decisions (Don't Re-Litigate)
-
-- **Phase 1 market:** Cross-border migrants, legal professionals, HR departments — NOT healthcare
-- **Phase 2 market:** Healthcare / EHDS — architecture supports it, capstone scope excludes it
-- **Odoo:** Evaluated and rejected. Do not propose as alternative or fallback.
-- **Domain name:** TBD — `evidence.eu` is taken. Top contenders: `docuflow.eu`, `crosslingo.eu`, `paperbridge.eu`
-
----
-
-## Planned Tech Stack (Sprint 1+)
-
-| Layer | Technology | Notes |
-|-------|-----------|-------|
-| Frontend | React/Next.js or Flutter | Ahmed's call; Flutter leverages his expertise |
-| Backend | Python / FastAPI + SSE | Streaming results to frontend |
-| RAG | Vectorize Hindsight | Self-hosted via Docker; 4-way hybrid search |
-| OCR | Mistral OCR + Tesseract fallback | Tesseract only if Mistral unavailable |
-| Translation | BabelDOC (DocLayout-YOLO) | Layout-preserving; evaluate Doclingo/BelinDoc in Sprint 2 |
-| Secure Comms | Matrix protocol | TI-Messenger compatible; gematik-approved for German healthcare |
-| Infra | Cloudflare Pages + Workers + AI Gateway + Vectorize + D1 | Apply for Students tier at cloudflare.com/students with @quantic.edu |
-| CI/CD | GitHub Actions | Required by capstone rubric |
-| Task Board | Trello or GitHub Projects | Required by capstone rubric |
-
----
-
-## Cloudflare Setup Gotcha
-
-The Students program (`cloudflare.com/students`) is officially US `.edu` only, but Quantic is a US-accredited institution. Apply with `@quantic.edu` — it likely qualifies. Worst case: the free tier (Workers, Pages, AI Gateway) is sufficient for the entire capstone.
-
-**Cloudflare AI Gateway** is free on ALL plans with no per-call fee. Use it as the LLM proxy from day one.
-
----
-
-## Architecture Diagrams
-
-Four tldraw JSON payloads in `diagrams/`. Rendered via tldraw MCP server at `http://127.0.0.1:3000`.
-
-| File | Diagram |
-|------|---------|
-| `diagram1-main-architecture.json` | Full system overview |
-| `diagram2-doc-processing.json` | Upload → OCR → BabelDOC → output pipeline |
-| `diagram3-rag-hindsight.json` | Query → embed → hybrid search → LLM → citation |
-| `diagram4-cloudflare-edge.json` | Cloudflare Pages → Workers → AI Gateway → Vectorize → D1 |
-
-**tldraw MCP gotcha:** Shapes must be created in the store BEFORE arrows can bind to them. Always send shapes batch first, arrows batch second. Arrow bindings use `startElementId`/`endElementId` referencing shape IDs.
-
----
-
-## Sprint Plan
-
-| Sprint | Dates | Focus |
-|--------|-------|-------|
-| Sprint 1 | May 18 – Jun 14 | Cloudflare infra, RAG pipeline, EU public document indexing (1 language) |
-| Sprint 2 | Jun 15 – Jun 28 | BabelDOC translation pipeline, web frontend, SSE streaming, end-to-end demo |
-| Sprint 3 | Jun 29 – Jul 12 | Matrix protocol, cross-border doc viewer, testing, documentation, final polish |
-
----
-
-## Capstone Rubric Requirements (Non-Negotiable)
-
-- GitHub repo shared with `quantic-grader`
-- Deployed web app (Cloudflare Pages + Workers satisfies this)
-- Trello or GitHub Projects task board
-- Design and testing document
-- GitHub Actions CI/CD
-- Minimum 3 sprints
-- 15-20 min recorded demo — all 4 members on camera with government-issued ID
-- Sprint review recordings at end of each sprint
-
----
-
-## Advisory Contacts
-
-| Person | Org | Status | What They Can Help With |
-|--------|-----|--------|------------------------|
-| Chris Latimer | Vectorize (Hindsight founder) | 🟡 Outreach ready (use updated non-clinical framing) | RAG architecture, Hindsight multilingual setup |
-| Maria Sukhareva | AI Realist, Nuremberg | 🟡 Outreach ready (use updated non-clinical framing) | Multilingual NLP, German market, BabelDOC feasibility |
-| Dr. Robert Steele | Quantic Faculty | 🟡 Schedule via Calendly | Capstone scope, rubric, grading expectations |
-
-**Outreach messages are in `conversations-tracker.md`.** The Chris and Maria messages still use the old clinical framing — update them to cross-border document framing before sending (see Turn 32 prompt in session history).
-
----
-
-## When Editing use-case.md
-
-- **v3.0 is the canonical version.** Do not revert to clinical framing.
-- Section 10 (Odoo) should frame it as "evaluated and rejected," not "viable fallback."
-- Do not add healthcare features to the MVP scope — architecture supports it, capstone does not build it.
-- Only 3 languages in MVP: English, German, French.
-
----
-
-## NotebookLM Video
-
-Two prompts exist (Explainer and Cinematic) from session history. Source list of 15+ links compiled. When regenerating: add the instruction "Phase 1 is cross-border document users, NOT healthcare" to the custom instructions field to prevent the video from defaulting to the old clinical framing.
-
----
-
-## Model Recommendations (for document/diagram tasks)
-
-| Task | Model |
-|------|-------|
-| Editing use-case.md / conversations-tracker.md | **Kimi K2.6** (best instruction-following on structured markdown) |
-| tldraw diagram JSON generation | **Kimi K2.6** |
-| Logic review / second pass | **DeepSeek V4 Pro** |
-| Fast iteration drafts | **MiniMax M2.7 HighSpeed** |
-| This workspace (AdaL) | File ops, planning, prompts, coordination |
-
----
-
-## Essential Commands
-
-All tasks are consolidated in the root `Makefile`:
-
-```bash
-# Development (full stack via Docker Compose)
-make dev
-
-# Linting & Formatting
-make lint               # Ruff (backend) + ESLint (frontend)
-make format             # Ruff + Prettier
-
-# Testing
-make test-backend       # pytest inside container
-make test-frontend      # Vitest
-make test-e2e           # Playwright
-```
-
-### Single backend test
-```bash
-cd evidenceeu/backend
-uv run pytest tests/path/to/test_file.py::test_name -v
-```
-
-### Deploy (CI auto-deploys on push to main)
-```bash
-cd evidenceeu/backend && npx wrangler deploy   # Python Worker
-cd evidenceeu/worker  && npx wrangler deploy   # Proxy Worker
-```
-
-### Critical Gotchas
-- **Use `uv`** for Python deps — not pip. CI uses `uv` for fast installs.
-- **No disk writes** — backend runs in Pyodide (Cloudflare Python Worker). All uploads processed in-memory only.
-- **No direct LLM URLs** — CI has a `grep` check (REM-8) that fails the build if Mistral/OpenAI/etc. URLs appear outside `app/integrations/gateway.py`. All LLM calls must go through Cloudflare AI Gateway.
-- **Dep groups** — `pyproject.toml` has optional groups: `rag`, `ocr`, `translation`, `workers`. Cloudflare deploy uses `workers` group. Local dev may need all groups.
-
----
-
-## Architecture: Request Flow
+## Architecture
 
 ```
-Browser
-  │
-  ▼
-Cloudflare Pages (Next.js frontend)
-  │  /api/v1/*
-  ▼
-Proxy Worker  (evidenceeu/worker/index.ts)       ← TypeScript; D1 binding; routes to backend
-  │  Service Binding: BACKEND
-  ▼
-API Worker    (evidenceeu/backend/app/worker.py)  ← Python WorkerEntrypoint; bridges CF bindings to FastAPI
-  │
-  ▼
-FastAPI app   (evidenceeu/backend/app/main.py)    ← GDPR middleware → routers → services
+Browser → Cloudflare Pages (Next.js) → Proxy Worker (worker/index.ts) → API Worker (backend/app/worker.py) → FastAPI (backend/app/main.py)
 ```
 
-**Key integration points:**
 - Proxy → API Worker via **Service Binding** (not HTTP) — defined in `worker/wrangler.toml`
-- `worker.py` injects `app` into `sys.modules` to fix Wrangler's bundle flattening (do not remove)
+- `worker.py` injects `app` into `sys.modules` to fix Wrangler's bundle flattening
 - All LLM calls → `app/integrations/gateway.py` → Cloudflare AI Gateway (CI-enforced)
 - `GDPRConsentMiddleware` runs on every request; missing consent headers → `451 Unavailable For Legal Reasons`
 
@@ -230,35 +50,175 @@ FastAPI app   (evidenceeu/backend/app/main.py)    ← GDPR middleware → router
 
 ## Key Entry Points
 
-| Subsystem | Entry Point | Notes |
-|-----------|------------|-------|
-| Backend (local) | `evidenceeu/backend/app/main.py` | FastAPI app, lifespan events |
-| Backend (Cloudflare) | `evidenceeu/backend/app/worker.py` | WorkerEntrypoint + sys.modules injection |
-| Proxy Worker | `evidenceeu/worker/index.ts` | Routes `/api/v1/*` to BACKEND binding |
-| CI/CD | `evidenceeu/.github/workflows/ci.yml` | lint → test → deploy on push to main |
+| What | File |
+|------|------|
+| FastAPI app (local) | `backend/app/main.py` |
+| FastAPI app (Cloudflare) | `backend/app/worker.py` |
+| Proxy Worker | `worker/index.ts` |
+| CI/CD | `.github/workflows/ci.yml` |
+| Backend config | `backend/app/core/config.py` |
+| Feature flags | `backend/app/core/dependencies.py` |
+
+---
+
+## Gotchas (Symptom → Cause → Fix)
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| `wrangler deploy` fails with bundling error | `worker.py` sys.modules injection removed | Restore the injection block in `worker.py` |
+| CI fails with "direct LLM URL detected" | URL outside `app/integrations/gateway.py` | Move URL to gateway.py, import from there |
+| `docker compose config` errors on missing `.env` | `frontend/.env.local` doesn't exist | Create stub: `NEXT_PUBLIC_API_URL=http://localhost:8000` |
+| Hindsight crashes with "LLM API key required" | Docker Compose `.env` doesn't inject into containers | Add `env_file: - ./.env` to hindsight service in `docker-compose.yml` |
+| pytest fails with import errors | Wrong dep group installed | Backend uses `workers` group for deploy, full groups for local dev |
+| Backend 451 on all requests | Missing `X-GDPR-Consent` header | Include consent header in requests (see middleware.py) |
+
+---
+
+## Essential Commands
+
+```bash
+make dev                # Full stack via Docker Compose
+make lint               # Ruff (backend) + ESLint (frontend)
+make format             # Ruff + Prettier
+make test-backend       # pytest in container
+make test-frontend      # Vitest
+make test-e2e           # Playwright
+```
+
+### Single backend test
+```bash
+cd backend && uv run pytest tests/path/to/test_file.py::test_name -v
+```
+
+### Deploy (CI auto-deploys on push to main)
+```bash
+cd backend && npx wrangler deploy
+cd worker  && npx wrangler deploy
+```
+
+---
+
+## CI/CD Pipeline
+
+1. **Backend**: Ruff → MyPy → REM-8 security grep → pytest + Codecov
+2. **Frontend**: ESLint → Prettier → Vitest → production build → Storybook → Chromatic → Playwright
+3. **Deploy** (main only): Python Worker → Proxy Worker → CF Pages
+
+**GitHub Secrets**: `CF_API_TOKEN`, `CF_ACCOUNT_ID`, `APP_SECRET_KEY`, `FASTAPI_ORIGIN`
+
+---
+
+## Project Decisions (Don't Re-Litigate)
+
+- **Phase 1 market:** Cross-border migrants, legal professionals, HR — NOT healthcare
+- **Phase 2 market:** Healthcare / EHDS — architecture supports it, capstone excludes it
+- **Odoo:** Evaluated and rejected
+- **3 languages in MVP:** English, German, French
+- **Domain name:** TBD (`evidence.eu` taken)
+
+---
+
+## When Editing use-case.md
+
+- v3.0 is canonical. Do not revert to clinical framing.
+- Section 10 Odoo = "evaluated and rejected," not "viable fallback."
+- Do not add healthcare features to MVP scope.
+
+---
+
+## GitHub Issues — Open (18)
+
+### Sprint 2 (12 open)
+
+| # | Title | Assignees | Status |
+|---|-------|-----------|--------|
+| #11 | UI wireframes | Ahmed, Akira, Karen | Open |
+| #14 | BabelDOC translation pipeline | Karen | Open |
+| #15 | Mistral OCR + Tesseract fallback | Mihai, Akira | Reopened |
+| #18 | Multilingual output viewer | Ahmed | Open |
+| #20 | Translation accuracy test cases | Akira, Karen | Reopened |
+| #21 | End-to-end demo: EN→DE pipeline | Mihai, Ahmed, Karen | Open |
+| #32 | Domain glossary management | Karen | Open |
+| #37 | 3-way OCR benchmark | Akira | Reopened |
+| #40 | Review & finalize SRS | All | Open |
+| #42 | AGPL vs Proprietary (ADR-008) | All | Open |
+| #45 | BabelDOC sidecar runtime | Mihai, Karen | Open |
+| #46 | Licensing follow-up (depends on #42) | Mihai, Karen | Open |
+
+### Sprint 3 (6 open)
+
+| # | Title | Assignees | Status |
+|---|-------|-----------|--------|
+| #24 | Cross-border document comparison view | Ahmed | Open |
+| #26 | Security review & GDPR compliance | Mihai, Karen | Open |
+| #27 | Final Design & Testing document | Akira, Karen, Mihai | Open |
+| #28 | Production deploy (final) | Mihai, Ahmed | Open |
+| #29 | Record 15–20 min demo | All | Open |
+| #30 | Final code freeze & submission | Mihai | Open |
+
+---
+
+## ClickUp — Sprint 2 (18 tasks) & Sprint 3 (13 tasks)
+
+**Sprint 2 list:** `901218355210` | **Sprint 3 list:** `901218355212` | **Space:** `90121672895`
+
+### Sprint 3 Status
+
+| Status | Tasks |
+|--------|-------|
+| ✅ Complete (5) | A11y CI, Perf testing, Favicon, DE+FR seeding, Matrix integration |
+| 🔄 In Progress (2) | Design & Testing doc, Security review |
+| 📋 To Do (6) | Code freeze, Demo recording, Prod deploy, Cross-border view, Sprint 3 review, AGPL decision |
+
+---
 
 ## Config Files
 
 | File | Purpose |
 |------|---------|
-| `evidenceeu/backend/wrangler.toml` | Python Worker config |
-| `evidenceeu/worker/wrangler.toml` | Proxy config (D1 + BACKEND service binding) |
-| `evidenceeu/backend/pyproject.toml` | Python deps, dep groups, hatchling build |
-
-## CI/CD Pipeline
-
-1. **Backend**: Ruff → MyPy → REM-8 security grep → pytest + Codecov
-2. **Frontend**: ESLint → Prettier → Vitest → production build
-3. **Deploy** (main only): Python Worker → Proxy Worker → set CF Secrets
-
-**Secrets needed in GitHub**: `CF_API_TOKEN`, `CF_ACCOUNT_ID`, `APP_SECRET_KEY`, `FASTAPI_ORIGIN`
+| `backend/wrangler.toml` | Python Worker config |
+| `worker/wrangler.toml` | Proxy config (D1 + BACKEND service binding) |
+| `frontend/wrangler.toml` | Pages config |
+| `backend/pyproject.toml` | Python deps, dep groups, hatchling build |
+| `docker-compose.yml` | Local dev stack (backend + Hindsight + proxy) |
+| `.env` (root) | Docker Compose interpolation — canonical Groq key here |
+| `backend/.env` | Backend runtime — must match root `.env` |
 
 ---
 
-## Active API Endpoints
+## Capstone Rubric (Non-Negotiable)
 
-| Method | Path | Status |
-|--------|------|--------|
-| GET | `/api/v1/health` | ✅ Live |
-| POST | `/api/v1/documents/` | ✅ Live (multipart PDF/DOCX/PNG, in-memory only) |
-| GET | `/api/v1/search/` | 🟡 SSE stub — real results in Sprint 2 (Hindsight RAG) |
+- GitHub repo shared with `quantic-grader`
+- Deployed web app (Cloudflare Pages + Workers)
+- Task board (ClickUp)
+- Design and testing document
+- GitHub Actions CI/CD
+- Minimum 3 sprints
+- 15–20 min recorded demo — all 4 on camera with government-issued ID
+- Sprint review recordings
+
+---
+
+## Advisory Contacts (for reference only)
+
+| Person | Org | Topic |
+|--------|-----|-------|
+| Chris Latimer | Vectorize (Hindsight) | RAG architecture |
+| Maria Sukhareva | AI Realist, Nuremberg | Multilingual NLP, German market |
+| Dr. Robert Steele | Quantic Faculty | Capstone scope, grading |
+
+Outreach templates in `conversations-tracker.md`. Update clinical framing to cross-border before sending.
+
+---
+
+## Reference Docs (read on demand)
+
+| Doc | When to read |
+|-----|-------------|
+| `use-case.md` | Product decisions, feature scope |
+| `docs/design-and-testing.md` | Testing strategy, architecture details |
+| `docs/requirements.md` | SRS spec |
+| `docs/adr/` | Architecture decision records (11 total) |
+| `docs/submission/pre-freeze-checklist.md` | Submission readiness |
+| `docs/testing/` | Test cases, benchmark results |
+| `diagrams/*.json` | tldraw architecture diagrams |

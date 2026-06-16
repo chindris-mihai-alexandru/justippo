@@ -288,7 +288,7 @@ During the team meeting on May 6, 2026, Ahmed proposed an AI-powered business in
 - **Technical ambition:** The architecture (FastAPI, Hindsight, BabelDOC, Matrix, Cloudflare) demonstrates a broader range of AI engineering techniques
 - **Future optionality:** The same architecture extends to healthcare, legal, and African markets without rebuilding
 
-The Odoo concept remains documented as a viable fallback if the team encounters unexpected blockers during Sprint 1.
+The Odoo concept was evaluated and rejected during Sprint 1 planning — the team confirmed the cross-border document use case is stronger for the capstone.
 
 ---
 

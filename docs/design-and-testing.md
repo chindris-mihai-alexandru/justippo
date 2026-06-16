@@ -1,12 +1,12 @@
 # EvidenceEU — Final Design & Testing Document
 
-**Version:** 2.0  
+**Version:** 2.1  
 **Date:** 2026-06-16  
 **Author:** Mihai Chindriș  
 **Contributors:** Karen Mariano (Translation/UX/DE Testing), Ahmed Hassan (Frontend), Akira Dheena (QA/Docs)  
 **Program:** MSSE Capstone, Quantic School of Business and Technology  
 **Repository:** [chindris-mihai-alexandru/evidence-eu](https://github.com/chindris-mihai-alexandru/evidence-eu)  
-**Status:** Sprint 2 — Submission-ready pending Karen's translation/UX contributions
+**Status:** Sprint 3 — Pending final updates (Security review, Sprint 3 sections, demo artifacts)
 
 ---
 
@@ -245,7 +245,7 @@ See: [`docs/testing/multilingual-recall.md`](testing/multilingual-recall.md) and
 
 | ID | Limitation | Severity | Mitigation | Owner |
 |----|-----------|----------|------------|-------|
-| L-01 | RAG uses stub mode (Hindsight not yet wired) | Medium | Stubbed responses; real pipeline Sprint 2 | Mihai |
+| L-01 | RAG stub fallback when Hindsight unavailable | Medium | Graceful fallback to stub SSE stream; real results require Hindsight running | Mihai |
 | L-02 | `ß` → `SS` case folding not handled by Python `re.IGNORECASE` | Low | Test cases avoid `ß`; documented constraint | Mihai |
 | L-03 | Pyodide cold start ~2-3s on Cloudflare | Medium | Monitor TTFB p99; warm-up pings planned | Mihai |
 | L-04 | BabelDOC AGPL transitive dependency | High | ADR-008 open-core strategy; legal review pending | Team |
@@ -253,8 +253,8 @@ See: [`docs/testing/multilingual-recall.md`](testing/multilingual-recall.md) and
 | L-06 | Translation mock-based only (no real model output yet) | Medium | Real model testing after BabelDOC wiring | Karen |
 | L-07 | German/French Tesseract language packs not installed in prod | Low | Docker image update in Sprint 3 | Mihai |
 | L-08 | Graph spreading RAG mode not activated | Low | Requires larger entity-relationship corpus | Mihai |
-| L-09 | Matrix protocol not yet integrated | Medium | Sprint 3 deliverable (ADR-003) | Sprint 3 |
-| L-10 | Frontend E2E tests deferred to Sprint 3 | Low | Covered by Storybook interaction tests | Ahmed |
+| L-09 | ~~Matrix protocol not yet integrated~~ | ~~Medium~~ | ✅ Integrated (Sprint 3, commits 5cee8d5–b03ca06) | Done |
+| L-10 | ~~Frontend E2E tests deferred to Sprint 3~~ | ~~Low~~ | ✅ Playwright specs delivered (4 specs + POM + fixtures) | Done |
 | L-11 | Glossary lookup API (FR-12) not implemented — no `/api/v1/glossary` route or D1 `glossaries` table | Medium | Glossary *extraction* exists (`extract_terms()`); lookup API + persistence tracked in open Issue #32 | Karen |
 
 ### 6.2 Risk Register
@@ -372,4 +372,4 @@ The project follows the **open-core licensing strategy** defined in ADR-008:
 
 ---
 
-*Document version 2.0 — Sprint 2 close. Last updated 2026-06-16 by Mihai Chindriș.*
+*Document version 2.1 — Sprint 2 close. Last updated 2026-06-16 by Mihai Chindriș.*

@@ -99,6 +99,6 @@ The final pass of this checklist runs the week of July 7–12 before tagging `v1
 
 | Sprint | Dates | Status |
 |--------|-------|--------|
-| Sprint 1 | May 18 – Jun 14 | 🔄 In progress |
-| Sprint 2 | Jun 15 – Jun 28 | ⏳ Not started |
+| Sprint 1 | May 18 – Jun 14 | ✅ Complete |
+| Sprint 2 | Jun 15 – Jun 28 | ✅ Complete |
 | Sprint 3 | Jun 29 – Jul 12 | ⏳ Not started |
