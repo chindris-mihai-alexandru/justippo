@@ -4,9 +4,21 @@ import { DocumentComparison } from "./DocumentComparison";
 
 const MOCK_BLOCKS = [
   { type: "unchanged" as const, sourceText: "Member States shall ensure reimbursement." },
-  { type: "modified" as const, sourceText: "The costs shall be refunded.", targetText: "The costs shall be reimbursed." },
-  { type: "added" as const, sourceText: "New paragraph on digital health records.", targetText: "Neuer Absatz über digitale Gesundheitsakten." },
-  { type: "removed" as const, sourceText: "Outdated fee schedule from 2010.", targetText: "Veraltetes Gebührenverzeichnis von 2010." },
+  {
+    type: "modified" as const,
+    sourceText: "The costs shall be refunded.",
+    targetText: "The costs shall be reimbursed.",
+  },
+  {
+    type: "added" as const,
+    sourceText: "New paragraph on digital health records.",
+    targetText: "Neuer Absatz über digitale Gesundheitsakten.",
+  },
+  {
+    type: "removed" as const,
+    sourceText: "Outdated fee schedule from 2010.",
+    targetText: "Veraltetes Gebührenverzeichnis von 2010.",
+  },
   { type: "unchanged" as const, sourceText: "Article 8 — Prescription rules." },
 ];
 

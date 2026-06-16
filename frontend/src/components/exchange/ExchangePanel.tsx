@@ -31,7 +31,6 @@ const MATRIX_ENABLED = process.env.NEXT_PUBLIC_ENABLE_MATRIX_EXCHANGE === "true"
 export function ExchangePanel() {
   return (
     <aside className={styles["ep-panel"]} aria-label="Document exchange panel">
-
       {/* ── 1. Document Upload (always visible — primary CTA) ───────── */}
       <section className={styles["ep-section"]} aria-labelledby="ep-upload-heading">
         <h2 id="ep-upload-heading" className={styles["ep-section-title"]}>
@@ -59,14 +58,16 @@ export function ExchangePanel() {
             role="status"
             aria-label="Matrix Exchange is temporarily unavailable"
           >
-            <span className={styles["ep-maintenance-icon"]} aria-hidden="true">🔧</span>
+            <span className={styles["ep-maintenance-icon"]} aria-hidden="true">
+              🔧
+            </span>
             <div className={styles["ep-maintenance-text"]}>
               <strong className={styles["ep-maintenance-title"]}>
                 Secure Exchange is temporarily offline
               </strong>
               <p className={styles["ep-maintenance-body"]}>
-                Matrix Exchange features are currently offline for scheduled
-                maintenance. They will be available in the next update.
+                Matrix Exchange features are currently offline for scheduled maintenance. They will
+                be available in the next update.
               </p>
               <p className={styles["ep-maintenance-eta"]}>
                 Expected availability: Sprint 3 release
@@ -82,14 +83,17 @@ export function ExchangePanel() {
             hidden="until-found" keeps content searchable via Ctrl+F.
           */
           <div className={styles["ep-accordion"]}>
-
             {/* Connected Rooms — collapsed by default */}
             <details className={styles["ep-accordion-item"]} id="accordion-rooms">
               <summary className={styles["ep-accordion-summary"]} id="summary-rooms">
-                <span className={styles["ep-accordion-icon"]} aria-hidden="true">🔒</span>
+                <span className={styles["ep-accordion-icon"]} aria-hidden="true">
+                  🔒
+                </span>
                 <span>Connected Matrix Rooms</span>
                 <span className={styles["ep-accordion-badge"]}>{MATRIX_ROOMS.length}</span>
-                <span className={styles["ep-accordion-chevron"]} aria-hidden="true">›</span>
+                <span className={styles["ep-accordion-chevron"]} aria-hidden="true">
+                  ›
+                </span>
               </summary>
 
               {/* hidden="until-found" → searchable even when collapsed */}
@@ -104,10 +108,7 @@ export function ExchangePanel() {
                       <span className={styles["ep-room-name"]}>{room.name}</span>
                       <span className={styles["ep-room-meta"]}>
                         {room.members} members
-                        <span
-                          className={styles["ep-e2e-badge"]}
-                          aria-label="End-to-end encrypted"
-                        >
+                        <span className={styles["ep-e2e-badge"]} aria-label="End-to-end encrypted">
                           🔒 E2E
                         </span>
                       </span>
@@ -120,12 +121,16 @@ export function ExchangePanel() {
             {/* Pending Exchanges — collapsed by default */}
             <details className={styles["ep-accordion-item"]} id="accordion-pending">
               <summary className={styles["ep-accordion-summary"]} id="summary-pending">
-                <span className={styles["ep-accordion-icon"]} aria-hidden="true">📤</span>
+                <span className={styles["ep-accordion-icon"]} aria-hidden="true">
+                  📤
+                </span>
                 <span>Pending Exchanges</span>
                 <span className={styles["ep-accordion-badge"]}>
                   {PENDING_EXCHANGES.filter((e) => e.status === "awaiting").length}
                 </span>
-                <span className={styles["ep-accordion-chevron"]} aria-hidden="true">›</span>
+                <span className={styles["ep-accordion-chevron"]} aria-hidden="true">
+                  ›
+                </span>
               </summary>
 
               <div className={styles["ep-accordion-body"]} hidden>
@@ -141,7 +146,9 @@ export function ExchangePanel() {
                     >
                       <div className={styles["ep-exchange-file"]}>
                         <span className={styles["ep-exchange-filename"]}>{ex.filename}</span>
-                        <span className={styles["ep-exchange-arrow"]} aria-hidden="true">→</span>
+                        <span className={styles["ep-exchange-arrow"]} aria-hidden="true">
+                          →
+                        </span>
                         <span className={styles["ep-exchange-recipient"]}>{ex.recipient}</span>
                       </div>
                       <span
@@ -155,7 +162,6 @@ export function ExchangePanel() {
                 </ul>
               </div>
             </details>
-
           </div>
         )}
       </section>
@@ -166,10 +172,7 @@ export function ExchangePanel() {
         <span>All transfers E2E encrypted via Matrix SDK</span>
       </div>
       <div className={styles["ep-gdpr-note"]} role="note">
-        <span
-          className={styles["ep-e2e-indicator"]}
-          aria-label="End-to-end encryption active"
-        >
+        <span className={styles["ep-e2e-indicator"]} aria-label="End-to-end encryption active">
           🔒 E2E Encrypt: ON
         </span>
         <span className={styles["ep-gdpr-label"]} aria-label="GDPR compliant">

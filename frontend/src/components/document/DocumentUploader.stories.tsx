@@ -33,7 +33,9 @@ export const FileSelected: Story = {
     await userEvent.upload(dropzone.querySelector("input")!, file);
 
     await expect(canvas.getByText(/contract.pdf/)).toBeInTheDocument();
-    await expect(canvas.getByRole("button", { name: /submit contract.pdf for processing/i })).toBeEnabled();
+    await expect(
+      canvas.getByRole("button", { name: /submit contract.pdf for processing/i })
+    ).toBeEnabled();
   },
 };
 
@@ -42,7 +44,9 @@ export const ErrorFileTooLarge: Story = {
     const canvas = within(canvasElement);
     const dropzone = canvas.getByRole("button", { name: /drag and drop/i });
 
-    const bigFile = new File(["x".repeat(20 * 1024 * 1024)], "huge.pdf", { type: "application/pdf" });
+    const bigFile = new File(["x".repeat(20 * 1024 * 1024)], "huge.pdf", {
+      type: "application/pdf",
+    });
     await userEvent.upload(dropzone.querySelector("input")!, bigFile);
 
     await expect(canvas.getByRole("alert")).toHaveTextContent(/above the 15 MB limit/i);

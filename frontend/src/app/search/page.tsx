@@ -11,13 +11,13 @@
  * Sprint 2: replace search() with searchStream() SSE implementation.
  */
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { SearchBar } from "@/components/search/SearchBar";
 import { SearchResults } from "@/components/search/SearchResults";
 import "@/app/tokens.css";
 import styles from "./SearchPage.module.css";
-import type { SearchResult } from "@/lib/api";
+import { searchStream, type SearchResult } from "@/lib/api";
 
 type SearchState =
   | { status: "idle" }
@@ -25,47 +25,79 @@ type SearchState =
   | { status: "done"; result: SearchResult }
   | { status: "error"; message: string };
 
-async function fetchSearch(query: string, language: string): Promise<SearchResult> {
-  const apiBase = process.env.NEXT_PUBLIC_API_URL ?? "";
-  const params = new URLSearchParams({ query, language });
-  const res = await fetch(`${apiBase}/api/v1/search/?${params.toString()}`, {
-    headers: { "Accept": "application/json" },
-  });
-
-  if (!res.ok) {
-    throw new Error(`Search failed (${res.status} ${res.statusText})`);
-  }
-
-  const data = await res.json() as Partial<SearchResult>;
-  return {
-    answer:         data.answer         ?? "(Sprint 1 stub — real RAG results in Sprint 2)",
-    sources:        data.sources        ?? [],
-    queryLanguage:  data.queryLanguage  ?? language,
-    resultLanguages: data.resultLanguages ?? ["en"],
-  };
-}
-
 function SearchPageInner() {
-  const router       = useRouter();
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialQuery = searchParams.get("q") ?? "";
 
-  const [query,    setQuery]    = useState(initialQuery);
+  const [query, setQuery] = useState(initialQuery);
   const [language, setLanguage] = useState("auto");
-  const [state,    setState]    = useState<SearchState>({ status: "idle" });
+  const [state, setState] = useState<SearchState>({ status: "idle" });
+  const cleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    setQuery(initialQuery);
+  }, [initialQuery]);
 
   useEffect(() => {
     if (initialQuery) {
       runSearch(initialQuery, language);
+    } else {
+      setState({ status: "idle" });
     }
+    return () => {
+      if (cleanupRef.current) cleanupRef.current();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [initialQuery]);
 
   async function runSearch(q: string, lang: string) {
+    if (cleanupRef.current) {
+      cleanupRef.current();
+      cleanupRef.current = null;
+    }
+
     setState({ status: "loading" });
+    let answerText = "";
+
     try {
-      const result = await fetchSearch(q, lang);
-      setState({ status: "done", result });
+      const cleanup = searchStream(
+        q,
+        lang,
+        (token) => {
+          answerText += token;
+          setState({
+            status: "done",
+            result: {
+              answer: answerText,
+              sources: [],
+              queryLanguage: lang,
+              resultLanguages: ["en"],
+            },
+          });
+        },
+        (sources) => {
+          setState((prev) => {
+            if (prev.status === "done") {
+              return {
+                status: "done",
+                result: {
+                  ...prev.result,
+                  sources: sources || [],
+                },
+              };
+            }
+            return prev;
+          });
+        },
+        (err) => {
+          setState({
+            status: "error",
+            message: err.message || "An error occurred during search streaming.",
+          });
+        }
+      );
+      cleanupRef.current = cleanup;
     } catch (err) {
       setState({
         status: "error",
@@ -95,14 +127,16 @@ function SearchPageInner() {
       <div className={styles["sp-stub-notice"]} role="note">
         <span aria-hidden="true">🔧</span>
         <span>
-          <strong>Sprint 1:</strong> Search calls the live backend stub.
-          Real RAG results (Hindsight 4-way hybrid) ship in Sprint 2.
+          <strong>Sprint 1:</strong> Search calls the live backend stub. Real RAG results (Hindsight
+          4-way hybrid) ship in Sprint 2.
         </span>
       </div>
 
       {state.status === "idle" && (
         <div className={styles["sp-empty-state"]} aria-live="polite">
-          <span className={styles["sp-empty-icon"]} aria-hidden="true">📄</span>
+          <span className={styles["sp-empty-icon"]} aria-hidden="true">
+            📄
+          </span>
           <p className={styles["sp-empty-text"]}>
             Enter a query to search EU documents across EN, DE, and FR.
           </p>
@@ -111,7 +145,9 @@ function SearchPageInner() {
 
       {state.status === "loading" && (
         <div aria-live="polite" aria-label="Searching…" className={styles["sp-empty-state"]}>
-          <span className={styles["sp-empty-icon"]} aria-hidden="true">⏳</span>
+          <span className={styles["sp-empty-icon"]} aria-hidden="true">
+            ⏳
+          </span>
           <p className={styles["sp-empty-text"]}>Searching…</p>
         </div>
       )}
@@ -156,7 +192,9 @@ export default function SearchPage() {
       fallback={
         <main id="main-content" className={styles["sp-page"]}>
           <div className={styles["sp-empty-state"]}>
-            <span className={styles["sp-empty-icon"]} aria-hidden="true">📄</span>
+            <span className={styles["sp-empty-icon"]} aria-hidden="true">
+              📄
+            </span>
             <p className={styles["sp-empty-text"]}>Loading search…</p>
           </div>
         </main>

@@ -162,6 +162,9 @@ describe("DocumentUploader", () => {
   it("drop zone has aria-describedby pointing to constraints", () => {
     render(<DocumentUploader />);
     const dropzone = screen.getByRole("button", { name: /drag and drop/i });
-    expect(dropzone).toHaveAttribute("aria-describedby", expect.stringContaining("upload-constraints"));
+    expect(dropzone).toHaveAttribute(
+      "aria-describedby",
+      expect.stringContaining("upload-constraints")
+    );
   });
 });

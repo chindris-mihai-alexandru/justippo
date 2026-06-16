@@ -25,6 +25,7 @@
 
 import { useState, useRef, useCallback, KeyboardEvent, DragEvent } from "react";
 import styles from "./DocumentUploader.module.css";
+import { uploadDocument } from "../../lib/api";
 
 const MAX_BYTES = 15 * 1024 * 1024; // 15 MB
 const MAX_LABEL = "15 MB";
@@ -39,9 +40,13 @@ type UploadState =
   | { status: "idle" }
   | { status: "dragover" }
   | { status: "selected"; file: File }
+  | { status: "uploading"; file: File }
+  | { status: "success"; documentId: string; filename: string }
   | { status: "error"; message: string; hint: string };
 
-function validateFile(file: File): { valid: true } | { valid: false; message: string; hint: string } {
+function validateFile(
+  file: File
+): { valid: true } | { valid: false; message: string; hint: string } {
   // Size check — MUST happen before type check so a huge file never triggers
   // any type-specific processing (avoids even reading the MIME type from a 1GB file)
   if (file.size > MAX_BYTES) {
@@ -133,15 +138,33 @@ export function DocumentUploader({
     if (inputRef.current) inputRef.current.value = "";
   }, []);
 
+  const handleUpload = useCallback(async () => {
+    if (state.status !== "selected") return;
+    const file = state.file;
+    setState({ status: "uploading", file });
+    try {
+      const { documentId } = await uploadDocument(file);
+      setState({ status: "success", documentId, filename: file.name });
+    } catch (err) {
+      setState({
+        status: "error",
+        message: err instanceof Error ? err.message : "Upload failed.",
+        hint: "Please check your network connection and try again.",
+      });
+    }
+  }, [state]);
+
   const isDragover = state.status === "dragover";
   const hasError = state.status === "error";
-  const hasFile = state.status === "selected";
+  const hasFile = state.status === "selected" || state.status === "uploading";
+  const isUploading = state.status === "uploading";
+  const isSuccess = state.status === "success";
 
   const dropzoneClass = [
     styles["uploader-dropzone"],
     isDragover && styles["uploader-dropzone--dragover"],
     hasError && styles["uploader-dropzone--error"],
-    hasFile && styles["uploader-dropzone--success"],
+    (hasFile || isSuccess) && styles["uploader-dropzone--success"],
   ]
     .filter(Boolean)
     .join(" ");
@@ -179,7 +202,7 @@ export function DocumentUploader({
           onChange={handleInputChange}
         />
 
-        {!hasFile && !hasError && (
+        {!hasFile && !isSuccess && !hasError && (
           <div className={styles["uploader-idle-content"]} aria-hidden={isDragover}>
             <span className={styles["uploader-icon"]} aria-hidden="true">
               {isDragover ? "📂" : "📎"}
@@ -191,12 +214,38 @@ export function DocumentUploader({
           </div>
         )}
 
-        {hasFile && state.status === "selected" && (
+        {state.status === "selected" && (
           <div className={styles["uploader-preview"]} lang="en">
-            <span className={styles["uploader-icon"]} aria-hidden="true">✅</span>
+            <span className={styles["uploader-icon"]} aria-hidden="true">
+              ✅
+            </span>
             <span className={styles["uploader-filename"]}>{state.file.name}</span>
             <span className={styles["uploader-filesize"]}>
               {(state.file.size / (1024 * 1024)).toFixed(2)} MB
+            </span>
+          </div>
+        )}
+
+        {state.status === "uploading" && (
+          <div className={styles["uploader-preview"]} lang="en">
+            <span className={styles["uploader-icon"]} aria-hidden="true">
+              ⏳
+            </span>
+            <span className={styles["uploader-filename"]}>Uploading {state.file.name}…</span>
+            <span className={styles["uploader-filesize"]}>
+              {(state.file.size / (1024 * 1024)).toFixed(2)} MB
+            </span>
+          </div>
+        )}
+
+        {state.status === "success" && (
+          <div className={styles["uploader-preview"]} lang="en">
+            <span className={styles["uploader-icon"]} aria-hidden="true">
+              🎉
+            </span>
+            <span className={styles["uploader-filename"]}>{state.filename}</span>
+            <span className={styles["uploader-filesize"]}>
+              Upload Successful! ID: {state.documentId}
             </span>
           </div>
         )}
@@ -222,7 +271,9 @@ export function DocumentUploader({
       >
         {hasError && state.status === "error" && (
           <div className={styles["uploader-error-box"]}>
-            <span className={styles["uploader-error-icon"]} aria-hidden="true">⚠️</span>
+            <span className={styles["uploader-error-icon"]} aria-hidden="true">
+              ⚠️
+            </span>
             <div className={styles["uploader-error-text"]}>
               <strong className={styles["uploader-error-title"]}>{state.message}</strong>
               <span className={styles["uploader-error-hint"]}>{state.hint}</span>
@@ -241,7 +292,7 @@ export function DocumentUploader({
       </div>
 
       {/* Submit — only enabled after a valid file is selected */}
-      {hasFile && (
+      {(hasFile || isSuccess) && (
         <div className={styles["uploader-submit-row"]}>
           <button
             id="btn-upload-submit"
@@ -265,7 +316,7 @@ export function DocumentUploader({
             }}
             disabled={isUploading}
           >
-            Cancel
+            {isSuccess ? "Close" : "Cancel"}
           </button>
         </div>
       )}

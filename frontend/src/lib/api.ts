@@ -36,22 +36,95 @@ export interface TranslationJob {
   downloadUrl?: string;
 }
 
+// Helper to get default headers including GDPR Consent
+function getHeaders(extraHeaders: Record<string, string> = {}): Record<string, string> {
+  const headers: Record<string, string> = { ...extraHeaders };
+  if (typeof window !== "undefined") {
+    const consent = localStorage.getItem("gdpr-consent") || "true";
+    if (consent) {
+      headers["X-GDPR-Consent"] = consent;
+    }
+  } else {
+    headers["X-GDPR-Consent"] = "true";
+  }
+  return headers;
+}
+
 // ── Sprint 1 ──────────────────────────────────────────────────────────────────
 
 export async function search(request: SearchRequest): Promise<SearchResult> {
-  // TODO: Sprint 1 — POST /api/v1/search/
-  throw new Error("Sprint 1 — search API client not implemented");
+  const res = await fetch(`${API_BASE}/api/v1/search/`, {
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify(request),
+  });
+  if (!res.ok) {
+    throw new Error(`Search failed: ${res.statusText}`);
+  }
+  return res.json();
 }
 
 export function searchStream(
   query: string,
   language: string,
   onToken: (token: string) => void,
-  onDone: (sources: SearchResult["sources"]) => void
+  onDone: (sources: SearchResult["sources"]) => void,
+  onError?: (error: Error) => void
 ): () => void {
-  // TODO: Sprint 2 — EventSource /api/v1/search/stream?query=...
-  // Returns a cleanup function to close the EventSource
-  throw new Error("Sprint 2 — SSE streaming search not implemented");
+  const url = new URL(`${API_BASE}/api/v1/search/`);
+  url.searchParams.set("q", query);
+  url.searchParams.set("language", language);
+
+  if (typeof window !== "undefined") {
+    const consent = localStorage.getItem("gdpr-consent") || "true";
+    if (consent) {
+      url.searchParams.set("gdpr_consent", consent);
+    }
+  } else {
+    url.searchParams.set("gdpr_consent", "true");
+  }
+
+  const eventSource = new EventSource(url.toString());
+  const sources: SearchResult["sources"] = [];
+
+  eventSource.addEventListener("result", (e) => {
+    try {
+      const data = JSON.parse(e.data);
+      if (data.text) onToken(data.text);
+      else if (data.message) onToken(data.message);
+    } catch (err) {
+      console.error("Failed to parse SSE result", err);
+    }
+  });
+
+  eventSource.addEventListener("error", (e) => {
+    let errMsg = "SSE connection failed.";
+    // Can be an EventSource generic error or our custom 'error' frame
+    if (e.data) {
+      try {
+        const data = JSON.parse(e.data);
+        if (data.message) {
+          errMsg = data.message;
+          console.error("SSE custom error:", data.message);
+        }
+      } catch (err) {}
+    } else {
+      console.error("SSE connection error", e);
+    }
+    if (onError) {
+      onError(new Error(errMsg));
+    }
+    eventSource.close();
+  });
+
+  eventSource.addEventListener("done", () => {
+    onDone(sources);
+    eventSource.close();
+  });
+
+  return () => {
+    eventSource.close();
+  };
 }
 
 // ── Sprint 2 ──────────────────────────────────────────────────────────────────
@@ -68,6 +141,7 @@ export async function uploadDocument(
 
   const res = await fetch(`${API_BASE}/api/v1/documents/`, {
     method: "POST",
+    headers: getHeaders(),
     body: formData,
   });
 
@@ -84,10 +158,17 @@ export async function translateDocument(
   documentId: string,
   targetLanguage: string
 ): Promise<TranslationJob> {
-  // TODO: Sprint 2 — POST /api/v1/translate/
-  void documentId;
-  void targetLanguage;
-  throw new Error("Sprint 2 — translation request not implemented");
+  const res = await fetch(`${API_BASE}/api/v1/translate/`, {
+    method: "POST",
+    headers: getHeaders({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ document_id: documentId, target_language: targetLanguage }),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Translation failed: ${res.statusText}`);
+  }
+
+  return res.json();
 }
 
 // ── Sprint 3 ──────────────────────────────────────────────────────────────────

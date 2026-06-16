@@ -79,27 +79,13 @@ describe("SearchResults", () => {
   // ── Sources list ────────────────────────────────────────────────────────
 
   it("renders all source titles", () => {
-    render(
-      <SearchResults
-        query="q"
-        answer="a"
-        sources={MOCK_SOURCES}
-        queryLanguage="en"
-      />
-    );
+    render(<SearchResults query="q" answer="a" sources={MOCK_SOURCES} queryLanguage="en" />);
     expect(screen.getByText("Directive 2011/24/EU")).toBeInTheDocument();
     expect(screen.getByText("Richtlinie 2011/24/EU")).toBeInTheDocument();
   });
 
   it("renders source language badges in uppercase", () => {
-    render(
-      <SearchResults
-        query="q"
-        answer="a"
-        sources={MOCK_SOURCES}
-        queryLanguage="en"
-      />
-    );
+    render(<SearchResults query="q" answer="a" sources={MOCK_SOURCES} queryLanguage="en" />);
     // EN badge in header + source badge
     const enBadges = screen.getAllByText("EN");
     expect(enBadges.length).toBeGreaterThanOrEqual(1);
@@ -107,28 +93,12 @@ describe("SearchResults", () => {
   });
 
   it("renders source excerpt text", () => {
-    render(
-      <SearchResults
-        query="q"
-        answer="a"
-        sources={MOCK_SOURCES}
-        queryLanguage="en"
-      />
-    );
-    expect(
-      screen.getByText(/Cross-border healthcare directive/i)
-    ).toBeInTheDocument();
+    render(<SearchResults query="q" answer="a" sources={MOCK_SOURCES} queryLanguage="en" />);
+    expect(screen.getByText(/Cross-border healthcare directive/i)).toBeInTheDocument();
   });
 
   it("renders source links with target=_blank and noopener", () => {
-    render(
-      <SearchResults
-        query="q"
-        answer="a"
-        sources={MOCK_SOURCES}
-        queryLanguage="en"
-      />
-    );
+    render(<SearchResults query="q" answer="a" sources={MOCK_SOURCES} queryLanguage="en" />);
     const link = screen.getByRole("link", { name: /Directive 2011\/24\/EU/i });
     expect(link).toHaveAttribute("target", "_blank");
     expect(link).toHaveAttribute("rel", "noopener noreferrer");
@@ -138,26 +108,12 @@ describe("SearchResults", () => {
   // ── Empty state ─────────────────────────────────────────────────────────
 
   it("shows empty state when sources array is empty", () => {
-    render(
-      <SearchResults
-        query="q"
-        answer="a"
-        sources={[]}
-        queryLanguage="en"
-      />
-    );
+    render(<SearchResults query="q" answer="a" sources={[]} queryLanguage="en" />);
     expect(screen.getByText(/No sources returned/i)).toBeInTheDocument();
   });
 
   it("does NOT show sources list when sources is empty", () => {
-    render(
-      <SearchResults
-        query="q"
-        answer="a"
-        sources={[]}
-        queryLanguage="en"
-      />
-    );
+    render(<SearchResults query="q" answer="a" sources={[]} queryLanguage="en" />);
     expect(screen.queryByText(/Sources \(/i)).not.toBeInTheDocument();
   });
 
@@ -192,14 +148,7 @@ describe("SearchResults", () => {
   });
 
   it("does NOT show retry button when onRetry is not provided", () => {
-    render(
-      <SearchResults
-        query="q"
-        answer="a"
-        sources={MOCK_SOURCES}
-        queryLanguage="en"
-      />
-    );
+    render(<SearchResults query="q" answer="a" sources={MOCK_SOURCES} queryLanguage="en" />);
     expect(screen.queryByRole("button", { name: /try again/i })).not.toBeInTheDocument();
   });
 });

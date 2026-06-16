@@ -38,10 +38,7 @@ export function DocumentViewer({
   const [showGlossaryPanel, setShowGlossaryPanel] = useState(false);
 
   return (
-    <article
-      className={styles["dv-article"]}
-      aria-label={`Document viewer: ${filename}`}
-    >
+    <article className={styles["dv-article"]} aria-label={`Document viewer: ${filename}`}>
       {/* ── Toolbar ─────────────────────────────────────────────────── */}
       <div className={styles["dv-toolbar"]} role="toolbar" aria-label="Document controls">
         <span className={styles["dv-page-indicator"]} aria-live="polite">
@@ -92,7 +89,9 @@ export function DocumentViewer({
               Badge contrast: dark navy text (#1e3a5f) on pale blue (#dbeafe)
               → contrast ratio ≈ 7.2:1  ✓ WCAG AA + AAA
             */}
-            <span className={`${styles["dv-badge"]} ${styles["dv-badge--original"]}`}>Original</span>
+            <span className={`${styles["dv-badge"]} ${styles["dv-badge--original"]}`}>
+              Original
+            </span>
             <span>English (EN)</span>
           </div>
           <div className={`${styles["dv-col-header"]} ${styles["dv-col-header--translated"]}`}>
@@ -100,7 +99,9 @@ export function DocumentViewer({
               Badge contrast: white text (#ffffff) on deep purple (#6b21a8)
               → contrast ratio ≈ 7.5:1  ✓ WCAG AA + AAA
             */}
-            <span className={`${styles["dv-badge"]} ${styles["dv-badge--translated"]}`}>Translated</span>
+            <span className={`${styles["dv-badge"]} ${styles["dv-badge--translated"]}`}>
+              Translated
+            </span>
             <span>Deutsch (DE)</span>
           </div>
         </div>
@@ -120,11 +121,7 @@ export function DocumentViewer({
             <h3 className={styles["dv-doc-subheading"]}>{EN_CONTENT.subheading}</h3>
             <p className={styles["dv-doc-body"]}>{EN_CONTENT.body}</p>
 
-            <div
-              className={styles["dv-doc-table-label"]}
-              role="note"
-              aria-label="Table reference"
-            >
+            <div className={styles["dv-doc-table-label"]} role="note" aria-label="Table reference">
               {EN_CONTENT.table}
             </div>
 
@@ -146,11 +143,7 @@ export function DocumentViewer({
             <h3 className={styles["dv-doc-subheading"]}>{DE_CONTENT.subheading}</h3>
             <p className={styles["dv-doc-body"]}>{DE_CONTENT.body}</p>
 
-            <div
-              className={styles["dv-doc-table-label"]}
-              role="note"
-              aria-label="Tabellenreferenz"
-            >
+            <div className={styles["dv-doc-table-label"]} role="note" aria-label="Tabellenreferenz">
               {DE_CONTENT.table}
             </div>
 
@@ -179,10 +172,7 @@ export function DocumentViewer({
                   Badge contrast: white (#ffffff) on deep indigo (#3730a3)
                   → contrast ratio ≈ 8.9:1  ✓ WCAG AA + AAA
                 */}
-                <span
-                  className={`${styles["dv-badge"]} ${styles["dv-badge--glossary"]}`}
-                  lang="en"
-                >
+                <span className={`${styles["dv-badge"]} ${styles["dv-badge--glossary"]}`} lang="en">
                   ✦ Glossary Override Active
                 </span>
                 <span
@@ -218,18 +208,13 @@ export function DocumentViewer({
             </div>
 
             {/* Glossary disclosure panel */}
-            {showGlossaryPanel && (
-              <GlossaryOverridePanel id="glossary-panel" />
-            )}
+            {showGlossaryPanel && <GlossaryOverridePanel id="glossary-panel" />}
           </div>
         </div>
       </section>
 
       {/* ── Pagination ──────────────────────────────────────────────── */}
-      <nav
-        className={styles["dv-pagination"]}
-        aria-label="Document page navigation"
-      >
+      <nav className={styles["dv-pagination"]} aria-label="Document page navigation">
         <button
           id="btn-prev-page"
           type="button"

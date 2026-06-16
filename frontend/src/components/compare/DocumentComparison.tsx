@@ -86,7 +86,9 @@ export function DocumentComparison({
             </span>
             <h2 className={styles["dc-title"]}>{sourceTitle}</h2>
           </div>
-          <span className={styles["dc-vs"]} aria-hidden="true">⇄</span>
+          <span className={styles["dc-vs"]} aria-hidden="true">
+            ⇄
+          </span>
           <div className={styles["dc-title-block"]}>
             <span className={styles["dc-lang-badge"]} lang={targetLanguage}>
               {targetLanguage.toUpperCase()}
@@ -98,19 +100,27 @@ export function DocumentComparison({
         {/* Diff stats */}
         <div className={styles["dc-stats"]} role="status" aria-live="polite">
           <span className={styles["dc-stat"]}>
-            <span className={styles["dc-stat-icon"]} aria-hidden="true">🟢</span>
+            <span className={styles["dc-stat-icon"]} aria-hidden="true">
+              🟢
+            </span>
             {diffStats.unchanged} same
           </span>
           <span className={styles["dc-stat"]}>
-            <span className={styles["dc-stat-icon"]} aria-hidden="true">🔵</span>
+            <span className={styles["dc-stat-icon"]} aria-hidden="true">
+              🔵
+            </span>
             {diffStats.added} added
           </span>
           <span className={styles["dc-stat"]}>
-            <span className={styles["dc-stat-icon"]} aria-hidden="true">🔴</span>
+            <span className={styles["dc-stat-icon"]} aria-hidden="true">
+              🔴
+            </span>
             {diffStats.removed} removed
           </span>
           <span className={styles["dc-stat"]}>
-            <span className={styles["dc-stat-icon"]} aria-hidden="true">🟡</span>
+            <span className={styles["dc-stat-icon"]} aria-hidden="true">
+              🟡
+            </span>
             {diffStats.modified} changed
           </span>
         </div>
@@ -138,12 +148,7 @@ export function DocumentComparison({
       </div>
 
       {/* ── Diff panel ─────────────────────────────────────────── */}
-      <div
-        id="diff-panel"
-        role="tabpanel"
-        className={styles["dc-panel"]}
-        aria-live="polite"
-      >
+      <div id="diff-panel" role="tabpanel" className={styles["dc-panel"]} aria-live="polite">
         {mode === "side-by-side" && (
           <div className={styles["dc-side-by-side"]}>
             <div className={styles["dc-col"]} lang={sourceLanguage}>
@@ -233,15 +238,15 @@ function DiffBlockContent({
   isExpanded?: boolean;
   onToggle?: () => void;
 }) {
-  const text = mode === "source" ? block.sourceText : block.targetText ?? "";
+  const text = mode === "source" ? block.sourceText : (block.targetText ?? "");
   const label =
     block.type === "added"
       ? "Added"
       : block.type === "removed"
-      ? "Removed"
-      : block.type === "modified"
-      ? "Modified"
-      : "Unchanged";
+        ? "Removed"
+        : block.type === "modified"
+          ? "Modified"
+          : "Unchanged";
 
   return (
     <div className={styles["dc-block-inner"]}>

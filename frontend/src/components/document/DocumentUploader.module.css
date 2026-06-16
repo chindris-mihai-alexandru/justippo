@@ -235,7 +235,9 @@
   font-size: var(--text-sm);
   font-weight: 700;
   cursor: pointer;
-  transition: background var(--transition-fast), transform var(--transition-fast);
+  transition:
+    background var(--transition-fast),
+    transform var(--transition-fast);
 }
 
 .uploader-submit-btn:hover {
