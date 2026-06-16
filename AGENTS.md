@@ -66,7 +66,7 @@ Browser → Cloudflare Pages (Next.js) → Proxy Worker (worker/index.ts) → AP
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | `wrangler deploy` fails with bundling error | `worker.py` sys.modules injection removed | Restore the injection block in `worker.py` |
-| CI fails with "direct LLM URL detected" | URL outside `app/integrations/gateway.py` | Move URL to gateway.py, import from there |
+| CI fails with "direct LLM URL detected" | URL outside `app/integrations/cloudflare/gateway.py` | Move URL to cloudflare/gateway.py, import from there |
 | `docker compose config` errors on missing `.env` | `frontend/.env.local` doesn't exist | Create stub: `NEXT_PUBLIC_API_URL=http://localhost:8000` |
 | Hindsight crashes with "LLM API key required" | Docker Compose `.env` doesn't inject into containers | Add `env_file: - ./.env` to hindsight service in `docker-compose.yml` |
 | pytest fails with import errors | Wrong dep group installed | Backend uses `workers` group for deploy, full groups for local dev |
