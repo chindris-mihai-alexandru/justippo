@@ -1,10 +1,10 @@
 # Current Sprint — Sprint 2 / Sprint 3 Bridge
 
-**Last updated:** 2026-06-16
+**Last updated:** 2026-06-16 (new tasks added: #47, #48, #49)
 
 ---
 
-## GitHub Issues — Open (18)
+## GitHub Issues — Open (21)
 
 ### Sprint 2 (12 open)
 
@@ -23,7 +23,7 @@
 | #45 | BabelDOC sidecar runtime | Mihai, Karen | Open |
 | #46 | Licensing follow-up (depends on #42) | Mihai, Karen | Open |
 
-### Sprint 3 (6 open)
+### Sprint 3 (9 open)
 
 | # | Title | Assignees | Status |
 |---|-------|-----------|--------|
@@ -33,6 +33,9 @@
 | #28 | Production deploy (final) | Mihai, Ahmed | Open |
 | #29 | Record 15–20 min demo | All | Open |
 | #30 | Final code freeze & submission | Mihai | Open |
+| #47 | 🏷️ Integrate propella-1-0.6B document classification | Mihai → Karen | Open |
+| #48 | 📐 Adapt oellm-eval for multilingual RAG eval | Akira | Open |
+| #49 | 🛡️ Prompt injection hardening + AI safety posture | Mihai → Akira | Open |
 
 ---
 
@@ -50,4 +53,4 @@
 |--------|-------|
 | ✅ Complete (5) | A11y CI, Perf testing, Favicon, DE+FR seeding, Matrix integration |
 | 🔄 In Progress (2) | Design & Testing doc, Security review |
-| 📋 To Do (6) | Code freeze, Demo recording, Prod deploy, Cross-border view, Sprint 3 review, AGPL decision |
+| 📋 To Do (9) | Code freeze, Demo recording, Prod deploy, Cross-border view, Sprint 3 review, AGPL decision, propella-1 classifier, oellm-eval eval, Prompt injection hardening |
