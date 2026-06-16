@@ -118,6 +118,9 @@ npm install
 
 # Start Next.js development server
 npm run dev
+
+# Start Storybook (component explorer, port 6006)
+npm run storybook
 ```
 
 ---
@@ -153,6 +156,18 @@ make test-frontend
 
 # Run Playwright E2E tests
 make test-e2e
+
+# Run Locust performance tests (default: 10 users, 60s)
+make perf-locust
+
+# Run k6 performance tests
+make perf-k6
+
+# Run all performance tests (Locust + k6)
+make perf-all
+
+# Tail all container logs
+make logs
 
 # Stop all containers and clean build caches/volumes
 make clean
@@ -225,7 +240,7 @@ evidence-eu/
 | Sprint | Dates | Deliverable |
 |--------|-------|-------------|
 | **Sprint 1** | Jun 1 – Jun 14 | Cloudflare infra, Hindsight RAG pipeline, EU public document corpus (55 docs, EN/DE/FR), SSE streaming search, OCR service (Mistral + Tesseract fallback), GDPRConsentMiddleware, health/upload/search endpoints, CI/CD pipeline |
-| **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), Reducto public-corpus OCR (ADR-009), BAML glossary extraction (ADR-010), Storybook 8.6 + Chromatic a11y CI (ADR-011), Matrix protocol integration — **remaining:** domain glossary D1 persistence + injection (#32), 3-way OCR benchmark (#37), frontend–backend connection (#19), Playwright E2E (#36) |
+| **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), Reducto public-corpus OCR (ADR-009), BAML glossary extraction (ADR-010), Storybook 8.6 + Chromatic a11y CI (ADR-011), frontend–backend connection (#19), Playwright E2E 54 tests (#36), translation accuracy test suite, performance test suite (k6 + Locust), WCAG 2.1 AA a11y (33/33) — **remaining:** domain glossary D1 persistence + injection (#32), 3-way OCR benchmark (#37) |
 | **Sprint 3** | Jun 29 – Jul 12 | D1/R2 document storage wiring, cross-border document viewer, performance testing, security review, final documentation, demo |
 
 ---
@@ -276,6 +291,20 @@ Phase 3 (Year 2-3)
 | [ADR-009](docs/adr/ADR-009-reducto-vs-inhouse-ocr.md) | Reducto (public corpus only) vs in-house OCR (user uploads) — GDPR boundary |
 | [ADR-010](docs/adr/ADR-010-baml-llm-interface.md) | BAML type-safe LLM generation (glossary only) + AdalFlow offline prompt optimization |
 | [ADR-011](docs/adr/ADR-011-ui-testing.md) | UI testing strategy — Storybook 8.6 + Chromatic TurboSnap + Vitest boundary (Playwright deferred) |
+
+---
+
+## Documentation
+
+| Document | Path | Purpose |
+|----------|------|---------|
+| Software Requirements Specification | [docs/requirements.md](docs/requirements.md) | SRS with FR/NFR traceability |
+| Design & Testing (Final) | [docs/design-and-testing-final.md](docs/design-and-testing-final.md) | Capstone submission — architecture, testing strategy, NFR evidence |
+| GDPR Compliance Report | [docs/security/gdpr-compliance-report.md](docs/security/gdpr-compliance-report.md) | Article 5/6/25/30 compliance evidence |
+| A11y Report (WCAG 2.1 AA) | [docs/testing/a11y-report.md](docs/testing/a11y-report.md) | 33/33 axe-core violations resolved |
+| Performance Report | [docs/testing/performance-report.md](docs/testing/performance-report.md) | k6 + Locust SSE benchmark results |
+| OCR Benchmark | [docs/testing/ocr-benchmark.md](docs/testing/ocr-benchmark.md) | Mistral vs Tesseract vs Reducto comparison |
+| Translation Test Cases | [docs/testing/translation-test-cases.yaml](docs/testing/translation-test-cases.yaml) | EN↔DE↔FR accuracy test definitions |
 
 ---
 
