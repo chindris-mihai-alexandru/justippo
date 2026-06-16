@@ -86,6 +86,13 @@ export default {
       return response;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
+      console.error(JSON.stringify({
+        message: "upstream fetch failed",
+        error: msg,
+        target: targetUrl,
+        pathname: url.pathname,
+        method: request.method,
+      }));
       return new Response(
         JSON.stringify({ error: "upstream fetch failed", detail: msg, target: targetUrl }),
         { status: 502, headers: { "Content-Type": "application/json" } }

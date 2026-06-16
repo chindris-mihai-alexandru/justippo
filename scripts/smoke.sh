@@ -29,5 +29,29 @@ else
   fail "Frontend status: $STATUS"
 fi
 
+# 3. 404 actually returns 404 (not a soft-fail SPA catch-all)
+STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$API_URL/nonexistent" 2>/dev/null || echo "000")
+if [ "$STATUS" = "404" ]; then
+  pass "API 404 returns $STATUS"
+else
+  fail "API 404 expected 404, got $STATUS"
+fi
+
+# 4. API v1 health returns JSON with version
+HEALTH_V1=$(curl -sf --max-time 10 "$API_URL/api/v1/health/" 2>/dev/null || true)
+if echo "$HEALTH_V1" | python3 -c "import sys,json; d=json.load(sys.stdin); assert 'version' in d" 2>/dev/null; then
+  pass "API v1 health returns version"
+else
+  fail "API v1 health — got: $(echo "$HEALTH_V1" | head -c 200)"
+fi
+
+# 5. Frontend sets security headers
+HSTS=$(curl -sI --max-time 10 "$FRONTEND_URL" 2>/dev/null | grep -i 'strict-transport-security' || true)
+if [ -n "$HSTS" ]; then
+  pass "Frontend sets HSTS header"
+else
+  fail "Frontend missing HSTS header"
+fi
+
 echo "=== Done ==="
 exit $FAILED

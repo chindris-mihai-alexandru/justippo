@@ -53,6 +53,11 @@ binding = "DB"
 database_name = "evidence-eu-db"
 database_id = "a06f6d9a-280f-45f7-b679-e5dc6c002001"
 
+# ── Observability ──────────────────────────────────────────────────────────────
+[observability]
+enabled = true
+head_sampling_rate = 1
+
 # ── Routes ────────────────────────────────────────────────────────────────────
 # Uncomment and set your zone after custom domain is confirmed:
 # [[routes]]
