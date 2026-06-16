@@ -299,7 +299,7 @@ Phase 3 (Year 2-3)
 | Document | Path | Purpose |
 |----------|------|---------|
 | Software Requirements Specification | [docs/requirements.md](docs/requirements.md) | SRS with FR/NFR traceability |
-| Design & Testing (Final) | [docs/design-and-testing-final.md](docs/design-and-testing-final.md) | Capstone submission — architecture, testing strategy, NFR evidence |
+| Design & Testing | [docs/design-and-testing.md](docs/design-and-testing.md) | Capstone submission — architecture, testing strategy, NFR evidence |
 | GDPR Compliance Report | [docs/security/gdpr-compliance-report.md](docs/security/gdpr-compliance-report.md) | Article 5/6/25/30 compliance evidence |
 | A11y Report (WCAG 2.1 AA) | [docs/testing/a11y-report.md](docs/testing/a11y-report.md) | 33/33 axe-core violations resolved |
 | Performance Report | [docs/testing/performance-report.md](docs/testing/performance-report.md) | k6 + Locust SSE benchmark results |

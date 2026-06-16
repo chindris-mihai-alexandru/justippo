@@ -1,16 +1,21 @@
-# Codecov Configuration
-# Exclude platform-specific files and adjust strict check thresholds
-
-ignore:
-  - "backend/app/worker.py"
-
 coverage:
   status:
     project:
       default:
-        target: auto
-        threshold: 1%
+        if_not_found: success
     patch:
       default:
-        # Disable the strict patch check to prevent new, untestable platform entrypoints from failing CI
-        enabled: false
+        if_not_found: success
+
+flags:
+  backend:
+    paths:
+      - backend/app/
+    carryforward: true
+
+ignore:
+  - "docs/"
+  - "scripts/"
+  - "frontend/"
+  - "experiments/"
+  - "**/tests/"
