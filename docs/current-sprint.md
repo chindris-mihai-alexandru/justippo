@@ -34,7 +34,7 @@
 | #29 | Record 15–20 min demo | All | Open |
 | #30 | Final code freeze & submission | Mihai | Open |
 | #47 | 🏷️ Integrate propella-1-0.6B document classification | Mihai → Karen | Open |
-| #48 | 📐 Adapt oellm-eval for multilingual RAG eval | Akira | Open |
+| #48 | 📐 Build multilingual RAG eval suite with lm-eval-harness | Akira | Open |
 | #49 | 🛡️ Prompt injection hardening + AI safety posture | Mihai → Akira | Open |
 
 ---
