@@ -31,6 +31,8 @@
 
 **Multilingual Document Intelligence for Cross-Border Europe**
 
+*The multilingual document platform for cross-border Europe, built for migrants, legal professionals, and HR teams who need to search, understand, and translate official documents across EN, DE and FR, without losing a single table or signature.*
+
 ---
 
 ## Problem Statement
