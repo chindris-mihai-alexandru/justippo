@@ -19,7 +19,8 @@ All methods are async and must work in both environments:
 Pyodide constraints:
     - No threading, no create_engine, no SQLAlchemy sessions
     - All DB access goes through D1Client (app.db.d1_client)
-    - D1Client.execute() and .fetch_one() are the only primitives
+    - D1Client primitives: .execute() (writes), .fetch_one() (single row),
+      .fetch_all() (multi-row SELECT — required for search_terms / get_all_terms)
 """
 
 from __future__ import annotations
@@ -33,8 +34,11 @@ class GlossaryRepo:
     """Data-access layer for glossary_terms (D1 / SQLite).
 
     Karen: replace each stub below with real D1Client calls.
-    See D1Client in app.db.d1_client for the available primitives
-    (.execute, .fetch_one) and the graceful-degradation pattern.
+    See D1Client in app.db.d1_client for available primitives:
+      .execute(sql, params)    → bool        (INSERT/UPDATE/DELETE)
+      .fetch_one(sql, params)  → dict|None   (SELECT single row)
+      .fetch_all(sql, params)  → list[dict]  (SELECT multiple rows)
+    All primitives degrade gracefully — they log + return False/None/[] on error, never raise.
     """
 
     # TODO(Karen): accept D1Client | aiosqlite connection in __init__

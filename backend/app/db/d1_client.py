@@ -78,3 +78,37 @@ class D1Client:
         except Exception as exc:  # noqa: BLE001
             logger.warning("D1 read failed (%s): %s", type(exc).__name__, exc)
             return None
+
+    async def fetch_all(self, sql: str, params: list[Any] | None = None) -> list[dict[str, Any]]:
+        """
+        Execute a SELECT and return all matching rows as a list of dicts.
+
+        Uses D1PreparedStatement.all() which returns a D1Result object with:
+            result.results — list of row dicts
+            result.success — boolean
+
+        Returns an empty list on no results or any error.
+        Errors are logged but never raised — callers must not depend on D1
+        availability for correctness (graceful degradation).
+
+        This is the primitive Karen's GlossaryRepo.search_terms() and
+        get_all_terms() depend on.
+        """
+        try:
+            stmt = self._db.prepare(sql)
+            if params:
+                stmt = stmt.bind(*params)
+            result = await stmt.all()
+            if result is None:
+                return []
+            # D1Result exposes .results as a list of row objects.
+            # Handle both attribute-access (JS proxy) and dict-access shapes.
+            rows: Any = getattr(result, "results", None)
+            if rows is None and isinstance(result, dict):
+                rows = result.get("results", [])
+            if not rows:
+                return []
+            return [dict(row) for row in rows if row is not None]
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("D1 fetch_all failed (%s): %s", type(exc).__name__, exc)
+            return []

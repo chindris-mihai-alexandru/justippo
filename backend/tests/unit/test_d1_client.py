@@ -199,3 +199,103 @@ class TestFetchOne:
         client = D1Client(binding)
         await client.fetch_one("SELECT * FROM t WHERE id = ? AND method = ?", ["x", "GET"])
         binding.prepare.return_value.bind.assert_called_once_with("x", "GET")
+
+
+# ---------------------------------------------------------------------------
+# fetch_all
+# ---------------------------------------------------------------------------
+
+
+def _make_binding_all(
+    *,
+    all_result: Any = None,
+    all_raises: Exception | None = None,
+) -> MagicMock:
+    """Build a mock D1 binding with .all() support."""
+    binding = MagicMock()
+    stmt = MagicMock()
+    binding.prepare.return_value = stmt
+    stmt.bind.return_value = stmt
+    stmt.run = AsyncMock(return_value=None)
+    stmt.first = AsyncMock(return_value=None)
+    if all_raises:
+        stmt.all = AsyncMock(side_effect=all_raises)
+    else:
+        stmt.all = AsyncMock(return_value=all_result)
+    return binding
+
+
+class TestFetchAll:
+    @pytest.mark.asyncio
+    async def test_returns_list_of_dicts_attribute_results(self) -> None:
+        """D1Result with .results attribute (JS proxy shape)."""
+        d1_result = MagicMock()
+        d1_result.results = [
+            {"id": "a", "term_en": "residence permit"},
+            {"id": "b", "term_en": "work permit"},
+        ]
+        binding = _make_binding_all(all_result=d1_result)
+        client = D1Client(binding)
+        result = await client.fetch_all("SELECT * FROM glossary_terms")
+        assert result == [
+            {"id": "a", "term_en": "residence permit"},
+            {"id": "b", "term_en": "work permit"},
+        ]
+
+    @pytest.mark.asyncio
+    async def test_returns_list_of_dicts_dict_results(self) -> None:
+        """D1Result as plain dict (test/mock shape)."""
+        d1_result = {"results": [{"id": "c", "term_en": "visa"}], "success": True}
+        binding = _make_binding_all(all_result=d1_result)
+        client = D1Client(binding)
+        result = await client.fetch_all("SELECT * FROM glossary_terms")
+        assert result == [{"id": "c", "term_en": "visa"}]
+
+    @pytest.mark.asyncio
+    async def test_returns_empty_list_when_no_rows(self) -> None:
+        d1_result = MagicMock()
+        d1_result.results = []
+        binding = _make_binding_all(all_result=d1_result)
+        client = D1Client(binding)
+        result = await client.fetch_all("SELECT * FROM glossary_terms WHERE 1=0")
+        assert result == []
+
+    @pytest.mark.asyncio
+    async def test_returns_empty_list_when_result_is_none(self) -> None:
+        binding = _make_binding_all(all_result=None)
+        client = D1Client(binding)
+        result = await client.fetch_all("SELECT * FROM glossary_terms")
+        assert result == []
+
+    @pytest.mark.asyncio
+    async def test_returns_empty_list_on_exception(self) -> None:
+        """Graceful degradation — never raises."""
+        binding = _make_binding_all(all_raises=RuntimeError("D1 unavailable"))
+        client = D1Client(binding)
+        result = await client.fetch_all("SELECT * FROM glossary_terms")
+        assert result == []
+
+    @pytest.mark.asyncio
+    async def test_does_not_raise_on_any_exception(self) -> None:
+        binding = _make_binding_all(all_raises=Exception("timeout"))
+        client = D1Client(binding)
+        result = await client.fetch_all("SELECT * FROM glossary_terms")
+        assert result == []
+
+    @pytest.mark.asyncio
+    async def test_binds_params_correctly(self) -> None:
+        d1_result = MagicMock()
+        d1_result.results = [{"id": "d", "term_en": "passport"}]
+        binding = _make_binding_all(all_result=d1_result)
+        client = D1Client(binding)
+        await client.fetch_all("SELECT * FROM glossary_terms WHERE term_en LIKE ?", ["%passport%"])
+        binding.prepare.return_value.bind.assert_called_once_with("%passport%")
+
+    @pytest.mark.asyncio
+    async def test_no_bind_when_no_params(self) -> None:
+        d1_result = MagicMock()
+        d1_result.results = []
+        binding = _make_binding_all(all_result=d1_result)
+        client = D1Client(binding)
+        await client.fetch_all("SELECT * FROM glossary_terms")
+        binding.prepare.return_value.bind.assert_not_called()
