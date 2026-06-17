@@ -86,15 +86,18 @@ export function DocumentUploader({
   const [state, setState] = useState<UploadState>({ status: "idle" });
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const handleFile = useCallback((file: File) => {
-    const result = validateFile(file);
-    if (!result.valid) {
-      setState({ status: "error", message: result.message, hint: result.hint });
-      return;
-    }
-    setState({ status: "selected", file });
-    onFileSelect?.(file);
-  }, [onFileSelect]);
+  const handleFile = useCallback(
+    (file: File) => {
+      const result = validateFile(file);
+      if (!result.valid) {
+        setState({ status: "error", message: result.message, hint: result.hint });
+        return;
+      }
+      setState({ status: "selected", file });
+      onFileSelect?.(file);
+    },
+    [onFileSelect]
+  );
 
   const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -202,7 +205,6 @@ export function DocumentUploader({
         onKeyDown={handleKeyDown}
         onClick={() => inputRef.current?.click()}
       >
-
         {!hasFile && !isSuccess && !hasError && (
           <div className={styles["uploader-idle-content"]} aria-hidden={isDragover}>
             <span className={styles["uploader-icon"]} aria-hidden="true">

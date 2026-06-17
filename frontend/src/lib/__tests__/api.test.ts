@@ -11,12 +11,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import {
-  search,
-  uploadDocument,
-  translateDocument,
-  createExchangeRoom,
-} from "../../lib/api";
+import { search, uploadDocument, translateDocument, createExchangeRoom } from "../../lib/api";
 
 const mockFetch = vi.fn();
 beforeEach(() => {

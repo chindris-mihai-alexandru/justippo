@@ -143,11 +143,7 @@ export default function UploadPage() {
         >
           <p className="font-medium text-red-800">Upload failed</p>
           <p className="text-sm text-red-700">{status.message}</p>
-          <button
-            type="button"
-            className="mt-2 text-sm underline"
-            onClick={handleReset}
-          >
+          <button type="button" className="mt-2 text-sm underline" onClick={handleReset}>
             Try again
           </button>
         </div>

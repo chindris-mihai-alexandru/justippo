@@ -43,15 +43,15 @@ export function SearchResults({
       {/* Answer */}
       <div className={styles["sp-answer-block"]}>
         <p className={styles["sp-answer-label"]}>Answer</p>
-        <p className={styles["sp-answer-text"]} data-testid="search-answer">{answer}</p>
+        <p className={styles["sp-answer-text"]} data-testid="search-answer">
+          {answer}
+        </p>
       </div>
 
       {/* Sources */}
       {sources.length > 0 && (
         <>
-          <h2 className={styles["sp-sources-title"]}>
-            Sources ({sources.length})
-          </h2>
+          <h2 className={styles["sp-sources-title"]}>Sources ({sources.length})</h2>
           <ul className={styles["sp-source-list"]} data-testid="search-source-list">
             {sources.map((src, i) => (
               <li
