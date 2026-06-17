@@ -37,7 +37,7 @@
 
 ## Problem Statement
 
-Europe has 40 million+ cross-border migrants, workers, and legal professionals who handle foreign-language bureaucratic, legal, and administrative documents every day. Existing tools either translate text without preserving layout (DeepL breaks your tables), serve narrow verticals in English only ([Harvey](https://harvey.ai), [Legora](https://legora.com), [MikeOSS](https://mikeoss.com)), or require self-hosting enterprise infrastructure. No platform combines multilingual search, layout-preserving translation, and secure cross-border document exchange for the general cross-border document user, fully hosted on Cloudflare's EU edge with GDPR compliance built in.
+Europe has 40 million+ cross-border migrants, workers, and legal professionals who handle foreign-language bureaucratic, legal, and administrative documents every day. Existing tools either translate text without preserving layout ([DeepL](https://www.deepl.com) breaks your tables), serve narrow verticals in English only ([Harvey](https://harvey.ai), [Legora](https://legora.com), [MikeOSS](https://mikeoss.com)), or require self-hosting enterprise infrastructure. No platform combines multilingual search, layout-preserving translation, and secure cross-border document exchange for the general cross-border document user, fully hosted on Cloudflare's EU edge with GDPR compliance built in.
 
 ---
 
@@ -49,7 +49,7 @@ EvidenceEU delivers three capabilities in one platform:
 |--------|-------------|
 | **🔍 Search & Intelligence** | RAG-powered search across EU public documents in any EU language — query in German, get answers from French regulations, with source citations |
 | **📄 Translation & Formatting** | Upload a PDF bureaucratic or legal document and receive a translated version with tables, columns, signatures, and layout fully preserved (m2m100-1.2b via Cloudflare Workers AI, EN/DE/FR) |
-| **🔒 Cross-Border Exchange** | Securely share and receive translated documents across borders via Matrix protocol (E2EE, federated, GDPR-native) |
+| **🔒 Cross-Border Exchange** | Securely share and receive translated documents across borders via [Matrix protocol](https://matrix.org) (E2EE, federated, GDPR-native) |
 
 ---
 
@@ -258,8 +258,8 @@ evidence-eu/
 
 | Sprint | Dates | Deliverable |
 |--------|-------|-------------|
-| **Sprint 1** | Jun 1 – Jun 14 | Cloudflare infra, Hindsight RAG pipeline, EU public document corpus (55 docs, EN/DE/FR), SSE streaming search, OCR service (Mistral + Tesseract fallback), GDPRConsentMiddleware, health/upload/search endpoints, CI/CD pipeline |
-| **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), Reducto public-corpus OCR (ADR-009), BAML glossary extraction (ADR-010), Storybook 8.6 + Chromatic a11y CI (ADR-011), frontend–backend connection (#19), Playwright E2E 54 tests (#36), translation accuracy test suite, performance test suite (k6 + Locust), WCAG 2.1 AA a11y (33/33) — **remaining:** glossary D1 persistence + translation-time injection (Karen, #32), 3-way OCR benchmark (#37) |
+| **Sprint 1** | Jun 1 – Jun 14 | Cloudflare infra, [Hindsight](https://hindsight.vectorize.io) RAG pipeline, EU public document corpus (55 docs, EN/DE/FR), SSE streaming search, OCR service (Mistral + Tesseract fallback), GDPRConsentMiddleware, health/upload/search endpoints, CI/CD pipeline |
+| **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), [Reducto](https://reducto.ai) public-corpus OCR (ADR-009), [BAML](https://boundaryml.com) glossary extraction (ADR-010), Storybook 8.6 + [Chromatic](https://www.chromatic.com) a11y CI (ADR-011), frontend–backend connection (#19), Playwright E2E 54 tests (#36), translation accuracy test suite, performance test suite (k6 + Locust), WCAG 2.1 AA a11y (33/33) — **remaining:** glossary D1 persistence + translation-time injection (Karen, #32), 3-way OCR benchmark (#37) |
 | **Sprint 3** | Jun 29 – Jul 12 | D1/R2 document storage wiring, cross-border document viewer, performance testing, security review, final documentation, demo |
 
 ---
