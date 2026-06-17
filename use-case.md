@@ -2,14 +2,14 @@
 
 **Date:** 2026-05-10
 **Team:** Mihai Chindriș, Karen Mariano, Ahmed Hassan, Akira Dheena
-**Status:** DRAFT v3.0 — Strategic reframe: cross-border document intelligence first; healthcare as Phase 2 vertical
+**Status:** v3.0 — Multilingual document intelligence for cross-border Europe
 **Capstone Program:** Master of Science in Software Engineering, Quantic School of Business and Technology
 
 ---
 
 ## TL;DR
 
-An AI-powered platform that helps cross-border document users — migrants, legal professionals, compliance officers, and HR departments — search, understand, and translate bureaucratic, legal, and administrative documents across EU languages with formatting preserved. Think "DeepL that doesn't break your tables" combined with a multilingual research assistant for public-sector and regulatory paperwork. The same core architecture (RAG + OCR + layout-preserving translation + secure exchange) naturally extends into healthcare as a Phase 2 vertical.
+An AI-powered platform that helps cross-border document users — migrants, legal professionals, compliance officers, and HR departments — search, understand, and translate bureaucratic, legal, and administrative documents across EU languages with formatting preserved. Think "DeepL that doesn't break your tables" combined with a multilingual research assistant for public-sector and regulatory paperwork. 
 
 ---
 
@@ -34,7 +34,6 @@ Europe has 24 official languages and one of the world's most mobile populations 
 - **Primary:** Cross-border migrants and expats navigating foreign-language bureaucracy (residency, tax, healthcare registration, education)
 - **Secondary:** Legal professionals and compliance officers reviewing EU regulations and cross-border contracts across languages
 - **Tertiary:** HR departments at multinational companies processing foreign-language employee documentation
-- **Phase 2 (post-capstone):** Healthcare professionals handling cross-border patient documents and EHDS compliance
 
 ---
 
@@ -60,17 +59,7 @@ An AI-powered platform with three pillars:
 - Securely share and review translated documents across borders
 - Structured data extraction from standardized forms (e.g., EU tax forms, social-security documents)
 - Compliance tooling for cross-border regulatory alignment
-- Matrix protocol for end-to-end encrypted, federated document exchange (TI-Messenger compatible for future healthcare integration)
-
-### Phase 2 Expansion: Healthcare Vertical
-- Extend the same multilingual document intelligence to European healthcare professionals
-- Cross-border patient summary translation, clinical guideline search, EHDS document viewer
-- Target: physicians handling foreign-language patient transfers, hospital IT departments preparing for EHDS
-- The architecture already supports this — FHIR parsing and clinical guideline indexing move from "future" to "activated" with no structural changes
-
-### Phase 3 Expansion: Legal & African Markets
-- Legal: Cross-border contract analysis, regulatory filing translation, court document processing
-- Africa: Adapt multilingual capabilities for French ↔ English ↔ Arabic ↔ Swahili medical and administrative documents
+- Matrix protocol for end-to-end encrypted, federated document exchange
 
 ---
 
@@ -84,14 +73,13 @@ An AI-powered platform with three pillars:
 | Smartcat | Translation/LSP | ~$200M | Global | We combine translation + search + secure exchange in one platform |
 | Legora | Legal AI | $5.5B | Global (English-first) | We handle cross-border multilingual legal docs with layout preservation |
 | Harvey | Legal AI | $11B | Global (English-first) | We preserve document formatting across 24 EU languages |
-| OpenEvidence | Medical AI | $12B | US only | Our architecture extends to healthcare (Phase 2) with no rebuild |
+| OpenEvidence | Medical AI | $12B | US only | Our multilingual architecture addresses a broader EU document intelligence market |
 | Luminance | Legal AI | ~$500M | Global | We combine legal + administrative + translation in one platform |
 
 ### Regulatory Tailwinds
 
 - **EU Digital Strategy:** The EU is pushing for cross-border digital public services (Single Digital Gateway) — creates forced demand for multilingual document handling
-- **EHDS:** European Health Data Space (2027/2029 deadlines) — creates a future healthcare vertical for the same architecture
-- **EU AI Act:** Classifies certain AI as "high-risk" — but general document translation and search are lower-risk categories, reducing compliance burden for Phase 1
+- **EU AI Act:** Classifies certain AI as "high-risk" — general document translation and search are lower-risk categories, reducing compliance burden
 - **GDPR:** European data sovereignty requirements mean US tools can't easily serve this market. Our local deployment option and Matrix protocol address this from day one.
 
 ### Market Size
@@ -99,7 +87,6 @@ An AI-powered platform with three pillars:
 - EU cross-border migrant population: ~40M people (residency, tax, healthcare paperwork)
 - Document translation services market: $50B+ globally, $28.86B in 2026 growing to $36.35B by 2030
 - Legal AI market in Europe: rapidly growing, driven by EU AI Act compliance needs
-- EU healthcare market: ~€1.5T/year (Phase 2 vertical)
 
 ---
 
@@ -163,9 +150,9 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 ### What We Will NOT Build in Capstone
 
 - Full 24-language support (start with 3, prove the architecture works)
-- Healthcare vertical features (Phase 2 — architecture supports it, but out of capstone scope)
-- Production EHDS certification
-- Mobile apps (unless time permits — Ahmed's Flutter expertise could accelerate this)
+- Healthcare records and EHDS-specific features (out of capstone scope)
+- Full 24-language support (EN/DE/FR for capstone, extensible architecture)
+- Mobile apps
 - Full records migration/interoperability layer
 
 ### Sprint Plan (3 Sprints — Aligned with Capstone Requirements)
@@ -198,9 +185,7 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 5. **No incumbent in general cross-border docs:** DeepL does translation but no search or exchange; Legora/Harvey are English-first legal tools; no one serves the general cross-border document user
 6. **Local deployment option:** Addresses GDPR-sensitive markets (especially Germany) with on-premise LLM support
 7. **Agent memory:** Vectorize Hindsight enables the system to learn and improve from interactions over time
-8. **Healthcare-ready comms:** Matrix protocol (TI-Messenger) is already certified by gematik for the German Telematikinfrastruktur — healthcare vertical becomes a configuration change, not a rebuild
-9. **Expansion-ready:** Same core tech applies to healthcare (Phase 2), legal (Phase 3), and African markets (Phase 3)
-10. **Cloudflare-native infrastructure:** Edge deployment via Cloudflare Pages + Workers means global latency, automatic scaling, and zero server management — plus free tier for students
+8. **Cloudflare-native infrastructure:** Edge deployment via Cloudflare Pages + Workers means global latency, automatic scaling, and zero server management — plus free tier for students
 
 ---
 
@@ -224,7 +209,7 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 |---------|-------------|-------------------|-------------|
 | **Chris Latimer** | Vectorize (Hindsight) | RAG pipeline architecture, agent memory setup, hybrid search implementation | Mihai's 1st-degree LinkedIn connection; previously invited Mihai to contribute to Hindsight repo |
 | **Maria Sukhareva** | AI Realist (independent researcher) | Applied AI research guidance, no-hype technical assessment, NLP expertise, German market insights | Mihai's 1st-degree LinkedIn connection; AI researcher based in Nuremberg, Germany |
-| **Legora team** | Legora ($5.5B legal AI) | Phase 2/3 legal vertical guidance; Legal AI Scholars Program for academic institutions | Potential outreach via their academic program (legora.com/academic) |
+| **Legora team** | Legora ($5.5B legal AI) | Legal AI landscape insights; Legal AI Scholars Program for academic institutions | Potential outreach via their academic program (legora.com/academic) |
 | **Dr. Robert Steele** | Quantic Faculty | Capstone guidance, academic requirements, project scoping | Faculty advisor |
 
 ### Research Component
@@ -233,29 +218,18 @@ This project has a genuine research dimension:
 - **Multilingual document RAG:** How to build retrieval systems that work across languages with domain-specific terminology
 - **Document layout preservation in translation:** An unsolved problem at the intersection of OCR, NLP, and layout analysis
 - **Cross-border secure document exchange:** Practical implementation of federated, E2EE document sharing via Matrix protocol
-- **EHDS interoperability (Phase 2):** Practical implementation challenges of the new EU regulation for healthcare data
 - Maria Sukhareva's applied AI expertise and research network can provide iterative guidance on these aspects
 
 ---
 
-## 9. Post-Capstone Vision
-
-**Year 1:** Launch MVP for cross-border document users and EU public-sector applications. Apply for startup grants (Cloudflare for Startups, Microsoft Founders Hub, AWS Activate). Target 5,000 active users (migrants, legal professionals, HR departments). Build healthcare partnerships for Phase 2.
-
-**Year 2:** Expand into healthcare as a vertical (Phase 2) — activate FHIR parsing, clinical guideline indexing, and EHDS compliance features already built into the architecture. Apply for EHDS compliance certification. Raise seed round. Target 15,000 users across document intelligence + healthcare.
-
-**Year 3:** Enter legal vertical (full Legora-style cross-border legal AI) and African market leveraging multilingual infrastructure. Partner with health ministries, legal publishers, and international organizations.
-
----
-
-## 10. Previously Discussed Alternative: Odoo AI Integration
+## 9. Previously Discussed Alternative: Odoo AI Integration
 
 During the team meeting on May 6, 2026, Ahmed proposed an AI-powered business intelligence module for Odoo as an alternative direction. The team evaluated both options and selected the EvidenceEU direction (cross-border document intelligence) for the following reasons:
 
 - **Faster time-to-validation:** Cross-border document users feel pain today and can be reached without enterprise sales cycles
 - **Research depth:** Multilingual RAG + layout preservation + secure exchange offer stronger academic research dimensions for the capstone
 - **Technical ambition:** The architecture (FastAPI, Hindsight, BabelDOC, Matrix, Cloudflare) demonstrates a broader range of AI engineering techniques
-- **Future optionality:** The same architecture extends to healthcare, legal, and African markets without rebuilding
+- **Extensible architecture:** The Cloudflare-native edge stack, multilingual RAG, and Matrix protocol are designed to scale to new document domains and languages
 
 The Odoo concept was evaluated and rejected during Sprint 1 planning — the team confirmed the cross-border document use case is stronger for the capstone.
 
@@ -269,8 +243,8 @@ The Odoo concept was evaluated and rejected during Sprint 1 planning — the tea
   - `docuflow.eu` — evokes document processing and cross-border flow
   - `crosslingo.eu` — emphasizes multilingual crossing
   - `paperbridge.eu` — bureaucratic paperwork + cross-border bridge
-- **Other alternatives:** `evidenceai.eu`, `euevidence.eu`, `healthbridge.eu` (reserved for Phase 2 healthcare branding)
-- **Note:** A company website is not required for the capstone, but would strengthen any post-capstone startup grant applications. Domain decision deferred.
+- **Other alternatives:** `evidenceai.eu`, `euevidence.eu`
+- **Note:** A company website is not required for the capstone. Domain decision deferred.
 
 ---
 
@@ -303,4 +277,4 @@ Additionally, a NotebookLM-generated video overview of this use case document ca
 
 ---
 
-*This document is a living draft. Version 3.0 reflects the strategic reframe to cross-border document intelligence as the primary market, with healthcare as a Phase 2 vertical.*
+*This document is a living draft. Version 3.0 — cross-border document intelligence platform for EU migrants, legal professionals, and HR departments.*
