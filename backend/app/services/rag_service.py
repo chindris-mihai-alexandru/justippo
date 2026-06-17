@@ -212,9 +212,7 @@ class HindsightRAGService:
         ]
 
         if not items:
-            logger.warning(
-                "ingest: all chunks were whitespace for doc_id=%s — skipped", doc_id
-            )
+            logger.warning("ingest: all chunks were whitespace for doc_id=%s — skipped", doc_id)
             return
 
         logger.debug(

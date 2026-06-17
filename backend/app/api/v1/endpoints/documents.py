@@ -36,7 +36,7 @@ class DocumentUploadResponse(BaseModel):
     status: str
     ephemeral: bool
     page_count: int
-    pages: list[dict[str, object]]   # [{page: int, text: str, confidence: float|None}]
+    pages: list[dict[str, object]]  # [{page: int, text: str, confidence: float|None}]
 
 
 class DocumentMetadata(BaseModel):
@@ -46,7 +46,7 @@ class DocumentMetadata(BaseModel):
     detected_language: str
     page_count: int
     created_at: str
-    translations: list[dict[str, str]]   # [{language, status, download_url}]
+    translations: list[dict[str, str]]  # [{language, status, download_url}]
 
 
 @router.post("/", response_model=DocumentUploadResponse, status_code=200)
@@ -68,8 +68,7 @@ async def upload_document(
         raise HTTPException(
             status_code=422,
             detail=(
-                f"Unsupported file type '{content_type}'. "
-                f"Only {_ALLOWED_LABEL} files are accepted."
+                f"Unsupported file type '{content_type}'. Only {_ALLOWED_LABEL} files are accepted."
             ),
         )
 

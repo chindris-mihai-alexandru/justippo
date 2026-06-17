@@ -29,6 +29,7 @@ from app.core.middleware import GDPRConsentMiddleware
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_client() -> TestClient:
     """
     Minimal FastAPI app with GDPRConsentMiddleware and two routes:
@@ -61,6 +62,7 @@ def _make_client() -> TestClient:
 # 451 — missing consent header on protected endpoint
 # ---------------------------------------------------------------------------
 
+
 class TestMissingConsentHeader:
     def test_protected_endpoint_returns_451_without_header(self) -> None:
         """Any non-exempt endpoint without X-GDPR-Consent must return 451."""
@@ -87,6 +89,7 @@ class TestMissingConsentHeader:
 # 200 — consent header present
 # ---------------------------------------------------------------------------
 
+
 class TestConsentHeaderPresent:
     def test_protected_endpoint_passes_with_consent_header(self) -> None:
         """Any non-empty X-GDPR-Consent value must pass through."""
@@ -106,6 +109,7 @@ class TestConsentHeaderPresent:
 # ---------------------------------------------------------------------------
 # Exempt paths — always pass without consent header
 # ---------------------------------------------------------------------------
+
 
 class TestExemptPaths:
     def test_root_health_exempt(self) -> None:
@@ -131,6 +135,7 @@ class TestExemptPaths:
 # GDPR_CONSENT_REQUIRED=False — gate disabled entirely
 # ---------------------------------------------------------------------------
 
+
 class TestConsentGateDisabled:
     def test_protected_passes_when_consent_not_required(self) -> None:
         """When GDPR_CONSENT_REQUIRED=False, all requests pass through regardless."""
@@ -148,6 +153,7 @@ class TestConsentGateDisabled:
 # Regression — existing health tests must still pass with middleware active
 # ---------------------------------------------------------------------------
 
+
 class TestMainAppHealthRegression:
     """
     Verify that activating GDPRConsentMiddleware in main.py does NOT break
@@ -157,11 +163,13 @@ class TestMainAppHealthRegression:
     def test_root_health_still_200_on_main_app(self) -> None:
         """GET /health on the real main app must return 200 without consent header."""
         from app.main import app
+
         resp = TestClient(app).get("/health")
         assert resp.status_code == 200
 
     def test_v1_health_ready_still_200_on_main_app(self) -> None:
         """GET /api/v1/health/ready on the real main app must return 200 without consent header."""
         from app.main import app
+
         resp = TestClient(app).get("/api/v1/health/ready")
         assert resp.status_code == 200

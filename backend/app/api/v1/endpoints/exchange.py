@@ -45,8 +45,7 @@ def _validate_matrix_user_ids(participants: list[str]) -> None:
         if not _MATRIX_USER_ID_RE.match(uid):
             raise HTTPException(
                 status_code=422,
-                detail=f"Invalid Matrix user ID format: {uid!r}. "
-                f"Expected @localpart:domain.tld",
+                detail=f"Invalid Matrix user ID format: {uid!r}. Expected @localpart:domain.tld",
             )
 
 

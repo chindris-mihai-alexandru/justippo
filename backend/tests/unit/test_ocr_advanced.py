@@ -485,7 +485,9 @@ class TestOCRServiceLegacyAPI:
         mock_pages = [OCRPage(page=1, text="Mistral extracted", confidence=0.97)]
 
         with (
-            patch.object(service, "_process_mistral", new_callable=AsyncMock, return_value=mock_pages),
+            patch.object(
+                service, "_process_mistral", new_callable=AsyncMock, return_value=mock_pages
+            ),
             patch("app.services.ocr_service._infer_mime_type", return_value="application/pdf"),
         ):
             tmp_pdf.write_bytes(b"%PDF")
@@ -500,7 +502,9 @@ class TestOCRServiceLegacyAPI:
         mock_pages = [OCRPage(page=1, text="Tesseract extracted", confidence=None)]
 
         with (
-            patch.object(service, "_process_tesseract", new_callable=AsyncMock, return_value=mock_pages),
+            patch.object(
+                service, "_process_tesseract", new_callable=AsyncMock, return_value=mock_pages
+            ),
             patch("app.services.ocr_service._infer_mime_type", return_value="application/pdf"),
         ):
             tmp_pdf.write_bytes(b"%PDF")
@@ -593,9 +597,9 @@ class TestMimeMappingCoverage:
             _MIME_TO_DOCUMENT_TYPE,
         )
 
-        assert set(_MIME_TO_DOCUMENT_TYPE.keys()) == set(
-            _MIME_TO_DATA_URI_PREFIX.keys()
-        ), "MIME mapping dicts must have identical key sets"
+        assert set(_MIME_TO_DOCUMENT_TYPE.keys()) == set(_MIME_TO_DATA_URI_PREFIX.keys()), (
+            "MIME mapping dicts must have identical key sets"
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -613,7 +617,13 @@ class TestOCRServiceImageProcessing:
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.json.return_value = {
-            "pages": [{"index": 0, "markdown": "PNG text", "confidence_scores": {"average_page_confidence_score": 0.95}}]
+            "pages": [
+                {
+                    "index": 0,
+                    "markdown": "PNG text",
+                    "confidence_scores": {"average_page_confidence_score": 0.95},
+                }
+            ]
         }
         with (
             patch("app.services.ocr_service.settings") as mock_settings,
@@ -642,7 +652,13 @@ class TestOCRServiceImageProcessing:
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.json.return_value = {
-            "pages": [{"index": 0, "markdown": "JPEG scan result", "confidence_scores": {"average_page_confidence_score": 0.88}}]
+            "pages": [
+                {
+                    "index": 0,
+                    "markdown": "JPEG scan result",
+                    "confidence_scores": {"average_page_confidence_score": 0.88},
+                }
+            ]
         }
         with (
             patch("app.services.ocr_service.settings") as mock_settings,
@@ -669,7 +685,13 @@ class TestOCRServiceImageProcessing:
         mock_response = MagicMock()
         mock_response.status_code = 200
         mock_response.json.return_value = {
-            "pages": [{"index": 0, "markdown": "WEBP content", "confidence_scores": {"average_page_confidence_score": 0.90}}]
+            "pages": [
+                {
+                    "index": 0,
+                    "markdown": "WEBP content",
+                    "confidence_scores": {"average_page_confidence_score": 0.90},
+                }
+            ]
         }
         with (
             patch("app.services.ocr_service.settings") as mock_settings,

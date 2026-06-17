@@ -153,18 +153,14 @@ class TestFetchOne:
         row = {"id": "abc", "method": "POST", "status_code": 200}
         binding = _make_binding(fetch_result=row)
         client = D1Client(binding)
-        result = await client.fetch_one(
-            "SELECT * FROM audit_log WHERE id = ?", ["abc"]
-        )
+        result = await client.fetch_one("SELECT * FROM audit_log WHERE id = ?", ["abc"])
         assert result == row
 
     @pytest.mark.asyncio
     async def test_returns_none_when_no_row(self) -> None:
         binding = _make_binding(fetch_result=None)
         client = D1Client(binding)
-        result = await client.fetch_one(
-            "SELECT * FROM audit_log WHERE id = ?", ["missing"]
-        )
+        result = await client.fetch_one("SELECT * FROM audit_log WHERE id = ?", ["missing"])
         assert result is None
 
     @pytest.mark.asyncio
@@ -201,7 +197,5 @@ class TestFetchOne:
         row = {"id": "x", "method": "GET"}
         binding = _make_binding(fetch_result=row)
         client = D1Client(binding)
-        await client.fetch_one(
-            "SELECT * FROM t WHERE id = ? AND method = ?", ["x", "GET"]
-        )
+        await client.fetch_one("SELECT * FROM t WHERE id = ? AND method = ?", ["x", "GET"])
         binding.prepare.return_value.bind.assert_called_once_with("x", "GET")

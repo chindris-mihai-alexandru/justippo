@@ -32,6 +32,7 @@ from app.api.v1.endpoints.search import _sse_frame, _sse_generator, router
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _fake_request(*, disconnected_after: int = 999) -> MagicMock:
     """
     Build a mock fastapi.Request whose is_disconnected() returns True
@@ -72,7 +73,7 @@ class TestSseFrame:
         lines = frame.split("\n")
         assert lines[0] == "event: result"
         assert lines[1].startswith("data: ")
-        payload = json.loads(lines[1][len("data: "):])
+        payload = json.loads(lines[1][len("data: ") :])
         assert payload == {"id": "1", "text": "hello"}
         # Must end with blank line (double newline → last element empty)
         assert frame.endswith("\n\n")
@@ -127,7 +128,7 @@ class TestSseGeneratorHappyPath:
             frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
 
         data_line = frames[0].split("\n")[1]
-        payload = json.loads(data_line[len("data: "):])
+        payload = json.loads(data_line[len("data: ") :])
         assert payload["id"] == "42"
         assert payload["text"] == "Answer"
 
@@ -161,7 +162,7 @@ class TestSseGeneratorUpstreamError:
 
         assert len(frames) == 2
         assert frames[0].startswith("event: error\n")
-        error_payload = json.loads(frames[0].split("\n")[1][len("data: "):])
+        error_payload = json.loads(frames[0].split("\n")[1][len("data: ") :])
         assert "Hindsight unreachable" in error_payload["message"]
         assert frames[1] == "event: done\ndata: [DONE]\n\n"
 
@@ -247,7 +248,9 @@ class TestSseGeneratorBackpressure:
 
         with (
             patch("app.api.v1.endpoints.search.settings") as mock_settings,
-            patch("app.api.v1.endpoints.search.asyncio.sleep", new_callable=AsyncMock) as mock_sleep,
+            patch(
+                "app.api.v1.endpoints.search.asyncio.sleep", new_callable=AsyncMock
+            ) as mock_sleep,
         ):
             mock_settings.SSE_CHUNK_DELAY_MS = 0
             await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
@@ -261,7 +264,9 @@ class TestSseGeneratorBackpressure:
 
         with (
             patch("app.api.v1.endpoints.search.settings") as mock_settings,
-            patch("app.api.v1.endpoints.search.asyncio.sleep", new_callable=AsyncMock) as mock_sleep,
+            patch(
+                "app.api.v1.endpoints.search.asyncio.sleep", new_callable=AsyncMock
+            ) as mock_sleep,
         ):
             mock_settings.SSE_CHUNK_DELAY_MS = 50
             await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
@@ -313,7 +318,10 @@ class TestSearchStreamEndpoint:
         app = self._make_app()
 
         with (
-            patch("app.api.v1.endpoints.search.HindsightRAGService", side_effect=ImportError("no hindsight")),
+            patch(
+                "app.api.v1.endpoints.search.HindsightRAGService",
+                side_effect=ImportError("no hindsight"),
+            ),
             patch("app.api.v1.endpoints.search.settings") as mock_settings,
         ):
             mock_settings.SSE_CHUNK_DELAY_MS = 0
@@ -371,7 +379,7 @@ class TestSearchStreamEndpoint:
         body = resp.text
         # Collect event types in order
         event_types = [
-            line[len("event: "):].strip()
+            line[len("event: ") :].strip()
             for line in body.splitlines()
             if line.startswith("event: ")
         ]

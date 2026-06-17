@@ -34,7 +34,9 @@ from app.services.translation_service import TranslationService
 # Paths
 # ---------------------------------------------------------------------------
 
-_YAML_PATH = Path(__file__).resolve().parents[3] / "docs" / "testing" / "translation-test-cases.yaml"
+_YAML_PATH = (
+    Path(__file__).resolve().parents[3] / "docs" / "testing" / "translation-test-cases.yaml"
+)
 
 # ---------------------------------------------------------------------------
 # Data models — single source of truth for test case shape
@@ -305,27 +307,21 @@ def _check_structural_preservation(
             trans_table_rows = len(re.findall(r"\|.*\|", trans_text))
             preserved += min(trans_table_rows, table_rows)
             if trans_table_rows < table_rows:
-                failures.append(
-                    f"Page {page_num}: table rows {trans_table_rows}/{table_rows}"
-                )
+                failures.append(f"Page {page_num}: table rows {trans_table_rows}/{table_rows}")
 
         # Check form fields preserved
         if form_fields > 0:
             trans_fields = len(re.findall(r"_{3,}", trans_text))
             preserved += min(trans_fields, form_fields)
             if trans_fields < form_fields:
-                failures.append(
-                    f"Page {page_num}: form fields {trans_fields}/{form_fields}"
-                )
+                failures.append(f"Page {page_num}: form fields {trans_fields}/{form_fields}")
 
         # Check list markers preserved
         if list_items > 0:
             trans_items = len(re.findall(r"^[\s]*[-•]\s", trans_text, re.MULTILINE))
             preserved += min(trans_items, list_items)
             if trans_items < list_items:
-                failures.append(
-                    f"Page {page_num}: list items {trans_items}/{list_items}"
-                )
+                failures.append(f"Page {page_num}: list items {trans_items}/{list_items}")
 
     if structural_markers == 0:
         return True, 1.0, []
@@ -527,9 +523,7 @@ async def test_translation_accuracy(
         for et in tc.expected_terms:
             # Use word-boundary regex to handle inflected forms correctly
             # e.g., "actuelle" contains "actuel" but str.replace would produce "currente"
-            simulated = re.sub(
-                re.escape(et.source), et.target, simulated, flags=re.IGNORECASE
-            )
+            simulated = re.sub(re.escape(et.source), et.target, simulated, flags=re.IGNORECASE)
         simulated_text_parts.append(simulated)
 
     # Build per-page mock responses
@@ -548,9 +542,7 @@ async def test_translation_accuracy(
     mock_client.post = fake_post
 
     # ── Execute translation via service ──────────────────────────────────
-    with patch(
-        "app.services.translation_service.httpx.AsyncClient", return_value=mock_client
-    ):
+    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
         job = await translation_service.translate(
             document_id=f"test-{tc.id}",
             source_language=tc.source_lang,
@@ -562,9 +554,7 @@ async def test_translation_accuracy(
 
     # ── Run checks ───────────────────────────────────────────────────────
     finding = FindingResult(test_id=tc.id, category=tc.category, passed=True)
-    all_translated_text = " ".join(
-        str(p.get("text", "")) for p in job.translated_pages
-    )
+    all_translated_text = " ".join(str(p.get("text", "")) for p in job.translated_pages)
 
     for check_name in tc.checks:
         if check_name == "terminology":
@@ -579,9 +569,7 @@ async def test_translation_accuracy(
                 finding.failures.extend(failures)
 
         elif check_name == "no_forbidden_terms":
-            passed, violations = _check_no_forbidden_terms(
-                all_translated_text, tc.forbidden_terms
-            )
+            passed, violations = _check_no_forbidden_terms(all_translated_text, tc.forbidden_terms)
             finding.scores["forbidden_terms"] = 1.0 if passed else 0.0
             if not passed:
                 finding.passed = False
@@ -634,18 +622,14 @@ async def test_translation_accuracy(
                 finding.failures.extend(failures)
 
         elif check_name == "numeric_preservation":
-            passed, failures = _check_numeric_preservation(
-                tc.input_pages, job.translated_pages
-            )
+            passed, failures = _check_numeric_preservation(tc.input_pages, job.translated_pages)
             finding.scores["numeric_pres"] = 1.0 if passed else 0.0
             if not passed:
                 finding.passed = False
                 finding.failures.extend(failures)
 
         elif check_name == "glossary_enforcement":
-            input_text = " ".join(
-                str(p.get("text", "")) for p in tc.input_pages
-            )
+            input_text = " ".join(str(p.get("text", "")) for p in tc.input_pages)
             passed, failures = _check_glossary_enforcement(
                 input_text, tc.source_lang, tc.target_lang, tc.expected_terms
             )
@@ -657,15 +641,15 @@ async def test_translation_accuracy(
         else:
             # Unknown check name — fail loudly so typos in YAML are caught early
             finding.passed = False
-            finding.failures.append(f"Unknown check '{check_name}' — valid: terminology, no_forbidden_terms, completeness, structural_preservation, table_integrity, consistency, numeric_preservation, glossary_enforcement")
+            finding.failures.append(
+                f"Unknown check '{check_name}' — valid: terminology, no_forbidden_terms, completeness, structural_preservation, table_integrity, consistency, numeric_preservation, glossary_enforcement"
+            )
 
     # ── Assert overall pass/fail ─────────────────────────────────────────
     if not finding.passed:
         failure_summary = "; ".join(finding.failures)
         score_summary = ", ".join(f"{k}={v:.2f}" for k, v in finding.scores.items())
-        pytest.fail(
-            f"{tc.id} ({tc.category}): FAILED — {failure_summary} [{score_summary}]"
-        )
+        pytest.fail(f"{tc.id} ({tc.category}): FAILED — {failure_summary} [{score_summary}]")
 
 
 def test_generate_findings_report() -> None:
@@ -708,41 +692,45 @@ def test_generate_findings_report() -> None:
     ]
     for cat, count in sorted(categories.items()):
         report_lines.append(f"- **{cat}**: {count} cases")
-    report_lines.extend([
-        "",
-        "## Quality Threshold Defaults",
-        "",
-        "| Metric | Default |",
-        "|--------|---------|",
-        "| term_accuracy | 0.80 |",
-        "| structural_pres | 0.90 |",
-        "| completeness | 0.95 |",
-        "| consistency | 0.90 |",
-        "",
-        "## Per-Case Results",
-        "",
-        "| ID | Category | Checks | Thresholds | Status |",
-        "|----|----------|--------|------------|--------|",
-    ])
+    report_lines.extend(
+        [
+            "",
+            "## Quality Threshold Defaults",
+            "",
+            "| Metric | Default |",
+            "|--------|---------|",
+            "| term_accuracy | 0.80 |",
+            "| structural_pres | 0.90 |",
+            "| completeness | 0.95 |",
+            "| consistency | 0.90 |",
+            "",
+            "## Per-Case Results",
+            "",
+            "| ID | Category | Checks | Thresholds | Status |",
+            "|----|----------|--------|------------|--------|",
+        ]
+    )
     for tc in cases:
         checks_str = ", ".join(tc.checks)
-        thresholds_str = ", ".join(
-            f"{k}={v:.0%}" for k, v in vars(tc.quality_thresholds).items()
+        thresholds_str = ", ".join(f"{k}={v:.0%}" for k, v in vars(tc.quality_thresholds).items())
+        report_lines.append(
+            f"| {tc.id} | {tc.category} | {checks_str} | {thresholds_str} | ⏳ Pending |"
         )
-        report_lines.append(f"| {tc.id} | {tc.category} | {checks_str} | {thresholds_str} | ⏳ Pending |")
 
-    report_lines.extend([
-        "",
-        "## Top Issues (to be filled after Karen's review)",
-        "",
-        "1. _[German legal terminology accuracy]_",
-        "2. _[Table formatting in DE→EN translations]_",
-        "3. _[Compound word decomposition quality]_",
-        "",
-        "---",
-        "",
-        "_Traceability: ADR-005 (Glossary & Terminology Management)_",
-    ])
+    report_lines.extend(
+        [
+            "",
+            "## Top Issues (to be filled after Karen's review)",
+            "",
+            "1. _[German legal terminology accuracy]_",
+            "2. _[Table formatting in DE→EN translations]_",
+            "3. _[Compound word decomposition quality]_",
+            "",
+            "---",
+            "",
+            "_Traceability: ADR-005 (Glossary & Terminology Management)_",
+        ]
+    )
 
     # Write report template to scratch for reference
     report_text = "\n".join(report_lines)

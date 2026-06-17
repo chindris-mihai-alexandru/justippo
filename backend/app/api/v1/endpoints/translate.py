@@ -9,6 +9,7 @@ Responsibilities:
 
 Sprint 3: replace in-memory job store with D1, add SSE progress streaming.
 """
+
 from __future__ import annotations
 
 from typing import Any
@@ -30,16 +31,16 @@ class TranslationRequest(BaseModel):
     pages: list[dict[str, Any]] | None = Field(
         default=None,
         description="Pre-extracted OCR pages: [{page: int, text: str}]. "
-                    "If omitted, translation runs on empty content (stub mode).",
+        "If omitted, translation runs on empty content (stub mode).",
     )
 
 
 class TranslationResponse(BaseModel):
     job_id: str
-    status: str                                   # queued | processing | done | failed
+    status: str  # queued | processing | done | failed
     translated_pages: list[dict[str, Any]] = []
     error: str | None = None
-    download_url: str | None = None               # Sprint 3: R2 signed URL
+    download_url: str | None = None  # Sprint 3: R2 signed URL
 
 
 class LanguagePairsResponse(BaseModel):

@@ -44,10 +44,7 @@ def configure() -> None:
     if "BAML_GLOSSARY_BASE_URL" not in os.environ:
         account_id = settings.CLOUDFLARE_ACCOUNT_ID or settings.CF_ACCOUNT_ID
         gateway_id = settings.CLOUDFLARE_GATEWAY_ID or settings.CF_AI_GATEWAY_ID
-        gateway_url = (
-            f"https://gateway.ai.cloudflare.com/v1/"
-            f"{account_id}/{gateway_id}/compat"
-        )
+        gateway_url = f"https://gateway.ai.cloudflare.com/v1/{account_id}/{gateway_id}/compat"
         os.environ["BAML_GLOSSARY_BASE_URL"] = gateway_url
         logger.debug("BAML_GLOSSARY_BASE_URL set to %s", gateway_url)
 

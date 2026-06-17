@@ -250,21 +250,31 @@ def sample_07_multi_column() -> SampleMeta:
     x_right = 110
     y_start = pdf.get_y()
     pdf.set_xy(x_left, y_start)
-    pdf.multi_cell(90, 4, (
-        "COLUMN ONE: This text appears in the left column of a "
-        "two-column layout. Multi-column documents are common in "
-        "EU official journals and legal gazettes. OCR systems must "
-        "correctly identify column boundaries and preserve reading "
-        "order across the page."
-    ), border=0)
+    pdf.multi_cell(
+        90,
+        4,
+        (
+            "COLUMN ONE: This text appears in the left column of a "
+            "two-column layout. Multi-column documents are common in "
+            "EU official journals and legal gazettes. OCR systems must "
+            "correctly identify column boundaries and preserve reading "
+            "order across the page."
+        ),
+        border=0,
+    )
     # Right column -- same Y start
     pdf.set_xy(x_right, y_start)
-    pdf.multi_cell(90, 4, (
-        "COLUMN TWO: The right column contains separate content that "
-        "should not be merged with the left column during extraction. "
-        "Cross-column text bleeding is a major source of OCR errors "
-        "in legal document processing."
-    ), border=0)
+    pdf.multi_cell(
+        90,
+        4,
+        (
+            "COLUMN TWO: The right column contains separate content that "
+            "should not be merged with the left column during extraction. "
+            "Cross-column text bleeding is a major source of OCR errors "
+            "in legal document processing."
+        ),
+        border=0,
+    )
     pdf.ln(10)
     pdf.set_font("Helvetica", size=9)
     pdf.cell(0, 5, "(End of two-column section -- returns to single column)", ln=True)
@@ -287,22 +297,31 @@ def sample_08_mixed_languages() -> SampleMeta:
     pdf.cell(0, 8, "Trilingual Document -- EN / DE / FR", ln=True, align="C")
     pdf.ln(3)
     sections = [
-        ("English Section", (
-            "This section is written in English. The OCR system should "
-            "correctly identify the language and extract text with "
-            "appropriate character sets. English uses the basic Latin "
-            "alphabet without diacritical marks."
-        )),
-        ("Deutscher Abschnitt", (
-            "Dieser Abschnitt ist auf Deutsch verfasst. Die Umlaute a, o, u "
-            "und das Eszett ss mussen korrekt erkannt werden. Auch die "
-            "Gross- und Kleinschreibung der Substantive ist wichtig."
-        )),
-        ("Section francaise", (
-            "Cette section est redigee en francais. Les accents aigus (e), "
-            "graves (e, a, u), circonflexes (e, a, i, o, u) et la cedille (c) "
-            "doivent tous etre correctement reconnus par le systeme d'OCR."
-        )),
+        (
+            "English Section",
+            (
+                "This section is written in English. The OCR system should "
+                "correctly identify the language and extract text with "
+                "appropriate character sets. English uses the basic Latin "
+                "alphabet without diacritical marks."
+            ),
+        ),
+        (
+            "Deutscher Abschnitt",
+            (
+                "Dieser Abschnitt ist auf Deutsch verfasst. Die Umlaute a, o, u "
+                "und das Eszett ss mussen korrekt erkannt werden. Auch die "
+                "Gross- und Kleinschreibung der Substantive ist wichtig."
+            ),
+        ),
+        (
+            "Section francaise",
+            (
+                "Cette section est redigee en francais. Les accents aigus (e), "
+                "graves (e, a, u), circonflexes (e, a, i, o, u) et la cedille (c) "
+                "doivent tous etre correctement reconnus par le systeme d'OCR."
+            ),
+        ),
     ]
     for title, body in sections:
         pdf.set_font("Helvetica", style="B", size=10)

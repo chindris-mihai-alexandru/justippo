@@ -44,12 +44,14 @@ try:
     import pypdfium2 as pdfium
     from PIL import Image
     from pypdfium2 import PdfiumError
+
     _PDF_DEPS_AVAILABLE: bool = True
 except ImportError:  # pragma: no cover
     _PDF_DEPS_AVAILABLE = False
 
 try:
     import pytesseract
+
     _TESSERACT_AVAILABLE: bool = True
 except ImportError:  # pragma: no cover
     _TESSERACT_AVAILABLE = False
@@ -101,6 +103,7 @@ class OCRPage(TypedDict):
     confidence is None when the Tesseract fallback path was used,
     signalling that no model-level confidence is available.
     """
+
     page: int
     text: str
     confidence: float | None
@@ -168,9 +171,7 @@ def _validate_pdf_path(file_path: Path) -> None:
     if not file_path.exists():
         raise PDFFileNotFoundError(f"PDF file not found: {file_path}")
     if file_path.suffix.lower() not in _SUPPORTED_PDF_SUFFIXES:
-        raise PDFInvalidError(
-            f"Expected a .pdf file, got '{file_path.suffix}': {file_path}"
-        )
+        raise PDFInvalidError(f"Expected a .pdf file, got '{file_path.suffix}': {file_path}")
 
 
 def _open_pdf(file_path: Path) -> pdfium.PdfDocument:
@@ -181,16 +182,12 @@ def _open_pdf(file_path: Path) -> pdfium.PdfDocument:
     except PdfiumError as exc:
         msg = str(exc).lower()
         if "password" in msg or "encrypted" in msg:
-            raise PDFEncryptedError(
-                f"PDF is password-protected: {file_path}"
-            ) from exc
+            raise PDFEncryptedError(f"PDF is password-protected: {file_path}") from exc
         raise PDFInvalidError(
             f"Failed to open PDF (corrupted or malformed): {file_path} — {exc}"
         ) from exc
     except Exception as exc:
-        raise PDFInvalidError(
-            f"Unexpected error opening PDF: {file_path} — {exc}"
-        ) from exc
+        raise PDFInvalidError(f"Unexpected error opening PDF: {file_path} — {exc}") from exc
 
 
 def pdf_page_count(file_path: Path) -> int:
@@ -304,6 +301,7 @@ async def _run_doclayout_analysis(
     """
     try:
         from app.integrations.ocr import analyze_layout  # type: ignore[attr-defined]
+
         result: dict[str, object] = await analyze_layout(pages=pages, page_images=page_images)
         return result
     except (ImportError, NotImplementedError):
@@ -375,9 +373,7 @@ class OCRService:
                     # re-raise so the caller gets a meaningful error instead of silent
                     # garbage output from Tesseract.
                     raise
-                logger.warning(
-                    "Mistral OCR returned %s — falling back to Tesseract.", exc
-                )
+                logger.warning("Mistral OCR returned %s — falling back to Tesseract.", exc)
             except Exception as exc:  # noqa: BLE001
                 logger.warning(
                     "Mistral OCR unexpected error (%s) — falling back to Tesseract.", exc
@@ -403,9 +399,7 @@ class OCRService:
     # Mistral OCR path
     # ------------------------------------------------------------------
 
-    async def _process_mistral(
-        self, file_bytes: bytes, mime_type: str
-    ) -> list[OCRPage]:
+    async def _process_mistral(self, file_bytes: bytes, mime_type: str) -> list[OCRPage]:
         """Call Mistral OCR via Cloudflare AI Gateway and parse results.
 
         EPHEMERAL: file_bytes are base64-encoded in-memory; no disk writes occur.
@@ -499,9 +493,7 @@ class OCRService:
     # Tesseract fallback path
     # ------------------------------------------------------------------
 
-    async def _process_tesseract(
-        self, file_bytes: bytes, mime_type: str
-    ) -> list[OCRPage]:
+    async def _process_tesseract(self, file_bytes: bytes, mime_type: str) -> list[OCRPage]:
         """Extract text via Tesseract (local, offline fallback).
 
         EPHEMERAL: all rasterized PIL images are created in-memory via BytesIO
@@ -515,9 +507,7 @@ class OCRService:
             logger.error("pytesseract is not installed; cannot use Tesseract fallback.")
             return []
         if not _PDF_DEPS_AVAILABLE and mime_type == "application/pdf":
-            logger.error(
-                "pypdfium2/Pillow not available; cannot rasterize PDF for Tesseract."
-            )
+            logger.error("pypdfium2/Pillow not available; cannot rasterize PDF for Tesseract.")
             return []
 
         lang: str = settings.TESSERACT_LANG
@@ -530,9 +520,7 @@ class OCRService:
         )
 
     @staticmethod
-    def _run_tesseract_sync(
-        file_bytes: bytes, mime_type: str, lang: str
-    ) -> list[OCRPage]:
+    def _run_tesseract_sync(file_bytes: bytes, mime_type: str, lang: str) -> list[OCRPage]:
         """Synchronous Tesseract extraction (called from thread pool executor).
 
         EPHEMERAL: PDF-to-image conversion uses pypdfium2's in-memory loader
@@ -585,7 +573,8 @@ class OCRService:
         avg_conf = (
             sum(p["confidence"] for p in pages if p["confidence"] is not None)
             / max(1, sum(1 for p in pages if p["confidence"] is not None))
-            if pages else 0.0
+            if pages
+            else 0.0
         )
         return ExtractedContent(
             document_id=file_path.stem,
@@ -605,7 +594,8 @@ class OCRService:
         avg_conf = (
             sum(p["confidence"] for p in pages if p["confidence"] is not None)
             / max(1, sum(1 for p in pages if p["confidence"] is not None))
-            if pages else 0.0
+            if pages
+            else 0.0
         )
         return ExtractedContent(
             document_id=file_path.stem,

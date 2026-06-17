@@ -271,7 +271,9 @@ class TestGDPREphemeralProcessing:
             raise AssertionError("tempfile.NamedTemporaryFile called — NFR-04 violation")
 
         with (
-            patch("app.api.v1.endpoints.documents._ocr.process", new_callable=AsyncMock) as mock_ocr,
+            patch(
+                "app.api.v1.endpoints.documents._ocr.process", new_callable=AsyncMock
+            ) as mock_ocr,
             patch("builtins.open", side_effect=patched_open),
             patch("os.open", side_effect=patched_os_open),
             patch("tempfile.mkstemp", side_effect=patched_mkstemp),
@@ -287,9 +289,7 @@ class TestGDPREphemeralProcessing:
         # Upload must still succeed (sanity — we didn't break the happy path)
         assert response.status_code == 200, response.text
         # NFR-04: No file content shall be persisted server-side via any vector
-        assert disk_writes == [], (
-            f"NFR-04 violation: upload handler wrote to disk: {disk_writes}"
-        )
+        assert disk_writes == [], f"NFR-04 violation: upload handler wrote to disk: {disk_writes}"
 
 
 # ---------------------------------------------------------------------------

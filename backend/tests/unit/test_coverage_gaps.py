@@ -79,8 +79,12 @@ class TestGatewayUrl:
     ) -> None:
         from app.integrations.cloudflare.gateway import get_gateway_url
 
-        monkeypatch.setattr("app.integrations.cloudflare.gateway.settings.CLOUDFLARE_ACCOUNT_ID", "acct123")
-        monkeypatch.setattr("app.integrations.cloudflare.gateway.settings.CLOUDFLARE_GATEWAY_ID", "gw456")
+        monkeypatch.setattr(
+            "app.integrations.cloudflare.gateway.settings.CLOUDFLARE_ACCOUNT_ID", "acct123"
+        )
+        monkeypatch.setattr(
+            "app.integrations.cloudflare.gateway.settings.CLOUDFLARE_GATEWAY_ID", "gw456"
+        )
         monkeypatch.setattr("app.integrations.cloudflare.gateway.settings.CF_ACCOUNT_ID", "")
         monkeypatch.setattr("app.integrations.cloudflare.gateway.settings.CF_AI_GATEWAY_ID", "")
 
@@ -316,9 +320,7 @@ class TestExchangeErrorPaths:
             instance.get_room_events = AsyncMock(return_value=[])
             instance.close = AsyncMock()
 
-            response = client.get(
-                "/api/v1/exchange/rooms/!room:matrix.org/events?limit=9999"
-            )
+            response = client.get("/api/v1/exchange/rooms/!room:matrix.org/events?limit=9999")
 
         assert response.status_code == 200
         # Verify get_room_events was called with limit capped

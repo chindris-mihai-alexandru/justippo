@@ -69,9 +69,7 @@ async def test_translate_happy_path() -> None:
     async def fake_post(url: str, **kwargs: Any) -> MagicMock:
         nonlocal call_count
         call_count += 1
-        return _mock_m2m100_response(
-            _M2M100_SUCCESS if call_count == 1 else _M2M100_SUCCESS_P2
-        )
+        return _mock_m2m100_response(_M2M100_SUCCESS if call_count == 1 else _M2M100_SUCCESS_P2)
 
     mock_client = AsyncMock()
     mock_client.__aenter__ = AsyncMock(return_value=mock_client)

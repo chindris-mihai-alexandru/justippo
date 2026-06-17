@@ -35,6 +35,7 @@ from .pdf_fixture_generator import SampleMeta, generate_all_samples
 @dataclass
 class BenchmarkResult:
     """Single benchmark run result."""
+
     sample_name: str
     path_used: str  # "Mistral" | "Tesseract"
     quality: int  # 1-5 heuristic
@@ -53,6 +54,7 @@ class BenchmarkResult:
 # ---------------------------------------------------------------------------
 # Language detection (heuristic, no external deps — reuse)
 # ---------------------------------------------------------------------------
+
 
 def _detect_language(text: str) -> str:
     """Character-frequency based language detection for DE/FR/EN validation.
@@ -112,39 +114,113 @@ def _rate_quality(text: str, expected_chars_min: int) -> int:
 
 _MOCK_MISTRAL_RESPONSES: dict[str, dict[str, Any]] = {
     "01_clean_english": {
-        "pages": [{"index": 0, "markdown": "EvidenceEU — Multilingual Document Intelligence\n\nThis document is a clean English-language sample. The OCR system achieved near-perfect accuracy.", "confidence_scores": {"average_page_confidence_score": 0.98}}],
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "EvidenceEU — Multilingual Document Intelligence\n\nThis document is a clean English-language sample. The OCR system achieved near-perfect accuracy.",
+                "confidence_scores": {"average_page_confidence_score": 0.98},
+            }
+        ],
     },
     "02_low_quality_scan": {
-        "pages": [{"index": 0, "markdown": "This text simulates a low-quality scan. Font is small, text color is light gray.", "confidence_scores": {"average_page_confidence_score": 0.55}}],
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "This text simulates a low-quality scan. Font is small, text color is light gray.",
+                "confidence_scores": {"average_page_confidence_score": 0.55},
+            }
+        ],
     },
     "03_german_legal": {
-        "pages": [{"index": 0, "markdown": "Aufenthaltserlaubnis — Bescheinigung gemäß § 78a AufenthG\n\nDie zuständige Ausländerbehörde bescheinigt hiermit, dass der Antragsteller die Erteilung beantragt hat.", "confidence_scores": {"average_page_confidence_score": 0.91}}],
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "Aufenthaltserlaubnis — Bescheinigung gemäß § 78a AufenthG\n\nDie zuständige Ausländerbehörde bescheinigt hiermit, dass der Antragsteller die Erteilung beantragt hat.",
+                "confidence_scores": {"average_page_confidence_score": 0.91},
+            }
+        ],
     },
     "04_french_admin": {
-        "pages": [{"index": 0, "markdown": "Attestation de résidence — Préfecture de Paris\n\nVu le Code de l'entrée et du séjour des étrangers, la présente attestation certifie le dépôt.", "confidence_scores": {"average_page_confidence_score": 0.89}}],
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "Attestation de résidence — Préfecture de Paris\n\nVu le Code de l'entrée et du séjour des étrangers, la présente attestation certifie le dépôt.",
+                "confidence_scores": {"average_page_confidence_score": 0.89},
+            }
+        ],
     },
     "05_table_data": {
-        "pages": [{"index": 0, "markdown": "Quarterly Report — Q1 2026\n\nCountry | Applications | Approved | Rejected | Pending\nGermany | 12,450 | 10,200 | 1,800 | 450\nFrance | 8,920 | 7,100 | 1,500 | 320", "confidence_scores": {"average_page_confidence_score": 0.72}}],
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "Quarterly Report — Q1 2026\n\nCountry | Applications | Approved | Rejected | Pending\nGermany | 12,450 | 10,200 | 1,800 | 450\nFrance | 8,920 | 7,100 | 1,500 | 320",
+                "confidence_scores": {"average_page_confidence_score": 0.72},
+            }
+        ],
     },
     "06_handwriting_simulation": {
-        "pages": [{"index": 0, "markdown": "This text is rendered in italic font. The quick brown fox jumps over the lazy dog.", "confidence_scores": {"average_page_confidence_score": 0.60}}],
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "This text is rendered in italic font. The quick brown fox jumps over the lazy dog.",
+                "confidence_scores": {"average_page_confidence_score": 0.60},
+            }
+        ],
     },
     "07_multi_column": {
-        "pages": [{"index": 0, "markdown": "COLUMN ONE: This text appears in the left column. COLUMN TWO: The right column contains separate content.", "confidence_scores": {"average_page_confidence_score": 0.65}}],
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "COLUMN ONE: This text appears in the left column. COLUMN TWO: The right column contains separate content.",
+                "confidence_scores": {"average_page_confidence_score": 0.65},
+            }
+        ],
     },
     "08_mixed_languages": {
-        "pages": [{"index": 0, "markdown": "Trilingual Document\nEnglish Section: This section is written in English.\nDeutscher Abschnitt: Dieser Abschnitt ist auf Deutsch verfasst.\nSection française: Cette section est rédigée en français.", "confidence_scores": {"average_page_confidence_score": 0.85}}],
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "Trilingual Document\nEnglish Section: This section is written in English.\nDeutscher Abschnitt: Dieser Abschnitt ist auf Deutsch verfasst.\nSection française: Cette section est rédigée en français.",
+                "confidence_scores": {"average_page_confidence_score": 0.85},
+            }
+        ],
     },
     "09_blank_page": {
-        "pages": [{"index": 0, "markdown": "", "confidence_scores": {"average_page_confidence_score": 0.0}}],
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "",
+                "confidence_scores": {"average_page_confidence_score": 0.0},
+            }
+        ],
     },
     "10_multi_page": {
         "pages": [
-            {"index": 0, "markdown": "Page 1: Introduction — This document provides a comprehensive overview.", "confidence_scores": {"average_page_confidence_score": 0.95}},
-            {"index": 1, "markdown": "Page 2: Background — The European Union's single market enables free movement.", "confidence_scores": {"average_page_confidence_score": 0.94}},
-            {"index": 2, "markdown": "Page 3: Methodology — The EvidenceEU platform uses a hybrid architecture.", "confidence_scores": {"average_page_confidence_score": 0.96}},
-            {"index": 3, "markdown": "Page 4: Results — Preliminary results show 97% character-level accuracy.", "confidence_scores": {"average_page_confidence_score": 0.97}},
-            {"index": 4, "markdown": "Page 5: Conclusions — Future work includes Matrix protocol integration.", "confidence_scores": {"average_page_confidence_score": 0.93}},
+            {
+                "index": 0,
+                "markdown": "Page 1: Introduction — This document provides a comprehensive overview.",
+                "confidence_scores": {"average_page_confidence_score": 0.95},
+            },
+            {
+                "index": 1,
+                "markdown": "Page 2: Background — The European Union's single market enables free movement.",
+                "confidence_scores": {"average_page_confidence_score": 0.94},
+            },
+            {
+                "index": 2,
+                "markdown": "Page 3: Methodology — The EvidenceEU platform uses a hybrid architecture.",
+                "confidence_scores": {"average_page_confidence_score": 0.96},
+            },
+            {
+                "index": 3,
+                "markdown": "Page 4: Results — Preliminary results show 97% character-level accuracy.",
+                "confidence_scores": {"average_page_confidence_score": 0.97},
+            },
+            {
+                "index": 4,
+                "markdown": "Page 5: Conclusions — Future work includes Matrix protocol integration.",
+                "confidence_scores": {"average_page_confidence_score": 0.93},
+            },
         ],
     },
 }
@@ -164,6 +240,7 @@ def _mock_mistral_response(sample_name: str) -> MagicMock:
 # Main benchmark executor
 # ---------------------------------------------------------------------------
 
+
 async def _run_benchmark_on_sample(
     sample: SampleMeta,
     *,
@@ -182,7 +259,9 @@ async def _run_benchmark_on_sample(
         with (
             patch("app.services.ocr_service.settings") as mock_settings,
             patch("app.services.ocr_service.httpx.AsyncClient") as mock_client_cls,
-            patch("app.services.ocr_service._run_doclayout_analysis", new_callable=AsyncMock) as mock_layout,
+            patch(
+                "app.services.ocr_service._run_doclayout_analysis", new_callable=AsyncMock
+            ) as mock_layout,
         ):
             mock_settings.MISTRAL_OCR_ENABLED = True
             mock_settings.MISTRAL_API_KEY = "test-key"
@@ -283,9 +362,7 @@ async def _run_benchmark_live(
             new_callable=AsyncMock,
             return_value={},
         ):
-            pages: list[OCRPage] = await service.process(
-                sample.pdf_bytes, "application/pdf"
-            )
+            pages: list[OCRPage] = await service.process(sample.pdf_bytes, "application/pdf")
         path_used = "Mistral (live)"
         fallback_correct: bool | str = "not_applicable"
     except Exception as exc:
@@ -339,6 +416,8 @@ async def _run_benchmark_live(
         total_chars=total_chars,
         errors=errors,
     )
+
+
 # ---------------------------------------------------------------------------
 
 
@@ -364,8 +443,7 @@ class TestOCRBenchmark:
         total = len(results)
         high_quality = sum(1 for r in results if r.quality >= 4)
         assert high_quality >= total * 0.5, (
-            f"At least 50% of samples should score quality >= 4, "
-            f"got {high_quality}/{total}"
+            f"At least 50% of samples should score quality >= 4, got {high_quality}/{total}"
         )
 
     @pytest.mark.asyncio
@@ -437,8 +515,7 @@ class TestOCRBenchmarkLive:
         total = len(results)
         successful = sum(1 for r in results if not r.errors)
         assert successful == total, (
-            f"All {total} samples should succeed; "
-            f"errors: {[r.errors for r in results if r.errors]}"
+            f"All {total} samples should succeed; errors: {[r.errors for r in results if r.errors]}"
         )
 
     @pytest.mark.asyncio
@@ -459,6 +536,7 @@ class TestOCRBenchmarkLive:
         assert result.confidence is not None and result.confidence > 0.9, (
             f"Multi-page confidence should be high, got {result.confidence}"
         )
+
 
 # ---------------------------------------------------------------------------
 # Reducto 3-way benchmark (ADR-009: public corpus only -- local only)
@@ -517,19 +595,18 @@ class TestReductoBenchmark3Way:
                 full_text = "\n\n".join(ch.content for ch in chunks)
                 chunk_sizes = [len(ch.content) for ch in chunks]
                 detected_lang = _detect_language(full_text)
-                chunking_ok = (
-                    all(500 <= cs <= 2000 for cs in chunk_sizes)
-                    if chunk_sizes else False
-                )
+                chunking_ok = all(500 <= cs <= 2000 for cs in chunk_sizes) if chunk_sizes else False
 
-                results.append({
-                    "name": sample.name,
-                    "detected_lang": detected_lang,
-                    "chunks": len(chunks),
-                    "chunking_ok": chunking_ok,
-                    "time_ms": round(elapsed_ms, 1),
-                    "error": None,
-                })
+                results.append(
+                    {
+                        "name": sample.name,
+                        "detected_lang": detected_lang,
+                        "chunks": len(chunks),
+                        "chunking_ok": chunking_ok,
+                        "time_ms": round(elapsed_ms, 1),
+                        "error": None,
+                    }
+                )
 
                 assert len(chunks) > 0, f"{sample.name}: Reducto should return chunks"
                 assert chunking_ok, (
@@ -544,17 +621,18 @@ class TestReductoBenchmark3Way:
                         f"{sample.name}: expected {sample.expected_language}, got {detected_lang}"
                     )
             except Exception as exc:
-                results.append({
-                    "name": sample.name,
-                    "time_ms": round((time.perf_counter() - start) * 1000, 1),
-                    "error": str(exc)[:200],
-                })
+                results.append(
+                    {
+                        "name": sample.name,
+                        "time_ms": round((time.perf_counter() - start) * 1000, 1),
+                        "error": str(exc)[:200],
+                    }
+                )
                 pytest.fail(f"{sample.name}: Reducto API error: {exc}")
 
         total = len(results)
         lang_ok = sum(
-            1 for r in results
-            if not r.get("error") and r.get("detected_lang") is not None
+            1 for r in results if not r.get("error") and r.get("detected_lang") is not None
         )
         chunk_ok = sum(1 for r in results if r.get("chunking_ok"))
         assert lang_ok == total, f"Language detection: {lang_ok}/{total}"

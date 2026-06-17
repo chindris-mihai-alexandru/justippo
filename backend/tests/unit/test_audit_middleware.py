@@ -86,9 +86,9 @@ async def test_audit_write_on_documents_path() -> None:
     sql: str = args[0][0]
     params: list = args[0][1]
     assert "INSERT INTO audit_log" in sql
-    assert params[1] == "POST"           # method
+    assert params[1] == "POST"  # method
     assert params[2] == "/api/v1/documents/"  # path
-    assert params[3] == 200              # status_code
+    assert params[3] == 200  # status_code
     assert isinstance(params[4], int) and params[4] >= 0  # duration_ms
 
 

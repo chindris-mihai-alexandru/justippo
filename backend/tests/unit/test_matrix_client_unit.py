@@ -179,6 +179,7 @@ class TestCreateSecureRoom:
     def _patch_nio_room(self) -> dict:
         """Inject fake nio types into sys.modules so local imports inside methods resolve."""
         import sys
+
         nio_mod = sys.modules.get("nio")
         if nio_mod is not None:
             nio_mod.RoomCreateResponse = _FakeRoomCreateResponse
@@ -247,6 +248,7 @@ class TestCreateSecureRoom:
 class TestSendDocument:
     def _patch_nio_upload(self) -> None:
         import sys
+
         nio_mod = sys.modules.get("nio")
         if nio_mod is not None:
             nio_mod.UploadResponse = _FakeUploadResponse
@@ -321,6 +323,7 @@ class TestSendDocument:
 class TestGetRoomEvents:
     def _patch_nio_messages(self) -> None:
         import sys
+
         nio_mod = sys.modules.get("nio")
         if nio_mod is not None:
             nio_mod.RoomMessagesResponse = _FakeRoomMessagesResponse

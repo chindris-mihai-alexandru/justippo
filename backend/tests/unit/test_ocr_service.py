@@ -76,17 +76,20 @@ class TestParseMistralResponse:
         assert pages[1]["confidence"] == pytest.approx(0.93)
 
     def test_missing_confidence_scores_returns_none(self) -> None:
-        data = {
-            "pages": [{"index": 0, "markdown": "text", "confidence_scores": None}]
-        }
+        data = {"pages": [{"index": 0, "markdown": "text", "confidence_scores": None}]}
         pages = OCRService._parse_mistral_response(data)
         assert pages[0]["confidence"] is None
 
     def test_confidence_scores_dict_with_none_avg_returns_none(self) -> None:
         """Branch: confidence_scores is a dict but average_page_confidence_score is None."""
         data = {
-            "pages": [{"index": 0, "markdown": "text",
-                       "confidence_scores": {"average_page_confidence_score": None}}]
+            "pages": [
+                {
+                    "index": 0,
+                    "markdown": "text",
+                    "confidence_scores": {"average_page_confidence_score": None},
+                }
+            ]
         }
         pages = OCRService._parse_mistral_response(data)
         assert pages[0]["confidence"] is None
@@ -115,7 +118,9 @@ class TestMistralSuccessPath:
         with (
             patch("app.services.ocr_service.settings") as mock_settings,
             patch("app.services.ocr_service.httpx.AsyncClient") as mock_client_cls,
-            patch("app.services.ocr_service._run_doclayout_analysis", new_callable=AsyncMock) as mock_layout,
+            patch(
+                "app.services.ocr_service._run_doclayout_analysis", new_callable=AsyncMock
+            ) as mock_layout,
         ):
             mock_settings.MISTRAL_OCR_ENABLED = True
             mock_settings.MISTRAL_API_KEY = "test-key"
@@ -178,9 +183,7 @@ class TestTesseractFallbackOn503:
         service = OCRService()
         mock_503 = _make_httpx_response(503, text="Service Unavailable")
 
-        tesseract_pages: list[OCRPage] = [
-            OCRPage(page=1, text="Tesseract text", confidence=None)
-        ]
+        tesseract_pages: list[OCRPage] = [OCRPage(page=1, text="Tesseract text", confidence=None)]
 
         with (
             patch("app.services.ocr_service.settings") as mock_settings,
@@ -232,6 +235,7 @@ class TestTesseractFallbackOn503:
             mock_client_cls.return_value = mock_client
 
             from app.services.ocr_service import MistralOCRError
+
             with pytest.raises(MistralOCRError) as exc_info:
                 await service.process(_FAKE_PDF_BYTES, "application/pdf")
 
@@ -309,9 +313,7 @@ class TestTesseractFallbackOnTimeout:
     async def test_mistral_disabled_goes_straight_to_tesseract(self) -> None:
         """MISTRAL_OCR_ENABLED=False → Mistral is never called; Tesseract runs directly."""
         service = OCRService()
-        tesseract_pages: list[OCRPage] = [
-            OCRPage(page=1, text="Direct Tesseract", confidence=None)
-        ]
+        tesseract_pages: list[OCRPage] = [OCRPage(page=1, text="Direct Tesseract", confidence=None)]
 
         with (
             patch("app.services.ocr_service.settings") as mock_settings,

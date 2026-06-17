@@ -75,10 +75,10 @@ class TranslationJob:
     document_id: str
     source_language: str
     target_language: str
-    status: str                          # queued | processing | done | failed
+    status: str  # queued | processing | done | failed
     translated_pages: list[dict[str, object]] = field(default_factory=list)
     error: str | None = None
-    output_path: str | None = None       # Sprint 3: D1 / R2 object key
+    output_path: str | None = None  # Sprint 3: D1 / R2 object key
 
 
 # ---------------------------------------------------------------------------
@@ -260,8 +260,7 @@ class TranslationService:
 
         if response.status_code >= 400:
             raise TranslationError(
-                f"CF Workers AI m2m100 returned HTTP {response.status_code}: "
-                f"{response.text[:200]}"
+                f"CF Workers AI m2m100 returned HTTP {response.status_code}: {response.text[:200]}"
             )
 
         data: dict[str, object] = response.json()
@@ -271,9 +270,7 @@ class TranslationService:
 
         result = data.get("result", {})
         if not isinstance(result, dict):
-            raise TranslationError(
-                f"Unexpected CF Workers AI response shape: {str(data)[:200]}"
-            )
+            raise TranslationError(f"Unexpected CF Workers AI response shape: {str(data)[:200]}")
 
         translated = result.get("translated_text", "")
         return str(translated)

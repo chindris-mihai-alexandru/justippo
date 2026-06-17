@@ -32,21 +32,23 @@ router = APIRouter()
 
 # ── Pydantic models ────────────────────────────────────────────────────────────
 
+
 class SearchRequest(BaseModel):
     query: str
-    language: str = "en"                   # ISO 639-1 code: en, de, fr
-    document_types: list[str] = []         # e.g. ["regulation", "form", "guideline"]
+    language: str = "en"  # ISO 639-1 code: en, de, fr
+    document_types: list[str] = []  # e.g. ["regulation", "form", "guideline"]
     max_results: int = 10
 
 
 class SearchResult(BaseModel):
     answer: str
-    sources: list[dict[str, str]]          # [{title, url, excerpt, language}]
+    sources: list[dict[str, str]]  # [{title, url, excerpt, language}]
     query_language: str
     result_languages: list[str]
 
 
 # ── SSE frame helpers ──────────────────────────────────────────────────────────
+
 
 def _sse_frame(event: str, data: Any) -> str:
     """
@@ -65,6 +67,7 @@ def _sse_frame(event: str, data: Any) -> str:
 
 
 # ── Core SSE generator ─────────────────────────────────────────────────────────
+
 
 async def _sse_generator(
     q: str,
@@ -91,17 +94,19 @@ async def _sse_generator(
 
     try:
         try:
-            results: list[dict[str, Any]] = await asyncio.wait_for(rag.query(q=q, top_k=top_k), timeout=15.0)
+            results: list[dict[str, Any]] = await asyncio.wait_for(
+                rag.query(q=q, top_k=top_k), timeout=15.0
+            )
         except TimeoutError as exc:
             logger.error("RAG query timed out after 15 seconds")
-            raise RuntimeError("RAG search timed out. The backend service may be starting up or unresponsive.") from exc
+            raise RuntimeError(
+                "RAG search timed out. The backend service may be starting up or unresponsive."
+            ) from exc
 
         for result in results:
             # Check for disconnect before each yield to avoid pointless work.
             if await request.is_disconnected():
-                logger.debug(
-                    "SSE client disconnected during stream (q=%r) — stopping generator", q
-                )
+                logger.debug("SSE client disconnected during stream (q=%r) — stopping generator", q)
                 disconnected = True
                 break
 
@@ -123,6 +128,7 @@ async def _sse_generator(
 
 
 # ── SSE response factory ───────────────────────────────────────────────────────
+
 
 def _sse_response(generator: AsyncGenerator[str, None]) -> StreamingResponse:
     """
@@ -151,6 +157,7 @@ def _sse_response(generator: AsyncGenerator[str, None]) -> StreamingResponse:
 
 
 # ── Endpoints ──────────────────────────────────────────────────────────────────
+
 
 @router.get("/")
 async def search_stream(

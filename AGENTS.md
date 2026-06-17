@@ -71,8 +71,11 @@ Each PR must include a **"Deviations from plan"** section noting where implement
 | Hindsight crashes with "LLM API key required" | Docker Compose `.env` doesn't inject into containers | Add `env_file: - ./.env` to hindsight service in `docker-compose.yml` |
 | pytest fails with import errors | Wrong dep group installed | Backend uses `workers` group for deploy, full groups for local dev |
 | Backend 451 on all requests | Missing `X-GDPR-Consent` header | Include consent header in requests (see middleware.py) |
-| D1 migrations not applied | New migration SQL isn't added to CI deploy step | Add `wrangler d1 execute` step to `.github/workflows/ci.yml` |
+| D1 migrations not applied | New migration SQL isn't added to CI deploy step | Add `wrangler d1 migrations apply` step to `.github/workflows/ci.yml` |
 | `wrangler deploy` breaks on API change | `compatibility_date` is stale (2024-05-02) | Bump cautiously — test locally first, then update all 3 wrangler.toml files |
+| CI token verification fails | `CLOUDFLARE_API_TOKEN` expired or is a Global API Key | Regenerate a scoped API token in Cloudflare dashboard; CI verifies via `/user/tokens/verify` |
+| `_headers` file changes not reflected | `frontend/public/_headers` edited but frontend not redeployed | `_headers` is read at Pages deploy time; run deploy CI again |
+| D1 `migrations apply` creates tracking table on first run | Existing DB has tables from prior `execute --file` | First run is safe — all SQL uses `IF NOT EXISTS`; `d1_migrations` table tracks future migrations |
 
 ---
 

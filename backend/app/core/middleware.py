@@ -16,10 +16,10 @@ from starlette.responses import Response
 # Health probes must work for Cloudflare to detect liveness; API docs are
 # unauthenticated by design.
 _CONSENT_EXEMPT_PREFIXES: tuple[str, ...] = (
-    "/health",            # root liveness probe (GET /health)
-    "/api/v1/health",     # v1 liveness + readiness probes
-    "/api/docs",          # Swagger UI
-    "/api/redoc",         # ReDoc UI
+    "/health",  # root liveness probe (GET /health)
+    "/api/v1/health",  # v1 liveness + readiness probes
+    "/api/docs",  # Swagger UI
+    "/api/redoc",  # ReDoc UI
     "/api/openapi.json",  # OpenAPI schema download
 )
 
@@ -119,7 +119,9 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
             return response
 
         # Extract metadata — never log document content
-        mime_type: str | None = request.headers.get("content-type", "").split(";")[0].strip() or None
+        mime_type: str | None = (
+            request.headers.get("content-type", "").split(";")[0].strip() or None
+        )
         # target_lang is a form field — only available via parsed body on POST,
         # so we read it from query params as fallback (GET /search uses it too)
         target_lang: str | None = request.query_params.get("target_lang")
@@ -134,6 +136,7 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
         db = D1Client.from_scope(request.scope)
         if db is None:
             import logging
+
             logging.getLogger(__name__).debug(
                 "AuditLogMiddleware: D1 binding unavailable — skipping write "
                 "(expected in local dev and CI)"
