@@ -175,7 +175,7 @@ jobs:
         run: |
           STALE_DATE="2024-05-02"
           for FILE in backend/wrangler.toml worker/wrangler.toml frontend/wrangler.toml; do
-            if grep -q "^compatibility_date" "$FILE"; then
+            if [ -f "$FILE" ] && grep -q "^compatibility_date" "$FILE"; then
               DATE=$(grep "^compatibility_date" "$FILE" | sed 's/.*= *"\(.*\)"/\1/')
               if [ "$DATE" = "$STALE_DATE" ]; then
                 echo "::warning title=Stale compatibility_date::$FILE has compatibility_date = $DATE"
