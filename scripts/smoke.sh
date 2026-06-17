@@ -29,8 +29,9 @@ else
   fail "Frontend status: $STATUS"
 fi
 
-# 3. Backend 404 returns 404 (through proxy, not proxy's own catch-all)
-STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$API_URL/api/v1/nonexistent" 2>/dev/null || echo "000")
+# Backend 404 returns 404 (add GDPR consent — non-exempt path)
+STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 \
+  -H "X-GDPR-Consent: smoke-test" "$API_URL/api/v1/nonexistent" 2>/dev/null || echo "000")
 if [ "$STATUS" = "404" ]; then
   pass "API 404 returns $STATUS"
 else
