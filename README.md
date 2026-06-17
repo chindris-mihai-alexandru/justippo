@@ -16,7 +16,7 @@
 [![BAML](https://img.shields.io/badge/BAML-type--safe%20LLM-6E3FF3)](https://boundaryml.com)
 [![Storybook](https://img.shields.io/badge/Storybook-8.6-FF4785?logo=storybook&logoColor=white)](https://storybook.js.org)
 [![Playwright](https://img.shields.io/badge/Playwright-E2E-45ba4b?logo=playwright&logoColor=white)](https://playwright.dev)
-[![Task Board](https://img.shields.io/badge/board-ClickUp-7B68EE)](https://app.clickup.com/90121672895/v/o/f/901211405830)
+[![Task Board](https://img.shields.io/badge/board-ClickUp-7B68EE)](https://app.clickup.com/90121672895/v/f/901211405830/90127249325)
 [![Built with Devin](https://img.shields.io/badge/Built%20with-Devin-FF6F61)](https://devin.ai)
 [![DeepWiki](https://img.shields.io/badge/DeepWiki-chindris--mihai--alexandru/evidence--eu-blue)](https://deepwiki.com/chindris-mihai-alexandru/evidence-eu)
 
