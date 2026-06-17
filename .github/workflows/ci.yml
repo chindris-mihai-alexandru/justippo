@@ -2,7 +2,14 @@ name: CI
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'push' }}
+  # cancel-in-progress was previously `${{ github.event_name != 'push' }}` (true for PRs,
+  # false for pushes). The Sync ClickUp schedule workflow pushes to main every 30 min,
+  # triggering a competing push event in the same concurrency group. Due to a known
+  # GitHub Actions bug (actions/toolkit#1238), this cancelled in-progress deploy jobs
+  # even with cancel-in-progress: false on the deploy job itself.
+  # Fix: always false — stale PR runs are no longer auto-cancelled (acceptable for small team),
+  # but the deploy pipeline is never interrupted mid-flight.
+  cancel-in-progress: false
 
 on:
   pull_request:
