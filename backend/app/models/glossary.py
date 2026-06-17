@@ -16,7 +16,7 @@ Design note (Pyodide constraint):
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from sqlmodel import Field, SQLModel
@@ -24,10 +24,11 @@ from sqlmodel import Field, SQLModel
 
 def _utcnow() -> str:
     """Return current UTC timestamp as ISO-8601 string (D1-compatible)."""
-    return datetime.now(datetime.UTC).isoformat()
+    return datetime.now(timezone.utc).isoformat()  # noqa: UP017  # datetime.UTC breaks mypy on CI typeshed
 
 
 # ── Database Record ────────────────────────────────────────────────────────────
+
 
 class GlossaryTermRecord(SQLModel, table=True):
     """Canonical glossary term persisted in D1 / SQLite.
@@ -68,6 +69,7 @@ class GlossaryTermRecord(SQLModel, table=True):
 
 
 # ── API Contracts ─────────────────────────────────────────────────────────────
+
 
 class GlossaryTermCreate(SQLModel):
     """Input model for inserting / upserting a glossary term.

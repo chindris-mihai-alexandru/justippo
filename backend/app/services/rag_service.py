@@ -267,7 +267,9 @@ class HindsightRAGService:
         """
         # GDPR: never log raw query string — hash for correlation only (REM-6)
         q_hash = hashlib.sha256(q.encode()).hexdigest()[:8]
-        logger.debug("Querying bank=%s q_hash=%s top_k=%d lang=%s", self._bank_id, q_hash, top_k, lang)
+        logger.debug(
+            "Querying bank=%s q_hash=%s top_k=%d lang=%s", self._bank_id, q_hash, top_k, lang
+        )
 
         # ── Glossary query expansion (graceful degradation) ──────────────────
         expanded_q = await self._expand_query_with_glossary(q, lang) if self._glossary_repo else q
@@ -332,10 +334,7 @@ class HindsightRAGService:
 
         try:
             # Tokenise: extract alphabetic word tokens ≥3 chars
-            tokens: set[str] = {
-                t.lower()
-                for t in re.findall(r"\b\w{3,}\b", query, re.UNICODE)
-            }
+            tokens: set[str] = {t.lower() for t in re.findall(r"\b\w{3,}\b", query, re.UNICODE)}
             if not tokens:
                 return query
 
