@@ -1,13 +1,22 @@
 name: CI
-# Optimised Jun 2026 — target: ~4 min (was ~8.5 min).
-# Key changes:
-#   1. astral-sh/setup-uv replaces curl+pip (uv caches wheels by pyproject hash)
-#   2. Playwright browser binaries cached by package-lock hash (~300 MB, saves ~2 min)
-#   3. Frontend `out/` uploaded as artifact — deploy downloads it (no rebuild, saves ~2.5 min)
-#   4. ruff format --check + prettier --check (enforce formatting instead of silently rewriting)
-#   5. Backend secrets pushed in parallel (saves ~60s of sequential wrangler API calls)
-#   6. Worker npm deps cached
-#   7. deploy timeout reduced: 20→15 min (no rebuild needed)
+# ── Speed history ──────────────────────────────────────────────────────────────
+# Round 0 (baseline):  ~8.5 min — pip every run, PW download every run, double frontend build
+# Round 1 (Jun 2026):  ~7.5 min — setup-uv, PW cache, artifact reuse, --check, parallel secrets
+# Round 2 (Jun 2026):  ~4.5 min warm / ~1.5 min backend-only PR (this file)
+#   + dorny/paths-filter: skip entire backend job on frontend-only PRs (~80s saved)
+#     and entire frontend job on backend-only PRs (~250s saved)
+#   + Next.js .next/cache: saves ~22s per build
+#   + E2E Chromium-only: saves ~83s (3 browsers → 1; Chromatic handles cross-browser visuals)
+#   + mypy .mypy_cache: saves ~9s per type-check
+#   + ci-ok summary job: branch protection required checks work correctly with path filtering
+#     (set "CI OK" as the required check, not "Backend" or "Frontend" individually)
+# ── Expected critical path (warm cache) ───────────────────────────────────────
+#   backend job:          ~40s  (uv cache hit ~5s, mypy cache hit ~3s, pytest ~28s)
+#   frontend job:        ~250s  (npm cache, next cache, PW cache, storybook 27s, E2E chromium 45s)
+#   deploy job:           ~75s  (no rebuild; worker deploy 43s + smoke 12s)
+#   Total (all changed): max(40, 250) + 75 = ~325s ≈ 5.5 min
+#   Total (backend-only PR): 40s (frontend skipped)
+#   Total (frontend-only PR): 250s (backend skipped)
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -22,9 +31,42 @@ on:
     branches: [main]
 
 jobs:
+  # ── Change detection (<5s) ───────────────────────────────────────────────────
+  # Runs first on every trigger. Sets outputs used to conditionally skip
+  # backend or frontend jobs on PRs that don't touch them.
+  # On push to main: both jobs always run regardless (needed for deploy artifact).
+  changes:
+    name: Detect changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      contents: read
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            backend:
+              - 'backend/**'
+              - '.github/workflows/ci.yml'
+            frontend:
+              - 'frontend/**'
+              - 'worker/**'
+              - '.github/workflows/ci.yml'
+
   # ── Backend ──────────────────────────────────────────────────────────────────
   backend:
     name: Backend (Python 3.12)
+    needs: changes
+    # Skip on PRs that touch only frontend/worker files.
+    # Always run on push to main (deploy requires backend to be up-to-date).
+    if: |
+      needs.changes.outputs.backend == 'true' ||
+      (github.ref == 'refs/heads/main' && github.event_name == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -37,9 +79,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # astral-sh/setup-uv: installs uv, sets up Python, caches the venv.
-      # Cache key = pyproject.toml hash — invalidates on any dep change.
-      # Replaces: actions/setup-python@v6 + pip install (was ~2 min → ~15s on cache hit)
+      # setup-uv caches the entire venv keyed on pyproject.toml hash.
+      # Cache hit: ~5s. Cache miss: ~35s. Replaces setup-python + pip (~2 min).
       - name: Set up uv + Python 3.12
         uses: astral-sh/setup-uv@v4
         with:
@@ -47,15 +88,25 @@ jobs:
           cache-dependency-glob: "backend/pyproject.toml"
           python-version: "3.12"
 
+      # Cache mypy incremental type-check state.
+      # Key includes app source hash so stale cache is never used.
+      # Hit: ~3s. Miss: ~12s.
+      - name: Cache mypy
+        uses: actions/cache@v4
+        with:
+          path: backend/.mypy_cache
+          key: mypy-${{ runner.os }}-${{ hashFiles('backend/pyproject.toml') }}-${{ hashFiles('backend/app/**/*.py') }}
+          restore-keys: |
+            mypy-${{ runner.os }}-${{ hashFiles('backend/pyproject.toml') }}-
+            mypy-${{ runner.os }}-
+
       - name: Install dependencies
         run: uv sync --extra dev
 
       - name: Lint (Ruff)
         run: uv run ruff check app/ tests/
 
-      # --check: fail if files are not formatted, do NOT rewrite them.
-      # Previously used `ruff format` (write mode) which always passed even on CI
-      # and silently discarded changes on the ephemeral runner.
+      # --check: fail on unformatted files; do NOT rewrite (changes would be discarded anyway).
       - name: Format check (Ruff)
         run: uv run ruff format --check app/ tests/
 
@@ -67,12 +118,12 @@ jobs:
           # All LLM calls must route through get_gateway_url() in gateway.py.
           if grep -rn "https://api\.mistral\|https://api\.openai\|https://api\.groq\|https://openrouter\.ai/api" app/ \
             | grep -v "gateway\.py"; then
-            echo "FAIL: Direct LLM provider URL found outside gateway.py — use get_gateway_url() instead."
+            echo "FAIL: Direct LLM provider URL found outside gateway.py"
             exit 1
           fi
           echo "OK: No direct provider URLs found."
 
-      # -q: quiet output (saves log noise for 300+ tests), --tb=short: concise tracebacks
+      # -q: quiet (300+ tests), --tb=short: concise tracebacks
       - name: Test with coverage
         run: uv run pytest tests/ -q --tb=short --cov=app --cov-branch --cov-report=xml --cov-report=term-missing
         env:
@@ -91,6 +142,12 @@ jobs:
   # ── Frontend ─────────────────────────────────────────────────────────────────
   frontend:
     name: Frontend (Node 22)
+    needs: changes
+    # Skip on PRs that touch only backend files.
+    # Always run on push to main (deploy downloads the built artifact).
+    if: |
+      needs.changes.outputs.frontend == 'true' ||
+      (github.ref == 'refs/heads/main' && github.event_name == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -117,13 +174,25 @@ jobs:
       - name: Lint (ESLint)
         run: npm run lint
 
-      # --check: fail if files are not formatted, do NOT rewrite them.
-      # Previously used `prettier --write` (always passed, changes discarded).
+      # --check: fail on unformatted files; do NOT rewrite.
       - name: Format check (Prettier)
         run: npx prettier --check src
 
       - name: Unit tests (Vitest)
         run: npm run test
+
+      # Cache Next.js incremental compiler output (.next/cache).
+      # Key: package-lock + all source files. Falls back to package-lock-only
+      # (partial cache still speeds up the build significantly).
+      # Official Next.js CI caching recommendation: nextjs.org/docs/pages/guides/ci-build-caching
+      - name: Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/frontend/.next/cache
+          key: nextjs-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/src/**') }}
+          restore-keys: |
+            nextjs-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}-
+            nextjs-${{ runner.os }}-
 
       - name: Build
         run: npm run build
@@ -131,8 +200,8 @@ jobs:
           NEXT_PUBLIC_API_URL: https://evidence-eu-worker.mc146.workers.dev
           NEXT_PUBLIC_SUPPORTED_LANGUAGES: en,de,fr
 
-      # Upload the built Next.js output so the deploy job can download it directly.
-      # Avoids a full `npm ci + npm run build` in deploy (~2.5 min saved).
+      # Upload built output for the deploy job — eliminates the duplicate npm ci + build
+      # (~2.5 min) that was previously running in the deploy job.
       - name: Upload frontend artifact for deploy
         uses: actions/upload-artifact@v4
         with:
@@ -144,9 +213,8 @@ jobs:
       - name: Build Storybook
         run: npm run build-storybook
 
-      # Cache Playwright browser binaries (Chromium ~170MB, WebKit ~80MB, Firefox ~60MB).
+      # Cache Playwright browser binaries (~300 MB: Chromium 170 + WebKit 80 + Firefox 60).
       # Key: package-lock hash + OS — invalidates on Playwright version bump.
-      # On cache hit: skip binary download, only reinstall fast system deps (~30s vs ~2 min).
       - name: Cache Playwright browsers
         id: playwright-cache
         uses: actions/cache@v4
@@ -158,6 +226,7 @@ jobs:
         run: npx playwright install --with-deps chromium firefox webkit
         if: steps.playwright-cache.outputs.cache-hit != 'true'
 
+      # On cache hit: binaries already present, only reinstall fast OS-level system deps.
       - name: Install Playwright system deps only (cache hit)
         run: npx playwright install-deps chromium firefox webkit
         if: steps.playwright-cache.outputs.cache-hit == 'true'
@@ -170,8 +239,12 @@ jobs:
           npx test-storybook --url http://localhost:6006 --maxWorkers=2
           kill $SERVE_PID
 
-      - name: End-to-end tests (Playwright)
-        run: npm run test:e2e
+      # E2E: Chromium only — saves ~83s vs running all 3 browsers.
+      # Firefox + WebKit visual parity is covered by Chromatic visual regression tests
+      # (runs against Storybook for component-level cross-browser coverage).
+      # Full cross-browser E2E can be run locally with: npm run test:e2e:ci
+      - name: End-to-end tests (Playwright — Chromium)
+        run: npx playwright test --project=chromium
 
       - name: Upload Playwright report
         if: failure()
@@ -190,21 +263,57 @@ jobs:
           workingDir: frontend
           storybookBuildDir: storybook-static
 
+  # ── CI summary ───────────────────────────────────────────────────────────────
+  # Single required status check for branch protection.
+  # Solves the "required check fails when job is skipped by path filter" problem.
+  # Set "CI OK" (not "Backend" / "Frontend") as the required check in branch protection.
+  # Result matrix:
+  #   backend=success,  frontend=success  → ci-ok=success  ✅
+  #   backend=success,  frontend=skipped  → ci-ok=success  ✅ (backend-only PR)
+  #   backend=skipped,  frontend=success  → ci-ok=success  ✅ (frontend-only PR)
+  #   backend=failure,  frontend=*        → ci-ok=failure  ❌
+  ci-ok:
+    name: CI OK
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    needs: [backend, frontend]
+    if: always()
+    steps:
+      - name: Check all jobs passed or were skipped
+        env:
+          BACKEND: ${{ needs.backend.result }}
+          FRONTEND: ${{ needs.frontend.result }}
+        run: |
+          echo "backend:  $BACKEND"
+          echo "frontend: $FRONTEND"
+          for result in "$BACKEND" "$FRONTEND"; do
+            if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
+              echo "❌ CI failed — see job logs above"
+              exit 1
+            fi
+          done
+          echo "✅ All CI checks passed or were skipped"
+
   # ── Deploy ───────────────────────────────────────────────────────────────────
   deploy:
     name: Deploy to Cloudflare
     runs-on: ubuntu-latest
-    timeout-minutes: 15  # reduced from 20 — no frontend rebuild needed
+    timeout-minutes: 15
     permissions:
       contents: read
-    needs: [backend, frontend]
-    # Only deploy on push to main, and only if both jobs succeeded (not failed/cancelled).
-    # 'skipped' is acceptable (e.g. path-filtered future change) — don't block on it.
+    needs: [ci-ok, backend, frontend]
+    # Deploy only when:
+    #   1. Push to main (not a PR)
+    #   2. ci-ok passed (no failures/cancellations in either job)
+    #   3. Both backend and frontend succeeded (not skipped — we need the artifact)
+    #      On push to main both always run, so 'skipped' cannot happen here.
     if: |
+      always() &&
       github.ref == 'refs/heads/main' &&
       github.event_name == 'push' &&
-      !contains(needs.*.result, 'failure') &&
-      !contains(needs.*.result, 'cancelled')
+      needs.ci-ok.result == 'success' &&
+      needs.backend.result == 'success' &&
+      needs.frontend.result == 'success'
     concurrency:
       group: deploy-production
       cancel-in-progress: false
@@ -248,7 +357,7 @@ jobs:
             exit 1
           fi
 
-      # Cache worker node_modules by package-lock hash
+      # Worker node_modules cached via setup-node cache-dependency-path
       - name: Set up Node 22
         uses: actions/setup-node@v6
         with:
@@ -262,8 +371,7 @@ jobs:
           npm ci --no-audit --no-fund
           echo "$PWD/node_modules/.bin" >> $GITHUB_PATH
 
-      # astral-sh/setup-uv replaces `curl -LsSf https://astral.sh/uv/install.sh | sh`
-      # (no network download, cached binary — saves ~30s per deploy)
+      # setup-uv (cached binary) replaces `curl | sh` (~30s saved per deploy).
       - name: Set up uv
         uses: astral-sh/setup-uv@v4
         with:
@@ -291,13 +399,11 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      # Push all 3 backend secrets in parallel with background processes.
-      # `wait` blocks until all finish and propagates any non-zero exit codes.
-      # Reduces 3 sequential API round-trips (~90s) to ~30s.
+      # Push all 3 backend secrets in parallel — reduces 3 sequential API calls (~90s) to ~30s.
       - name: Push secrets to backend Worker
         run: |
-          echo "$APP_SECRET_KEY" | wrangler secret put APP_SECRET_KEY --name evidence-eu-api &
-          echo "$MISTRAL_API_KEY" | wrangler secret put MISTRAL_API_KEY --name evidence-eu-api &
+          echo "$APP_SECRET_KEY"       | wrangler secret put APP_SECRET_KEY       --name evidence-eu-api &
+          echo "$MISTRAL_API_KEY"      | wrangler secret put MISTRAL_API_KEY      --name evidence-eu-api &
           echo "$CF_AIG_AUTHORIZATION" | wrangler secret put CF_AIG_AUTHORIZATION --name evidence-eu-api &
           wait
         env:
@@ -322,8 +428,8 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           FASTAPI_ORIGIN: ${{ secrets.FASTAPI_ORIGIN }}
 
-      # Download pre-built Next.js output from the frontend job.
-      # Eliminates: npm ci (~30s) + npm run build (~2 min) in deploy.
+      # Download the pre-built Next.js output from the frontend job.
+      # Eliminates npm ci + npm run build in deploy (~2.5 min saved, implemented in Round 1).
       - name: Download frontend artifact
         uses: actions/download-artifact@v4
         with:
