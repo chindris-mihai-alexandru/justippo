@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -143,6 +144,7 @@ class HindsightRAGService:
         base_url: str | None = None,
         bank_id: str | None = None,
         access_key: str | None = None,
+        glossary_repo: object | None = None,
     ) -> None:
         # Lazy import so the rest of the app boots even if hindsight-client is absent.
         try:
@@ -164,10 +166,14 @@ class HindsightRAGService:
             base_url=resolved_url,
             api_key=resolved_key if resolved_key else None,
         )
+        # GlossaryRepo for multilingual query expansion (ADR-005, ADR-010).
+        # None = expansion disabled (graceful degradation).
+        self._glossary_repo: object | None = glossary_repo
         logger.info(
-            "HindsightRAGService initialised — url=%s bank=%s",
+            "HindsightRAGService initialised — url=%s bank=%s glossary=%s",
             resolved_url,
             resolved_bank,
+            "enabled" if glossary_repo else "disabled",
         )
 
     # ── Public interface ──────────────────────────────────────────────────────
@@ -232,9 +238,16 @@ class HindsightRAGService:
         self,
         q: str,
         top_k: int = 5,
+        lang: str = "en",
     ) -> list[dict[str, Any]]:
         """
         Run 4-way hybrid search and return the top-k memory results.
+
+        Before dispatching to Hindsight, the query is expanded with canonical
+        glossary terms in all three languages (ADR-005, ADR-010).  This injects
+        cross-lingual synonyms into the search context so that, e.g., a German
+        query for "Aufenthaltstitel" also retrieves documents mentioning
+        "residence permit" or "titre de séjour".
 
         Hindsight activates all four retrieval modes automatically with budget="high":
           1. Dense vector search  (BGE-M3 embeddings)
@@ -245,6 +258,8 @@ class HindsightRAGService:
         Args:
             q:     Natural-language query in any supported EU language.
             top_k: Maximum number of results to return (default: 5).
+            lang:  ISO 639-1 language of the query (default: en).
+                   Used for glossary expansion tokenisation.
 
         Returns:
             List of dicts with keys: id, text, type, rank, chunk_id, entities.
@@ -252,11 +267,16 @@ class HindsightRAGService:
         """
         # GDPR: never log raw query string — hash for correlation only (REM-6)
         q_hash = hashlib.sha256(q.encode()).hexdigest()[:8]
-        logger.debug("Querying bank=%s q_hash=%s top_k=%d", self._bank_id, q_hash, top_k)
+        logger.debug("Querying bank=%s q_hash=%s top_k=%d lang=%s", self._bank_id, q_hash, top_k, lang)
+
+        # ── Glossary query expansion (graceful degradation) ──────────────────
+        expanded_q = await self._expand_query_with_glossary(q, lang) if self._glossary_repo else q
+        if expanded_q != q:
+            logger.debug("Query expanded with glossary terms — q_hash=%s", q_hash)
 
         response = await self._client.arecall(
             bank_id=self._bank_id,
-            query=q,
+            query=expanded_q,
             budget="high",
             types=["world", "experience"],
             include_chunks=True,
@@ -285,6 +305,75 @@ class HindsightRAGService:
             q_hash,
         )
         return results
+
+    # ── Glossary Query Expansion ───────────────────────────────────────────────
+
+    async def _expand_query_with_glossary(self, query: str, lang: str) -> str:
+        """Expand *query* with canonical glossary terms across all three languages.
+
+        Strategy (ADR-005 §4.3):
+          1. Tokenise the query into lowercase word tokens (Unicode-aware).
+          2. For each token >2 chars, fuzzy-match against the glossary_terms
+             D1 table via GlossaryRepo.search_terms().
+          3. Collect the canonical term_en, term_de, term_fr from each match.
+          4. Append unique canonical terms to the query as additional context
+             tokens so Hindsight's BM25 and dense retrieval can cross-match.
+
+        Graceful degradation:
+          - If the glossary repo is None or D1 is unreachable, returns the
+            original query unmodified (logs a warning, never fails).
+          - If no glossary matches are found, returns the original query.
+          - Empty input → returned as-is.
+
+        Pyodide-safe: uses only re + pure-Python str operations; no C extensions.
+        """
+        if not query or not query.strip():
+            return query
+
+        try:
+            # Tokenise: extract alphabetic word tokens ≥3 chars
+            tokens: set[str] = {
+                t.lower()
+                for t in re.findall(r"\b\w{3,}\b", query, re.UNICODE)
+            }
+            if not tokens:
+                return query
+
+            # Query glossary for each token — collect canonical triples
+            canonical_terms: set[str] = set()
+            for token in tokens:
+                matches = await self._glossary_repo.search_terms(token, lang=lang)  # type: ignore[union-attr]
+                for term in matches:
+                    # Collect all three language variants
+                    for attr in ("term_en", "term_de", "term_fr"):
+                        val = getattr(term, attr, None)
+                        if val and isinstance(val, str) and val.strip():
+                            canonical_terms.add(val.strip().lower())
+
+            if not canonical_terms:
+                return query
+
+            # Build expanded query: original + canonical terms as context
+            # Use a delimiter that Hindsight's tokeniser won't confuse with natural language
+            glossary_context = " ; ".join(sorted(canonical_terms))
+            expanded = f"{query}  [glossary: {glossary_context}]"
+            logger.debug(
+                "Expanded query with %d glossary terms (lang=%s)",
+                len(canonical_terms),
+                lang,
+            )
+            return expanded
+
+        except Exception as exc:
+            # Never fail the RAG pipeline on glossary lookup failure.
+            # D1 may be cold, network may be down, repo may be a stub.
+            logger.warning(
+                "Glossary expansion failed for lang=%s — passing original query (%s: %s)",
+                lang,
+                type(exc).__name__,
+                exc,
+            )
+            return query
 
     # ── Convenience helper ────────────────────────────────────────────────────
 
