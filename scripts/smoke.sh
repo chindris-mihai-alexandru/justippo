@@ -13,13 +13,24 @@ echo "=== Smoke Test (5 checks in parallel) ==="
 # ── Checks (each runs as a background subshell; exit 1 = failure) ────────────
 
 _check_backend_health() {
-  HEALTH=$(curl -sf --max-time 10 "$API_URL/api/v1/health/" 2>/dev/null || true)
-  if echo "$HEALTH" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('status')=='ok'" 2>/dev/null; then
-    echo "  [✓] Backend /api/v1/health/ returns ok"
-  else
-    echo "  [✗] Backend /api/v1/health/ — got: $(echo "$HEALTH" | head -c 200)"
-    exit 1
-  fi
+  # Retry up to 3 times with 3s delay — cold-start race condition after fresh deploy
+  # can cause the first parallel request to return empty even when the endpoint is healthy.
+  local attempts=0
+  local max_attempts=3
+  local HEALTH=""
+  while [ $attempts -lt $max_attempts ]; do
+    HEALTH=$(curl -sf --max-time 12 "$API_URL/api/v1/health/" 2>/dev/null || true)
+    if echo "$HEALTH" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('status')=='ok'" 2>/dev/null; then
+      echo "  [✓] Backend /api/v1/health/ returns ok"
+      return 0
+    fi
+    attempts=$((attempts + 1))
+    if [ $attempts -lt $max_attempts ]; then
+      sleep 3
+    fi
+  done
+  echo "  [✗] Backend /api/v1/health/ — got: $(echo "$HEALTH" | head -c 200) (after $max_attempts attempts)"
+  exit 1
 }
 
 _check_frontend() {
