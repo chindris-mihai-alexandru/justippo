@@ -91,7 +91,7 @@ def extract_terms(text: str, source_lang: str) -> list[GlossaryTerm]:
         raise RuntimeError(f"Glossary extraction failed: {exc}") from exc
 
 
-def _unwrap_checked_terms(raw_terms: list) -> list[GlossaryTerm]:
+def _unwrap_checked_terms(raw_terms: list) -> list:  # type: ignore[type-arg]
     """Unwrap Checked<T> fields from BAML @check decorators in-place.
 
     BAML's @check wraps checked fields in Checked<T> (e.g., term_en becomes
@@ -109,7 +109,7 @@ def _unwrap_checked_terms(raw_terms: list) -> list[GlossaryTerm]:
     return list(raw_terms) if raw_terms else []
 
 
-def _maybe_unwrap(field_value):
+def _maybe_unwrap(field_value: object) -> object:
     """If field_value is a Checked<T>, return field_value.value; else return as-is.
 
     Uses isinstance (not hasattr) to avoid false positives with MagicMock
