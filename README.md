@@ -185,7 +185,7 @@ make clean
 ---
 
 **Live Deployments (Cloudflare Edge):**
-- **Frontend:** Cloudflare Pages deploy *(URL confirmed once Pages project is published)*
+- **Frontend:** [https://evidence-eu-frontend.pages.dev](https://evidence-eu-frontend.pages.dev)
 - **API Worker:** [https://evidence-eu-api.mc146.workers.dev](https://evidence-eu-api.mc146.workers.dev)
 - **Proxy Worker:** [https://evidence-eu-worker.mc146.workers.dev](https://evidence-eu-worker.mc146.workers.dev)
 
