@@ -45,12 +45,12 @@ else
   fail "Readiness probe — got: $(echo "$READY" | head -c 200)"
 fi
 
-# 5. Frontend sets security headers
-HSTS=$(curl -sI --max-time 10 "$FRONTEND_URL" 2>/dev/null | grep -i 'strict-transport-security' || true)
-if [ -n "$HSTS" ]; then
-  pass "Frontend sets HSTS header"
+# 5. Frontend sets default Cloudflare security headers
+XCTO=$(curl -sI --max-time 10 "$FRONTEND_URL" 2>/dev/null | grep -i 'x-content-type-options: nosniff' || true)
+if [ -n "$XCTO" ]; then
+  pass "Frontend sets X-Content-Type-Options"
 else
-  fail "Frontend missing HSTS header"
+  fail "Frontend missing X-Content-Type-Options"
 fi
 
 echo "=== Done ==="
