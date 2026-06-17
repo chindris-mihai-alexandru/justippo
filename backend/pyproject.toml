@@ -95,6 +95,15 @@ workers = [
     "workers-py",
 ]
 
+[tool.uv]
+# Ensure uv lock resolves wheels for both macOS (local dev) and Linux x86_64 (CI/production).
+# Without this, a macOS-generated lock file can pin platform-specific wheels that have no
+# Linux equivalents (e.g. greenlet 3.5.2 which ships only macosx/win wheels).
+required-environments = [
+    "sys_platform == 'darwin'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]
+
 [tool.ruff]
 target-version = "py312"
 line-length = 100
