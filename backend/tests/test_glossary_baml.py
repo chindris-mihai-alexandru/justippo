@@ -96,7 +96,10 @@ class TestCheckedUnwrapping:
         assert result[0].term_en == "residence permit"
         assert result[0].term_de == "Aufenthaltstitel"
         assert result[0].term_fr == "titre de séjour"
-        assert result[0].definition == "A legal authorization to reside in a country for a specified period."
+        assert (
+            result[0].definition
+            == "A legal authorization to reside in a country for a specified period."
+        )
         # Same object reference
         assert result[0] is raw
 
@@ -206,9 +209,7 @@ class TestThreadSafeSingleton:
                 call_count += 1
             return MagicMock()
 
-        with patch(
-            "app.services.glossary_service._create_client", side_effect=counting_factory
-        ):
+        with patch("app.services.glossary_service._create_client", side_effect=counting_factory):
             threads = []
             results = []
 
@@ -226,6 +227,45 @@ class TestThreadSafeSingleton:
 
             assert all(r is results[0] for r in results)
             assert call_count >= 1
+
+    def test_get_baml_client_inner_lock_guard_race(self) -> None:
+        """Covers the 42->44 branch: inner 'if _b is None' is False.
+
+        This simulates the double-checked locking race: thread A passes the
+        outer None check, then thread B initialises _b inside the lock. When
+        thread A acquires the lock it finds _b already set, so _create_client
+        must NOT be called again — it uses the existing client.
+        """
+        import app.services.glossary_service as gs
+
+        # Pre-create the client that "another thread" set
+        pre_existing_client = MagicMock(spec=["ExtractGlossaryTerms"])
+
+        original_lock = gs._lock
+
+        class RaceSimulatingLock:
+            """Sets _b before releasing so the inner guard sees it already set."""
+
+            def __enter__(self):
+                # Simulate the competing thread initialising _b first
+                gs._b = pre_existing_client
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        gs._b = None  # outer check will pass
+        gs._lock = RaceSimulatingLock()  # type: ignore[assignment]
+        try:
+            with patch("app.services.glossary_service._create_client") as mock_factory:
+                result = gs._get_baml_client()
+                # _create_client must NOT be called — inner guard stopped it
+                mock_factory.assert_not_called()
+                # Must return the pre-existing client set by the simulated thread
+                assert result is pre_existing_client
+        finally:
+            gs._lock = original_lock
+            gs._b = None
 
 
 # ── Fallback Client Env Injection ───────────────────────────────────────────
