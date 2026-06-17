@@ -11,6 +11,8 @@
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org)
 [![Next.js](https://img.shields.io/badge/Next.js-14-black)](https://nextjs.org)
 [![Task Board](https://img.shields.io/badge/board-ClickUp-7B68EE)](https://app.clickup.com/90121672895/v/o/f/901211405830)
+[![Built with Devin](https://img.shields.io/badge/Built%20with-Devin-FF6F61)](https://devin.ai)
+[![DeepWiki](https://img.shields.io/badge/DeepWiki-chindris--mihai--alexandru/evidence--eu-blue)](https://deepwiki.com/chindris-mihai-alexandru/evidence-eu)
 
 **Multilingual Document Intelligence for Cross-Border Europe**
 
