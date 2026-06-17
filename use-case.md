@@ -105,64 +105,33 @@ An AI-powered platform with three pillars:
 
 ## 4. Technical Architecture (MVP)
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                    Frontend (Web App)                     │
-│  - Document search interface                             │
-│  - Document upload & translated document viewer          │
-│  - Cross-border document exchange viewer                 │
-│                                                          │
-├─────────────────────────────────────────────────────────┤
-│                    API Gateway (FastAPI)                  │
-│  - SSE streaming for real-time results                   │
-│  - Authentication & GDPR compliance layer                │
-│                                                          │
-├──────────────┬──────────────┬───────────────────────────┤
-│  RAG Engine  │  Translation │  Document Processing      │
-│  + Hindsight │  Engine      │  Pipeline                  │
-│  Memory      │              │                            │
-│  - European  │  - LLM-based │  - OCR (Mistral/Tesseract)│
-│    public    │    document  │  - Layout analysis         │
-│    document  │    translation│  - Format reconstruction  │
-│    indexing  │  - Terminology│  - Structured data        │
-│  - Semantic  │    management│    extraction (Phase 2:   │
-│    search    │  - EU        │    FHIR parsing)          │
-│  - 4-way     │    languages │                            │
-│    hybrid    │              │                            │
-│    retrieval │              │                            │
-├──────────────┴──────────────┴───────────────────────────┤
-│        Matrix Protocol (Secure Communication Layer)      │
-│  - End-to-end encrypted messaging between services       │
-│  - TI-Messenger compatible (gematik-approved for DE)     │
-│  - Federated architecture for cross-border data exchange │
-│  - Audit trail & compliance logging                      │
-├─────────────────────────────────────────────────────────┤
-│              Vector DB + Document Store                   │
-│  - European public document corpus                       │
-│  - Translation memory & terminology databases            │
-│  - Phase 2: FHIR-compliant patient data structures       │
-└─────────────────────────────────────────────────────────┘
-```
+The system is built on a layered, edge-native architecture deployed entirely on Cloudflare:
 
-### Tech Stack (Proposed)
+| Layer | Component | Responsibilities |
+|-------|-----------|-----------------|
+| **Frontend** | Next.js 14 · Cloudflare Pages | Document search, upload, bilingual viewer, cross-border exchange UI |
+| **Proxy Worker** | TypeScript · Cloudflare Workers | Routes `/api/v1/*` to backend via Service Binding; D1 metadata binding |
+| **API Gateway** | FastAPI · Python Worker (Pyodide) | GDPR consent middleware, SSE streaming, endpoint routing |
+| **RAG Engine** | Hindsight · LangChain | 4-way hybrid search (vector + BM25 + semantic + keyword); glossary query expansion |
+| **Document Processing** | Mistral OCR · Tesseract · propella-1 0.6B · BAML Glossary | Text extraction, document classification (18 properties, 57 languages), legal term extraction |
+| **Translation Engine** | m2m100-1.2b · Cloudflare Workers AI | EN↔DE↔FR translation with domain terminology management |
+| **Secure Exchange** | Matrix Protocol | E2EE federated cross-border document exchange; TI-Messenger compatible |
+| **Storage** | ChromaDB/Vectorize · SQLite/D1 | Document embeddings, metadata, glossary, translation jobs |
 
-- **Backend:** Python (FastAPI) with SSE streaming
-- **Frontend:** React/Next.js (or Flutter for cross-platform — leveraging Ahmed's expertise)
-- **RAG:** Vectorize Hindsight for agent memory + vector DB (hybrid search)
-- **LLMs:** Local models preferred for GDPR (Llama via on-premise deployment), with commercial APIs as fallback; proxied through Cloudflare AI Gateway for caching, rate-limiting, and cost control
-- **OCR:** Mistral OCR + Tesseract as fallback
-- **Translation:** LLM-based translation with domain terminology management
-- **Document Processing:** BabelDOC as starting point, with evaluation path to custom or alternative solutions
-- **Secure Communication:** Matrix protocol (TI-Messenger compatible) — E2EE messaging between services; gematik-approved for German healthcare (Telematikinfrastruktur); federated architecture enables cross-border data exchange without central data broker
-- **Infrastructure (Cloudflare-native):**
-  - **Cloudflare Pages** — frontend hosting with global CDN
-  - **Cloudflare Workers** — edge API routing, serverless compute for lightweight transformations
-  - **Cloudflare AI Gateway** — LLM proxy, caching, and cost optimization layer
-  - **Cloudflare Vectorize** — vector database for semantic search
-  - **Cloudflare D1** — metadata and user data storage
-  - **Cloudflare for Students** — free Workers Paid tier for 12 months (cloudflare.com/students)
-- **CI/CD:** GitHub Actions (required by capstone rubric)
-- **Task Board:** Trello or GitHub Projects (required by capstone rubric)
+### Tech Stack (Shipped)
+
+| Category | Technology | Role |
+|----------|-----------|------|
+| **Backend** | Python 3.12 · FastAPI · Pyodide | API layer, GDPR middleware, SSE streaming |
+| **Frontend** | Next.js 14 · Cloudflare Pages | Web UI — search, upload, bilingual viewer |
+| **RAG** | Hindsight · LangChain | 4-way hybrid retrieval (vector + BM25 + semantic + graph) |
+| **Document Classification** | propella-1 0.6B · OpenEuroLLM | 18 properties · 57 languages · type/quality/language/safety/geo |
+| **OCR** | Mistral AI + Tesseract fallback | PDF and scanned document text extraction |
+| **Translation** | m2m100-1.2b · Cloudflare Workers AI | EN↔DE↔FR layout-preserving translation |
+| **Glossary** | BAML · ExtractGlossaryTerms | Type-safe legal term extraction; feeds RAG expansion |
+| **Secure Exchange** | Matrix Protocol | E2EE federated cross-border document exchange |
+| **Infrastructure** | Cloudflare Workers · D1 · Vectorize · AI Gateway | Edge compute, metadata store, embeddings, LLM proxy |
+| **CI/CD** | GitHub Actions | lint → test → coverage → deploy (~4 min warm cache) |
 
 ---
 

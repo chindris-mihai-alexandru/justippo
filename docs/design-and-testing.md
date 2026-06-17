@@ -106,18 +106,12 @@ All Architecture Decision Records are maintained in `docs/adr/` and follow the N
 
 The project follows a **pyramid testing strategy** with automated enforcement at every level:
 
-```
-         ┌─────────────────────┐
-         │   E2E (Playwright)   │  ← Sprint 3
-         ├─────────────────────┤
-         │ Component (Storybook)│  ← 33 tests, a11y enforcement
-         ├─────────────────────┤
-         │Integration (pytest)  │  ← 21 translation accuracy tests
-         ├─────────────────────┤
-         │   Unit (pytest +     │  ← 299 backend + 27 frontend
-         │    Vitest)           │
-         └─────────────────────┘
-```
+| Level | Framework | Scope | Count |
+|-------|-----------|-------|-------|
+| **E2E** | Playwright | Full page journeys, real API, cross-browser | Sprint 3 |
+| **Component** | Storybook 8.6 + Chromatic | Isolated components, a11y enforcement (axe-core), every PR | 33 tests |
+| **Integration** | pytest | Translation accuracy, API contract | 21 tests |
+| **Unit** | pytest + Vitest | Functions, services, API client | 299 backend + 27 frontend |
 
 ### 4.2 Backend Test Suite
 
