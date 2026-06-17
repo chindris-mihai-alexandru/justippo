@@ -229,7 +229,7 @@ evidence-eu/
 │   ├── planning/             # Sprint planning + task impact classification
 │   ├── security/             # GDPR compliance report
 │   └── testing/              # OCR benchmark, a11y report, performance report
-├── .github/workflows/ci.yml  # GitHub Actions CI (lint → test → deploy)
+├── .github/workflows/ci.yml  # GitHub Actions CI (lint → test → deploy, ~4 min warm cache)
 ├── docker-compose.yml        # Local dev: backend + frontend + chromadb + hindsight
 ├── Makefile                  # dev, test, lint, seed, clean
 └── pyproject.toml            # Python dependencies + tool config
@@ -242,7 +242,7 @@ evidence-eu/
 | Sprint | Dates | Deliverable |
 |--------|-------|-------------|
 | **Sprint 1** | Jun 1 – Jun 14 | Cloudflare infra, Hindsight RAG pipeline, EU public document corpus (55 docs, EN/DE/FR), SSE streaming search, OCR service (Mistral + Tesseract fallback), GDPRConsentMiddleware, health/upload/search endpoints, CI/CD pipeline |
-| **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), Reducto public-corpus OCR (ADR-009), BAML glossary extraction (ADR-010), Storybook 8.6 + Chromatic a11y CI (ADR-011), frontend–backend connection (#19), Playwright E2E 54 tests (#36), translation accuracy test suite, performance test suite (k6 + Locust), WCAG 2.1 AA a11y (33/33) — **remaining:** domain glossary D1 persistence + injection (#32), 3-way OCR benchmark (#37) |
+| **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), Reducto public-corpus OCR (ADR-009), BAML glossary extraction (ADR-010), Storybook 8.6 + Chromatic a11y CI (ADR-011), frontend–backend connection (#19), Playwright E2E 54 tests (#36), translation accuracy test suite, performance test suite (k6 + Locust), WCAG 2.1 AA a11y (33/33) — **remaining:** glossary D1 persistence + translation-time injection (Karen, #32), 3-way OCR benchmark (#37) |
 | **Sprint 3** | Jun 29 – Jul 12 | D1/R2 document storage wiring, cross-border document viewer, performance testing, security review, final documentation, demo |
 
 ---
