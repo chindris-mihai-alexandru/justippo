@@ -342,16 +342,15 @@ The project follows the **open-core licensing strategy** defined in ADR-008:
 | Final polish + documentation | All | All Sprint 2 complete |
 | 15-20 min recorded demo | All | All features demo-ready |
 
-### 9.2 Post-Capstone (Phase 2)
+### 9.2 Deferred Items
 
 | Item | Rationale |
 |------|-----------|
-| Healthcare / EHDS integration | Architecture supports it; capstone scope excludes |
-| Dark mode + high-contrast theme | WCAG 2.1 AAA aspiration |
-| Multilingual entity extraction (NER) | Enables Graph RAG spreading mode |
-| Real-time collaboration (CRDT) | Matrix protocol + Yjs for shared editing |
-| Mobile app (Flutter) | Ahmed's expertise; cross-platform reach |
-| Production Hindsight deployment | Self-hosted Docker; replace stub mode |
+| Dark mode + high-contrast theme | WCAG 2.1 AAA aspirational — Sprint 3 stretch goal |
+| Multilingual entity extraction (NER) | Enables Graph RAG spreading mode; depends on corpus growth |
+| Real-time collaboration (CRDT) | Matrix protocol + Yjs for shared editing — architecture ready |
+| Mobile app (Flutter) | Cross-platform reach — outside web capstone scope |
+| Production Hindsight deployment | Self-hosted Docker; current stub mode sufficient for demo |
 
 ---
 

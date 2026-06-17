@@ -13,7 +13,7 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 
 **Primary users:** Cross-border migrants, legal professionals, HR departments
 **Phase 1 scope:** Administrative and legal documents, EN/DE/FR only
-**Phase 2 (post-capstone):** Healthcare / EHDS
+**Out of scope:** Healthcare / EHDS, languages beyond EN/DE/FR
 
 ---
 
@@ -86,12 +86,12 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 
 ---
 
-## 5. Out of Scope (Phase 1)
+## 5. Out of Scope
 
-- Healthcare records and clinical documents (Phase 2 / EHDS)
-- Languages beyond EN, DE, FR (Phase 2)
-- FHIR parsing and clinical guideline indexing (Phase 2)
-- Languages beyond EN/DE/FR (Phase 3: African markets)
+- Healthcare records and clinical documents (EHDS)
+- Languages beyond EN, DE, FR
+- FHIR parsing and clinical guideline indexing
+- Real-time collaboration features
 
 ---
 

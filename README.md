@@ -31,7 +31,7 @@ EvidenceEU delivers three capabilities in one platform:
 | Pillar | What It Does |
 |--------|-------------|
 | **🔍 Search & Intelligence** | RAG-powered search across EU public documents in any EU language — query in German, get answers from French regulations, with source citations |
-| **📄 Translation & Formatting** | Upload a PDF bureaucratic or legal document and receive a translated version with tables, columns, signatures, and layout fully preserved (m2m100-1.2b for capstone; BabelDOC layout-preserving translation as post-graduation community-edition sidecar) |
+| **📄 Translation & Formatting** | Upload a PDF bureaucratic or legal document and receive a translated version with tables, columns, signatures, and layout fully preserved (m2m100-1.2b via Cloudflare Workers AI, EN/DE/FR) |
 | **🔒 Cross-Border Exchange** | Securely share and receive translated documents across borders via Matrix protocol (E2EE, federated, GDPR-native) |
 
 ---
@@ -258,24 +258,6 @@ evidence-eu/
 
 ---
 
-## Phase Roadmap
-
-```
-Phase 1 (Capstone — now)
-  └── Cross-border migrants, legal professionals, HR departments
-      Administrative + legal documents, EN/DE/FR
-      No clinical features, no healthcare liability
-
-Phase 2 (Post-capstone)
-  └── Healthcare professionals, EHDS compliance
-      Activate FHIR parsing + clinical guideline indexing
-      Architecture already supports it — configuration change only
-
-Phase 3 (Year 2-3)
-  └── Legal vertical (cross-border contract AI)
-      African markets (FR ↔ EN ↔ AR ↔ Swahili)
-```
-
 ---
 
 ## Architecture Decision Records
@@ -283,7 +265,7 @@ Phase 3 (Year 2-3)
 | ADR | Decision |
 |-----|---------|
 | [ADR-001](docs/adr/ADR-001-rag-vector-db.md) | ChromaDB (dev) + Cloudflare Vectorize (prod) |
-| [ADR-002](docs/adr/ADR-002-translation-babeldoc.md) | BabelDOC for layout-preserving translation (capstone uses m2m100-1.2b; BabelDOC deferred to post-grad sidecar) |
+| [ADR-002](docs/adr/ADR-002-translation-babeldoc.md) | Translation strategy — m2m100-1.2b via Cloudflare Workers AI for EN/DE/FR (layout-preserving pipeline) |
 | [ADR-003](docs/adr/ADR-003-matrix-protocol.md) | Matrix protocol for secure cross-border exchange |
 | [ADR-004](docs/adr/ADR-004-cloudflare-infrastructure.md) | Cloudflare-native edge infrastructure |
 | [ADR-005](docs/adr/ADR-005-glossary-terminology.md) | Domain glossary for legal term consistency (EN/DE/FR) |
@@ -314,7 +296,7 @@ Phase 3 (Year 2-3)
 
 MIT © 2026 EvidenceEU Team — Quantic School of Business and Technology, MSSE Capstone
 
-> **Note:** Licensing model is under active team review (see [ADR-008](docs/adr/ADR-008-licensing-strategy.md) and [#42](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/42)). An AGPL open-core model with dual commercial licensing is proposed for post-capstone. The final decision will be made in Sprint 3.
+> **Note:** Licensing model is under active team review — see [ADR-008](docs/adr/ADR-008-licensing-strategy.md) and [#42](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/42).
 
 ---
 
