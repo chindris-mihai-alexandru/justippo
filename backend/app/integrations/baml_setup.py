@@ -51,7 +51,8 @@ def _inject_env() -> None:
         )
 
     if "BAML_GLOSSARY_API_KEY" not in os.environ:
-        os.environ["BAML_GLOSSARY_API_KEY"] = settings.CLOUDFLARE_API_TOKEN or ""
+        token = settings.CLOUDFLARE_API_TOKEN
+        os.environ["BAML_GLOSSARY_API_KEY"] = token if isinstance(token, str) else ""
 
     if "BAML_GLOSSARY_MODEL" not in os.environ:
         os.environ["BAML_GLOSSARY_MODEL"] = os.environ.get(
