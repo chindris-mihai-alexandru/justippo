@@ -5,7 +5,7 @@
 </p>
 
 [![CI](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml/badge.svg)](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/gh/chindris-mihai-alexandru/evidence-eu/branch/main/graph/badge.svg?token=d7e853b7-99d7-44a2-93a5-ebd209bbaccb)](https://codecov.io/gh/chindris-mihai-alexandru/evidence-eu)
+[![codecov](https://codecov.io/github/chindris-mihai-alexandru/evidence-eu/graph/badge.svg?token=ARKYS5YM5K)](https://codecov.io/github/chindris-mihai-alexandru/evidence-eu)
 [![Deploy](https://img.shields.io/badge/deploy-Cloudflare%20Pages-orange)](https://pages.cloudflare.com)
 [![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.12%2B-blue)](https://www.python.org)
