@@ -15,7 +15,6 @@ Covers:
 
 from __future__ import annotations
 
-import sys
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -387,18 +386,11 @@ class TestGetBamlClientLazyInit:
             glossary_mod._b = None  # type: ignore[assignment]
 
             fake_b = MagicMock()
-            fake_sync_client = MagicMock()
-            fake_sync_client.b = fake_b
+            fake_b.ExtractGlossaryTerms = MagicMock()
 
-            with (
-                patch.dict(
-                    sys.modules,
-                    {
-                        "baml_client": MagicMock(),
-                        "baml_client.sync_client": fake_sync_client,
-                    },
-                ),
-                patch("app.services.glossary_service._configure_baml"),
+            with patch(
+                "app.services.glossary_service._create_client",
+                return_value=fake_b,
             ):
                 result = glossary_mod._get_baml_client()
 

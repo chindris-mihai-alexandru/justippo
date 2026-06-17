@@ -45,7 +45,7 @@ def all_succeeded(checks: typing.Dict[CheckName, Check]) -> bool:
 # #########################################################################
 
 class GlossaryTerm(BaseModel):
-    term_en: str
+    term_en: Checked[str, typing_extensions.Literal['term_en_nonempty']]
     term_de: str
     term_fr: str
     definition: str

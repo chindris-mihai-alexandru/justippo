@@ -27,7 +27,7 @@ class StreamState(BaseModel, typing.Generic[StreamStateValueT]):
 # #########################################################################
 
 class GlossaryTerm(BaseModel):
-    term_en: typing.Optional[str] = None
+    term_en: typing.Optional[types.Checked[str, typing_extensions.Literal['term_en_nonempty']]] = None
     term_de: typing.Optional[str] = None
     term_fr: typing.Optional[str] = None
     definition: typing.Optional[str] = None

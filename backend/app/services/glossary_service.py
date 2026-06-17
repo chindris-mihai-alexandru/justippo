@@ -11,9 +11,10 @@ Do NOT extend this service to cover OCR, translation, or retrieval calls.
 from __future__ import annotations
 
 import logging
+import threading
 from typing import TYPE_CHECKING
 
-from app.integrations.baml_setup import configure as _configure_baml
+from app.integrations.baml_setup import create_glossary_client as _create_client
 
 if TYPE_CHECKING:
     from baml_client.sync_client import BamlSyncClient
@@ -21,23 +22,25 @@ if TYPE_CHECKING:
 
 logger = logging.getLogger(__name__)
 
-# Lazy import to ensure baml_setup.configure() runs first
+# Thread-safe singleton — double-checked locking pattern.
+# Pyodide (Cloudflare Workers Python) is single-threaded but this code also
+# runs in Docker with uvicorn workers where thread safety matters.
+_lock = threading.Lock()
 _b: BamlSyncClient | None = None
 
 
 def _get_baml_client() -> BamlSyncClient:
-    """Lazy-load the BAML sync client after env vars are configured.
+    """Lazy-create and cache the BAML sync client with full thread safety.
 
-    Thread-safe: uses module-level sentinel with check-then-import pattern.
-    In Pyodide (Cloudflare Workers Python), there is no true threading,
-    so a simple check-then-set pattern is sufficient.
+    Uses double-checked locking: the first None check avoids lock contention
+    in the common (already-initialized) path; the lock protects the race
+    window where two threads might both see None.
     """
     global _b
     if _b is None:
-        _configure_baml()
-        from baml_client.sync_client import b as _baml_client
-
-        _b = _baml_client
+        with _lock:
+            if _b is None:
+                _b = _create_client()
     return _b
 
 
@@ -50,7 +53,7 @@ def extract_terms(text: str, source_lang: str) -> list[GlossaryTerm]:
 
     Returns:
         List of GlossaryTerm objects with canonical EN/DE/FR terms + definitions.
-        Empty list if no legal terminology found.
+        Empty list if no legal terminology found or text is whitespace-only.
 
     Raises:
         ValueError: If source_lang is not one of en/de/fr.
@@ -67,7 +70,6 @@ def extract_terms(text: str, source_lang: str) -> list[GlossaryTerm]:
         raise ValueError(f"Unsupported language '{source_lang}' — must be en, de, or fr")
 
     # Truncate to reasonable chunk size for glossary extraction
-    # (LLM context windows vary; 8000 chars is safe for most models)
     truncated = text[:8000] if len(text) > 8000 else text
 
     if not truncated.strip():
@@ -75,14 +77,46 @@ def extract_terms(text: str, source_lang: str) -> list[GlossaryTerm]:
 
     try:
         b = _get_baml_client()
-        terms = b.ExtractGlossaryTerms(truncated, source_lang)
+        raw_terms = b.ExtractGlossaryTerms(truncated, source_lang)
+        terms = _unwrap_checked_terms(raw_terms)
         logger.info(
             "Extracted %d glossary terms from %d-char text (%s)",
             len(terms),
             len(truncated),
             source_lang,
         )
-        return list(terms) if terms else []
+        return terms
     except Exception as exc:
         logger.error("Glossary extraction failed: %s", exc)
         raise RuntimeError(f"Glossary extraction failed: {exc}") from exc
+
+
+def _unwrap_checked_terms(raw_terms: list) -> list[GlossaryTerm]:
+    """Unwrap Checked<T> fields from BAML @check decorators in-place.
+
+    BAML's @check wraps checked fields in Checked<T> (e.g., term_en becomes
+    Checked[str, Literal['term_en_nonempty']]). We use object.__setattr__ to
+    bypass Pydantic validation and set the underlying value directly, so
+    consumers see plain strings for backward compatibility.
+
+    Returns the same list (mutated in-place) for convenience.
+    """
+    for term in raw_terms:
+        object.__setattr__(term, "term_en", _maybe_unwrap(term.term_en))
+        object.__setattr__(term, "term_de", _maybe_unwrap(term.term_de))
+        object.__setattr__(term, "term_fr", _maybe_unwrap(term.term_fr))
+        object.__setattr__(term, "definition", _maybe_unwrap(term.definition))
+    return list(raw_terms) if raw_terms else []
+
+
+def _maybe_unwrap(field_value):
+    """If field_value is a Checked<T>, return field_value.value; else return as-is.
+
+    Uses isinstance (not hasattr) to avoid false positives with MagicMock
+    objects that have every attribute.
+    """
+    from baml_client.types import Checked  # noqa: PLC0415
+
+    if isinstance(field_value, Checked):
+        return field_value.value
+    return field_value
