@@ -511,6 +511,12 @@ jobs:
           NEXT_PUBLIC_API_URL: ${{ env.LIVE_API_URL }}
           NEXT_PUBLIC_SUPPORTED_LANGUAGES: en,de,fr
 
+      - name: Install Playwright Firefox + WebKit
+        working-directory: frontend
+        run: |
+          npx playwright install firefox webkit
+          npx playwright install-deps firefox webkit
+
       - name: Run Playwright on BrowserStack (Firefox + WebKit)
         working-directory: frontend
         env:
