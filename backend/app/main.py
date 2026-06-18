@@ -32,6 +32,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     configure_sentry(settings.SENTRY_DSN)
 
+    # Sprint 3: Configure Datadog custom metrics (graceful no-op if API key unset)
+    from app.integrations.datadog import configure as configure_datadog
+
+    configure_datadog(settings.DATADOG_API_KEY)
+
     # TODO: Sprint 1 — initialize SQLite/D1 database tables via SQLModel
     # TODO: Sprint 1 — warm up ChromaDB / Cloudflare Vectorize connection
     # TODO: Sprint 1 — load multilingual embedding model into memory
@@ -65,12 +70,19 @@ app.add_middleware(GDPRConsentMiddleware)
 
 # GDPR Article 30 — structured audit log for document/translation operations.
 # Writes metadata-only entries to D1; gracefully degrades (no-op) without binding.
-from app.core.middleware import AuditLogMiddleware, SentryMiddleware  # noqa: E402
+from app.core.middleware import (  # noqa: E402
+    AuditLogMiddleware,
+    DatadogMetricsMiddleware,
+    SentryMiddleware,
+)
 
 app.add_middleware(AuditLogMiddleware)
 
 # Sentry middleware — captures unhandled 500s and ships to Sentry (graceful no-op if disabled)
 app.add_middleware(SentryMiddleware)
+
+# Datadog metrics middleware — records request duration + status (runs AFTER Sentry)
+app.add_middleware(DatadogMetricsMiddleware)
 
 # ── Routers ───────────────────────────────────────────────────────────────────
 app.include_router(api_v1_router, prefix="/api/v1")

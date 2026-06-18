@@ -33,6 +33,7 @@ Runtime instruction set for AI coding agents. Every line prevents a mistake or t
 - Add healthcare features to MVP scope (architecture supports it, capstone does not build it)
 - Revert use-case.md to clinical framing (v3.0 is canonical, cross-border only)
 - Add `sentry-sdk` to backend `pyproject.toml` — uses threading.Lock/socket/ssl, all non-functional in Pyodide/WASM (use `app/integrations/sentry.py` custom forwarder instead)
+- Add `ddtrace` to backend `pyproject.toml` — uses socket/threading/C extensions, all non-functional in Pyodide/WASM (use `app/integrations/datadog.py` custom forwarder instead)
 
 ---
 
@@ -78,6 +79,48 @@ If `SENTRY_DSN` is unset or empty, ALL Sentry code must be a transparent no-op. 
 | Sentry shows `0ms` spans on Cloudflare Workers | V8 isolate security model — timers don't advance during CPU-bound work | Expected behavior; see Sentry CF Workers docs |
 | `withSentry` type error in worker | `process.env` not available in Workers | Use hardcoded env string or `env.APP_ENV` binding |
 | SentryMiddlware blocks health checks | Middleware catches all exceptions including `/health` | Middleware only catches unhandled 500s — health probe 200s pass through untouched |
+
+### Datadog Integration (Sprint 3)
+
+**Three-surface observability (frontend RUM + backend metrics + Cloudflare Logpush):**
+
+| Surface | Technology | Key file |
+|---------|-----------|----------|
+| Frontend (Next.js) | `@datadog/browser-rum` + `@datadog/browser-logs` | `frontend/src/lib/datadog-config.ts` + `frontend/src/components/DatadogInit.tsx` |
+| API Worker (FastAPI) | Custom metrics forwarder via httpx | `backend/app/integrations/datadog.py` |
+| Cloudflare edge | Logpush → Datadog (dashboard-only) | `docs/observability/datadog-logpush.md` |
+
+**Why a custom metrics forwarder for the FastAPI backend:**
+The Python `ddtrace` agent uses `socket`, `threading`, and native C extensions — all non-functional in Pyodide/WASM. The custom forwarder in `app/integrations/datadog.py` uses only `httpx` (already a dependency) via the shared `http_forwarder.py` module. See `AGENTS.md` NEVER list — do NOT add `ddtrace` to `pyproject.toml`.
+
+**Shared HTTP forwarder (DRY):**
+Both `sentry.py` and `datadog.py` use `app/integrations/http_forwarder.py` for fire-and-forget POST. This is the single place where `asyncio.create_task` + no-loop fallback logic lives — zero duplication.
+
+**DATADOG_API_KEY — server-only, never exposed to browser:**
+- **Backend:** `DATADOG_API_KEY` as Cloudflare Worker secret → `worker.py` `_ENV_BINDINGS` → `os.environ`
+- **Frontend:** `NEXT_PUBLIC_DATADOG_APPLICATION_ID` + `NEXT_PUBLIC_DATADOG_CLIENT_TOKEN` (client token ≠ API key — safe for browser by design)
+
+**NFR Traceability:**
+- NFR-01 (p95 latency ≤ 5s): `evidence_eu.request.duration` metric, grouped by route tag
+- NFR-02 (error rate < 1%): `evidence_eu.request.count` metric, filtered by `status:5xx` tag
+- NFR-09 (CDN p95 load ≤ 3s): Datadog RUM Core Web Vitals from `@datadog/browser-rum`
+
+**Middleware order constraint:**
+`DatadogMetricsMiddleware` must run AFTER `SentryMiddleware` in the stack so Sentry captures errors before Datadog records the status code. In FastAPI, later-added middleware wraps earlier middleware — Datadog is added last, so it measures the full request lifecycle including Sentry's error handling.
+
+**No-op contract:**
+If `DATADOG_API_KEY` is unset or empty, ALL Datadog code must be a transparent no-op. Same pattern as Sentry and D1Client.
+
+### Datadog Gotchas
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| `ddtrace` import fails in Pyodide | Uses socket/threading/C extensions | Use `app/integrations/datadog.py` custom forwarder instead |
+| Frontend build fails with `Cannot find module '@datadog/browser-rum'` | `npm install` not run | Run `cd frontend && npm install @datadog/browser-rum @datadog/browser-logs --save` |
+| No metrics in Datadog dashboard | Wrong API key or site | Verify `DATADOG_API_KEY` in Datadog → Organization Settings → API Keys |
+| High cardinality tags | UUIDs in route paths | `normalize_route()` in `datadog.py` replaces UUIDs with `{id}` |
+| PII in metric tags | Query params contain document content | `normalize_route()` strips ALL query params from tags |
+| Datadog RUM not loading on Pages | SSR crash from `datadogRum.init()` | `DatadogInit` component uses `'use client'` + dynamic import |
 
 
 

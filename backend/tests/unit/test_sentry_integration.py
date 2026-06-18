@@ -125,36 +125,22 @@ class TestShipToSentry:
     @pytest.mark.asyncio
     async def test_ship_to_sentry_noop_when_disabled(self) -> None:
         sentry.configure(None)
-        with patch.object(sentry, "_post_envelope", new=AsyncMock()) as post:
+        with patch("app.integrations.sentry.fire_and_forget", new=AsyncMock()) as post:
             await sentry.ship_to_sentry(RuntimeError("ignored"))
         post.assert_not_awaited()
 
     @pytest.mark.asyncio
-    async def test_ship_to_sentry_schedules_task_with_running_loop(self) -> None:
+    async def test_ship_to_sentry_ships_when_enabled(self) -> None:
         sentry.configure("https://abc123@o4510903400529920.ingest.de.sentry.io/42")
 
-        async def _noop(_: bytes) -> None:
-            return None
-
-        with patch.object(sentry, "_post_envelope", side_effect=_noop) as post:
+        with patch("app.integrations.sentry.fire_and_forget", new=AsyncMock()) as post:
             await sentry.ship_to_sentry(RuntimeError("scheduled"))
 
-        # create_task schedules the coroutine; give the event loop one tick.
-        import asyncio
-
-        await asyncio.sleep(0)
-        assert post.called
-
-    @pytest.mark.asyncio
-    async def test_ship_to_sentry_fallback_when_no_running_loop(self) -> None:
-        sentry.configure("https://abc123@o4510903400529920.ingest.de.sentry.io/42")
-        with (
-            patch("asyncio.get_running_loop", side_effect=RuntimeError("no loop")),
-            patch.object(sentry, "_post_envelope", new=AsyncMock()) as post,
-        ):
-            await sentry.ship_to_sentry(RuntimeError("fallback"))
-
         post.assert_awaited_once()
+        # Verify it posted to the correct ingest URL
+        call_args = post.await_args
+        assert "ingest" in call_args.args[0] and "sentry.io" in call_args.args[0]
+        assert call_args.args[1]["Content-Type"] == "application/x-sentry-envelope"
 
 
 class TestSentryMiddleware:

@@ -194,3 +194,53 @@ class SentryMiddleware(BaseHTTPMiddleware):
             await ship_to_sentry(exc, request_ctx)
             # Re-raise — let Starlette/FastAPI generate the 500 response.
             raise
+
+
+class DatadogMetricsMiddleware(BaseHTTPMiddleware):
+    """
+    Records request duration + status code and ships to Datadog as custom metrics.
+
+    Uses time.perf_counter() for high-resolution duration measurement.
+    Route paths are normalized (UUIDs → {id}) to avoid high-cardinality tags.
+    All query params are stripped from metric tags to prevent PII leakage.
+
+    NFR Traceability:
+        - NFR-01: p95 latency (metric: evidence_eu.request.duration)
+        - NFR-02: error rate (metric: evidence_eu.request.count, tag: status:5xx)
+
+    Must run AFTER SentryMiddleware so Sentry captures errors before Datadog
+    records the status code. In FastAPI middleware stack, later-added middleware
+    runs first on the way in — so DatadogMetricsMiddleware (added after Sentry)
+    wraps SentryMiddleware, measuring total duration including Sentry's handling.
+
+    Pyodide constraint:
+        Do NOT use ddtrace in the backend. The Python agent uses socket,
+        threading, and native C extensions; none functional in Pyodide/WASM.
+    """
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        import time as _time
+
+        from app.core.config import settings  # noqa: PLC0415
+        from app.integrations.datadog import build_metric_series, ship_metrics  # noqa: PLC0415
+
+        start = _time.perf_counter()
+
+        try:
+            response = await call_next(request)
+            status = response.status_code
+        except Exception:
+            status = 500
+            raise
+        finally:
+            duration_ms = (_time.perf_counter() - start) * 1000
+            series = build_metric_series(
+                route=request.url.path,
+                method=request.method,
+                status=status,
+                duration_ms=duration_ms,
+                env=settings.APP_ENV,
+            )
+            await ship_metrics(series)
+
+        return response

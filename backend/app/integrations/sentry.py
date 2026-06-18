@@ -29,7 +29,6 @@ Reference:
 
 from __future__ import annotations
 
-import asyncio
 import json
 import logging
 import traceback
@@ -37,6 +36,8 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import urlparse
+
+from app.integrations.http_forwarder import fire_and_forget
 
 logger = logging.getLogger(__name__)
 
@@ -229,36 +230,11 @@ async def ship_to_sentry(
 
     try:
         envelope = build_envelope(exc, request)
-        try:
-            loop = asyncio.get_running_loop()
-            loop.create_task(_post_envelope(envelope))
-        except RuntimeError:
-            # Defensive edge case: if called outside a running loop (e.g. unusual
-            # startup/test context), fall back to awaiting the POST rather than
-            # dropping the event. In normal request handling this branch is not hit.
-            await _post_envelope(envelope)
+        await fire_and_forget(
+            _ingest_url or "",
+            {"Content-Type": "application/x-sentry-envelope"},
+            envelope,
+            timeout=5.0,
+        )
     except Exception:  # noqa: BLE001 — best-effort, never raise
         logger.debug("Failed to build or ship Sentry envelope", exc_info=True)
-
-
-async def _post_envelope(envelope: bytes) -> None:
-    """POST the envelope to Sentry using httpx.
-
-    Uses a short timeout (5s) so a hung Sentry ingest never accumulates
-    dangling tasks.
-    """
-    try:
-        import httpx
-    except ImportError:
-        logger.warning("httpx not available — cannot ship to Sentry")
-        return
-
-    try:
-        async with httpx.AsyncClient(timeout=5.0) as client:
-            await client.post(
-                _ingest_url or "",
-                content=envelope,
-                headers={"Content-Type": "application/x-sentry-envelope"},
-            )
-    except Exception:
-        logger.debug("Sentry envelope POST failed (best-effort)", exc_info=True)

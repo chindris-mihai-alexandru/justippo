@@ -12,6 +12,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 import "./tokens.css";
 import { NavigationBar } from "@/components/ui/NavigationBar";
+import { DatadogInit } from "@/components/DatadogInit";
 
 export const metadata: Metadata = {
   title: "EvidenceEU — Multilingual Document Intelligence",
@@ -32,6 +33,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen bg-gray-50 font-sans antialiased">
         <NavigationBar />
         <div className="max-w-6xl mx-auto">{children}</div>
+        <DatadogInit />
         {/* TODO: Sprint 2 — GDPR consent banner component */}
       </body>
     </html>

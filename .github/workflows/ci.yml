@@ -201,6 +201,8 @@ jobs:
           SENTRY_SUPPRESS_GLOBAL_ERROR_HANDLER_FILE_WARNING: '1'
           SENTRY_ORG: ${{ secrets.SENTRY_ORG || '' }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT || '' }}
+          NEXT_PUBLIC_DATADOG_APPLICATION_ID: ${{ secrets.NEXT_PUBLIC_DATADOG_APPLICATION_ID || '' }}
+          NEXT_PUBLIC_DATADOG_CLIENT_TOKEN: ${{ secrets.NEXT_PUBLIC_DATADOG_CLIENT_TOKEN || '' }}
 
       - name: Upload frontend artifact for deploy
         uses: actions/upload-artifact@v4
@@ -426,6 +428,7 @@ jobs:
           echo "$FASTAPI_ORIGIN"       | wrangler secret put FASTAPI_ORIGIN       --name evidence-eu-worker &
           echo "$SENTRY_DSN_BACKEND" | wrangler secret put SENTRY_DSN --name evidence-eu-api &
           echo "$SENTRY_DSN_WORKER"  | wrangler secret put SENTRY_DSN --name evidence-eu-worker &
+          echo "$DATADOG_API_KEY"     | wrangler secret put DATADOG_API_KEY --name evidence-eu-api &
           wait
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -436,6 +439,7 @@ jobs:
           FASTAPI_ORIGIN: ${{ secrets.FASTAPI_ORIGIN }}
           SENTRY_DSN_BACKEND: ${{ secrets.SENTRY_DSN_BACKEND || '' }}
           SENTRY_DSN_WORKER: ${{ secrets.SENTRY_DSN_WORKER || '' }}
+          DATADOG_API_KEY: ${{ secrets.DATADOG_API_KEY || '' }}
 
       - name: Download frontend artifact
         uses: actions/download-artifact@v4

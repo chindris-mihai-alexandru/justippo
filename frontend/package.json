@@ -17,6 +17,8 @@
     "test-storybook": "test-storybook"
   },
   "dependencies": {
+    "@datadog/browser-logs": "^7.3.0",
+    "@datadog/browser-rum": "^7.3.0",
     "@sentry/browser": "^10.58.0",
     "@sentry/nextjs": "^10.58.0",
     "@tailwindcss/typography": "^0.5.13",

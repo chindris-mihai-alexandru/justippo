@@ -85,6 +85,10 @@ class Settings(BaseSettings):
     # ── Sentry ────────────────────────────────────────────────────────────
     SENTRY_DSN: str = ""  # If unset, Sentry is a no-op (graceful degradation)
 
+    # ── Datadog ──────────────────────────────────────────────────────────
+    # SERVER-ONLY — never expose to browser. Used for custom metrics via httpx.
+    DATADOG_API_KEY: str = ""  # If unset, Datadog is a no-op (graceful degradation)
+
     # ── GDPR ──────────────────────────────────────────────────────────────
     DATA_RESIDENCY_REGION: str = "EU"
     GDPR_CONSENT_REQUIRED: bool = True
