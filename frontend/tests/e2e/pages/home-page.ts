@@ -24,6 +24,10 @@ export class HomePage {
 
   async search(query: string): Promise<void> {
     await this.searchInput.fill(query);
+    // Wait for React to re-render and enable the submit button before clicking.
+    // On WebKit + Cloudflare Pages cold starts, the state update can lag
+    // behind fill(), causing a flaky TimeoutError on the disabled button.
+    await expect(this.searchSubmit).toBeEnabled();
     await this.searchSubmit.click();
   }
 }
