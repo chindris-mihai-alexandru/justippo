@@ -108,16 +108,21 @@ def build_envelope(exc: BaseException, request: dict[str, Any] | None = None) ->
     Returns:
         Raw bytes ready to POST to the Sentry Envelope endpoint.
     """
+    event_id = uuid.uuid4().hex
     envelope_header = json.dumps(
         {
-            "event_id": uuid.uuid4().hex,
+            "event_id": event_id,
             "sent_at": _utcnow(),
             "dsn": _dsn,
+            "sdk": {
+                "name": "evidence-eu.pyodide-sentry-forwarder",
+                "version": "0.1.0",
+            },
         },
         separators=(",", ":"),
     )
 
-    event_payload = _build_event_payload(exc, request)
+    event_payload = _build_event_payload(exc, request, event_id)
     event_json = json.dumps(event_payload, separators=(",", ":"), default=str)
     event_bytes = event_json.encode("utf-8")
 
@@ -145,9 +150,10 @@ def build_envelope(exc: BaseException, request: dict[str, Any] | None = None) ->
 def _build_event_payload(
     exc: BaseException,
     request: dict[str, Any] | None = None,
+    event_id: str | None = None,
 ) -> dict[str, Any]:
     """Construct the event payload JSON for a captured exception."""
-    event_id = uuid.uuid4().hex
+    event_id = event_id or uuid.uuid4().hex
     timestamp = _utcnow()
 
     payload: dict[str, Any] = {
@@ -223,7 +229,14 @@ async def ship_to_sentry(
 
     try:
         envelope = build_envelope(exc, request)
-        asyncio.create_task(_post_envelope(envelope))
+        try:
+            loop = asyncio.get_running_loop()
+            loop.create_task(_post_envelope(envelope))
+        except RuntimeError:
+            # Defensive edge case: if called outside a running loop (e.g. unusual
+            # startup/test context), fall back to awaiting the POST rather than
+            # dropping the event. In normal request handling this branch is not hit.
+            await _post_envelope(envelope)
     except Exception:  # noqa: BLE001 — best-effort, never raise
         logger.debug("Failed to build or ship Sentry envelope", exc_info=True)
 

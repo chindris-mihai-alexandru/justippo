@@ -65,13 +65,11 @@ app.add_middleware(GDPRConsentMiddleware)
 
 # GDPR Article 30 — structured audit log for document/translation operations.
 # Writes metadata-only entries to D1; gracefully degrades (no-op) without binding.
-from app.core.middleware import AuditLogMiddleware  # noqa: E402
+from app.core.middleware import AuditLogMiddleware, SentryMiddleware  # noqa: E402
 
 app.add_middleware(AuditLogMiddleware)
 
 # Sentry middleware — captures unhandled 500s and ships to Sentry (graceful no-op if disabled)
-from app.core.sentry_middleware import SentryMiddleware  # noqa: E402
-
 app.add_middleware(SentryMiddleware)
 
 # ── Routers ───────────────────────────────────────────────────────────────────

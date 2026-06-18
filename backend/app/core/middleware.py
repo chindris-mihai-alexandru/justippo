@@ -4,6 +4,7 @@ Custom Middleware
 Responsibilities:
 - GDPRConsentMiddleware: block requests lacking a valid GDPR consent token
 - AuditLogMiddleware: write structured audit entries for all document operations
+- SentryMiddleware: capture unhandled 500 errors via Pyodide-safe Sentry forwarder
 """
 
 from datetime import UTC
@@ -162,3 +163,34 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
             )
 
         return response
+
+
+class SentryMiddleware(BaseHTTPMiddleware):
+    """
+    Captures unhandled 500 errors and ships them to Sentry.
+
+    This middleware wraps the entire request cycle. If any downstream middleware
+    or endpoint raises an unhandled exception, it ships the error to Sentry via
+    the custom Envelope forwarder (app/integrations/sentry.py) and then re-raises
+    the exception so FastAPI/Starlette can generate the standard 500 response.
+
+    Pyodide constraint:
+        Do NOT use sentry-sdk in the backend. The Python SDK uses threading,
+        sockets, and ssl; those are not functional in Cloudflare Python Workers.
+    """
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        try:
+            return await call_next(request)
+        except Exception as exc:
+            from app.integrations.sentry import ship_to_sentry  # noqa: PLC0415
+
+            request_ctx = {
+                "method": request.method,
+                "url": str(request.url),
+                "headers": dict(request.headers),
+                "query_string": str(request.query_params),
+            }
+            await ship_to_sentry(exc, request_ctx)
+            # Re-raise — let Starlette/FastAPI generate the 500 response.
+            raise
