@@ -50,6 +50,7 @@ _enabled: bool = False
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 
+
 def configure(dsn: str | None) -> None:
     """Parse the DSN and configure the Sentry forwarder.
 
@@ -86,6 +87,7 @@ def configure(dsn: str | None) -> None:
 
 # ── Envelope Builder ──────────────────────────────────────────────────────────
 
+
 def _utcnow() -> str:
     """Return current UTC timestamp as ISO-8601 string."""
     return datetime.now(timezone.utc).isoformat()  # noqa: UP017  # datetime.UTC breaks mypy on CI typeshed
@@ -106,27 +108,38 @@ def build_envelope(exc: BaseException, request: dict[str, Any] | None = None) ->
     Returns:
         Raw bytes ready to POST to the Sentry Envelope endpoint.
     """
-    envelope_header = json.dumps({
-        "event_id": uuid.uuid4().hex,
-        "sent_at": _utcnow(),
-        "dsn": _dsn,
-    }, separators=(",", ":"))
+    envelope_header = json.dumps(
+        {
+            "event_id": uuid.uuid4().hex,
+            "sent_at": _utcnow(),
+            "dsn": _dsn,
+        },
+        separators=(",", ":"),
+    )
 
     event_payload = _build_event_payload(exc, request)
     event_json = json.dumps(event_payload, separators=(",", ":"), default=str)
     event_bytes = event_json.encode("utf-8")
 
-    item_header = json.dumps({
-        "type": "event",
-        "length": len(event_bytes),
-        "content_type": "application/json",
-    }, separators=(",", ":"))
+    item_header = json.dumps(
+        {
+            "type": "event",
+            "length": len(event_bytes),
+            "content_type": "application/json",
+        },
+        separators=(",", ":"),
+    )
 
-    return b"".join([
-        envelope_header.encode("utf-8"), b"\n",
-        item_header.encode("utf-8"), b"\n",
-        event_bytes, b"\n",
-    ])
+    return b"".join(
+        [
+            envelope_header.encode("utf-8"),
+            b"\n",
+            item_header.encode("utf-8"),
+            b"\n",
+            event_bytes,
+            b"\n",
+        ]
+    )
 
 
 def _build_event_payload(
@@ -143,11 +156,13 @@ def _build_event_payload(
         "platform": "python",
         "level": "error",
         "exception": {
-            "values": [{
-                "type": type(exc).__name__,
-                "value": str(exc),
-                "stacktrace": _build_stacktrace(exc),
-            }],
+            "values": [
+                {
+                    "type": type(exc).__name__,
+                    "value": str(exc),
+                    "stacktrace": _build_stacktrace(exc),
+                }
+            ],
         },
         "server_name": "evidence-eu-api-worker",
     }
@@ -169,12 +184,14 @@ def _build_stacktrace(exc: BaseException) -> dict[str, Any]:
     tb = exc.__traceback__
     if tb is not None:
         for frame in traceback.extract_tb(tb):
-            frames.append({
-                "filename": frame.filename,
-                "function": frame.name,
-                "lineno": frame.lineno,
-                "context_line": frame.line or "",
-            })
+            frames.append(
+                {
+                    "filename": frame.filename,
+                    "function": frame.name,
+                    "lineno": frame.lineno,
+                    "context_line": frame.line or "",
+                }
+            )
 
     return {"frames": frames}
 
@@ -182,13 +199,11 @@ def _build_stacktrace(exc: BaseException) -> dict[str, Any]:
 def _sanitize_headers(headers: dict[str, Any]) -> dict[str, str]:
     """Strip sensitive headers before sending to Sentry."""
     SENSITIVE = {"authorization", "cookie", "x-gdpr-consent", "cf-aig-authorization"}
-    return {
-        k: "[Filtered]" if k.lower() in SENSITIVE else str(v)
-        for k, v in headers.items()
-    }
+    return {k: "[Filtered]" if k.lower() in SENSITIVE else str(v) for k, v in headers.items()}
 
 
 # ── Fire-and-Forget Sender ───────────────────────────────────────────────────
+
 
 async def ship_to_sentry(
     exc: BaseException,
