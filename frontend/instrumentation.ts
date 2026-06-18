@@ -17,10 +17,6 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === "edge") {
     await import("./sentry.server.config");
   }
-
-  // Client-side Sentry init — the new naming convention replaces
-  // the deprecated `sentry.client.config.ts` for Turbopack compatibility.
-  await import("./instrumentation-client");
 }
 
 // Capture errors from Server Components, middleware, and route handlers
