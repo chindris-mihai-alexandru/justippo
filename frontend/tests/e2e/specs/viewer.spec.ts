@@ -28,7 +28,9 @@ test.describe("Multilingual document viewer", () => {
     await viewer.goto();
     await expect(viewer.prevBtn).toBeDisabled();
     await viewer.nextBtn.click();
-    await expect(page.locator("nav[aria-label='Document page navigation'] [aria-current='page']")).toContainText("Page 2");
+    await expect(
+      page.locator("nav[aria-label='Document page navigation'] [aria-current='page']")
+    ).toContainText("Page 2");
     await expect(viewer.prevBtn).toBeEnabled();
   });
 

@@ -27,10 +27,7 @@ export async function setUnsupportedFile(page: Page): Promise<void> {
 }
 
 /** Set a valid small PDF — passes client-side validation */
-export async function setValidFile(
-  page: Page,
-  filename = "test.pdf"
-): Promise<void> {
+export async function setValidFile(page: Page, filename = "test.pdf"): Promise<void> {
   await page.locator("#file-input").setInputFiles({
     name: filename,
     mimeType: "application/pdf",

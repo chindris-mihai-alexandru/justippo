@@ -15,8 +15,7 @@ const SEARCH_RESULT = {
     {
       title: "Directive 2011/24/EU on patients' rights in cross-border healthcare",
       url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32011L0024",
-      excerpt:
-        "The directive facilitates access to safe and high-quality cross-border healthcare.",
+      excerpt: "The directive facilitates access to safe and high-quality cross-border healthcare.",
       language: "en",
     },
   ],
@@ -74,10 +73,7 @@ export async function mockUploadSuccess(page: Page): Promise<void> {
 }
 
 /** Mock POST /api/v1/documents/ to return a backend validation error */
-export async function mockUploadError(
-  page: Page,
-  detail = "Unsupported file type"
-): Promise<void> {
+export async function mockUploadError(page: Page, detail = "Unsupported file type"): Promise<void> {
   await page.route("**/api/v1/documents/**", (route) =>
     route.fulfill({
       status: 422,

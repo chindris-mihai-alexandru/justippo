@@ -17,7 +17,9 @@ test.describe("Upload → OCR → translation flow", () => {
     const upload = new UploadPage(page);
     await upload.goto();
     await setUnsupportedFile(page);
-    await expect(upload.errorRegion).toContainText("not a supported file type", { timeout: 10_000 });
+    await expect(upload.errorRegion).toContainText("not a supported file type", {
+      timeout: 10_000,
+    });
   });
 
   test("selects a valid file, changes target language, and submits", async ({ page }) => {
