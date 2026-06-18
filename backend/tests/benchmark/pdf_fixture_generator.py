@@ -11,14 +11,25 @@ when appropriate; all generation is in-memory via BytesIO.
 
 from __future__ import annotations
 
+import io as _io
+import random
 from dataclasses import dataclass, field
 from io import BytesIO
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     pass
 
 from fpdf import FPDF
+
+# ---------------------------------------------------------------------------
+# Scan simulation dependencies (pypdfium2 + Pillow)
+# Both are in backend/pyproject.toml: Pillow>=10.3.0, pypdfium2>=4.30.0
+# Used ONLY for disk-based fixture generation, never in CI in-memory path
+# ---------------------------------------------------------------------------
+import pypdfium2 as pdfium
+from PIL import Image, ImageEnhance, ImageFilter
 
 # ---------------------------------------------------------------------------
 # Sample metadata
@@ -440,3 +451,473 @@ def get_sample_bytes(name: str) -> bytes:
         if meta.name == name:
             return meta.pdf_bytes
     raise KeyError(f"Sample '{name}' not found in generated fixtures")
+
+
+# ---------------------------------------------------------------------------
+# Scan Simulation Pipeline (pypdfium2 → PIL → degrade → fpdf2 re-encode)
+#
+# Round-trip: fpdf2 clean PDF → pypdfium2 render to PIL Image → Pillow
+# degradation (blur, DPI reduction, noise) → fpdf2 embed image as new PDF.
+# Used ONLY for disk-based "scanned quality" fixtures (CI in-memory path
+# never calls these — works with the existing clean fpdf2 samples).
+#
+# ß/Unicode constraint: re.IGNORECASE does not handle ß → SS case folding
+# (ß.upper() == 'SS', but 'SS'.lower() is 'ss' not 'ß'). Test cases
+# deliberately use ä/ö/ü but NEVER ß — cross-reference translation QA task.
+# ---------------------------------------------------------------------------
+
+
+def _rasterize_pdf_to_image(pdf_bytes: bytes, *, scale: float = 2.0) -> Image.Image:
+    """Rasterize the first page of a PDF to a PIL Image via pypdfium2.
+
+    Args:
+        pdf_bytes: PDF file contents as bytes.
+        scale: Render scale factor (1.0 = 72 DPI equivalent, 2.0 = 144 DPI).
+
+    Returns:
+        PIL Image in RGB mode.
+    """
+    pdf = pdfium.PdfDocument(pdf_bytes)
+    page = pdf[0]  # first page only
+    bitmap = page.render(scale=scale)
+    pil_image = bitmap.to_pil().convert("RGB")
+    page.close()
+    pdf.close()
+    return pil_image
+
+
+def _degrade_image(
+    image: Image.Image,
+    *,
+    target_dpi: int = 72,
+    blur_radius: float = 1.5,
+    noise_factor: float = 0.05,
+    contrast_factor: float = 0.85,
+    brightness_factor: float = 0.9,
+) -> Image.Image:
+    """Apply scanner-like degradation to a PIL Image.
+
+    Simulates: low DPI rescaling, Gaussian blur, reduced contrast/brightness,
+    and salt-and-pepper noise (random pixel corruption).
+
+    Args:
+        image: PIL Image to degrade.
+        target_dpi: Approximate DPI to resize to (relative to 72 DPI base).
+        blur_radius: GaussianBlur sigma radius (higher = more blur).
+        noise_factor: Fraction of pixels to corrupt with noise (0.0–1.0).
+        contrast_factor: ImageEnhance.Contrast factor (0.0 = solid gray, 1.0 = original).
+        brightness_factor: ImageEnhance.Brightness factor (0.0 = black, 1.0 = original).
+
+    Returns:
+        Degraded PIL Image in RGB mode.
+    """
+    # DPI simulation: resize down from render scale (assumes 144 DPI input from scale=2.0)
+    orig_w, orig_h = image.size
+    scale_factor = target_dpi / 144.0
+    new_w = max(1, int(orig_w * scale_factor))
+    new_h = max(1, int(orig_h * scale_factor))
+    degraded = image.resize((new_w, new_h), Image.LANCZOS)
+
+    # Blur: simulate scanner optics imperfections
+    degraded = degraded.filter(ImageFilter.GaussianBlur(radius=blur_radius))
+
+    # Contrast and brightness reduction
+    degraded = ImageEnhance.Contrast(degraded).enhance(contrast_factor)
+    degraded = ImageEnhance.Brightness(degraded).enhance(brightness_factor)
+
+    # Salt-and-pepper noise: random pixel corruption
+    if noise_factor > 0:
+        pixels = degraded.load()
+        assert pixels is not None
+        for y in range(degraded.height):
+            for x in range(degraded.width):
+                if random.random() < noise_factor:
+                    # Randomly set to black or white
+                    pixels[x, y] = (0, 0, 0) if random.random() < 0.5 else (255, 255, 255)
+
+    return degraded
+
+
+def _image_to_pdf_bytes(image: Image.Image) -> bytes:
+    """Re-encode a PIL Image as a single-page PDF via fpdf2.
+
+    Args:
+        image: PIL Image to embed.
+
+    Returns:
+        PDF file contents as bytes.
+    """
+    pdf = FPDF(unit="pt")
+    # Match PDF page size to image dimensions at 72 DPI
+    img_w, img_h = image.size
+    pdf.add_page(format=(img_w, img_h))
+
+    # Save image to in-memory buffer for fpdf2 embedding
+    img_buf = BytesIO()
+    image.save(img_buf, format="PNG")
+    img_buf.seek(0)
+
+    pdf.image(img_buf, x=0, y=0, w=img_w, h=img_h, type="PNG")
+    out_buf = BytesIO()
+    pdf.output(out_buf)
+    return out_buf.getvalue()
+
+
+def generate_scan_simulation(
+    clean_pdf_bytes: bytes,
+    *,
+    dpi: int = 72,
+    blur_radius: float = 1.5,
+    noise_factor: float = 0.05,
+) -> bytes:
+    """Full scan-simulation round-trip: clean PDF → rasterize → degrade → re-encode to PDF.
+
+    This is the main entry point for creating "scanned quality" fixtures.
+    Preserves existing in-memory generation — never writes to disk.
+
+    Args:
+        clean_pdf_bytes: A clean fpdf2-generated PDF as bytes.
+        dpi: Target DPI for degradation (default 72 = low-quality scan).
+        blur_radius: GaussianBlur sigma radius.
+        noise_factor: Fraction of pixels corrupted with noise.
+
+    Returns:
+        Degraded PDF as bytes.
+    """
+    image = _rasterize_pdf_to_image(clean_pdf_bytes)
+    degraded = _degrade_image(image, target_dpi=dpi, blur_radius=blur_radius, noise_factor=noise_factor)
+    return _image_to_pdf_bytes(degraded)
+
+
+# ---------------------------------------------------------------------------
+# New sample generators for disk-based 10-fixture set
+# These extend the existing 10 in-memory samples (not replace them).
+# Naming matches the user-specified 10-fixture list (01–10).
+# ---------------------------------------------------------------------------
+
+
+def sample_d01_clean_en_legal() -> SampleMeta:
+    """Disk fixture 01: Clean English legal text (single page)."""
+    return sample_01_clean_english()
+
+
+def sample_d02_clean_de_legal() -> SampleMeta:
+    """Disk fixture 02: Clean German legal text (ä/ö/ü but NOT ß — see ß constraint doc).
+
+    ß constraint: re.IGNORECASE does not handle ß → SS case folding
+    (ß.upper() == 'SS', but 'SS'.lower() is 'ss' not 'ß').
+    Test cases deliberately avoid ß — cross-reference translation QA task.
+    """
+    return sample_03_german_legal()
+
+
+def sample_d03_clean_fr_admin() -> SampleMeta:
+    """Disk fixture 03: Clean French administrative text (é/è/ê accents)."""
+    return sample_04_french_admin()
+
+
+def sample_d04_low_quality_scan() -> SampleMeta:
+    """Disk fixture 04: Low-quality scan simulation (blur, 72 DPI, noise).
+
+    Round-trip: clean EN sample → pypdfium2 render → Pillow degrade → re-encode.
+    """
+    clean_bytes = sample_01_clean_english().pdf_bytes
+    degraded_bytes = generate_scan_simulation(clean_bytes, dpi=72, blur_radius=1.5, noise_factor=0.05)
+    return SampleMeta(
+        name="d04_low_quality_scan",
+        description="Low-quality scan simulation: 72 DPI, Gaussian blur (1.5σ), 5% noise",
+        expected_language="en",
+        pdf_bytes=degraded_bytes,
+        challenges=["low_dpi", "blur", "noise", "scan_simulation"],
+    )
+
+
+def sample_d05_table_3col_5row() -> SampleMeta:
+    """Disk fixture 05: Table with 3 columns and 5 rows (EN)."""
+    pdf = _make_blank()
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=12)
+    pdf.cell(0, 10, "Cross-Border Document Types -- EU Overview", ln=True, align="C")
+    pdf.ln(5)
+    pdf.set_font("Helvetica", size=9)
+    col_widths = [60, 60, 60]
+    headers = ["Document Type", "Authority", "Validity"]
+    for w, h in zip(col_widths, headers, strict=True):
+        pdf.cell(w, 7, h, border=1, align="C")
+    pdf.ln()
+    rows = [
+        ["Birth Certificate", "Civil Registry", "10 years"],
+        ["Marriage License", "Municipal Office", "6 months"],
+        ["Diploma", "University", "Unlimited"],
+        ["Criminal Record", "Ministry of Justice", "3 months"],
+        ["Residence Permit", "Immigration Office", "1-5 years"],
+    ]
+    for row in rows:
+        for w, cell in zip(col_widths, row, strict=True):
+            pdf.cell(w, 6, cell, border=1, align="C")
+        pdf.ln()
+    pdf.ln(5)
+    pdf.set_font("Helvetica", size=8)
+    pdf.cell(0, 5, "Source: EU e-Justice Portal, 2026", ln=True)
+    buf = BytesIO()
+    pdf.output(buf)
+    return SampleMeta(
+        name="d05_table_3col_5row",
+        description="Table: 3 columns (Document Type, Authority, Validity), 5 rows — EN",
+        expected_language="en",
+        pdf_bytes=buf.getvalue(),
+        challenges=["tables", "columns", "structured_data"],
+    )
+
+
+def sample_d06_multipage_3pg() -> SampleMeta:
+    """Disk fixture 06: Multi-page document with 3 pages (EN)."""
+    pdf = _make_blank()
+    titles = [
+        "Page 1: Introduction to Cross-Border Documents",
+        "Page 2: Legal Framework",
+        "Page 3: Practical Guidance",
+    ]
+    bodies = [
+        (
+            "Cross-border document recognition is a cornerstone of the European "
+            "Union's single market. Citizens moving between Member States require "
+            "reliable recognition of their public documents -- birth certificates, "
+            "marriage licenses, diplomas, and criminal records."
+        ),
+        (
+            "Regulation (EU) 2016/1191 simplifies the circulation of certain "
+            "public documents between Member States. It abolishes the apostille "
+            "requirement and introduces multilingual standard forms for birth, "
+            "death, marriage, registered partnership, and other key documents."
+        ),
+        (
+            "To obtain a multilingual standard form, visit the issuing authority "
+            "in your country of residence. The form is available in all EU "
+            "languages and does not require translation. Processing time varies "
+            "by Member State but typically takes 5-15 working days."
+        ),
+    ]
+    for title, body in zip(titles, bodies, strict=True):
+        pdf.add_page()
+        pdf.set_font("Helvetica", size=12)
+        pdf.cell(0, 10, title, ln=True, align="C")
+        pdf.ln(5)
+        pdf.set_font("Helvetica", size=10)
+        pdf.multi_cell(0, 5, body)
+    buf = BytesIO()
+    pdf.output(buf)
+    return SampleMeta(
+        name="d06_multipage_3pg",
+        description="Multi-page: 3 pages of EN legal/administrative text",
+        expected_language="en",
+        pdf_bytes=buf.getvalue(),
+        challenges=["multi_page", "pagination", "cross_page_flow"],
+    )
+
+
+def sample_d07_mixed_en_de() -> SampleMeta:
+    """Disk fixture 07: Mixed English/German content (2 sections, no FR for clarity)."""
+    pdf = _make_blank()
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=12)
+    pdf.cell(0, 10, "Bilingual Document -- EN / DE", ln=True, align="C")
+    pdf.ln(5)
+    # English section
+    pdf.set_font("Helvetica", style="B", size=10)
+    pdf.cell(0, 6, "English Section", ln=True)
+    pdf.set_font("Helvetica", style="", size=10)
+    pdf.multi_cell(
+        0,
+        5,
+        (
+            "This certificate confirms that the applicant has submitted a "
+            "complete application for a residence permit. The processing time "
+            "is approximately four to six weeks from the date of submission. "
+            "The applicant is authorized to remain in the country during the "
+            "pendency of the application."
+        ),
+    )
+    pdf.ln(3)
+    # German section
+    pdf.set_font("Helvetica", style="B", size=10)
+    pdf.cell(0, 6, "Deutscher Abschnitt", ln=True)
+    pdf.set_font("Helvetica", style="", size=10)
+    pdf.multi_cell(
+        0,
+        5,
+        (
+            "Diese Bescheinigung bestatigt, dass der Antragsteller einen "
+            "vollstandigen Antrag auf Erteilung einer Aufenthaltserlaubnis "
+            "eingereicht hat. Die Bearbeitungsdauer betragt etwa vier bis "
+            "sechs Wochen ab dem Datum der Antragstellung. Der Antragsteller "
+            "ist berechtigt, wahrend der Anhangigkeit des Antrags im Land "
+            "zu verbleiben. Die zustandige Auslanderbehorde wird den "
+            "Antragsteller schriftlich uber die Entscheidung informieren."
+        ),
+    )
+    buf = BytesIO()
+    pdf.output(buf)
+    return SampleMeta(
+        name="d07_mixed_en_de",
+        description="Mixed EN/DE content: two sections with language switch",
+        expected_language="mixed",
+        pdf_bytes=buf.getvalue(),
+        challenges=["multilingual", "language_boundaries", "umlauts"],
+    )
+
+
+def sample_d08_bold_italic_heavy() -> SampleMeta:
+    """Disk fixture 08: Heavy bold/italic formatting throughout."""
+    pdf = _make_blank()
+    pdf.add_page()
+    pdf.set_font("Helvetica", size=14)
+    pdf.cell(0, 10, "Formatted Document -- Bold & Italic Heavy", ln=True, align="C")
+    pdf.ln(5)
+    # Bold section
+    pdf.set_font("Helvetica", style="B", size=11)
+    pdf.multi_cell(
+        0, 5, "THIS SECTION IS RENDERED ENTIRELY IN BOLD TYPEFACE. The purpose is to test OCR recognition of bold-formatted legal text, which is commonly used for headings, emphasis, and key clauses in official documents."
+    )
+    pdf.ln(3)
+    # Italic section
+    pdf.set_font("Helvetica", style="I", size=11)
+    pdf.multi_cell(
+        0, 5, "This section is rendered entirely in italic typeface. Italic text presents a significant challenge for OCR systems because the character shapes deviate from their standard upright forms, making individual character recognition more difficult."
+    )
+    pdf.ln(3)
+    # Bold+Italic section
+    pdf.set_font("Helvetica", style="BI", size=11)
+    pdf.multi_cell(
+        0, 5, "This section combines both bold and italic styling simultaneously. Double-emphasized text is less common but appears in certain legal documents for critical warnings or disclaimers that require maximum visual prominence."
+    )
+    pdf.ln(3)
+    # Mixed inline
+    pdf.set_font("Helvetica", size=10)
+    pdf.write(5, "The ")
+    pdf.set_font("Helvetica", style="B", size=10)
+    pdf.write(5, "quick brown fox")
+    pdf.set_font("Helvetica", size=10)
+    pdf.write(5, " jumps over the ")
+    pdf.set_font("Helvetica", style="I", size=10)
+    pdf.write(5, "lazy dog")
+    pdf.set_font("Helvetica", size=10)
+    pdf.write(5, ". This sentence tests inline formatting transitions.")
+    buf = BytesIO()
+    pdf.output(buf)
+    return SampleMeta(
+        name="d08_bold_italic_heavy",
+        description="Heavy bold, italic, and bold-italic formatting throughout",
+        expected_language="en",
+        pdf_bytes=buf.getvalue(),
+        challenges=["bold", "italic", "mixed_styles", "inline_formatting"],
+    )
+
+
+def sample_d09_handwriting_simulation() -> SampleMeta:
+    """Disk fixture 09: Handwriting simulation (degraded italic + heavy noise).
+
+    APPROXIMATION DISCLAIMER: True handwriting OCR requires a handwritten font
+    or actual handwriting samples. This fixture approximates the challenge by:
+    1. Rendering italic text (cursive-like character shapes)
+    2. Running full scan simulation pipeline (rasterize → degrade → re-encode)
+    3. Adding extra noise (7% vs standard 5%) and heavier blur (2.0σ vs 1.5σ)
+    to simulate the irregularity of handwriting.
+
+    This is NOT a replacement for real handwriting OCR testing. It validates
+    that the OCR pipeline degrades gracefully with cursive+noise input.
+    """
+    # Build clean italic PDF
+    pdf = _make_blank()
+    pdf.add_page()
+    pdf.set_font("Helvetica", style="I", size=14)
+    text = (
+        "This text simulates the appearance of handwritten script. The quick "
+        "brown fox jumps over the lazy dog. ABCDEFGHIJKLMNOPQRSTUVWXYZ "
+        "abcdefghijklmnopqrstuvwxyz 0123456789. Cursive recognition is one "
+        "of the most challenging problems in optical character recognition "
+        "because character shapes vary significantly between individuals and "
+        "writing styles."
+    )
+    pdf.multi_cell(0, 6, text)
+    clean_buf = BytesIO()
+    pdf.output(clean_buf)
+
+    # Degrade more aggressively than standard scan simulation
+    degraded_bytes = generate_scan_simulation(
+        clean_buf.getvalue(),
+        dpi=72,
+        blur_radius=2.0,
+        noise_factor=0.07,
+    )
+    return SampleMeta(
+        name="d09_handwriting_simulation",
+        description="Handwriting approximation: italic text + heavy scan degradation (2.0σ blur, 7% noise)",
+        expected_language="en",
+        pdf_bytes=degraded_bytes,
+        challenges=["handwriting", "cursive", "heavy_noise", "heavy_blur", "italic"],
+    )
+
+
+def sample_d10_blank_page() -> SampleMeta:
+    """Disk fixture 10: Blank page (edge case — confirms fixture file exists on disk)."""
+    return SampleMeta(
+        name="d10_blank_page",
+        description="Single blank page — edge case for OCR confidence handling",
+        expected_language="none",
+        pdf_bytes=sample_09_blank_page().pdf_bytes,
+        challenges=["blank", "empty_output", "confidence_floor"],
+    )
+
+
+# ---------------------------------------------------------------------------
+# Disk fixture registry (10 fixtures for the new benchmark set)
+# ---------------------------------------------------------------------------
+
+_DISK_SAMPLE_GENERATORS = [
+    sample_d01_clean_en_legal,
+    sample_d02_clean_de_legal,
+    sample_d03_clean_fr_admin,
+    sample_d04_low_quality_scan,
+    sample_d05_table_3col_5row,
+    sample_d06_multipage_3pg,
+    sample_d07_mixed_en_de,
+    sample_d08_bold_italic_heavy,
+    sample_d09_handwriting_simulation,
+    sample_d10_blank_page,
+]
+
+
+def generate_all_disk_fixtures() -> list[SampleMeta]:
+    """Generate all 10 disk-bound benchmark samples.
+
+    DRY: reuses existing clean sample generators where possible (d01→sample_01,
+    d02→sample_03, d03→sample_04, d10→sample_09). Scan-simulated fixtures
+    (d04, d09) use the round-trip pipeline. All others are new fpdf2 generators.
+    """
+    return [gen() for gen in _DISK_SAMPLE_GENERATORS]
+
+
+def save_fixtures_to_disk(output_dir: Path) -> list[Path]:
+    """Write all 10 disk fixtures as .pdf files to the given directory.
+
+    Creates the directory if it doesn't exist. Returns the list of
+    written file paths, sorted by fixture name.
+
+    GDPR note: fixtures are test-only synthetic data, never user data —
+    safe to commit to repo.
+
+    Args:
+        output_dir: Directory to write fixture PDFs into.
+
+    Returns:
+        List of written Path objects.
+    """
+    output_dir.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
+    fixtures = generate_all_disk_fixtures()
+    for fixture in fixtures:
+        file_path = output_dir / f"{fixture.name}.pdf"
+        file_path.write_bytes(fixture.pdf_bytes)
+        written.append(file_path)
+    return sorted(written)

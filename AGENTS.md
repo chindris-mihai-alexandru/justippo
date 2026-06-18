@@ -228,6 +228,44 @@ See `docs/current-sprint.md` — open GitHub issues, ClickUp tasks, and Sprint 2
 
 ---
 
+## OCR Benchmark Protocol
+
+### Fixture Generator
+
+**Location:** `backend/tests/benchmark/pdf_fixture_generator.py`
+
+- **In-memory generation** (CI-safe, no disk writes): `generate_all_samples()` → returns 10 `SampleMeta` with PDF bytes. Used by `TestOCRBenchmark`.
+- **Disk fixture generation** (manual validation): `save_fixtures_to_disk(output_dir)` → writes 10 `.pdf` files to disk. Uses pypdfium2 + Pillow scan simulation pipeline for fixtures d04 and d09.
+- **To regenerate fixtures:**
+  ```bash
+  cd backend && uv run python -c "from tests.benchmark.pdf_fixture_generator import save_fixtures_to_disk; from pathlib import Path; save_fixtures_to_disk(Path('tests/benchmark/fixtures'))"
+  ```
+- **Fixture files live in:** `backend/tests/benchmark/fixtures/` (git-committed, synthetic data only — GDPR-safe)
+
+### Manual Validation Pass Protocol
+
+**What "sign-off" means operationally:**
+1. Regenerate fixtures to disk (command above)
+2. Open each `.pdf` in a viewer — confirm text is readable, formatting is correct
+3. Run full benchmark: `cd backend && uv run pytest tests/benchmark/ -k "not Live and not Reducto" -v`
+4. Verify: all 16 tests pass, no regressions
+5. Fill in the per-fixture pass/fail checklist in `docs/testing/ocr-benchmark.md`
+
+### Sign-off Criteria
+
+A benchmark run passes when:
+- All 10 Mistral-path tests pass (`TestOCRBenchmarkWithDiskFixtures::test_disk_fixture_mistral[*]`)
+- Tesseract fallback test passes (`test_tesseract_fallback_all_fixtures`)
+- No existing benchmark tests regress (5 tests in `TestOCRBenchmark`)
+- Blank page fixture (d10) returns confidence < 0.1 or empty text
+- Non-blank fixtures return confidence > 0.5 (Mistral) or text > 0 chars (Tesseract)
+
+### ß/Unicode Constraint
+
+**re.IGNORECASE does not handle ß → SS case folding** — `ß.upper()` = `'SS'` (2 chars), but `'SS'.lower()` = `'ss'` (not `'ß'`). Test cases deliberately use ä/ö/ü but NEVER ß. Cross-reference: translation QA task handles ß case folding at the application level.
+
+---
+
 ## Context Shards (per-subdirectory instructions)
 
 | Directory | File | When to read |

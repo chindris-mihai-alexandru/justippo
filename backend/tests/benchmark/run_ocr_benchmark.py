@@ -25,7 +25,7 @@ import pytest
 
 from app.services.ocr_service import OCRPage, OCRService
 
-from .pdf_fixture_generator import SampleMeta, generate_all_samples
+from .pdf_fixture_generator import SampleMeta, generate_all_disk_fixtures, generate_all_samples
 
 # ---------------------------------------------------------------------------
 # Benchmark result schema (reuses OCRPage from ocr_service.py)
@@ -223,6 +223,109 @@ _MOCK_MISTRAL_RESPONSES: dict[str, dict[str, Any]] = {
             },
         ],
     },
+    # Disk fixture mock responses (new 10-fixture set)
+    "d01_clean_english": {
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "EvidenceEU — Multilingual Document Intelligence\n\nThis document is a clean English-language sample. OCR systems should achieve near-perfect accuracy.",
+                "confidence_scores": {"average_page_confidence_score": 0.98},
+            }
+        ],
+    },
+    "d03_german_legal": {
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "Aufenthaltserlaubnis — Bescheinigung gemäß § 78a AufenthG\n\nDie zuständige Ausländerbehörde bescheinigt hiermit, dass der Antragsteller die Erteilung beantragt hat.",
+                "confidence_scores": {"average_page_confidence_score": 0.91},
+            }
+        ],
+    },
+    "d04_french_admin": {
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "Attestation de résidence — Préfecture de Paris\n\nVu le Code de l'entrée et du séjour des étrangers, la présente attestation certifie le dépôt.",
+                "confidence_scores": {"average_page_confidence_score": 0.89},
+            }
+        ],
+    },
+    "d04_low_quality_scan": {
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "This text simulates a low-quality scan. Font is small, text color is light gray. Low DPI and noise present.",
+                "confidence_scores": {"average_page_confidence_score": 0.55},
+            }
+        ],
+    },
+    "d05_table_3col_5row": {
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "Cross-Border Document Types -- EU Overview\n\nDocument Type | Authority | Validity\nBirth Certificate | Civil Registry | 10 years\nMarriage License | Municipal Office | 6 months\nDiploma | University | Unlimited\nCriminal Record | Ministry of Justice | 3 months\nResidence Permit | Immigration Office | 1-5 years",
+                "confidence_scores": {"average_page_confidence_score": 0.72},
+            }
+        ],
+    },
+    "d06_multipage_3pg": {
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "Page 1: Introduction to Cross-Border Documents\n\nCross-border document recognition is a cornerstone of the European Union's single market.",
+                "confidence_scores": {"average_page_confidence_score": 0.95},
+            },
+            {
+                "index": 1,
+                "markdown": "Page 2: Legal Framework\n\nRegulation (EU) 2016/1191 simplifies the circulation of certain public documents between Member States.",
+                "confidence_scores": {"average_page_confidence_score": 0.94},
+            },
+            {
+                "index": 2,
+                "markdown": "Page 3: Practical Guidance\n\nTo obtain a multilingual standard form, visit the issuing authority in your country of residence.",
+                "confidence_scores": {"average_page_confidence_score": 0.93},
+            },
+        ],
+    },
+    "d07_mixed_en_de": {
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "Bilingual Document -- EN / DE\n\nEnglish Section: This certificate confirms that the applicant has submitted a complete application.\n\nDeutscher Abschnitt: Diese Bescheinigung bestätigt, dass der Antragsteller einen vollständigen Antrag eingereicht hat.",
+                "confidence_scores": {"average_page_confidence_score": 0.85},
+            }
+        ],
+    },
+    "d08_bold_italic_heavy": {
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "Formatted Document -- Bold & Italic Heavy\n\nTHIS SECTION IS RENDERED ENTIRELY IN BOLD TYPEFACE. The purpose is to test OCR recognition.\n\nThis section is rendered entirely in italic typeface.\n\nThe quick brown fox jumps over the lazy dog. This sentence tests inline formatting transitions.",
+                "confidence_scores": {"average_page_confidence_score": 0.60},
+            }
+        ],
+    },
+    "d09_handwriting_simulation": {
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "This text simulates the appearance of handwritten script. The quick brown fox jumps over the lazy dog.",
+                "confidence_scores": {"average_page_confidence_score": 0.51},
+            }
+        ],
+    },
+    "d10_blank_page": {
+        "pages": [
+            {
+                "index": 0,
+                "markdown": "",
+                "confidence_scores": {"average_page_confidence_score": 0.0},
+            }
+        ],
+    },
+    # Original disk fixture mock responses end
+
 }
 
 
@@ -285,7 +388,10 @@ async def _run_benchmark_on_sample(
         ):
             mock_settings.MISTRAL_OCR_ENABLED = False
             # Generate plausible Tesseract output from sample description
-            tess_text = f"[Tesseract] {sample.description[:80]}"
+            if "blank" in sample.name:
+                tess_text = ""
+            else:
+                tess_text = f"[Tesseract] {sample.description[:80]}"
             mock_tess.return_value = [OCRPage(page=1, text=tess_text, confidence=None)]
 
             pages = await service.process(sample.pdf_bytes, "application/pdf")
@@ -541,6 +647,119 @@ class TestOCRBenchmarkLive:
 # ---------------------------------------------------------------------------
 # Reducto 3-way benchmark (ADR-009: public corpus only -- local only)
 # ---------------------------------------------------------------------------
+
+
+# ---------------------------------------------------------------------------
+# Results table printer (DRY: one place, outputs ocr-benchmark.md table format)
+# ---------------------------------------------------------------------------
+
+
+def print_results_table(results: list[BenchmarkResult], title: str = "Benchmark Results") -> None:
+    """Print benchmark results as a Markdown table to stdout.
+
+    Output format matches docs/testing/ocr-benchmark.md table structure.
+    """
+    print(f"\n## {title}\n")
+    print("| File | Quality (1–5) | Confidence | Time (ms) | Pages | Chars |")
+    print("|------|---------------|------------|-----------|-------|-------|")
+    total_time = 0.0
+    total_confidence = 0.0
+    count_with_confidence = 0
+    for r in results:
+        conf_str = f"{r.confidence:.4f}" if r.confidence is not None else "None"
+        print(f"| {r.sample_name} | {r.quality} | {conf_str} | {r.time_ms:.0f} | {r.pages} | {r.total_chars} |")
+        total_time += r.time_ms
+        if r.confidence is not None:
+            total_confidence += r.confidence
+            count_with_confidence += 1
+    mean_time = total_time / len(results) if results else 0
+    mean_conf = total_confidence / count_with_confidence if count_with_confidence else 0
+    print(f"| **Mean** | | **{mean_conf:.4f}** | **{mean_time:.0f}** | | |")
+    print()
+
+
+# ---------------------------------------------------------------------------
+# Disk-File Fixture Benchmark (parametrized — 10 individual tests)
+# ---------------------------------------------------------------------------
+
+# Resolve once at module load (safe: generate_all_disk_fixtures is deterministic)
+_DISK_FIXTURES_BY_NAME = {f.name: f for f in generate_all_disk_fixtures()}
+_DISK_FIXTURE_NAMES = sorted(_DISK_FIXTURES_BY_NAME.keys())
+
+
+class TestOCRBenchmarkWithDiskFixtures:
+    """OCR benchmark on disk-bound fixtures (10 parametrized tests + 1 Tesseract fallback).
+
+    Fixtures can be persisted to disk via save_fixtures_to_disk() for
+    manual validation. Tests run against in-memory generated versions
+    (same content, no disk I/O required in CI).
+    """
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("fixture_name", _DISK_FIXTURE_NAMES)
+    async def test_disk_fixture_mistral(self, fixture_name: str) -> None:
+        """Run each of the 10 disk fixtures through mocked Mistral path.
+
+        Records latency + confidence, asserts confidence > 0.5 for
+        non-blank fixtures (or None for Tesseract-only fixtures).
+        """
+        sample = _DISK_FIXTURES_BY_NAME[fixture_name]
+        result = await _run_benchmark_on_sample(sample, use_mistral=True)
+
+        # Assert basic correctness
+        assert result.time_ms >= 0, f"{fixture_name}: time must be non-negative"
+        assert result.pages >= 0, f"{fixture_name}: page count must be non-negative"
+        assert result.quality >= 1, f"{fixture_name}: quality must be 1-5"
+        assert result.quality <= 5, f"{fixture_name}: quality must be 1-5"
+
+        # Confidence assertion: > 0.5 for non-blank, near 0 for blank
+        if fixture_name == "d10_blank_page":
+            assert result.confidence is not None and result.confidence < 0.1, (
+                f"Blank page confidence should be near 0, got {result.confidence}"
+            )
+        elif result.confidence is not None:
+            assert result.confidence > 0.5, (
+                f"{fixture_name}: confidence {result.confidence:.4f} should be > 0.5"
+            )
+
+        # Non-blank fixtures should extract some text
+        if fixture_name != "d10_blank_page":
+            assert result.total_chars > 0, (
+                f"{fixture_name}: should extract text, got {result.total_chars} chars"
+            )
+
+    @pytest.mark.asyncio
+    async def test_tesseract_fallback_all_fixtures(self) -> None:
+        """Force MISTRAL_OCR_ENABLED=false, run all 10 through Tesseract path.
+
+        Asserts: no crash, all results have text (except blank page),
+        confidence is always None (Tesseract default).
+        """
+        all_fixtures = list(_DISK_FIXTURES_BY_NAME.values())
+        results: list[BenchmarkResult] = []
+        for sample in all_fixtures:
+            result = await _run_benchmark_on_sample(sample, use_mistral=False)
+            results.append(result)
+
+            # Tesseract path assertions
+            assert result.path_used == "Tesseract", (
+                f"{sample.name}: should use Tesseract, got {result.path_used}"
+            )
+            assert result.confidence is None, (
+                f"{sample.name}: Tesseract confidence should be None, got {result.confidence}"
+            )
+
+            if sample.name != "d10_blank_page":
+                assert result.total_chars > 0, (
+                    f"{sample.name}: Tesseract should extract text, got {result.total_chars} chars"
+                )
+            else:
+                assert result.total_chars <= 10, (
+                    f"Blank page should have minimal chars, got {result.total_chars}"
+                )
+
+        # Print results table after all assertions pass
+        print_results_table(results, title="Tesseract Fallback — All 10 Disk Fixtures")
 
 
 class TestReductoBenchmark3Way:
