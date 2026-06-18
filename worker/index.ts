@@ -9,6 +9,8 @@
  * - Return all other requests with a 404
  */
 
+import * as Sentry from "@sentry/cloudflare";
+
 export interface Env {
   /** Base URL of the FastAPI backend, e.g. https://evidence-eu-api.mc146.workers.dev */
   FASTAPI_ORIGIN: string;
@@ -16,9 +18,17 @@ export interface Env {
   BACKEND?: { fetch: (req: Request) => Promise<Response> };
   /** Feature flag: Matrix cross-border document exchange (Sprint 3) */
   ENABLE_MATRIX_EXCHANGE?: string;
+  /** Sentry DSN for error monitoring (unset → no-op, graceful degradation) */
+  SENTRY_DSN?: string;
 }
 
-export default {
+export default Sentry.withSentry(
+  (env: Env) => ({
+    dsn: env.SENTRY_DSN || "",
+    environment: "production",
+    tracesSampleRate: 0.1,
+  }),
+  {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
@@ -99,4 +109,4 @@ export default {
       );
     }
   },
-} satisfies ExportedHandler<Env>;
+});

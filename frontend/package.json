@@ -17,6 +17,7 @@
     "test-storybook": "test-storybook"
   },
   "dependencies": {
+    "@sentry/nextjs": "^10.58.0",
     "@tailwindcss/typography": "^0.5.13",
     "clsx": "^2.1.1",
     "lucide-react": "^0.378.0",

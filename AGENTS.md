@@ -32,6 +32,7 @@ Runtime instruction set for AI coding agents. Every line prevents a mistake or t
 - Propose Odoo as alternative or fallback (evaluated and rejected)
 - Add healthcare features to MVP scope (architecture supports it, capstone does not build it)
 - Revert use-case.md to clinical framing (v3.0 is canonical, cross-border only)
+- Add `sentry-sdk` to backend `pyproject.toml` — uses threading.Lock/socket/ssl, all non-functional in Pyodide/WASM (use `app/integrations/sentry.py` custom forwarder instead)
 
 ---
 
@@ -46,9 +47,39 @@ Browser → Cloudflare Pages (Next.js) → Proxy Worker (worker/index.ts) → AP
 - All LLM calls → `app/integrations/cloudflare/gateway.py` → Cloudflare AI Gateway (CI-enforced)
 - `GDPRConsentMiddleware` runs on every request; missing consent headers → `451 Unavailable For Legal Reasons`
 
----
+### Sentry Integration (Sprint 3)
 
-## Design Before Implementation (QRSPI)
+**Three-surface observability with no sentry-sdk in Pyodide:**
+
+| Surface | Technology | Key file |
+|---------|-----------|----------|
+| Frontend (Next.js) | `@sentry/nextjs` SDK | `frontend/instrumentation.ts` + `sentry.*.config.ts` |
+| Proxy Worker | `@sentry/cloudflare` SDK | `worker/index.ts` → `withSentry()` wrapper |
+| API Worker (FastAPI) | Custom Envelope forwarder | `backend/app/integrations/sentry.py` |
+
+**Why a custom forwarder for the FastAPI backend:**
+The Python `sentry-sdk` uses `threading.Lock`, `socket`, and `ssl` — all non-functional in Pyodide/WASM. The custom forwarder in `app/integrations/sentry.py` uses only `httpx` (already a dependency) and implements the Sentry Envelope API directly. See `AGENTS.md` NEVER list — do NOT add `sentry-sdk` to `pyproject.toml`.
+
+**SENTRY_DSN env var — three injection points:**
+- **Frontend:** `NEXT_PUBLIC_SENTRY_DSN` in `frontend/.env.local` (build-time, safe for browser)
+- **Proxy Worker:** `SENTRY_DSN` as Cloudflare Worker secret → `wrangler secret put` in CI
+- **API Worker:** `SENTRY_DSN` as Cloudflare Worker secret → `worker.py` `_ENV_BINDINGS` → `os.environ`
+
+**No-op contract (all three surfaces):**
+If `SENTRY_DSN` is unset or empty, ALL Sentry code must be a transparent no-op. No errors, no warnings, no side effects. Follows the same graceful-degradation pattern as `D1Client`.
+
+### Sentry Gotchas
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| `sentry-sdk` import fails in Pyodide | Uses threading/socket/ssl | Use `app/integrations/sentry.py` custom forwarder instead |
+| Frontend build fails with `Cannot find module '@sentry/nextjs'` | `npm install` not run after adding dep | Run `cd frontend && npm install @sentry/nextjs --save` |
+| Worker deploy fails with `Cannot find module '@sentry/cloudflare'` | `npm install` not run in worker dir | Run `cd worker && npm install @sentry/cloudflare --save` |
+| Sentry shows `0ms` spans on Cloudflare Workers | V8 isolate security model — timers don't advance during CPU-bound work | Expected behavior; see Sentry CF Workers docs |
+| `withSentry` type error in worker | `process.env` not available in Workers | Use hardcoded env string or `env.APP_ENV` binding |
+| SentryMiddlware blocks health checks | Middleware catches all exceptions including `/health` | Middleware only catches unhandled 500s — health probe 200s pass through untouched |
+
+
 
 Before writing code for any task, follow this process:
 

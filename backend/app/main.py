@@ -27,6 +27,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     configure_baml()
 
+    # Sprint 3: Configure Sentry error monitoring (graceful no-op if DSN unset)
+    from app.integrations.sentry import configure as configure_sentry
+
+    configure_sentry(settings.SENTRY_DSN)
+
     # TODO: Sprint 1 — initialize SQLite/D1 database tables via SQLModel
     # TODO: Sprint 1 — warm up ChromaDB / Cloudflare Vectorize connection
     # TODO: Sprint 1 — load multilingual embedding model into memory
@@ -63,6 +68,11 @@ app.add_middleware(GDPRConsentMiddleware)
 from app.core.middleware import AuditLogMiddleware  # noqa: E402
 
 app.add_middleware(AuditLogMiddleware)
+
+# Sentry middleware — captures unhandled 500s and ships to Sentry (graceful no-op if disabled)
+from app.core.sentry_middleware import SentryMiddleware  # noqa: E402
+
+app.add_middleware(SentryMiddleware)
 
 # ── Routers ───────────────────────────────────────────────────────────────────
 app.include_router(api_v1_router, prefix="/api/v1")

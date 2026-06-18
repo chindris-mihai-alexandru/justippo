@@ -82,6 +82,9 @@ class Settings(BaseSettings):
     ENABLE_HEALTHCARE_PHASE2: bool = False  # Phase 2 — never true in capstone
     ENABLE_FHIR_PARSING: bool = False  # Phase 2
 
+    # ── Sentry ────────────────────────────────────────────────────────────
+    SENTRY_DSN: str = ""  # If unset, Sentry is a no-op (graceful degradation)
+
     # ── GDPR ──────────────────────────────────────────────────────────────
     DATA_RESIDENCY_REGION: str = "EU"
     GDPR_CONSENT_REQUIRED: bool = True
