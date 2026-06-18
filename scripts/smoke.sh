@@ -55,13 +55,25 @@ _check_api_404() {
 }
 
 _check_readiness() {
-  READY=$(curl -sf --max-time 10 "$API_URL/api/v1/health/ready" 2>/dev/null || true)
-  if echo "$READY" | python3 -c "import sys,json; d=json.load(sys.stdin); assert 'dependencies' in d" 2>/dev/null; then
-    echo "  [✓] Readiness probe returns dependencies"
-  else
-    echo "  [✗] Readiness probe — got: $(echo "$READY" | head -c 200)"
-    exit 1
-  fi
+  # Retry up to 3 times with 3s delay — same cold-start race condition pattern
+  # as _check_backend_health. A freshly deployed Worker needs time for D1
+  # and service bindings to initialize.
+  local attempts=0
+  local max_attempts=3
+  local READY=""
+  while [ $attempts -lt $max_attempts ]; do
+    READY=$(curl -sf --max-time 12 "$API_URL/api/v1/health/ready" 2>/dev/null || true)
+    if echo "$READY" | python3 -c "import sys,json; d=json.load(sys.stdin); assert 'dependencies' in d" 2>/dev/null; then
+      echo "  [✓] Readiness probe returns dependencies"
+      return 0
+    fi
+    attempts=$((attempts + 1))
+    if [ $attempts -lt $max_attempts ]; then
+      sleep 3
+    fi
+  done
+  echo "  [✗] Readiness probe — got: $(echo "$READY" | head -c 200) (after $max_attempts attempts)"
+  exit 1
 }
 
 _check_security_headers() {
