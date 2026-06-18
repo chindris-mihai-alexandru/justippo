@@ -41,10 +41,16 @@ export default defineConfig({
         { name: "webkit", use: { ...devices["Desktop Safari"] } },
       ]
     : [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
-  webServer: {
-    command: "npx serve out -l 3000",
-    url: BASE_URL,
-    reuseExistingServer: !CI,
-    timeout: 120_000,
-  },
+  // Start a local static server ONLY when testing against a local URL.
+  // When PLAYWRIGHT_BASE_URL points to a deployed remote URL (e.g.
+  // BrowserStack E2E or smoke tests), skip the local server entirely —
+  // the deployed URL already serves content.
+  webServer: BASE_URL.startsWith("http://localhost")
+    ? {
+        command: "npx serve out -l 3000",
+        url: BASE_URL,
+        reuseExistingServer: !CI,
+        timeout: 120_000,
+      }
+    : undefined,
 });
