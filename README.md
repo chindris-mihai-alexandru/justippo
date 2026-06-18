@@ -24,6 +24,12 @@
 [![LangChain](https://img.shields.io/badge/LangChain-RAG-1C3C3C?logo=langchain&logoColor=white)](https://langchain.com)
 [![BAML](https://img.shields.io/badge/BAML-type--safe%20LLM-6E3FF3)](https://boundaryml.com)
 
+<!-- Observability -->
+[![Sentry](https://img.shields.io/badge/Sentry-error%20monitoring-362D59?logo=sentry&logoColor=white)](https://sentry.io)
+[![Datadog](https://img.shields.io/badge/Datadog-metrics%20%26%20RUM-632CA6?logo=datadog&logoColor=white)](https://www.datadoghq.com)
+[![New Relic](https://img.shields.io/badge/New%20Relic-browser%20APM-1CE783?logo=newrelic&logoColor=white)](https://newrelic.com)
+[![BrowserStack](https://img.shields.io/badge/BrowserStack-cross--browser%20E2E-F86014?logo=browserstack&logoColor=white)](https://www.browserstack.com)
+
 <!-- Project -->
 [![Task Board](https://img.shields.io/badge/board-ClickUp-7B68EE)](https://app.clickup.com/90121672895/v/f/901211405830/90127249325)
 [![Built with Devin](https://img.shields.io/badge/Built%20with-Devin-FF6F61)](https://devin.ai)
