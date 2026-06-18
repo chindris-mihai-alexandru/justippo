@@ -44,7 +44,7 @@ logger = logging.getLogger(__name__)
 # ── Module-level state ───────────────────────────────────────────────────────
 
 _api_key: str | None = None
-_site: str = "datadoghq.com"
+_site: str = "us5.datadoghq.com"
 _metrics_url: str | None = None
 _enabled: bool = False
 
@@ -62,7 +62,7 @@ _HEX_ID_RE = re.compile(r"/([0-9a-f]{16,})(?=/|$)", re.IGNORECASE)
 # ── Configuration ────────────────────────────────────────────────────────────
 
 
-def configure(api_key: str | None, site: str = "datadoghq.com") -> None:
+def configure(api_key: str | None, site: str = "us5.datadoghq.com") -> None:
     """Configure the Datadog metrics forwarder.
 
     Must be called at app startup (lifespan) before any middleware runs.

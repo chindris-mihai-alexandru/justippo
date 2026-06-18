@@ -24,7 +24,7 @@ export function getRumConfig(env: string | undefined) {
   return {
     applicationId: DATADOG_APPLICATION_ID,
     clientToken: DATADOG_CLIENT_TOKEN,
-    site: "datadoghq.com",
+    site: "us5.datadoghq.com",
     service: "evidence-eu-frontend",
     env: env ?? "development",
     version: "0.1.0",
@@ -41,7 +41,7 @@ export function getRumConfig(env: string | undefined) {
 export function getLogsConfig(env: string | undefined) {
   return {
     clientToken: DATADOG_CLIENT_TOKEN,
-    site: "datadoghq.com",
+    site: "us5.datadoghq.com",
     service: "evidence-eu-frontend",
     env: env ?? "development",
     forwardErrors: true,
