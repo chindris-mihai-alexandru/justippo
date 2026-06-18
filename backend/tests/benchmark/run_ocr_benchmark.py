@@ -325,7 +325,6 @@ _MOCK_MISTRAL_RESPONSES: dict[str, dict[str, Any]] = {
         ],
     },
     # Original disk fixture mock responses end
-
 }
 
 
@@ -664,7 +663,9 @@ def print_results_table(results: list[BenchmarkResult], title: str = "Benchmark 
     count_with_confidence = 0
     for r in results:
         conf_str = f"{r.confidence:.4f}" if r.confidence is not None else "None"
-        print(f"| {r.sample_name} | {r.quality} | {conf_str} | {r.time_ms:.0f} | {r.pages} | {r.total_chars} |")
+        print(
+            f"| {r.sample_name} | {r.quality} | {conf_str} | {r.time_ms:.0f} | {r.pages} | {r.total_chars} |"
+        )
         total_time += r.time_ms
         if r.confidence is not None:
             total_confidence += r.confidence

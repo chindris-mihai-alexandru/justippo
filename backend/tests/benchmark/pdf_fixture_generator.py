@@ -584,7 +584,9 @@ def generate_scan_simulation(
         Degraded PDF as bytes.
     """
     image = _rasterize_pdf_to_image(clean_pdf_bytes)
-    degraded = _degrade_image(image, target_dpi=dpi, blur_radius=blur_radius, noise_factor=noise_factor)
+    degraded = _degrade_image(
+        image, target_dpi=dpi, blur_radius=blur_radius, noise_factor=noise_factor
+    )
     return _image_to_pdf_bytes(degraded)
 
 
@@ -621,7 +623,9 @@ def sample_d04_low_quality_scan() -> SampleMeta:
     Round-trip: clean EN sample → pypdfium2 render → Pillow degrade → re-encode.
     """
     clean_bytes = sample_01_clean_english().pdf_bytes
-    degraded_bytes = generate_scan_simulation(clean_bytes, dpi=72, blur_radius=1.5, noise_factor=0.05)
+    degraded_bytes = generate_scan_simulation(
+        clean_bytes, dpi=72, blur_radius=1.5, noise_factor=0.05
+    )
     return SampleMeta(
         name="d04_low_quality_scan",
         description="Low-quality scan simulation: 72 DPI, Gaussian blur (1.5σ), 5% noise",
@@ -776,19 +780,25 @@ def sample_d08_bold_italic_heavy() -> SampleMeta:
     # Bold section
     pdf.set_font("Helvetica", style="B", size=11)
     pdf.multi_cell(
-        0, 5, "THIS SECTION IS RENDERED ENTIRELY IN BOLD TYPEFACE. The purpose is to test OCR recognition of bold-formatted legal text, which is commonly used for headings, emphasis, and key clauses in official documents."
+        0,
+        5,
+        "THIS SECTION IS RENDERED ENTIRELY IN BOLD TYPEFACE. The purpose is to test OCR recognition of bold-formatted legal text, which is commonly used for headings, emphasis, and key clauses in official documents.",
     )
     pdf.ln(3)
     # Italic section
     pdf.set_font("Helvetica", style="I", size=11)
     pdf.multi_cell(
-        0, 5, "This section is rendered entirely in italic typeface. Italic text presents a significant challenge for OCR systems because the character shapes deviate from their standard upright forms, making individual character recognition more difficult."
+        0,
+        5,
+        "This section is rendered entirely in italic typeface. Italic text presents a significant challenge for OCR systems because the character shapes deviate from their standard upright forms, making individual character recognition more difficult.",
     )
     pdf.ln(3)
     # Bold+Italic section
     pdf.set_font("Helvetica", style="BI", size=11)
     pdf.multi_cell(
-        0, 5, "This section combines both bold and italic styling simultaneously. Double-emphasized text is less common but appears in certain legal documents for critical warnings or disclaimers that require maximum visual prominence."
+        0,
+        5,
+        "This section combines both bold and italic styling simultaneously. Double-emphasized text is less common but appears in certain legal documents for critical warnings or disclaimers that require maximum visual prominence.",
     )
     pdf.ln(3)
     # Mixed inline
