@@ -34,6 +34,7 @@ Runtime instruction set for AI coding agents. Every line prevents a mistake or t
 - Revert use-case.md to clinical framing (v3.0 is canonical, cross-border only)
 - Add `sentry-sdk` to backend `pyproject.toml` — uses threading.Lock/socket/ssl, all non-functional in Pyodide/WASM (use `app/integrations/sentry.py` custom forwarder instead)
 - Add `ddtrace` to backend `pyproject.toml` — uses socket/threading/C extensions, all non-functional in Pyodide/WASM (use `app/integrations/datadog.py` custom forwarder instead)
+- Add `newrelic` (Python agent) to backend `pyproject.toml` — uses socket/threading/C extensions, all non-functional in Pyodide/WASM (use browser agent only — frontend)
 
 ---
 
@@ -121,6 +122,32 @@ If `DATADOG_API_KEY` is unset or empty, ALL Datadog code must be a transparent n
 | High cardinality tags | UUIDs in route paths | `normalize_route()` in `datadog.py` replaces UUIDs with `{id}` |
 | PII in metric tags | Query params contain document content | `normalize_route()` strips ALL query params from tags |
 | Datadog RUM not loading on Pages | SSR crash from `datadogRum.init()` | `DatadogInit` component uses `'use client'` + dynamic import |
+
+### BrowserStack + New Relic (Sprint 3)
+
+**BrowserStack cross-browser E2E:**
+- Runs Firefox + WebKit on real devices (main-branch push ONLY — never on PRs)
+- Chromium is already covered in the frontend CI job (every push) — complementary, not duplicated
+- No `BROWSERSTACK_LOCAL` tunnel needed — tests hit the public deployed URL (`LIVE_FRONTEND_URL`)
+- `continue-on-error: true` — BrowserStack rate limits never block the deployment pipeline
+- GitHub secrets: `BROWSERSTACK_USERNAME`, `BROWSERSTACK_ACCESS_KEY`
+
+**New Relic browser agent:**
+- Frontend-only — the Python/Node.js agent uses socket/threading, not viable in Pyodide
+- Same constraint as `sentry-sdk` and `ddtrace` — see AGENTS.md NEVER list
+- Injected via `next/script` with `strategy="beforeInteractive"` in `layout.tsx`
+- Config in `frontend/src/lib/newrelic-config.ts` (same DRY pattern as Sentry + Datadog)
+- Browser-safe env vars: `NEXT_PUBLIC_NEW_RELIC_*` (browser license key ≠ API key)
+
+**Dashboard usage guide (which tool to open for which question):**
+- **Sentry** → "Is the app erroring in production?"
+- **Datadog Metrics** → "What's the p95 latency per endpoint?" / "What's the error rate?"
+- **Datadog RUM** → "How fast does the frontend load?" (Core Web Vitals)
+- **New Relic Browser** → "What's the Apdex score?" / "Show me transaction traces"
+- **BrowserStack** → "Are there cross-browser issues?" (CI job logs)
+- **Datadog Logs** → "What's the Worker CPU time?" / "Is D1 slow?" (via Logpush)
+
+**Full reference:** `docs/observability/monitoring-overview.md` — single source of truth for all monitoring tools, env vars, and NFR mapping.
 
 
 

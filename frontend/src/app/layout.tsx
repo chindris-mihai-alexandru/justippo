@@ -9,10 +9,12 @@
  */
 
 import type { Metadata } from "next";
+import Script from "next/script";
 import "./globals.css";
 import "./tokens.css";
 import { NavigationBar } from "@/components/ui/NavigationBar";
 import { DatadogInit } from "@/components/DatadogInit";
+import { NEW_RELIC_AGENT_URL, getNewRelicScript, isNewRelicEnabled } from "@/lib/newrelic-config";
 
 export const metadata: Metadata = {
   title: "EvidenceEU — Multilingual Document Intelligence",
@@ -30,6 +32,18 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
+      <head>
+        {isNewRelicEnabled() && (
+          <>
+            <Script
+              id="newrelic-inline"
+              strategy="beforeInteractive"
+              dangerouslySetInnerHTML={{ __html: getNewRelicScript() }}
+            />
+            <Script id="newrelic-agent" strategy="beforeInteractive" src={NEW_RELIC_AGENT_URL} />
+          </>
+        )}
+      </head>
       <body className="min-h-screen bg-gray-50 font-sans antialiased">
         <NavigationBar />
         <div className="max-w-6xl mx-auto">{children}</div>

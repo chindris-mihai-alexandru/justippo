@@ -22,6 +22,12 @@ concurrency:
   # causing deploy cancellations mid-flight (actions/toolkit#1238).
   cancel-in-progress: false
 
+env:
+  # DRY: single source of truth for the live frontend URL.
+  # Used by smoke test and BrowserStack E2E job.
+  LIVE_FRONTEND_URL: https://evidence-eu-frontend.pages.dev
+  LIVE_API_URL: https://evidence-eu-worker.mc146.workers.dev
+
 on:
   pull_request:
     branches: [main]
@@ -203,6 +209,11 @@ jobs:
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT || '' }}
           NEXT_PUBLIC_DATADOG_APPLICATION_ID: ${{ secrets.NEXT_PUBLIC_DATADOG_APPLICATION_ID || '' }}
           NEXT_PUBLIC_DATADOG_CLIENT_TOKEN: ${{ secrets.NEXT_PUBLIC_DATADOG_CLIENT_TOKEN || '' }}
+          NEXT_PUBLIC_NEW_RELIC_ACCOUNT_ID: ${{ secrets.NEXT_PUBLIC_NEW_RELIC_ACCOUNT_ID || '' }}
+          NEXT_PUBLIC_NEW_RELIC_APPLICATION_ID: ${{ secrets.NEXT_PUBLIC_NEW_RELIC_APPLICATION_ID || '' }}
+          NEXT_PUBLIC_NEW_RELIC_LICENSE_KEY: ${{ secrets.NEXT_PUBLIC_NEW_RELIC_LICENSE_KEY || '' }}
+          NEXT_PUBLIC_NEW_RELIC_AGENT_ID: ${{ secrets.NEXT_PUBLIC_NEW_RELIC_AGENT_ID || '' }}
+          NEXT_PUBLIC_NEW_RELIC_TRUST_KEY: ${{ secrets.NEXT_PUBLIC_NEW_RELIC_TRUST_KEY || '' }}
 
       - name: Upload frontend artifact for deploy
         uses: actions/upload-artifact@v4
@@ -458,5 +469,68 @@ jobs:
       - name: Post-deploy smoke test
         run: |
           scripts/smoke.sh \
-            "https://evidence-eu-worker.mc146.workers.dev" \
-            "https://evidence-eu-frontend.pages.dev"
+            "$LIVE_API_URL" \
+            "$LIVE_FRONTEND_URL"
+
+  # ── BrowserStack cross-browser E2E ───────────────────────────────────────────
+  # Runs Firefox + WebKit on real BrowserStack devices (main-branch push only).
+  # Chromium is already covered in the frontend job above (every push).
+  # This job is complementary, not duplicated.
+  # Uses continue-on-error so BrowserStack rate limits never block deployment.
+  # No BROWSERSTACK_LOCAL tunnel needed — we test the public deployed URL.
+  e2e-browserstack:
+    name: BrowserStack E2E (Firefox + WebKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: [deploy]
+    if: |
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' &&
+      needs.deploy.result == 'success'
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Build
+        working-directory: frontend
+        run: npm run build
+        env:
+          NEXT_PUBLIC_API_URL: ${{ env.LIVE_API_URL }}
+          NEXT_PUBLIC_SUPPORTED_LANGUAGES: en,de,fr
+
+      - name: Run Playwright on BrowserStack (Firefox + WebKit)
+        working-directory: frontend
+        env:
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+          PLAYWRIGHT_BASE_URL: ${{ env.LIVE_FRONTEND_URL }}
+        run: |
+          if [ -z "$BROWSERSTACK_USERNAME" ] || [ -z "$BROWSERSTACK_ACCESS_KEY" ]; then
+            echo "::warning::BrowserStack credentials not set — skipping cross-browser E2E"
+            exit 0
+          fi
+          npx playwright test --project=firefox --project=webkit || {
+            echo "::warning::BrowserStack E2E tests failed (non-blocking) — see logs above"
+            exit 1
+          }
+
+      - name: Upload BrowserStack report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browserstack-report
+          path: frontend/playwright-report/
+          retention-days: 7
