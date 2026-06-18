@@ -523,12 +523,19 @@ jobs:
           BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
           BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
           PLAYWRIGHT_BASE_URL: ${{ env.LIVE_FRONTEND_URL }}
+          # Prevent Playwright runner stall on GitHub Actions (playwright#38276).
+          # Ensures worker processes exit cleanly instead of leaving the main
+          # process hanging after all tests complete.
+          PLAYWRIGHT_JOIN_WORKERS: "1"
         run: |
           if [ -z "$BROWSERSTACK_USERNAME" ] || [ -z "$BROWSERSTACK_ACCESS_KEY" ]; then
             echo "::warning::BrowserStack credentials not set — skipping cross-browser E2E"
             exit 0
           fi
-          npx playwright test --project=firefox --project=webkit || {
+          # Hard 15-min timeout: kill Playwright at the OS level if it hangs.
+          # Works around GitHub Actions runner stall where Playwright's internal
+          # shutdown logic never exits (even after all tests pass).
+          timeout 900 npx playwright test --project=firefox --project=webkit || {
             echo "::warning::BrowserStack E2E tests failed (non-blocking) — see logs above"
             exit 1
           }
