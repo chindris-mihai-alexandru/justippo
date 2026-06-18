@@ -24,10 +24,12 @@ export class HomePage {
 
   async search(query: string): Promise<void> {
     await this.searchInput.fill(query);
-    // Wait for React to re-render and enable the submit button before clicking.
-    // On WebKit + Cloudflare Pages cold starts, the state update can lag
-    // behind fill(), causing a flaky TimeoutError on the disabled button.
-    await expect(this.searchSubmit).toBeEnabled();
+    // Wait for React to re-render and remove the `disabled` attribute from
+    // the submit button. Uses waitForSelector with :not([disabled]) to poll
+    // the DOM directly, avoiding Playwright actionability checks that time
+    // out on WebKit (where the element may be resolved but considered
+    // "not stable" by the rendering pipeline).
+    await this.page.locator("#home-search-submit:not([disabled])").waitFor({ timeout: 30_000 });
     await this.searchSubmit.click();
   }
 }
