@@ -11,7 +11,6 @@ when appropriate; all generation is in-memory via BytesIO.
 
 from __future__ import annotations
 
-import io as _io
 import random
 from dataclasses import dataclass, field
 from io import BytesIO
@@ -21,15 +20,15 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     pass
 
+import pypdfium2 as pdfium
 from fpdf import FPDF
+from PIL import Image, ImageEnhance, ImageFilter
 
 # ---------------------------------------------------------------------------
 # Scan simulation dependencies (pypdfium2 + Pillow)
 # Both are in backend/pyproject.toml: Pillow>=10.3.0, pypdfium2>=4.30.0
 # Used ONLY for disk-based fixture generation, never in CI in-memory path
 # ---------------------------------------------------------------------------
-import pypdfium2 as pdfium
-from PIL import Image, ImageEnhance, ImageFilter
 
 # ---------------------------------------------------------------------------
 # Sample metadata

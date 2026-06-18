@@ -388,10 +388,7 @@ async def _run_benchmark_on_sample(
         ):
             mock_settings.MISTRAL_OCR_ENABLED = False
             # Generate plausible Tesseract output from sample description
-            if "blank" in sample.name:
-                tess_text = ""
-            else:
-                tess_text = f"[Tesseract] {sample.description[:80]}"
+            tess_text = "" if "blank" in sample.name else f"[Tesseract] {sample.description[:80]}"
             mock_tess.return_value = [OCRPage(page=1, text=tess_text, confidence=None)]
 
             pages = await service.process(sample.pdf_bytes, "application/pdf")
