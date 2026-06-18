@@ -23,13 +23,14 @@ export class HomePage {
   }
 
   async search(query: string): Promise<void> {
-    await this.searchInput.fill(query);
-    // Wait for React to re-render and remove the `disabled` attribute from
-    // the submit button. Uses waitForSelector with :not([disabled]) to poll
-    // the DOM directly, avoiding Playwright actionability checks that time
-    // out on WebKit (where the element may be resolved but considered
-    // "not stable" by the rendering pipeline).
-    await this.page.locator("#home-search-submit:not([disabled])").waitFor({ timeout: 30_000 });
+    // Use pressSequentially() instead of fill() because WebKit does not
+    // reliably fire React's onChange synthetic event on fill(), causing
+    // the submit button's disabled={!query.trim()} to remain true
+    // indefinitely. pressSequentially() types character-by-character
+    // through the keyboard API, which fires all events on all browsers.
+    await this.searchInput.pressSequentially(query);
+    // Wait for React to re-render and remove the `disabled` attribute.
+    await this.page.locator("#home-search-submit:not([disabled])").waitFor({ timeout: 10_000 });
     await this.searchSubmit.click();
   }
 }
