@@ -266,6 +266,36 @@ A benchmark run passes when:
 
 ---
 
+## BabelDOC Sidecar Pattern
+
+### Why BabelDOC Cannot Run in Pyodide
+
+BabelDOC requires PyTorch, DocLayout-YOLO (ONNX), disk I/O, and threading — the same fundamental constraints that prevent `sentry-sdk`, `ddtrace`, and `newrelic` from running in Cloudflare Python Workers (Pyodide/WASM). Cross-reference: Sentry Integration section above.
+
+### HTTP Boundary Rule
+
+BabelDOC is called over HTTP only, NEVER imported as a Python module in the FastAPI app. The adapter lives at `backend/app/integrations/babeldoc_adapter.py`. Direct imports would violate AGPL license isolation.
+
+### AGPL Isolation Principle
+
+The HTTP boundary is what keeps AGPL from propagating to EvidenceEU's MIT codebase:
+- BabelDOC runs as a separate Docker container (sidecar)
+- Communication is via HTTP POST to `/translate`
+- The adapter uses `httpx` (already a dependency, Pyodide-safe)
+- An AST test in `tests/unit/test_babeldoc_adapter.py` enforces that `babeldoc` is never imported directly in services or API code
+
+**Do NOT** accidentally import BabelDOC directly — this would propagate AGPL to the entire codebase.
+
+### License CI Check
+
+`.github/workflows/license-check.yml` runs on PRs that modify `backend/pyproject.toml`:
+- Generates dependency license report via `pip-licenses`
+- **Warnings** (non-blocking): AGPL/GPL/LGPL — acceptable due to sidecar isolation (ADR-008)
+- **Hard fail**: SSPL, Commons Clause, Proprietary — cannot redistribute
+- Report uploaded as CI artifact for audit trail
+
+---
+
 ## Context Shards (per-subdirectory instructions)
 
 | Directory | File | When to read |

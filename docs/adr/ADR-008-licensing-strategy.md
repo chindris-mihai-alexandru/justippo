@@ -195,11 +195,40 @@ BabelDOC requires PyTorch, DocLayout-YOLO (ONNX/CUDA), and disk I/O — none of 
 
 ---
 
+---
+
+## Addendum — 2026-06-19: HTTP Boundary as AGPL Isolation Layer
+
+### The BabelDOC Case
+
+BabelDOC (AGPL-3.0) is called exclusively over HTTP from the EvidenceEU backend. It runs as a separate Docker container (sidecar) with its own process, memory space, and filesystem. The FastAPI application never imports BabelDOC as a Python module.
+
+**Legal analysis:**
+- The AGPL's copyleft applies to "derivative works" and "modified versions" — i.e., code that is linked, compiled, or imported together
+- An HTTP API call between two independent programs does NOT create a derivative work under any interpretation of the AGPL (confirmed by FSF FAQ, SFLC guidance, and industry precedent: MongoDB, Grafana, Nextcloud all use this pattern)
+- The key test: could the sidecar be replaced by any other HTTP service implementing the same contract? Yes → no coupling → no license propagation
+
+**Enforcement in codebase:**
+1. `backend/tests/unit/test_babeldoc_adapter.py` includes an AST check that verifies `babeldoc` is never imported in `app/services/` or `app/api/`
+2. CI license check (`.github/workflows/license-check.yml`) flags copyleft licenses as warnings (not failures) with explicit documentation of why they're acceptable
+3. ADR-012 documents the sidecar architecture and HTTP-only communication contract
+
+### Unblock Conditions for Task 869dpa9u6
+
+1. **#42 resolved**: Team confirms AGPL Open Core strategy
+2. **Distribution answer**: Is BabelDOC distributed as part of EvidenceEU (bundled in Docker Compose) or sidecar-only (user pulls separately)? This determines whether we need AGPL notice in our LICENSE file.
+3. **Karen's validation**: License CI check passes on the production dependency set
+
+---
+
 ## Related
 
 - [ADR-006](ADR-006-pdf-extraction-license.md) — PDF extraction license (BLOCKER reframed)
 - [ADR-002](ADR-002-translation-babeldoc.md) — BabelDOC translation engine
+- [ADR-012](ADR-012-babeldoc-sidecar-runtime.md) — BabelDOC sidecar runtime architecture
 - ClickUp: [Team licensing discussion](https://app.clickup.com/t/869dja24c)
 - ClickUp: [BabelDOC alternatives eval](https://app.clickup.com/t/869dj9x2u)
+- ClickUp: [BabelDOC sidecar](https://app.clickup.com/t/869dpa9u5)
+- ClickUp: [Licensing task](https://app.clickup.com/t/869dpa9u6)
 - MikeOSS: [github.com/willchen96/mike](https://github.com/willchen96/mike) (AGPL-3.0 reference)
 - BabelDOC upstream: [funstory-ai/BabelDOC#595](https://github.com/funstory-ai/BabelDOC/issues/595)
