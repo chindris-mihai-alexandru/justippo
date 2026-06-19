@@ -41,19 +41,11 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 # Supported language pairs for m2m100-1.2b (MVP scope: EN / DE / FR)
 # ---------------------------------------------------------------------------
-# CF Workers AI m2m100-1.2b API requires full language names in requests
-# (e.g. "english", not "en") — per working code examples in the official docs:
-# https://developers.cloudflare.com/workers-ai/models/m2m100-1.2b/
-# The parameter description says "language code" but all examples use full names.
-# We accept ISO 639-1 codes externally and map internally.
+# CF Workers AI m2m100-1.2b sync-input.json schema specifies ISO 639-1 codes
+# (e.g. "en", "de") — see https://developers.cloudflare.com/workers-ai/models/m2m100-1.2b/
+# We accept and send ISO 639-1 codes directly.
 
 _SUPPORTED_LANGUAGES: frozenset[str] = frozenset({"en", "de", "fr"})
-
-_ISO_TO_M2M100_LANG: dict[str, str] = {
-    "en": "english",
-    "de": "german",
-    "fr": "french",
-}
 
 _SUPPORTED_PAIRS: list[dict[str, str]] = [
     {"source": src, "target": tgt}
