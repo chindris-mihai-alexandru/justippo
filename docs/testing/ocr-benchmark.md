@@ -227,7 +227,7 @@ Mistral OCR API (api.mistral.ai/v1/ocr)
 | Field | Value |
 |-------|-------|
 | **Date of validation** | [PLACEHOLDER — to be filled at sign-off] |
-| **Fixture generator commit SHA** | `07e96c2` (as of 2026-06-18) |
+| **Fixture generator commit SHA** | `537b7ac` (as of 2026-06-19) |
 | **Validated by** | Mihai Chindriș (solo — no separate QA assignee) |
 
 ### Per-Fixture Pass/Fail
