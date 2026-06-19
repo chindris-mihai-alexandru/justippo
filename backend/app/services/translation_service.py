@@ -178,7 +178,11 @@ class TranslationService:
                     continue
 
                 # TODO(post-demo): remove truncation cap
-                demo_max = getattr(settings, "DEMO_MAX_CHARS", 0) if getattr(settings, "DEMO_MODE", False) else 0
+                demo_max = (
+                    getattr(settings, "DEMO_MAX_CHARS", 0)
+                    if getattr(settings, "DEMO_MODE", False)
+                    else 0
+                )
                 if demo_max and len(text) > demo_max:
                     logger.warning(
                         "Demo truncation: page %s text %d chars → %d chars",
