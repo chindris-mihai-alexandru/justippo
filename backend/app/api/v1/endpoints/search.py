@@ -119,7 +119,7 @@ async def _sse_generator(
             if settings.SSE_CHUNK_DELAY_MS > 0:
                 await asyncio.sleep(settings.SSE_CHUNK_DELAY_MS / 1000)
 
-    except (TimeoutError, asyncio.TimeoutError):
+    except TimeoutError:
         logger.error("RAG query timed out after 15 seconds")
         yield sse_frame(
             "error",
