@@ -190,6 +190,125 @@ class TestBabelDocDisabledFlag:
             await translate(sample_request)
 
 
+class TestBabelDocTimeoutRetry:
+    """Test retry on httpx.TimeoutException."""
+
+    @pytest.mark.asyncio
+    async def test_translate_retry_on_timeout(self, sample_request: BabelDocRequest) -> None:
+        """Assert 3 attempts on timeout before raising BabelDocSidecarError."""
+        import httpx
+
+        mock_client = AsyncMock()
+        mock_client.post = AsyncMock(side_effect=httpx.TimeoutException("timed out"))
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=False)
+
+        mock_httpx = MagicMock()
+        mock_httpx.AsyncClient.return_value = mock_client
+        mock_httpx.TimeoutException = httpx.TimeoutException
+        mock_httpx.ConnectError = httpx.ConnectError
+
+        with (
+            patch.dict(
+                "os.environ",
+                {"BABELDOC_SIDECAR_URL": "http://localhost:8700", "BABELDOC_ENABLED": "true"},
+            ),
+            patch.dict("sys.modules", {"httpx": mock_httpx}),
+            patch(
+                "app.integrations.babeldoc_adapter.asyncio.sleep", new_callable=AsyncMock
+            ) as mock_sleep,
+            pytest.raises(BabelDocSidecarError) as exc_info,
+        ):
+            await translate(sample_request)
+
+        assert exc_info.value.error.error_code == "TIMEOUT"
+        assert exc_info.value.error.retryable is True
+        assert mock_client.post.call_count == 3
+        assert mock_sleep.call_count == 2
+
+
+class TestBabelDocConnectError:
+    """Test retry on httpx.ConnectError."""
+
+    @pytest.mark.asyncio
+    async def test_translate_retry_on_connect_error(self, sample_request: BabelDocRequest) -> None:
+        """Assert 3 attempts on connect error before raising."""
+        import httpx
+
+        mock_client = AsyncMock()
+        mock_client.post = AsyncMock(side_effect=httpx.ConnectError("connection refused"))
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=False)
+
+        mock_httpx = MagicMock()
+        mock_httpx.AsyncClient.return_value = mock_client
+        mock_httpx.TimeoutException = httpx.TimeoutException
+        mock_httpx.ConnectError = httpx.ConnectError
+
+        with (
+            patch.dict(
+                "os.environ",
+                {"BABELDOC_SIDECAR_URL": "http://localhost:8700", "BABELDOC_ENABLED": "true"},
+            ),
+            patch.dict("sys.modules", {"httpx": mock_httpx}),
+            patch(
+                "app.integrations.babeldoc_adapter.asyncio.sleep", new_callable=AsyncMock
+            ) as mock_sleep,
+            pytest.raises(BabelDocSidecarError) as exc_info,
+        ):
+            await translate(sample_request)
+
+        assert exc_info.value.error.error_code == "SERVICE_UNAVAILABLE"
+        assert exc_info.value.error.retryable is True
+        assert mock_client.post.call_count == 3
+        assert mock_sleep.call_count == 2
+
+
+class TestBabelDocNonRetryableError:
+    """Test non-retryable error (e.g. 400 Bad Request)."""
+
+    @pytest.mark.asyncio
+    async def test_translate_non_retryable_error(self, sample_request: BabelDocRequest) -> None:
+        """Assert immediate failure on 400 with error envelope parsing."""
+        mock_resp = MagicMock()
+        mock_resp.status_code = 400
+        mock_resp.text = "Bad Request"
+        mock_resp.json.return_value = {
+            "error": {
+                "code": "INVALID_INPUT",
+                "message": "Unsupported source language: xx",
+                "retryable": False,
+                "details": None,
+            }
+        }
+
+        mock_client = AsyncMock()
+        mock_client.post = AsyncMock(return_value=mock_resp)
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=False)
+
+        mock_httpx = MagicMock()
+        mock_httpx.AsyncClient.return_value = mock_client
+        mock_httpx.TimeoutException = Exception
+        mock_httpx.ConnectError = ConnectionError
+
+        with (
+            patch.dict(
+                "os.environ",
+                {"BABELDOC_SIDECAR_URL": "http://localhost:8700", "BABELDOC_ENABLED": "true"},
+            ),
+            patch.dict("sys.modules", {"httpx": mock_httpx}),
+            pytest.raises(BabelDocSidecarError) as exc_info,
+        ):
+            await translate(sample_request)
+
+        assert exc_info.value.error.error_code == "INVALID_INPUT"
+        assert exc_info.value.error.retryable is False
+        assert exc_info.value.error.message == "Unsupported source language: xx"
+        # Should NOT retry — only 1 attempt
+        assert mock_client.post.call_count == 1
+
+
 class TestBabelDocNotImportedInServices:
     """AST check: babeldoc is never imported directly in any service file.
 
