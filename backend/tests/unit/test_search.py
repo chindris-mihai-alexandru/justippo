@@ -312,7 +312,11 @@ class TestSearchStreamEndpoint:
         assert resp.headers["x-accel-buffering"] == "no"
         assert "text/event-stream" in resp.headers["content-type"]
         assert "charset=utf-8" in resp.headers["content-type"]
-        assert resp.headers.get("connection", "").lower() == "keep-alive"
+        # Connection: keep-alive is intentionally NOT set — it is prohibited
+        # in HTTP/2 (Cloudflare Workers default, Safari refuses responses).
+        # The SSE stream is kept alive by periodic :ping comment frames
+        # emitted by the generator, not the HTTP header.
+        assert "connection" not in resp.headers
 
     def test_stub_stream_on_import_error(self) -> None:
         """When HindsightRAGService raises ImportError, a stub stream is returned."""

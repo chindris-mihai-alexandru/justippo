@@ -1,12 +1,17 @@
 """
-SSE Utilities — Keepalive + Frame Encoding (Sprint 2)
+SSE Utilities — Frame Encoding + Keepalive (Sprint 2)
 
 Shared primitives for Server-Sent Events across all endpoints.
 Extracted to core so translation-progress SSE (Sprint 3) can reuse.
 
 Surface:
-  sse_frame()   – Encode a single typed SSE frame.
-  keepalive()   – AsyncGenerator yielding periodic comment lines.
+  sse_frame()        – Encode a single typed SSE frame.
+  keepalive()        – AsyncGenerator yielding ``: ping`` comment lines.
+  KEEPALIVE_INTERVAL – Seconds between pings (matches FastAPI routing.py).
+
+Conventions:
+  - Comment format ``: ping\n\n`` matches FastAPI's built-in
+    EventSourceResponse (fastapi/routing.py _PING_INTERVAL = 15.0).
 """
 
 from __future__ import annotations
@@ -15,6 +20,11 @@ import asyncio
 import json
 from collections.abc import AsyncGenerator
 from typing import Any
+
+# Matches FastAPI's built-in ping interval (fastapi.routing._PING_INTERVAL).
+# Using the same format means client-side handling is identical whether
+# we use StreamingResponse + our generator or EventSourceResponse directly.
+KEEPALIVE_INTERVAL: float = 15.0
 
 
 def sse_frame(event: str, data: Any) -> str:
@@ -31,9 +41,9 @@ def sse_frame(event: str, data: Any) -> str:
     return f"event: {event}\ndata: {serialised}\n\n"
 
 
-async def keepalive(interval: float = 15.0) -> AsyncGenerator[str, None]:
+async def keepalive(expected_interval: float | None = None) -> AsyncGenerator[str, None]:
     """
-    Yield SSE comment lines every *interval* seconds until cancelled.
+    Yield ``: ping`` SSE comment lines every *interval* seconds until cancelled.
 
     SSE comments (lines beginning with ``:``) are ignored by the browser's
     EventSource API but keep the TCP connection alive through proxies
@@ -41,10 +51,17 @@ async def keepalive(interval: float = 15.0) -> AsyncGenerator[str, None]:
 
     Cancel the generator (via ``ag.aclose()`` or task cancellation) when
     the main SSE stream ends to avoid leaking the background loop.
+
+    Usage (with asyncio.Queue merging — Sprint 3 pattern)::
+
+        ka = keepalive()
+        async for frame in ka:
+            queue.put(frame)
     """
+    interval = KEEPALIVE_INTERVAL if expected_interval is None else expected_interval
     try:
         while True:
             await asyncio.sleep(interval)
-            yield ": keepalive\n\n"
+            yield ": ping\n\n"
     except asyncio.CancelledError:
         pass

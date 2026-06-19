@@ -60,13 +60,13 @@ async def _sse_generator(
     Async generator that streams typed SSE events for a single search request.
 
     Event sequence (happy path):
-        keepalive  × N   — ``: keepalive`` comment every 10s during RAG query wait
-        result     × N   — one per RAG chunk returned by HindsightRAGService.query()
-        done              — sentinel signalling end-of-stream
+        ping  × N   — ``: ping\n\n`` comment every 10s during RAG query wait
+        result × N  — one per RAG chunk returned by HindsightRAGService.query()
+        done        — sentinel signalling end-of-stream
 
     Event sequence (upstream failure):
-        error     × 1    — message from the exception
-        done              — sentinel so the client can close cleanly
+        error × 1  — message from the exception
+        done       — sentinel so the client can close cleanly
 
     Client disconnect:
         If ``await request.is_disconnected()`` returns True between yields the
@@ -75,8 +75,12 @@ async def _sse_generator(
     Keepalive:
         During the RAG query phase (which may take 1–15s), SSE comment lines
         are emitted every 10 seconds to prevent proxy timeouts (Cloudflare 524)
-        and browser EventSource reconnect triggers. Once results start flowing,
-        data events are frequent enough that no keepalive is needed.
+        and browser EventSource reconnect triggers. The ``: ping`` format
+        matches FastAPI's built-in EventSourceResponse convention so the
+        keepalive is compatible if we later switch to ``response_class``.
+
+        Once results start flowing, data events are frequent enough that no
+        keepalive is needed.
     """
     disconnected = False
 
@@ -96,7 +100,7 @@ async def _sse_generator(
                 results: list[dict[str, Any]] = query_task.result()
                 break
 
-            yield ": keepalive\n\n"
+            yield ": ping\n\n"
 
             if await request.is_disconnected():
                 logger.debug("SSE client disconnected during RAG query (q=%r) — stopping", q)
@@ -135,7 +139,7 @@ async def _sse_generator(
 
 def _sse_response(generator: AsyncGenerator[str, None]) -> StreamingResponse:
     """
-    Wrap a generator in a StreamingResponse with all required SSE headers.
+    Wrap a generator in a StreamingResponse with SSE-compliant headers.
 
     Headers set:
       Content-Type: text/event-stream; charset=utf-8
@@ -144,17 +148,19 @@ def _sse_response(generator: AsyncGenerator[str, None]) -> StreamingResponse:
         — Prevents proxy/browser caching of the live event stream.
       X-Accel-Buffering: no
         — Disables nginx proxy buffering so events reach the client immediately.
+
+    NOT set (by design):
       Connection: keep-alive
-        — Instructs HTTP/1.1 intermediaries to keep the connection open.
+        — Prohibited in HTTP/2 (Safari refuses responses with it).
+          Cloudflare Workers uses HTTP/2 by default.
+          HTTP/1.1 already defaults to keep-alive without this header.
     """
     return StreamingResponse(
         generator,
         media_type="text/event-stream",
         headers={
-            "Content-Type": "text/event-stream; charset=utf-8",
             "Cache-Control": "no-cache",
             "X-Accel-Buffering": "no",
-            "Connection": "keep-alive",
         },
     )
 

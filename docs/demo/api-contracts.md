@@ -146,7 +146,7 @@ Streams search results as Server-Sent Events. Uses `gdpr_consent` query param (o
 
 Each event is a JSON object on the `data:` line. Sprint 2 uses a flat schema from HindsightRAGService; Sprint 3 targets an enriched format with `sequence` fields and separate `citation` events (see Enriched Contract below).
 
-> **Keepalive:** During the RAG query phase (1–15s), SSE comment lines (`: keepalive`) are emitted every 10 seconds to prevent proxy timeouts. The EventSource API ignores comment lines, so no client-side handling is needed. Once results start flowing, data events are frequent enough that no keepalive is emitted.
+> **Keepalive:** During the RAG query phase (1–15s), SSE comment lines (`: ping`) are emitted every 10 seconds to prevent proxy timeouts. Format matches FastAPI's built-in `EventSourceResponse` convention for easy future upgrade. EventSource ignores comment lines, so no client-side handling needed. Once results start flowing, data events are frequent enough that no keepalive is emitted.
 
 ```
 event: result
@@ -187,7 +187,8 @@ data: {"type": "error", "data": {"error_code": "RAG_TIMEOUT", "message": "Vector
 **Connection behavior:**
 | Parameter | Value |
 |-----------|-------|
-| Keep-alive mechanism | SSE comment line (`: keepalive`) every 10s during the RAG query wait phase |
+| Keep-alive mechanism | SSE comment line (`: ping`) every 10s during the RAG query wait phase (FastAPI-compatible format for future EventSourceResponse upgrade) |
+| `Connection: keep-alive` header | **NOT set** — prohibited in HTTP/2 (Safari refuses responses). Cloudflare Workers speaks HTTP/2 by default. HTTP/1.1 already defaults to persistent connections. |
 | Cloudflare 524 timeout | 100s of no data |
 | Recommended client timeout | 30s for first event |
 | Max response duration | Unlimited (CF Workers) |
