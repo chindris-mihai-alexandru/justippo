@@ -266,6 +266,45 @@ A benchmark run passes when:
 
 ---
 
+## Translation Accuracy Test Suite
+
+### ß / Unicode Case Folding
+
+**Never rely on `re.IGNORECASE` for German `ß` → `ss` equivalence.** Python's regex
+engine uses simple case folding, so `ß` does not match `SS` and vice versa.
+The translation accuracy suite uses `tests.translation_accuracy_utils.normalize_for_comparison()`,
+which applies `str.casefold()` (correctly folds `ß` to `ss`) plus punctuation stripping
+and whitespace collapsing. All case-insensitive comparisons in translation tests must
+use this helper or import `term_present()` from the same module.
+
+### Mock vs Real Model Tests
+
+| Suite | File | Speed | Runs when |
+|-------|------|-------|-----------|
+| Mock-based | `backend/tests/integration/test_translation_accuracy.py` | Fast | Always (CI default) |
+| Real m2m100 | `TestTranslationAccuracyRealModel` in same file | ~30s for 23 cases | Only when `TRANSLATION_INTEGRATION_TESTS=true` |
+
+The real-model suite calls `TranslationService.translate_text()` and therefore exercises
+the same Cloudflare AI Gateway path as production. It is gated by an environment variable
+so CI does not accidentally burn Workers AI quota on every push.
+
+### Running Real Model Tests
+
+```bash
+export TRANSLATION_INTEGRATION_TESTS=true
+export TRANSLATION_TEST_DELAY_S=0.5
+cd backend && uv run pytest tests/integration/test_translation_accuracy.py -v -k RealModel
+```
+
+### Failure Classification
+
+Real-model failures are classified automatically as:
+- **SERVICE_BUG** — TranslationService raised an exception or returned a failed job.
+- **MODEL_LIMITATION** — Translation was produced but expected/forbidden term checks failed.
+- **TEST_CASE_STALE** — The source term leaked into the output untranslated; review the YAML expectation.
+
+---
+
 ## BabelDOC Sidecar Pattern
 
 ### Why BabelDOC Cannot Run in Pyodide

@@ -210,6 +210,24 @@ class TranslationService:
         """Return all supported source→target language pairs for the current engine."""
         return _SUPPORTED_PAIRS
 
+    async def translate_text(
+        self,
+        text: str,
+        source_lang: str,
+        target_lang: str,
+    ) -> str:
+        """Thin testable wrapper around the m2m100 backend.
+
+        Translates a single text block without job bookkeeping. This is the
+        entry point used by integration tests so they exercise the same HTTP
+        path as production while keeping the test surface small.
+        """
+        return await self._call_m2m100(
+            text=text,
+            source_lang=source_lang,
+            target_lang=target_lang,
+        )
+
     # ------------------------------------------------------------------
     # CF Workers AI m2m100-1.2b call
     # ------------------------------------------------------------------

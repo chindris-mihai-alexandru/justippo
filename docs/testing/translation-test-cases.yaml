@@ -5,6 +5,11 @@
 # Only case-specific fields are overridden. Glossary terms reference the
 # ADR-005 seed data (EUR-Lex public domain, ~50 terms for EN↔DE/FR).
 #
+# ß / Unicode constraint:
+#   Python's re.IGNORECASE does NOT handle ß → ss case folding. All expected
+#   terms therefore use "ss" instead of "ß". See AGENTS.md Translation Accuracy
+#   Test Suite section for the str.casefold() workaround.
+#
 # Quality thresholds (tunable per case):
 #   term_accuracy   — fraction of expected glossary terms correctly translated
 #   structural_pres — fraction of structural markers (tables, lists) preserved
@@ -458,3 +463,111 @@ test_cases:
     quality_thresholds:
       term_accuracy: 1.0
       consistency: 1.0
+
+  # ===========================================================================
+  # CATEGORY 8: Real-Model Stress Cases (3 cases)
+  # ===========================================================================
+
+  - <<: *defaults
+    id: TC-021
+    category: false_friends
+    description: "DE→EN: 'Kündigung' must translate to 'termination', not 'cancellation'"
+    source_lang: "de"
+    target_lang: "en"
+    input_pages:
+      - page: 1
+        text: "Der Arbeitgeber hat die Kündigung des Arbeitsverhältnisses erklärt."
+    expected_terms:
+      - source: "Kündigung"
+        target: "termination"
+    forbidden_terms: ["cancellation"]
+    quality_thresholds:
+      term_accuracy: 1.0
+
+  - <<: *defaults
+    id: TC-022
+    category: compound_words
+    description: "DE→EN: Compound 'Gehaltsabrechnung' must render as 'payslip'"
+    source_lang: "de"
+    target_lang: "en"
+    input_pages:
+      - page: 1
+        text: "Die Gehaltsabrechnung für Juni 2026 liegt vor."
+    expected_terms:
+      - source: "Gehaltsabrechnung"
+        target: "payslip"
+    quality_thresholds:
+      term_accuracy: 1.0
+
+  - <<: *defaults
+    id: TC-023
+    category: administrative
+    description: "FR→EN: 'attestation d'assurance maladie' must translate to 'health insurance certificate'"
+    source_lang: "fr"
+    target_lang: "en"
+    input_pages:
+      - page: 1
+        text: "Veuillez joindre une attestation d'assurance maladie valide."
+    expected_terms:
+      - source: "attestation d'assurance maladie"
+        target: "health insurance certificate"
+    forbidden_terms: ["certificate of insurance"]
+    quality_thresholds:
+      term_accuracy: 1.0
+
+  # ===========================================================================
+  # CATEGORY 9: Edge Cases (3 cases)
+  # ===========================================================================
+
+  - <<: *defaults
+    id: TC-024
+    category: multi_page_consistency
+    description: "EN→DE: Consistency check must only inspect pages where the source term appears"
+    source_lang: "en"
+    target_lang: "de"
+    input_pages:
+      - page: 1
+        text: "The residence permit is valid."
+      - page: 2
+        text: "This page contains unrelated administrative information."
+      - page: 3
+        text: "Renewal of the residence permit is required."
+    expected_terms:
+      - source: "residence permit"
+        target: "Aufenthaltstitel"
+    checks:
+      - terminology
+      - consistency
+    quality_thresholds:
+      consistency: 1.0
+
+  - <<: *defaults
+    id: TC-025
+    category: compound_words
+    description: "DE→EN: Hyphenated compound 'Arbeits-Vertrag' must normalize and translate to 'employment contract'"
+    source_lang: "de"
+    target_lang: "en"
+    input_pages:
+      - page: 1
+        text: "Der Arbeits-Vertrag wurde am 1. Juni 2026 unterzeichnet."
+    expected_terms:
+      - source: "Arbeits-Vertrag"
+        target: "employment contract"
+    quality_thresholds:
+      term_accuracy: 1.0
+
+  - <<: *defaults
+    id: TC-026
+    category: false_friends
+    description: "DE→EN: 'bald' (soon) must not translate to English 'bald' (hairless)"
+    source_lang: "de"
+    target_lang: "en"
+    input_pages:
+      - page: 1
+        text: "Die Entscheidung erfolgt bald."
+    expected_terms:
+      - source: "bald"
+        target: "soon"
+    forbidden_terms: ["bald"]
+    quality_thresholds:
+      term_accuracy: 1.0
