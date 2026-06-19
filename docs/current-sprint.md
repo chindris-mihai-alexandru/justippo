@@ -1,12 +1,12 @@
 # Current Sprint — Sprint 2 / Sprint 3 Bridge
 
-**Last updated:** 2026-06-19 (Sprint 2: #15, #32, #37 closed — 9 open remaining)
+**Last updated:** 2026-06-19 (#15, #37 closed; #32 reopened — ClickUp sync bot auto-closed, handoff work remains)
 
 ---
 
-## GitHub Issues — Open (18)
+## GitHub Issues — Open (19)
 
-### Sprint 2 (9 open)
+### Sprint 2 (10 open)
 
 | # | Title | Assignees | Status |
 |---|-------|-----------|--------|
@@ -15,6 +15,7 @@
 | #18 | Multilingual output viewer | Ahmed | Open |
 | #20 | Translation accuracy test cases | Akira, Karen | Open |
 | #21 | End-to-end demo: EN→DE pipeline | Mihai, Ahmed, Karen | Open |
+| #32 | Domain glossary management | Mihai, Karen | Open |
 | #40 | Review & finalize SRS | All | Open |
 | #42 | AGPL vs Proprietary (ADR-008) | All | Open |
 | #45 | BabelDOC sidecar runtime | Mihai, Karen | Open |
