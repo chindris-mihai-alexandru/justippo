@@ -1,23 +1,20 @@
 # Current Sprint — Sprint 2 / Sprint 3 Bridge
 
-**Last updated:** 2026-06-16 (new tasks added: #47, #48, #49)
+**Last updated:** 2026-06-19 (Sprint 2: #15, #32, #37 closed — 9 open remaining)
 
 ---
 
-## GitHub Issues — Open (21)
+## GitHub Issues — Open (18)
 
-### Sprint 2 (12 open)
+### Sprint 2 (9 open)
 
 | # | Title | Assignees | Status |
 |---|-------|-----------|--------|
 | #11 | UI wireframes | Ahmed, Akira, Karen | Open |
 | #14 | BabelDOC translation pipeline | Karen | Open |
-| #15 | Mistral OCR + Tesseract fallback | Mihai, Akira | Reopened |
 | #18 | Multilingual output viewer | Ahmed | Open |
-| #20 | Translation accuracy test cases | Akira, Karen | Reopened |
+| #20 | Translation accuracy test cases | Akira, Karen | Open |
 | #21 | End-to-end demo: EN→DE pipeline | Mihai, Ahmed, Karen | Open |
-| #32 | Domain glossary management | Karen | Open |
-| #37 | 3-way OCR benchmark | Akira | Reopened |
 | #40 | Review & finalize SRS | All | Open |
 | #42 | AGPL vs Proprietary (ADR-008) | All | Open |
 | #45 | BabelDOC sidecar runtime | Mihai, Karen | Open |
@@ -53,4 +50,4 @@
 |--------|-------|
 | ✅ Complete (5) | A11y CI, Perf testing, Favicon, DE+FR seeding, Matrix integration |
 | 🔄 In Progress (2) | Design & Testing doc, Security review |
-| 📋 To Do (9) | Code freeze, Demo recording, Prod deploy, Cross-border view, Sprint 3 review, AGPL decision, propella-1 classifier, oellm-eval eval, Prompt injection hardening |
+| 📋 To Do (9) | Code freeze, Demo recording, Prod deploy, Cross-border view, Sprint 3 review, AGPL decision, propella-1 classifier, lm-eval-harness eval, Prompt injection hardening |
