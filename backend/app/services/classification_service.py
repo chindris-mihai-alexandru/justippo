@@ -256,7 +256,7 @@ _RESPONSE_SCHEMA: dict[str, Any] = {
         "country_relevance",
     ],
     "additionalProperties": False,
-    "x-guidance": {"whitespace_friendly": False},
+    "x-guidance": {"whitespace_flexible": False},
 }
 
 
