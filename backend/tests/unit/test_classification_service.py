@@ -77,7 +77,9 @@ async def test_disabled_returns_sensible_default_no_crash() -> None:
 
 
 @pytest.mark.asyncio
-async def test_sidecar_timeout_returns_fallback_and_logs_warning(caplog: pytest.LogCaptureFixture) -> None:
+async def test_sidecar_timeout_returns_fallback_and_logs_warning(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
     mock_client = _mock_client(httpx.TimeoutException("slow"))
     with (
         patch.object(svc.settings, "PROPELLA_ENABLED", True, create=True),
@@ -124,8 +126,13 @@ async def test_gateway_used_when_no_local_base_url() -> None:
     with (
         patch.object(svc.settings, "PROPELLA_ENABLED", True, create=True),
         patch.object(svc.settings, "PROPELLA_BASE_URL", "", create=True),
-        patch("app.services.classification_service.get_gateway_url", return_value="https://gateway") as gateway,
-        patch("app.services.classification_service.get_gateway_auth_headers", return_value={"Authorization": "Bearer x"}),
+        patch(
+            "app.services.classification_service.get_gateway_url", return_value="https://gateway"
+        ) as gateway,
+        patch(
+            "app.services.classification_service.get_gateway_auth_headers",
+            return_value={"Authorization": "Bearer x"},
+        ),
         patch("app.services.classification_service.httpx.AsyncClient", return_value=mock_client),
     ):
         await svc.classify_document("The certificate application", "application/pdf")
@@ -135,7 +142,9 @@ async def test_gateway_used_when_no_local_base_url() -> None:
 
 
 def test_default_language_fallback_french() -> None:
-    result = svc.default_classification("Une attestation pour le titre de séjour avec les documents")
+    result = svc.default_classification(
+        "Une attestation pour le titre de séjour avec les documents"
+    )
     assert result.language_code == "fr"
 
 
@@ -154,7 +163,9 @@ async def test_upload_continues_and_stores_classification_metadata() -> None:
     try:
         with (
             patch("app.api.v1.endpoints.documents._ocr.process", new_callable=AsyncMock) as ocr,
-            patch("app.api.v1.endpoints.documents.classify_document", new_callable=AsyncMock) as classify,
+            patch(
+                "app.api.v1.endpoints.documents.classify_document", new_callable=AsyncMock
+            ) as classify,
         ):
             ocr.return_value = [OCRPage(page=1, text="Deutscher Antrag", confidence=0.9)]
             classify.return_value = classification

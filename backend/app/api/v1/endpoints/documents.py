@@ -103,7 +103,9 @@ async def upload_document(
     try:
         classification = await classify_document(combined_text, content_type)
     except Exception as exc:  # defensive: service should already degrade internally
-        logger.warning("Document classification failed for doc_id=%s — continuing (%s)", doc_id, exc)
+        logger.warning(
+            "Document classification failed for doc_id=%s — continuing (%s)", doc_id, exc
+        )
         classification = default_classification(combined_text)
 
     _classifications[doc_id] = classification

@@ -166,5 +166,7 @@ async def classify_document(text: str, mime_type: str) -> DocumentClassification
             raise ValueError("propella response was not a JSON object")
         return _map_response(data, text)
     except Exception as exc:
-        logger.warning("propella classification failed; using fallback (%s: %s)", type(exc).__name__, exc)
+        logger.warning(
+            "propella classification failed; using fallback (%s: %s)", type(exc).__name__, exc
+        )
         return default_classification(text)
