@@ -1,0 +1,347 @@
+# EvidenceEU — Backend API for Wireframes
+
+**Author:** Mihai Chindriș (Backend)
+**Audience:** Ahmed Hassan (Frontend wireframes), Karen Mariano (Translation QA)
+**Date:** 2026-06-19
+**Data shapes source of truth:** `docs/demo/api-contract-v1.md`
+**Status:** LIVE — reference this doc when sketching wireframe states
+
+> This document maps API responses to specific UI states.
+> Request/response schemas are defined once in `api-contract-v1.md` and
+> referenced here by section number. Do NOT redefine schemas here.
+
+---
+
+## Section 1: Upload Flow — Wireframe Data Shapes
+
+Reference: `api-contract-v1.md §1` for full request/response schema.
+
+### 1.1 Component States
+
+| UI State | Trigger | What to Show |
+|----------|---------|-------------|
+| **idle** | Page load | File picker, drag-drop zone, 10 MB limit badge |
+| **uploading** | File selected, POST in flight | Progress bar (indeterminate), filename, "Uploading…" |
+| **processing** | POST returned 200, OCR running | Spinner + "Extracting text…", estimated wait (3–8s) |
+| **complete** | Response body received | Confidence badge, language chip, page count, preview text |
+| **error** | 4xx/5xx response | Error banner with `error_code` + `message` + retry button (if `retryable: true`) |
+
+### 1.2 Fields Ahmed's Component Reads at Each State
+
+```
+// complete state — fields consumed by the upload result card
+{
+  document_id: string,       // pass to translate endpoint
+  ocr_text: string,          // show first 200 chars as preview
+  confidence: number,        // show as "Quality: 92%" badge
+  processing_time_ms: number,// show as "Processed in 3.2s" subtitle
+  page_count: number         // show as "2 pages"
+}
+```
+
+```
+// error state
+{
+  error_code: string,   // show in monospace badge (e.g. "OCR_TIMEOUT")
+  message: string,      // human-readable explanation
+  retryable: boolean    // show "Try again" CTA only if true
+}
+```
+
+### 1.3 Karen's Concern: "OCR complete" state
+
+The OCR complete card must show:
+- **Confidence score** → field: `confidence` (0.0–1.0, display as %) — indicates scan quality
+- **Detected language** → infer from source_lang in subsequent translate response; OCR endpoint does not return detected_language directly in Sprint 2
+- **Page count** → field: `page_count`
+
+*Karen's QA note:* If confidence < 0.7, the card should show a warning: "Low scan quality — translation accuracy may be reduced." Karen validates this threshold.
+
+---
+
+## Section 2: SSE Search Results — Wireframe Data Shapes
+
+Reference: `api-contract-v1.md §3` for full SSE event schema and connection parameters.
+
+### 2.1 Each SSE Event Type Mapped to a UI State
+
+| Event type | `sequence` | What the UI renders |
+|------------|-----------|-------------------|
+| `result` | 1, 2, 3… | **Citation card appears** — title, snippet, relevance score bar |
+| `citation` | after result | **Source chip appended** to previous card — law/directive name, page |
+| `done` | final | **Spinner stops**, "Found N results" summary line shown |
+| `error` | any | **Error banner**: message + "Try again" button (if `retryable: true`) |
+
+### 2.2 Fields per Event Type
+
+```typescript
+// "result" event — render a citation card
+{
+  type: "result",
+  data: {
+    title: string,         // card heading
+    snippet: string,       // 2-3 sentence excerpt
+    score: number,         // 0.0–1.0, display as relevance bar
+    document_id: string    // deep-link to document viewer
+  },
+  sequence: number
+}
+
+// "citation" event — append source chip to card
+{
+  type: "citation",
+  data: {
+    source: string,        // e.g. "EU Directive 2003/109/EC"
+    page: number,
+    relevance: number
+  },
+  sequence: number
+}
+
+// "done" event — stop spinner
+{
+  type: "done",
+  data: {
+    total_results: number,
+    processing_time_ms: number
+  },
+  sequence: number
+}
+
+// "error" event — show banner
+{
+  type: "error",
+  data: {
+    error_code: string,
+    message: string,
+    retryable: boolean
+  },
+  sequence: number
+}
+```
+
+### 2.3 Streaming Sequence — What the User Sees
+
+```
+t=0ms   User submits query → spinner appears, "Searching…"
+t=200ms First "result" event → citation card #1 slides in
+t=400ms Second "result" event → citation card #2 slides in
+t=500ms "citation" event → source chip attaches to card #1
+t=800ms "done" event → spinner stops, "Found 3 results in 0.8s"
+```
+
+Progressive rendering: cards appear as events arrive, not all at once.
+
+### 2.4 Ahmed's SSE Implementation (Next.js App Router, 2026)
+
+Use `EventSource` with `gdpr_consent` query param (browser API cannot send custom headers):
+
+```typescript
+'use client'
+import { useState, useEffect, useRef } from 'react'
+
+export function useSearchSSE(query: string, lang: string) {
+  const [results, setResults] = useState<ResultEvent[]>([])
+  const [done, setDone] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const esRef = useRef<EventSource | null>(null)
+
+  useEffect(() => {
+    if (!query) return
+
+    const url = new URL('/api/v1/search/', process.env.NEXT_PUBLIC_API_URL!)
+    url.searchParams.set('q', query)
+    url.searchParams.set('lang', lang)
+    url.searchParams.set('gdpr_consent', 'accepted')
+
+    const es = new EventSource(url.toString())
+    esRef.current = es
+
+    es.addEventListener('result', (e) => {
+      setResults(prev => [...prev, JSON.parse(e.data)])
+    })
+    es.addEventListener('done', () => {
+      setDone(true)
+      es.close()
+    })
+    es.addEventListener('error', (e) => {
+      const data = JSON.parse((e as MessageEvent).data ?? '{}')
+      setError(data.message)
+      es.close()
+    })
+    es.onerror = () => {
+      // EventSource auto-reconnects; log but don't crash
+      console.warn('SSE connection dropped, browser will retry')
+    }
+
+    return () => {
+      es.close()  // ← critical: cleanup on unmount prevents zombie connections
+    }
+  }, [query, lang])
+
+  return { results, done, error }
+}
+```
+
+Key points for wireframe:
+- Show `results` list — new cards appear as array grows
+- Show spinner while `!done && !error`
+- Show error banner when `error !== null` with retry button
+- Deduplicate by `sequence` if reconnect causes duplicate events
+
+### 2.5 Karen's Concern: Source Language on Citation Card
+
+The `source` field in citation events contains the document name/law number (e.g. "EU Directive 2003/109/EC"). The source language is not in the SSE event directly in Sprint 2. Ahmed should display the `lang` parameter the query was made in as the result language context. Karen to flag if source language labeling is required for QA — will be added to Sprint 3 citation schema if needed.
+
+---
+
+## Section 3: Translation Viewer — Wireframe Data Shapes
+
+Reference: `api-contract-v1.md §2` for full translate endpoint schema.
+
+### 3.1 translated_text Field Format
+
+- **Format:** Plain UTF-8 text, flowing paragraphs.
+- **Not** Markdown, not HTML, not structured XML.
+- Tables from the original document are **not preserved** in Sprint 2 (m2m100 limitation). BabelDOC sidecar will add HTML table output in the community tier.
+- Whitespace: paragraphs separated by `
+
+`. Single newlines within a paragraph are preserved.
+
+```typescript
+// Translation viewer — fields consumed
+{
+  job_id: string,                // for job status polling
+  translated_text: string,       // plain UTF-8, display in <pre> or whitespace-pre div
+  source_lang: string,           // "en" — show as language chip
+  target_lang: string,           // "de" — show as language chip
+  processing_time_ms: number,    // "Translated in 2.8s" subtitle
+  glossary_terms_applied: number,// show as "Glossary: 3 terms enforced" badge
+  truncated: boolean             // show warning banner if true (demo mode)
+}
+```
+
+### 3.2 glossary_terms_applied — UI Representation
+
+When `glossary_terms_applied > 0`:
+- Show a small badge: "✓ 3 terms enforced" (teal/green)
+- Tooltip on hover: "Domain-specific legal terminology was corrected by the EvidenceEU glossary."
+
+When `glossary_terms_applied === 0`:
+- No badge shown (no false reassurance)
+
+Karen's validation note: she should compare the raw m2m100 output to the post-glossary output for terms like "Aufenthaltstitel" (residence permit) to verify the badge count is correct.
+
+### 3.3 Karen's Concern: ä/ö/ü/ß Rendering
+
+- **Encoding:** All translated text is returned as UTF-8. No escaping, no HTML entities.
+- `ä` is sent as U+00E4 (one byte pair: 0xC3 0xA4 in UTF-8)
+- `ö` is U+00F6, `ü` is U+00FC, `ß` is U+00DF
+- **No special handling needed** in the React component — standard `<div>` or `<pre>` renders these correctly in all modern browsers.
+- Ahmed: set `lang="de"` on the translated text container for correct hyphenation and font shaping.
+- Karen: verify in Chrome, Firefox, Safari. BrowserStack CI covers Firefox + WebKit on every main push.
+
+### 3.4 Layout Preservation (Sprint 2 Limitation)
+
+| Document element | Sprint 2 output | Sprint 3+ (BabelDOC) |
+|-----------------|----------------|----------------------|
+| Regular paragraphs | Preserved as `
+
+` separated text | Same |
+| Tables | Flattened to text, column alignment lost | HTML `<table>` |
+| Multi-column layout | Text extracted left-to-right | CSS grid |
+| Signatures / stamps | Ignored | Image overlay |
+| Page headers/footers | Mixed into body text | Separate zone |
+
+Wireframe note for Ahmed: use a scrollable `<pre style="white-space: pre-wrap">` container for Sprint 2. The side-by-side viewer (FR-09) should use equal-width columns with overflow scroll.
+
+### 3.5 truncated Warning Banner
+
+When `truncated: true` (demo mode, text > 2000 chars):
+- Show amber banner: "⚠ Document was truncated for demo. Full translation available in production mode."
+- The translated text will end with `[truncated for demo]` — do NOT strip this; it signals to Karen that QA should not evaluate the tail.
+
+---
+
+## Section 4: DE Language Scenario — Complete Wireframe Data
+
+A complete example of the data flowing through all three wireframe screens for a German-language document processing scenario.
+
+### 4.1 Example: Aufenthaltstitel document
+
+**Upload response:**
+```json
+{
+  "document_id": "de-residence-permit-abc123",
+  "ocr_text": "Aufenthaltstitel
+Dieser Aufenthaltstitel berechtigt den Inhaber zum Aufenthalt in der Bundesrepublik Deutschland...",
+  "confidence": 0.94,
+  "processing_time_ms": 2800,
+  "page_count": 1
+}
+```
+
+**Upload card wireframe state (complete):**
+- Title: "Aufenthaltstitel.pdf"
+- Quality badge: "94% confidence" (green)
+- "1 page · Processed in 2.8s"
+- Preview: first 200 chars of `ocr_text`
+
+**Translation response (DE→EN):**
+```json
+{
+  "job_id": "job-xyz789",
+  "translated_text": "Residence Permit
+This residence permit entitles the holder to reside in the Federal Republic of Germany...",
+  "source_lang": "de",
+  "target_lang": "en",
+  "processing_time_ms": 3200,
+  "glossary_terms_applied": 2,
+  "truncated": false
+}
+```
+
+**Translation viewer wireframe state:**
+- Left panel: original DE text with `lang="de"` attribute
+- Right panel: translated EN text
+- Language chips: 🇩🇪 DE → 🇬🇧 EN
+- Glossary badge: "✓ 2 terms enforced"
+
+**SSE search query (in DE):**
+```
+GET /api/v1/search/?q=Aufenthaltstitel+verlängern&lang=de&gdpr_consent=accepted
+```
+
+**SSE events sequence:**
+```
+event: result
+data: {"type":"result","data":{"title":"Aufenthaltstitel-Verlängerung","snippet":"Die Verlängerung eines Aufenthaltstitels richtet sich nach §8 AufenthG...","score":0.94,"document_id":"aufentg-sec8"},"sequence":1}
+
+event: citation
+data: {"type":"citation","data":{"source":"AufenthG §8 Abs. 1","page":1,"relevance":0.91},"sequence":2}
+
+event: done
+data: {"type":"done","data":{"total_results":1,"processing_time_ms":820},"sequence":3}
+```
+
+### 4.2 Character Rendering Notes for DE Scenario
+
+| Character | Unicode | Expected display | Font requirement |
+|-----------|---------|-----------------|----------------|
+| ä (U+00E4) | LATIN SMALL LETTER A WITH DIAERESIS | ä | System font (no special font needed) |
+| ö (U+00F6) | LATIN SMALL LETTER O WITH DIAERESIS | ö | System font |
+| ü (U+00FC) | LATIN SMALL LETTER U WITH DIAERESIS | ü | System font |
+| ß (U+00DF) | LATIN SMALL LETTER SHARP S | ß | System font |
+
+All macOS/Windows/Linux system fonts support these characters. No special font loading required.
+
+**RTL note:** German is a LTR language. No RTL styling needed.
+**Hyphenation:** Set `hyphens: auto` on DE text containers with `lang="de"` for correct German compound word breaking.
+
+### 4.3 Karen's DE Scenario Ownership
+
+Karen owns Section 4 QA:
+1. Verify ä/ö/ü/ß render correctly in the viewer (no `?` or `â€`-style encoding artifacts)
+2. Verify "Aufenthaltstitel" is used (not "Aufenthaltserlaubnis") in EN→DE translations
+3. Verify glossary badge appears and count matches expected replacements
+4. Flag any compound word that was incorrectly split or hyphenated in the viewer

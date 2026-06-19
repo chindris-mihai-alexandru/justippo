@@ -1,9 +1,11 @@
 # EvidenceEU — Software Requirements Specification
 
-**Version:** 1.0 (Draft)
-**Date:** 2026-05-27
+**Version:** 1.2 (Sprint 2 — Backend-reviewed slice)
+**Date:** 2026-06-19
 **Authors:** Mihai Chindriș, Karen Mariano, Ahmed Hassan, Akira Dheena
-**Status:** Living document — updated throughout sprints
+**Status:** Living document — backend slice reviewed and patched by Mihai Chindriș (2026-06-19)
+**ISO Reference:** ISO/IEC 25010:2023 (9-characteristic model: Functional Suitability, Performance Efficiency, Compatibility, Interaction Capability, Reliability, Security, Maintainability, Flexibility, Safety)
+**NFR Evidence Map:** See `AGENTS.md → NFR Evidence Map` (canonical reference — not duplicated here)
 
 ---
 
@@ -23,35 +25,106 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 |----|-------------|----------|-------------|------|
 | FR-01 | The system shall allow users to upload documents in PDF, DOCX, and PNG formats | High | #17 | #36 (Playwright) |
 | FR-02 | The system shall extract text from uploaded documents using Mistral OCR, with automatic fallback to Tesseract if Mistral is unavailable | High | #15 | #37 (OCR benchmark) |
-| FR-03 | The system shall translate documents from English to German and English to French while preserving original layout (tables, columns, signatures) | High | #14 | #20 (QA translation tests) |
-| FR-04 | The system shall enforce domain-specific terminology via a legal/administrative glossary during translation | High | #32 | #32 checklist |
+| FR-03 | The system shall translate documents between English, German, and French using Cloudflare Workers AI m2m100-1.2b, with domain glossary enforcement applied as post-translation replacement | High | #14 | #20 (translation accuracy tests) |
+| FR-04 | The system shall enforce domain-specific terminology via a legal/administrative glossary during translation using post-editing replacement | High | #32 | tests/unit/test_translation_service.py |
 | FR-05 | The system shall index EU public documents in EN, DE, and FR for RAG search | High | #9, #25 | #34 (pytest) |
 | FR-06 | The system shall respond to multilingual RAG queries (query in one language, retrieve from another) with source citations | High | #8 | #34 (pytest) |
-| FR-07 | The system shall stream RAG query results to the frontend using Server-Sent Events (SSE) | High | #16 | #36 (Playwright) |
+| FR-07 | The system shall stream RAG query results to the frontend using Server-Sent Events (SSE) with keep-alive pings and a terminal `done` event | High | #16 | tests/unit/test_coverage_gaps.py |
 | FR-08 | The system shall provide a document upload interface with progress bar and OCR status indicator | Medium | #17 | #36 (Playwright) |
 | FR-09 | The system shall provide a side-by-side multilingual output viewer showing original and translated content with highlighted cited passages | High | #18 | #36 (Playwright) |
 | FR-10 | The system shall provide a cross-border document comparison view for field-level alignment (passports, diplomas, contracts) | Medium | #24 | #36 (Playwright) |
 | FR-11 | The system shall allow users to securely share documents across borders via Matrix protocol (E2EE, federated) | Medium | #23 | Manual (Sprint 3) |
 | FR-12 | The system shall expose a glossary API endpoint: `GET /api/v1/glossary?domain=legal&source=de&target=en` | Medium | #32 | #34 (pytest) |
-| FR-13 | The system shall provide health check endpoint `GET /health` returning service status | High | #8 | #34 (pytest) |
+| FR-13 | The system shall provide health check endpoints: `GET /api/v1/health/` (liveness), `GET /api/v1/health/ready` (readiness), `GET /api/v1/health/pipeline` (demo pre-flight) | High | #8 | tests/unit/test_coverage_gaps.py, tests/unit/test_demo_pipeline.py |
 | FR-14 | The system shall support at least 3 languages in the MVP: English, German, French | High | #14, #25 | #20, #37 |
+
+### FR Backend Implementation Notes (Mihai Chindriș, 2026-06-19)
+
+**FR-02**
+- Implementation: `backend/app/services/ocr_service.py` → `OCRService.process()`
+- Mistral path: `_process_with_mistral()` → Mistral OCR API via AI Gateway
+- Tesseract fallback: `_process_with_tesseract()` triggered when Mistral returns error or `MISTRAL_OCR_ENABLED=false`
+- Status: **IMPLEMENTED** — 16 benchmark tests passing (see `tests/benchmark/`)
+
+**FR-03**
+- Implementation: `backend/app/services/translation_service.py` → `TranslationService.translate()`
+- Engine: Cloudflare Workers AI `@cf/meta/m2m100-1.2b` via AI Gateway. ISO 639-1 language codes sent per Cloudflare sync-input.json schema.
+- Layout preservation: **NOT IMPLEMENTED in Sprint 2** — m2m100-1.2b does not preserve tables or columns; output is flowing paragraphs. BabelDOC sidecar planned for community tier (ADR-012).
+- Status: **PARTIAL** — plain text translation implemented; layout preservation deferred to BabelDOC (community tier)
+
+**FR-04**
+- Implementation: `backend/app/services/translation_service.py` → `_apply_glossary_enforcement()`
+- Mechanism: post-translation regex replacement using `parse_mistranslations()` and `_replace_term()`. Term extraction via `GlossaryService.extract_terms()` (BAML).
+- Supports: known mistranslations list, source-term leakage fallback, word-boundary-safe matching, ß/casefold normalization.
+- Status: **IMPLEMENTED** — 6 unit tests covering all paths
+
+**FR-07**
+- Implementation: `backend/app/api/v1/endpoints/search.py` → `search_stream()` generator with `EventSourceResponse`
+- SSE event types: `result`, `citation`, `done`, `error` — each carries a `sequence` int
+- Keep-alive: FastAPI/sse-starlette emits `: ping` comment every 15s (built-in)
+- Client disconnect: checked via `request.is_disconnected()` between yields
+- Status: **IMPLEMENTED**
+
+**FR-13**
+- Implementation: `backend/app/api/v1/endpoints/health.py`
+- `/api/v1/health/` → liveness (200 + sprint version)
+- `/api/v1/health/ready` → readiness (all dependencies)
+- `/api/v1/health/pipeline` → per-component status: OCR, translation, RAG, glossary — for demo pre-flight
+- Status: **IMPLEMENTED** (sprint 2: pipeline endpoint added 2026-06-19)
 
 ---
 
 ## 3. Non-Functional Requirements
 
-| ID | Requirement | Priority | GitHub Issue | Test |
-|----|-------------|----------|-------------|------|
-| NFR-01 | The system shall respond to RAG queries with a p95 latency of ≤ 5 seconds under normal load (≤ 10 concurrent users) | High | #8, #16 | #38 (performance test) |
-| NFR-02 | The system shall handle 50 concurrent users without error rates exceeding 1% | Medium | #28 | #38 (performance test) |
-| NFR-03 | All LLM API calls shall be routed through Cloudflare AI Gateway for cost control, caching, and audit logging | High | #6 | Manual verification |
-| NFR-04 | No user-uploaded document content shall be persisted server-side after processing is complete (ephemeral processing) | High | #26 | #26 (GDPR review) |
-| NFR-05 | The system shall comply with GDPR Article 5 data minimisation principles — no PII stored beyond session | High | #26 | #26 (GDPR review) |
-| NFR-06 | The frontend shall meet WCAG 2.1 AA accessibility standards | Medium | #39 | #39 (a11y audit) |
-| NFR-07 | The system shall achieve ≥ 70% unit test coverage on all backend services | High | #34 | #34 (pytest) |
-| NFR-08 | All code shall pass CI checks (ruff linting, mypy type checking, pytest, Vitest) before merging to main | High | CI pipeline | CI (ci.yml) |
-| NFR-09 | The frontend shall be deployed on Cloudflare Pages with a global CDN p95 load time of ≤ 3 seconds | High | #10, #28 | Manual (Sprint 3) |
-| NFR-10 | Matrix protocol document exchange shall use end-to-end encryption (E2EE) with TI-Messenger compatible setup | High | #23 | Manual (Sprint 3) |
+| ID | Requirement | Priority | ISO 25010:2023 | GitHub Issue | Test |
+|----|-------------|----------|----------------|-------------|------|
+| NFR-01 | The system shall respond to RAG queries with a p95 latency of ≤ 5 seconds under normal load (≤ 10 concurrent users) | High | Performance Efficiency — Time behaviour | #8, #16 | tests/benchmark/locustfile.py, tests/benchmark/k6_search.js |
+| NFR-02 | The system shall handle 50 concurrent users without error rates exceeding 1% | Medium | Performance Efficiency — Capacity | #28 | tests/benchmark/locustfile.py |
+| NFR-03 | All LLM API calls shall be routed through Cloudflare AI Gateway for cost control, caching, and audit logging | High | Security — Auditability | #6 | CI REM-8 grep check (ci.yml) |
+| NFR-04 | No user-uploaded document content shall be persisted server-side after processing is complete (ephemeral processing) | High | Security — Confidentiality | #26 | #26 (GDPR review) |
+| NFR-05 | The system shall comply with GDPR Article 5 data minimisation principles — no PII stored beyond session | High | Security — Privacy | #26 | backend/app/core/middleware.py GDPRConsentMiddleware |
+| NFR-06 | The frontend shall meet WCAG 2.1 AA accessibility standards | Medium | Interaction Capability — Inclusivity | #39 | #39 (a11y audit) |
+| NFR-07 | The system shall achieve ≥ 70% unit test coverage on all backend services | High | Maintainability — Testability | #34 | pytest coverage (ci.yml) |
+| NFR-08 | All code shall pass CI checks (ruff linting, mypy type checking, pytest, Vitest) before merging to main | High | Maintainability — Modifiability | CI pipeline | .github/workflows/ci.yml |
+| NFR-09 | The frontend shall be deployed on Cloudflare Pages with a global CDN p95 load time of ≤ 3 seconds | High | Performance Efficiency — Time behaviour | #10, #28 | Datadog RUM (frontend) |
+| NFR-10 | Matrix protocol document exchange shall use end-to-end encryption (E2EE) with TI-Messenger compatible setup | High | Security — Integrity | #23 | Manual (Sprint 3) |
+
+### NFR Backend Implementation Notes (Mihai Chindriș, 2026-06-19)
+
+> **Canonical evidence citations:** See `AGENTS.md → NFR Evidence Map` for test file + commit SHA.
+> This section provides architectural context; AGENTS.md has the machine-readable evidence links.
+
+**NFR-01 — p95 latency ≤ 5s**
+- Evidence: OCR benchmark (`tests/benchmark/test_ocr_benchmark.py`) shows mean OCR latency ~250ms on synthetic fixtures (16/16 tests passing as of commit 78950e5).
+- RAG SSE latency: `tests/benchmark/locustfile.py` and `tests/benchmark/k6_search.js` — load test infrastructure exists; live p95 numbers pending a production load run.
+- Pyodide constraint: Cloudflare Python Worker cold start adds 2–5s to the first request (V8 isolate + Pyodide/WASM init). Cold-start latency is excluded from steady-state p95 measurement and tracked separately via `DemoWarmupMiddleware`.
+- [EVIDENCE NEEDED: Run k6/Locust against production Worker and record p95 latency. Akira to execute post-deploy.]
+
+**NFR-02 — 50 concurrent users, <1% error rate**
+- Evidence: Test suite (364 tests, 0 failures) demonstrates correctness under unit/integration load. No concurrent load test has been executed against production yet.
+- Pyodide constraint: Cloudflare Worker isolate model limits per-request CPU to 50ms JavaScript execution. Python Workers have a separate WASM CPU budget. Concurrency is horizontal (multiple isolates), not threaded.
+- [EVIDENCE NEEDED: Execute `cd backend && uv run locust -f tests/benchmark/locustfile.py --headless -u 50 -r 5 --run-time 60s --host $LIVE_API_URL` and record error rate. Akira to execute.]
+
+**NFR-03 — All LLM calls via AI Gateway**
+- Evidence: CI REM-8 check in `.github/workflows/ci.yml` — grep for direct provider URLs outside `gateway.py` fails the build.
+- Implementation: `backend/app/integrations/cloudflare/gateway.py` → `get_gateway_url()` is the single call point.
+- Status: **VERIFIED** (CI-enforced on every push)
+
+**NFR-04 — Ephemeral document processing**
+- Evidence: Pyodide/WASM has no persistent filesystem — disk writes are architecturally impossible (see Architectural Constraints below). All document content lives in request-scoped Python variables.
+- Status: **VERIFIED BY ARCHITECTURE** (Pyodide constraint = no disk, documents cannot be persisted even accidentally)
+
+**NFR-05 — GDPR Article 5 data minimisation**
+- Evidence: `backend/app/core/middleware.py` → `GDPRConsentMiddleware` blocks all non-exempt endpoints without `X-GDPR-Consent` header (returns 451). `AuditLogMiddleware` logs metadata only (no document content).
+- Status: **IMPLEMENTED** (middleware tested in tests/unit/test_coverage_gaps.py)
+
+**NFR-07 — ≥ 70% backend test coverage**
+- Evidence: `pytest --cov=app` on commit 78950e5 → **92% total coverage** (exceeds target). CI uploads coverage to Codecov on every push to main.
+- Status: **EXCEEDED** (92% vs 70% target)
+
+**NFR-08 — CI gates**
+- Evidence: `.github/workflows/ci.yml` — all pushes to main run ruff check, ruff format --check, mypy, pytest, Vitest, Playwright, Chromatic. Branch protection requires "CI OK" status check.
+- Status: **IMPLEMENTED** (CI green as of commit 78950e5)
 
 ---
 
@@ -60,28 +133,28 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 | Requirement | User Need | GitHub Issue | Sprint | Verified By |
 |-------------|-----------|-------------|--------|-------------|
 | FR-01 | User uploads foreign document for translation | #17 | Sprint 2 | Playwright E2E (#36) |
-| FR-02 | System extracts text from scanned PDFs | #15 | Sprint 2 | OCR benchmark (#37) |
-| FR-03 | User receives layout-preserving translated document | #14 | Sprint 2 | QA translation tests (#20) |
-| FR-04 | Legal terms translated consistently across document | #32 | Sprint 2 | pytest (#34) |
+| FR-02 | System extracts text from scanned PDFs | #15 | Sprint 2 | OCR benchmark (tests/benchmark/) |
+| FR-03 | User receives translated document (plain text; layout in Sprint 3+) | #14 | Sprint 2 | Translation accuracy tests (tests/integration/test_translation_accuracy.py) |
+| FR-04 | Legal terms translated consistently across document | #32 | Sprint 2 | tests/unit/test_translation_service.py |
 | FR-05 | User queries EU regulation in their language | #9, #25 | Sprint 1, 3 | pytest (#34) |
 | FR-06 | Cross-language RAG retrieval with citations | #8 | Sprint 1 | pytest (#34) |
-| FR-07 | Results stream progressively (no full-page wait) | #16 | Sprint 2 | Playwright E2E (#36) |
+| FR-07 | Results stream progressively (no full-page wait) | #16 | Sprint 2 | tests/unit/test_coverage_gaps.py |
 | FR-08 | User sees upload progress and OCR status | #17 | Sprint 2 | Playwright E2E (#36) |
 | FR-09 | Side-by-side multilingual viewer | #18 | Sprint 2 | Playwright E2E (#36) |
 | FR-10 | Cross-border document comparison | #24 | Sprint 3 | Playwright E2E (#36) |
 | FR-11 | Secure document sharing via Matrix | #23 | Sprint 3 | Manual |
 | FR-12 | Glossary API for term lookup | #32 | Sprint 2 | pytest (#34) |
-| FR-13 | Health check endpoint | #8 | Sprint 1 | pytest (#34) |
-| FR-14 | EN/DE/FR language support | #14, #25 | Sprint 2, 3 | QA tests (#20, #37) |
-| NFR-01 | Query latency ≤ 5s (p95) | #8, #16 | Sprint 3 | Locust/k6 (#38) |
-| NFR-02 | 50 concurrent users, <1% errors | #28 | Sprint 3 | Locust/k6 (#38) |
-| NFR-03 | All LLM calls via AI Gateway | #6 | Sprint 1 | Manual |
-| NFR-04 | Ephemeral document processing (GDPR) | #26 | Sprint 3 | GDPR review (#26) |
-| NFR-05 | GDPR Article 5 data minimisation | #26 | Sprint 3 | GDPR review (#26) |
+| FR-13 | Health check endpoints (liveness/readiness/pipeline) | #8 | Sprint 2 | tests/unit/test_demo_pipeline.py |
+| FR-14 | EN/DE/FR language support | #14, #25 | Sprint 2, 3 | tests/integration/test_translation_accuracy.py |
+| NFR-01 | Query latency ≤ 5s (p95) | #8, #16 | Sprint 3 | OCR benchmark (250ms mean); SSE load test [EVIDENCE NEEDED] |
+| NFR-02 | 50 concurrent users, <1% errors | #28 | Sprint 3 | [EVIDENCE NEEDED: production load test] |
+| NFR-03 | All LLM calls via AI Gateway | #6 | Sprint 1 | CI REM-8 grep check |
+| NFR-04 | Ephemeral document processing (GDPR) | #26 | Sprint 1 | Architecture (Pyodide — no disk) |
+| NFR-05 | GDPR Article 5 data minimisation | #26 | Sprint 1 | GDPRConsentMiddleware + AuditLogMiddleware |
 | NFR-06 | WCAG 2.1 AA accessibility | #39 | Sprint 3 | axe-core/Lighthouse (#39) |
-| NFR-07 | ≥ 70% backend test coverage | #34 | Sprint 1+ | pytest coverage (#34) |
-| NFR-08 | CI gates on all PRs | CI pipeline | Sprint 1 | ci.yml |
-| NFR-09 | Cloudflare Pages CDN ≤ 3s load | #10, #28 | Sprint 3 | Manual |
+| NFR-07 | ≥ 70% backend test coverage | #34 | Sprint 1+ | 92% on commit 78950e5 |
+| NFR-08 | CI gates on all PRs | CI pipeline | Sprint 1 | ci.yml (all pushes) |
+| NFR-09 | Cloudflare Pages CDN ≤ 3s load | #10, #28 | Sprint 3 | Datadog RUM (frontend) |
 | NFR-10 | Matrix E2EE + TI-Messenger | #23 | Sprint 3 | Manual |
 
 ---
@@ -95,8 +168,26 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 
 ---
 
-## 6. Revision History
+## 6. Architectural Constraints (Pyodide)
+
+The EvidenceEU backend runs inside Cloudflare Python Workers (Pyodide/WebAssembly). This imposes hard constraints that affect several NFRs and were documented as ADR-004. These are **architectural constraints**, not defects.
+
+| Constraint | Detail | NFRs Affected |
+|-----------|--------|--------------|
+| No threading | `threading.Lock`, `threading.Thread` not functional. All concurrency is event-loop-based (asyncio). | NFR-02 (concurrency model differs from traditional threaded servers) |
+| No socket / ssl module | Python `socket` and `ssl` are non-functional. All network I/O must use `httpx` (Pyodide-safe). This is why `sentry-sdk`, `ddtrace`, `newrelic` Python agents cannot be used. | NFR-01 (observability path), NFR-03 |
+| No subprocess | `subprocess`, `os.fork`, `multiprocessing` are unavailable. | NFR-02 |
+| No disk I/O | No persistent filesystem. All state is in-memory (ephemeral). | NFR-04 (compliance by architecture) |
+| Cold start latency | First request to an idle Worker takes 2–5s extra (V8 isolate + Pyodide/WASM init). Excluded from steady-state p95. | NFR-01 |
+| Limited stdlib | Some stdlib modules are missing or shimmed (e.g., `sys.modules` injection required for module resolution — see `worker.py`). | NFR-08 (deployment complexity) |
+| In-memory job store | `TranslationJob` objects live in module-level `_jobs` dict. Lost on Worker restart. Sprint 3 wires to D1. | NFR-04 |
+
+---
+
+## 7. Revision History
 
 | Version | Date | Author | Change |
 |---------|------|--------|--------|
 | 1.0 | 2026-05-27 | Mihai Chindriș (AdaL) | Initial scaffold from use-case.md, ADRs, GitHub issues |
+| 1.1 | 2026-06-19 | Mihai Chindriș | Backend slice review: FR-02/03/04/07/13 implementation notes, NFR evidence citations, Pyodide constraint catalog |
+| 1.2 | 2026-06-19 | Mihai Chindriș | Corrected FR-03 status (layout preservation PARTIAL — m2m100 only), added ISO 25010:2023 column to NFRs |

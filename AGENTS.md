@@ -335,6 +335,53 @@ The HTTP boundary is what keeps AGPL from propagating to EvidenceEU's MIT codeba
 
 ---
 
+## NFR Evidence Map (canonical reference)
+
+> `docs/requirements.md` links here for evidence citations. Do NOT duplicate this list.
+> Commit SHAs reference the backend HEAD at time of evidence collection.
+
+| NFR | Evidence file | Result | Commit |
+|-----|--------------|--------|--------|
+| NFR-01 (p95 ≤ 5s) | `tests/benchmark/test_ocr_benchmark.py` | OCR mean ~250ms, 16/16 benchmark tests pass | 78950e5 |
+| NFR-01 (p95 ≤ 5s) | `tests/benchmark/locustfile.py` + `tests/benchmark/k6_search.js` | Load test infra present; **[EVIDENCE NEEDED: production run]** | — |
+| NFR-02 (50 users, <1% err) | `tests/benchmark/locustfile.py` | **[EVIDENCE NEEDED: `locust -u 50` against $LIVE_API_URL]** | — |
+| NFR-03 (AI Gateway) | `.github/workflows/ci.yml` REM-8 grep | CI-enforced on every push (grep exits 1 on direct URLs) | 78950e5 |
+| NFR-04 (ephemeral) | Architecture: Pyodide = no disk | Verified by constraint — disk writes architecturally impossible | N/A |
+| NFR-05 (GDPR Art. 5) | `backend/app/core/middleware.py` GDPRConsentMiddleware | 451 on missing header; audit log metadata-only | 78950e5 |
+| NFR-06 (WCAG 2.1 AA) | `tests/e2e/` Playwright a11y | **[EVIDENCE NEEDED: axe-core run on deployed Pages URL]** | — |
+| NFR-07 (≥70% coverage) | `pytest --cov=app` CI report | **92% total** (exceeds 70% target) | 78950e5 |
+| NFR-08 (CI gates) | `.github/workflows/ci.yml` | All jobs passing: ruff, mypy, pytest, Vitest, Playwright | 78950e5 |
+| NFR-09 (CDN ≤3s) | Datadog RUM Core Web Vitals | **[EVIDENCE NEEDED: Datadog dashboard screenshot post-deploy]** | — |
+| NFR-10 (Matrix E2EE) | Manual verification | **[EVIDENCE NEEDED: Sprint 3 Matrix integration test]** | — |
+
+## SRS Version Control Convention
+
+SRS releases use annotated git tags with format: `v{MAJOR}.{MINOR}-srs`
+
+```bash
+git tag -a v1.0-srs -m "SRS v1.0 — initial scaffold"
+git tag -a v1.2-srs -m "SRS v1.2 — backend slice reviewed (NFR evidence, FR implementation notes, Pyodide constraints)"
+git push origin --tags
+```
+
+Current: `v1.2-srs` (2026-06-19, Mihai Chindriș backend review)
+Next: `v1.3-srs` after Akira fills [EVIDENCE NEEDED] items and Ahmed verifies FR-01/08/09
+
+## Pyodide Constraint Catalog
+
+These constraints affect NFRs and are documented in `docs/requirements.md §6` as architectural constraints, NOT defects.
+
+| Constraint | NFRs affected | Workaround in use |
+|-----------|--------------|------------------|
+| No `threading` | NFR-02 (concurrency model) | asyncio event loop; horizontal isolate scaling |
+| No `socket` / `ssl` | NFR-01 (observability), NFR-03 | `httpx` (Pyodide-safe) for all network I/O |
+| No `subprocess` | NFR-02 | N/A — no subprocess needed |
+| No disk I/O | NFR-04 (compliance benefit) | In-memory only; D1 for structured data |
+| Cold start 2–5s | NFR-01 (excluded from p95) | DemoWarmupMiddleware; pre-demo warm-up protocol |
+| Limited stdlib | NFR-08 (deploy complexity) | `worker.py` sys.modules injection |
+| No `sentry-sdk` | NFR-01 (observability) | Custom Sentry envelope forwarder (`integrations/sentry.py`) |
+| No `ddtrace` | NFR-01 (observability) | Custom Datadog metrics forwarder (`integrations/datadog.py`) |
+
 ## Demo Pipeline (Sprint 2)
 
 ### Pipeline Path & Expected Latencies
