@@ -1,6 +1,6 @@
 # EvidenceEU — Software Requirements Specification
 
-**Version:** 1.2 (Sprint 2 — Backend-reviewed slice)
+**Version:** 1.3 (Sprint 2 — Backend-reviewed slice)
 **Date:** 2026-06-19
 **Authors:** Mihai Chindriș, Karen Mariano, Ahmed Hassan, Akira Dheena
 **Status:** Living document — backend slice reviewed and patched by Mihai Chindriș (2026-06-19)

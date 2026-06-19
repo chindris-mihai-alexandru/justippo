@@ -20,11 +20,13 @@ Reference: `api-contract-v1.md §1` for full request/response schema.
 
 | UI State | Trigger | What to Show |
 |----------|---------|-------------|
-| **idle** | Page load | File picker, drag-drop zone, 10 MB limit badge |
+| **idle** | Page load | File picker, drag-drop zone, 10 MB limit badge, language selector for `target_lang` |
 | **uploading** | File selected, POST in flight | Progress bar (indeterminate), filename, "Uploading…" |
 | **processing** | POST returned 200, OCR running | Spinner + "Extracting text…", estimated wait (3–8s) |
 | **complete** | Response body received | Confidence badge, language chip, page count, preview text |
 | **error** | 4xx/5xx response | Error banner with `error_code` + `message` + retry button (if `retryable: true`) |
+
+**Sprint 2 upload form note:** The `POST /api/v1/documents/` endpoint requires both `file` and `target_lang` form fields. Ahmed's upload component must include a language picker (EN/DE/FR) whose value is sent as `target_lang`. This value is accepted but not yet wired to the pipeline (Sprint 3 target).
 
 ### 1.2 Fields Ahmed's Component Reads at Each State
 
@@ -45,12 +47,14 @@ Reference: `api-contract-v1.md §1` for full request/response schema.
 ```
 
 ```
-// error state
+// error state — Sprint 2 actual (FastAPI default envelope)
 {
-  error_code: string,   // show in monospace badge (e.g. "OCR_TIMEOUT")
-  message: string,      // human-readable explanation
-  retryable: boolean    // show "Try again" CTA only if true
+  detail: string        // human-readable error, show in error banner
 }
+
+// Sprint 3 target — structured envelope
+// { error_code: string, message: string, retryable: boolean }
+// For now, check non-2xx status and display `detail`.
 ```
 
 ### 1.3 Karen's Concern: "OCR complete" state
@@ -182,10 +186,11 @@ export function useSearchSSE(query: string, lang: string) {
   useEffect(() => {
     if (!query) return
 
+    // Sprint 2: no lang param — HindsightRAGService hardcodes lang="en"
     const url = new URL('/api/v1/search/', process.env.NEXT_PUBLIC_API_URL!)
     url.searchParams.set('q', query)
-    url.searchParams.set('lang', lang)
     url.searchParams.set('gdpr_consent', 'accepted')
+    url.searchParams.set('top_k', '5')
 
     const es = new EventSource(url.toString())
     esRef.current = es
@@ -258,16 +263,16 @@ Reference: `api-contract-v1.md §2` for full translate endpoint schema.
 // Karen validates glossary enforcement by inspecting translated text directly.
 ```
 
-### 3.2 glossary_terms_applied — UI Representation
+### 3.2 glossary_terms_applied — UI Representation (Sprint 3 Target)
 
-When `glossary_terms_applied > 0`:
+> **Sprint 2 caveat:** `glossary_terms_applied` is NOT in the API response. Glossary enforcement happens silently server-side. The wireframes should reserve space for the badge, but it won't populate in Sprint 2. Karen validates glossary enforcement by inspecting translated text for known terms (see §4.3).
+
+When `glossary_terms_applied > 0` (Sprint 3):
 - Show a small badge: "✓ 3 terms enforced" (teal/green)
 - Tooltip on hover: "Domain-specific legal terminology was corrected by the EvidenceEU glossary."
 
-When `glossary_terms_applied === 0`:
+When `glossary_terms_applied === 0` (Sprint 3):
 - No badge shown (no false reassurance)
-
-Karen's validation note: she should compare the raw m2m100 output to the post-glossary output for terms like "Aufenthaltstitel" (residence permit) to verify the badge count is correct.
 
 ### 3.3 Karen's Concern: ä/ö/ü/ß Rendering
 
@@ -294,7 +299,9 @@ Wireframe note for Ahmed: use a scrollable `<pre style="white-space: pre-wrap">`
 
 ### 3.5 truncated Warning Banner
 
-When `truncated: true` (demo mode, text > 2000 chars):
+> **Sprint 2 caveat:** `truncated` is NOT in the API response. The only truncation signal is `[truncated for demo]` appended to the translated text. Wireframe should detect this suffix as a heuristic. Sprint 3 adds `truncated: bool` to the response schema.
+
+When `truncated: true` (Sprint 3 target):
 - Show amber banner: "⚠ Document was truncated for demo. Full translation available in production mode."
 - The translated text will end with `[truncated for demo]` — do NOT strip this; it signals to Karen that QA should not evaluate the tail.
 
@@ -353,7 +360,7 @@ A complete example of the data flowing through all three wireframe screens for a
 
 **SSE search query (in DE):**
 ```
-GET /api/v1/search/?q=Aufenthaltstitel+verlängern&top_k=5
+GET /api/v1/search/?q=Aufenthaltstitel+verlängern&gdpr_consent=accepted&top_k=5
 ```
 
 **SSE events sequence (Sprint 2 actual):**

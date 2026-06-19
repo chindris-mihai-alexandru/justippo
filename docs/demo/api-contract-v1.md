@@ -33,6 +33,7 @@ X-GDPR-Consent: demo
 
 Fields:
   file: <binary PDF/image>  (max 10 MB for demo)
+  target_lang: <str>        (ISO 639-1 — accepted in Sprint 2, wired in Sprint 3)
 ```
 
 **Response (200):**
@@ -52,11 +53,10 @@ Fields:
 **Error envelope (4xx/5xx):**
 ```json
 {
-  "error_code": "OCR_TIMEOUT",
-  "message": "OCR processing exceeded 30s timeout",
-  "retryable": true
+  "detail": "OCR extraction failed: <exception message>"
 }
 ```
+> Sprint 2 uses FastAPI's default error envelope (`"detail": "..."`). A structured envelope with `error_code` + `retryable` is a Sprint 3 target. Frontend: detect error by non-2xx status, show `detail` in banner. For SSE errors mid-stream, see §3 error event schema below.
 
 **Expected latencies:**
 | Scenario | Latency |
@@ -117,9 +117,10 @@ The `pages` array is optional. Omit to run in stub mode (empty result) for demo 
 
 **Chunking behavior (demo mode):**
 - Texts > 2000 characters are truncated (configurable via `DEMO_MAX_CHARS`).
-- `"truncated": true` is signalled via `job.output_path = "truncated"` in the service.
+- Truncation is signalled internally via `job.output_path = "truncated"` in the service, but **is NOT surfaced in the Sprint 2 API response** (no `truncated` field in `TranslationResponse`).
 - The translated output ends with `[truncated for demo]`.
 - This prevents m2m100 timeouts during live presentation.
+- **Sprint 3 target:** add `truncated: bool` to `TranslationResponse` for frontend banner.
 
 **Known limitation:** m2m100-1.2b does not preserve table formatting or column layout. Translated text is returned as flowing paragraphs.
 
@@ -129,9 +130,17 @@ The `pages` array is optional. Omit to run in stub mode (empty result) for demo 
 
 ## Section 3: SSE Search
 
-### `GET /api/v1/search/?q={query}&lang={lang}&gdpr_consent=demo`
+### `GET /api/v1/search/?q={query}&top_k={n}`
 
-Streams search results as Server-Sent Events. Uses `gdpr_consent` query param because the browser `EventSource` API cannot send custom headers.
+Streams search results as Server-Sent Events. Uses `gdpr_consent` query param (or `X-GDPR-Consent` header) per middleware — the `EventSource` browser API cannot send custom headers, so SSE clients MUST use `?gdpr_consent=demo`.
+
+**Sprint 2 params:**
+| Param | Type | Required | Default | Description |
+|-------|------|----------|---------|-------------|
+| `q` | string | Yes | — | Natural-language query in any EU language |
+| `top_k` | int | No | 5 | Max results (1–50) |
+
+> **Sprint 2 gap:** `lang` param is NOT accepted by the endpoint. The `HindsightRAGService.query()` hardcodes `lang="en"`. The `lang` parameter is described in the Sprint 3 enriched contract below. For Sprint 2, Ahmed's hook hardcodes `"en"` for the RAG query; detected language from upload is used for display only.
 
 **SSE Event Schema (Sprint 2 — actual):**
 
@@ -153,7 +162,11 @@ data: {"message": "RAG search timed out. The backend service may be starting up 
 
 **SSE Event Schema (Sprint 3 — enriched target):**
 
-The enriched format adds `sequence` for dedup, separate `citation` events, and structured `done`/`error` envelopes:
+The enriched format adds `sequence` for dedup, separate `citation` events, and structured `done`/`error` envelopes. The endpoint also gains a `lang` parameter:
+
+```
+GET /api/v1/search/?q=Aufenthaltstitel%20verlängern&lang=de&gdpr_consent=demo&top_k=5
+```
 
 ```
 event: result
@@ -178,7 +191,7 @@ data: {"type": "error", "data": {"error_code": "RAG_TIMEOUT", "message": "Vector
 | Max response duration | Unlimited (CF Workers) |
 
 **Reconnect guidance for Ahmed's frontend (Sprint 2):**
-1. Use `EventSource` with `withCredentials: false`.
+1. Use `EventSource` with `withCredentials: false`. Append `?gdpr_consent=demo` to the URL.
 2. If connection drops (no `done` event received), retry after 2s with exponential backoff (max 3 retries).
 3. Sprint 2 events have no `sequence` field — deduplication is not needed.
 4. Sprint 3: track `sequence` numbers for dedup on reconnect.
@@ -186,9 +199,9 @@ data: {"type": "error", "data": {"error_code": "RAG_TIMEOUT", "message": "Vector
 
 **Example: Full EN→DE query response (Sprint 2):**
 
-Request:
+Request (Sprint 2):
 ```
-GET /api/v1/search/?q=Aufenthaltstitel%20verlängern&top_k=5
+GET /api/v1/search/?q=Aufenthaltstitel%20verlängern&gdpr_consent=demo&top_k=5
 ```
 
 Response stream:
