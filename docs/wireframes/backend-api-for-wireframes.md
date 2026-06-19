@@ -3,18 +3,18 @@
 **Author:** Mihai Chindriș (Backend)
 **Audience:** Ahmed Hassan (Frontend wireframes), Karen Mariano (Translation QA)
 **Date:** 2026-06-19
-**Data shapes source of truth:** `docs/demo/api-contract-v1.md`
+**Data shapes source of truth:** `docs/demo/api-contracts.md`
 **Status:** LIVE — reference this doc when sketching wireframe states
 
 > This document maps API responses to specific UI states.
-> Request/response schemas are defined once in `api-contract-v1.md` and
+> Request/response schemas are defined once in `api-contracts.md` and
 > referenced here by section number. Do NOT redefine schemas here.
 
 ---
 
 ## Section 1: Upload Flow — Wireframe Data Shapes
 
-Reference: `api-contract-v1.md §1` for full request/response schema.
+Reference: `api-contracts.md §1` for full request/response schema.
 
 ### 1.1 Component States
 
@@ -32,7 +32,7 @@ Reference: `api-contract-v1.md §1` for full request/response schema.
 
 ```
 // complete state — fields consumed by the upload result card
-// ACTUAL Sprint 2 response shape (see api-contract-v1.md §1)
+// ACTUAL Sprint 2 response shape (see api-contracts.md §1)
 {
   doc_id: string,            // pass to translate endpoint as document_id
   status: string,            // "processed"
@@ -70,7 +70,7 @@ The OCR complete card must show:
 
 ## Section 2: SSE Search Results — Wireframe Data Shapes
 
-Reference: `api-contract-v1.md §3` for full SSE event schema and connection parameters.
+Reference: `api-contracts.md §3` for full SSE event schema and connection parameters.
 
 ### 2.1 Each SSE Event Type Mapped to a UI State
 
@@ -235,7 +235,7 @@ The `source` field in citation events contains the document name/law number (e.g
 
 ## Section 3: Translation Viewer — Wireframe Data Shapes
 
-Reference: `api-contract-v1.md §2` for full translate endpoint schema.
+Reference: `api-contracts.md §2` for full translate endpoint schema.
 
 ### 3.1 translated_text Field Format
 

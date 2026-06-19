@@ -26,7 +26,8 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from app.api.v1.endpoints.search import _sse_frame, _sse_generator, router
+from app.core.sse import sse_frame as _sse_frame
+from app.api.v1.endpoints.search import _sse_generator, router
 
 # ---------------------------------------------------------------------------
 # Helpers

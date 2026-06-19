@@ -6,7 +6,7 @@
 
 Mihai completed the backend slice of the SRS review. Here's what you need to check against your frontend components:
 
-- **FR-01** (upload): verify the `POST /api/v1/documents/` response shape — `docs/demo/api-contract-v1.md §1` has exact fields
+- **FR-01** (upload): verify the `POST /api/v1/documents/` response shape — `docs/demo/api-contracts.md §1` has exact fields
 - **FR-08** (progress bar): upload wireframe states are documented in `docs/wireframes/backend-api-for-wireframes.md §1` — match your component to each state
 - **FR-09** (side-by-side viewer): translation viewer data shapes in the wireframe doc §3
 
@@ -47,4 +47,4 @@ The SSE block is resolved. Backend API contract for wireframes is live at `docs/
 - Section 4 of the wireframe contract is your spec — DE document example, ä/ö/ü/ß rendering, glossary enforcement validation
 - The `glossary_terms_applied` badge (teal/green) shows term count; tooltip explains glossary enforcement
 
-Mihai's concrete deliverable: `docs/demo/api-contract-v1.md` is the data shape source of truth — wireframe doc references it by section number (DRY). Sprint 2 mid-point check-in: Jun 25.
+Mihai's concrete deliverable: `docs/demo/api-contracts.md` is the data shape source of truth — wireframe doc references it by section number (DRY). Sprint 2 mid-point check-in: Jun 25.

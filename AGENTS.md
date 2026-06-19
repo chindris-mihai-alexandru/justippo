@@ -393,7 +393,7 @@ POST /api/v1/translate/  (m2m100 EN→DE)       → 2-8s (warm/cold)
 GET  /api/v1/search/     (SSE streaming RAG)   → 1-6s first event
 ```
 
-**Full contract:** `docs/demo/api-contract-v1.md` (single source of truth)
+**Full contract:** `docs/demo/api-contracts.md` (single source of truth)
 
 ### Cold-Start Mitigation Strategy
 

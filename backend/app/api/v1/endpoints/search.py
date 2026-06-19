@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
-import json
 import logging
 from collections.abc import AsyncGenerator
 from typing import Any
@@ -24,6 +23,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from app.core.config import settings
+from app.core.sse import sse_frame
 from app.services.rag_service import HindsightRAGService
 
 logger = logging.getLogger(__name__)
@@ -47,25 +47,6 @@ class SearchResult(BaseModel):
     result_languages: list[str]
 
 
-# ── SSE frame helpers ──────────────────────────────────────────────────────────
-
-
-def _sse_frame(event: str, data: Any) -> str:
-    """
-    Encode a single SSE frame per the W3C EventSource spec:
-
-        event: <type>\\n
-        data: <json>\\n
-        \\n
-
-    Args:
-        event: SSE event type — one of "result", "error", "done".
-        data:  Payload — serialised to JSON.  Strings are passed as-is.
-    """
-    serialised = data if isinstance(data, str) else json.dumps(data, ensure_ascii=False)
-    return f"event: {event}\ndata: {serialised}\n\n"
-
-
 # ── Core SSE generator ─────────────────────────────────────────────────────────
 
 
@@ -79,52 +60,74 @@ async def _sse_generator(
     Async generator that streams typed SSE events for a single search request.
 
     Event sequence (happy path):
-        result  × N   — one per RAG chunk returned by HindsightRAGService.query()
-        done          — sentinel signalling end-of-stream
+        keepalive  × N   — ``: keepalive`` comment every 10s during RAG query wait
+        result     × N   — one per RAG chunk returned by HindsightRAGService.query()
+        done              — sentinel signalling end-of-stream
 
     Event sequence (upstream failure):
-        error   × 1   — message from the exception
-        done          — sentinel so the client can close cleanly
+        error     × 1    — message from the exception
+        done              — sentinel so the client can close cleanly
 
     Client disconnect:
         If ``await request.is_disconnected()`` returns True between yields the
         generator breaks immediately without raising or emitting further events.
+
+    Keepalive:
+        During the RAG query phase (which may take 1–15s), SSE comment lines
+        are emitted every 10 seconds to prevent proxy timeouts (Cloudflare 524)
+        and browser EventSource reconnect triggers. Once results start flowing,
+        data events are frequent enough that no keepalive is needed.
     """
     disconnected = False
 
     try:
-        try:
-            results: list[dict[str, Any]] = await asyncio.wait_for(
-                rag.query(q=q, top_k=top_k), timeout=15.0
-            )
-        except TimeoutError as exc:
-            logger.error("RAG query timed out after 15 seconds")
-            raise RuntimeError(
-                "RAG search timed out. The backend service may be starting up or unresponsive."
-            ) from exc
+        # ── RAG query with keepalive ────────────────────────────────────
+        # Use asyncio.wait with a shorter timeout so we can yield periodic
+        # SSE comment lines while the external RAG API is still processing.
+        query_task = asyncio.ensure_future(
+            asyncio.wait_for(rag.query(q=q, top_k=top_k), timeout=15.0)
+        )
 
+        _KEEPALIVE_INTERVAL = 10.0
+
+        while True:
+            done, _ = await asyncio.wait([query_task], timeout=_KEEPALIVE_INTERVAL)
+            if query_task in done:
+                results: list[dict[str, Any]] = query_task.result()
+                break
+
+            yield ": keepalive\n\n"
+
+            if await request.is_disconnected():
+                logger.debug("SSE client disconnected during RAG query (q=%r) — stopping", q)
+                query_task.cancel()
+                return
+
+        # ── Stream results ──────────────────────────────────────────────
         for result in results:
-            # Check for disconnect before each yield to avoid pointless work.
             if await request.is_disconnected():
                 logger.debug("SSE client disconnected during stream (q=%r) — stopping generator", q)
                 disconnected = True
                 break
 
-            yield _sse_frame("result", result)
+            yield sse_frame("result", result)
 
-            # Optional backpressure — disabled by default (SSE_CHUNK_DELAY_MS=0).
             if settings.SSE_CHUNK_DELAY_MS > 0:
                 await asyncio.sleep(settings.SSE_CHUNK_DELAY_MS / 1000)
 
+    except (TimeoutError, asyncio.TimeoutError):
+        logger.error("RAG query timed out after 15 seconds")
+        yield sse_frame(
+            "error",
+            {"message": "RAG search timed out. The backend service may be starting up or unresponsive."},
+        )
     except Exception as exc:  # noqa: BLE001
-        # GDPR: never log raw query — hash for correlation only (REM-6)
         q_hash = hashlib.sha256(q.encode()).hexdigest()[:8]
         logger.exception("Upstream RAG error for q_hash=%s: %s", q_hash, exc)
-        yield _sse_frame("error", {"message": str(exc)})
+        yield sse_frame("error", {"message": str(exc)})
 
-    # Always close with a done sentinel unless the client already left.
     if not disconnected:
-        yield _sse_frame("done", "[DONE]")
+        yield sse_frame("done", "[DONE]")
 
 
 # ── SSE response factory ───────────────────────────────────────────────────────
@@ -185,8 +188,8 @@ async def search_stream(
         logger.warning("HindsightRAGService unavailable — returning Sprint 1 stub SSE stream")
 
         async def _stub() -> AsyncGenerator[str, None]:
-            yield _sse_frame("result", {"sprint": 1, "message": "RAG not yet wired — Sprint 2"})
-            yield _sse_frame("done", "[DONE]")
+            yield sse_frame("result", {"sprint": 1, "message": "RAG not yet wired — Sprint 2"})
+            yield sse_frame("done", "[DONE]")
 
         generator = _stub()
 

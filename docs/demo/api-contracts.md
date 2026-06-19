@@ -146,6 +146,8 @@ Streams search results as Server-Sent Events. Uses `gdpr_consent` query param (o
 
 Each event is a JSON object on the `data:` line. Sprint 2 uses a flat schema from HindsightRAGService; Sprint 3 targets an enriched format with `sequence` fields and separate `citation` events (see Enriched Contract below).
 
+> **Keepalive:** During the RAG query phase (1–15s), SSE comment lines (`: keepalive`) are emitted every 10 seconds to prevent proxy timeouts. The EventSource API ignores comment lines, so no client-side handling is needed. Once results start flowing, data events are frequent enough that no keepalive is emitted.
+
 ```
 event: result
 data: {"id": "chunk-uuid", "text": "Relevant document excerpt...", "type": "world", "chunk_id": "chunk-001", "entities": [], "rank": 1}
@@ -185,7 +187,7 @@ data: {"type": "error", "data": {"error_code": "RAG_TIMEOUT", "message": "Vector
 **Connection behavior:**
 | Parameter | Value |
 |-----------|-------|
-| Keep-alive ping interval | 15s (FastAPI built-in) |
+| Keep-alive mechanism | SSE comment line (`: keepalive`) every 10s during the RAG query wait phase |
 | Cloudflare 524 timeout | 100s of no data |
 | Recommended client timeout | 30s for first event |
 | Max response duration | Unlimited (CF Workers) |
@@ -235,7 +237,7 @@ data: [DONE]
 
 **Mitigation implemented:**
 - Demo mode truncates input at `DEMO_MAX_CHARS` (default: 2000 characters).
-- Response includes `"truncated": true` so the frontend can show a notice.
+- Truncation is signalled by `[truncated for demo]` appended to the text (no `truncated` field in Sprint 2 response — see §2 above).
 - Error response if timeout still occurs:
 ```json
 {

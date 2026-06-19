@@ -61,7 +61,7 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 **FR-07**
 - Implementation: `backend/app/api/v1/endpoints/search.py` → `_sse_generator()` + `_sse_response()` factory
 - SSE event types: `result` (one per RAG chunk), `error` (upstream failure), `done` (end-of-stream sentinel `[DONE]`)
-- No separate `citation` event type in Sprint 2 — citation metadata is embedded in the `result` payload via RAG service sources. The `api-contract-v1.md` describes an enriched schema with `citation` events and `sequence` fields; that is the TARGET for Sprint 3.
+- No separate `citation` event type in Sprint 2 — citation metadata is embedded in the `result` payload via RAG service sources. The `api-contracts.md` describes an enriched schema with `citation` events and `sequence` fields; that is the TARGET for Sprint 3.
 - Keep-alive: `X-Accel-Buffering: no` header prevents proxy buffering; heartbeat is managed by the RAG service interval
 - Client disconnect: checked via `await request.is_disconnected()` between yields
 - Status: **IMPLEMENTED** (basic stream; enriched event types deferred to Sprint 3)
