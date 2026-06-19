@@ -123,7 +123,9 @@ async def _sse_generator(
         logger.error("RAG query timed out after 15 seconds")
         yield sse_frame(
             "error",
-            {"message": "RAG search timed out. The backend service may be starting up or unresponsive."},
+            {
+                "message": "RAG search timed out. The backend service may be starting up or unresponsive."
+            },
         )
     except Exception as exc:  # noqa: BLE001
         q_hash = hashlib.sha256(q.encode()).hexdigest()[:8]
