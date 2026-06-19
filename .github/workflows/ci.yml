@@ -38,7 +38,7 @@ jobs:
   # ── Change detection (<5s) ───────────────────────────────────────────────────
   changes:
     name: Detect changes
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 2
     permissions:
       contents: read
@@ -66,7 +66,7 @@ jobs:
     if: |
       needs.changes.outputs.backend == 'true' ||
       (github.ref == 'refs/heads/main' && github.event_name == 'push')
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 6
     permissions:
       contents: read
@@ -154,7 +154,7 @@ jobs:
     if: |
       needs.changes.outputs.frontend == 'true' ||
       (github.ref == 'refs/heads/main' && github.event_name == 'push')
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 12
     permissions:
       contents: read
@@ -294,7 +294,7 @@ jobs:
   # Matrix: success/skipped → pass. failure/cancelled → fail.
   ci-ok:
     name: CI OK
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 1
     needs: [backend, frontend]
     if: always()
@@ -317,7 +317,7 @@ jobs:
   # ── Deploy ───────────────────────────────────────────────────────────────────
   deploy:
     name: Deploy to Cloudflare
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 12
     permissions:
       contents: read
@@ -480,7 +480,7 @@ jobs:
   # No BROWSERSTACK_LOCAL tunnel needed — we test the public deployed URL.
   e2e-browserstack:
     name: BrowserStack E2E (Firefox + WebKit)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 20
     needs: [deploy]
     if: |
