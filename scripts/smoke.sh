@@ -56,7 +56,8 @@ for _ in 1 2 3; do
     echo "  ✓ Backend warmed"
     break
   fi
-  [ $_ -lt 3 ] && sleep 2
+  # Sleep 2 between retries even after last iteration (2s waste is negligible)
+  sleep 2
 done
 
 # ── Checks (each runs as a background subshell; exit 1 = failure) ────────────
@@ -64,8 +65,8 @@ done
 _check_backend_health() {
   local out
   out="$(_with_retry "health" 3 3 \
-    sh -c 'curl -sf --max-time 12 "$1/api/v1/health/" 2>/dev/null || true' _ "$API_URL")" || {
-    echo "  [✗] Backend /api/v1/health/ — got: $(echo "$out" | head -c 200) (after 3 attempts)"
+    sh -c 'curl -sf --max-time 12 "$1/api/v1/health/" 2>/dev/null' _ "$API_URL")" || {
+    echo "  [✗] Backend /api/v1/health/ — empty response after 3 attempts (cold-start timeout)"
     exit 1
   }
   if echo "$out" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('status')=='ok'" 2>/dev/null; then
@@ -87,13 +88,21 @@ _check_frontend() {
 }
 
 _check_api_404() {
+  # Wrapper: always prints the HTTP code (or "000" on connection failure),
+  # exits 0 only on 404. This lets _with_retry retry on anything but 404.
+  _fetch_404_code() {
+    local code
+    code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 \
+      -H "X-GDPR-Consent: smoke-test" "$1/api/v1/nonexistent" 2>/dev/null)
+    echo "${code:-000}"
+    [ "$code" = "404" ]
+  }
   local out
-  out="$(_with_retry "404" 5 3 \
-    sh -c 'curl -s -o /dev/null -w "%{http_code}" --max-time 10 \
-      -H "X-GDPR-Consent: smoke-test" "$1/api/v1/nonexistent" 2>/dev/null' _ "$API_URL")"
+  out="$(_with_retry "404" 5 3 _fetch_404_code "$API_URL")"
   case "$out" in
     404) echo "  [✓] API 404 returns 404"; return 0;;
     000) echo "  [✗] API 404 expected 404, got 000 (connection reset after 5 attempts)"; exit 1;;
+    "")  echo "  [✗] API 404 expected 404, got empty (connection lost)"; exit 1;;
     *)   echo "  [✗] API 404 expected 404, got $out"; exit 1;;
   esac
 }
@@ -101,8 +110,8 @@ _check_api_404() {
 _check_readiness() {
   local out
   out="$(_with_retry "readiness" 3 3 \
-    sh -c 'curl -sf --max-time 12 "$1/api/v1/health/ready" 2>/dev/null || true' _ "$API_URL")" || {
-    echo "  [✗] Readiness probe — got: $(echo "$out" | head -c 200) (after 3 attempts)"
+    sh -c 'curl -sf --max-time 12 "$1/api/v1/health/ready" 2>/dev/null' _ "$API_URL")" || {
+    echo "  [✗] Readiness probe — empty response after 3 attempts (cold-start timeout)"
     exit 1
   }
   if echo "$out" | python3 -c "import sys,json; d=json.load(sys.stdin); assert 'dependencies' in d" 2>/dev/null; then
