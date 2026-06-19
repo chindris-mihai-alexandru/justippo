@@ -327,8 +327,8 @@ async def test_call_m2m100_auto_source_defaults_to_en() -> None:
         await svc._call_m2m100(text="Hello", source_lang="auto", target_lang="de")
 
     assert len(captured) == 1
-    # "auto" maps to "en" ISO then to "english" full name for m2m100
-    assert captured[0]["source_lang"] == "english"
+    # "auto" maps to "en" ISO code per Cloudflare Workers AI schema
+    assert captured[0]["source_lang"] == "en"
 
 
 # ---------------------------------------------------------------------------
@@ -454,3 +454,73 @@ async def test_glossary_enforcement_extraction_failure_is_non_fatal() -> None:
         )
 
     assert result[0]["text"] == "Der Aufenthaltstitel ist gültig."
+
+
+@pytest.mark.asyncio
+async def test_glossary_enforcement_leaves_correct_translation_unchanged() -> None:
+    """If the canonical target term is already present, do not post-edit."""
+    svc = TranslationService()
+    input_pages = [{"page": 1, "text": "The residence permit is valid."}]
+    translated_pages = [{"page": 1, "text": "Der Aufenthaltstitel ist gültig."}]
+    mock_term = _make_glossary_term(
+        term_en="residence permit",
+        term_de="Aufenthaltstitel",
+        term_fr="titre de séjour",
+        mistranslations=["Aufenthaltserlaubnis"],
+    )
+
+    with patch("app.services.translation_service.extract_terms", return_value=[mock_term]):
+        result = svc._apply_glossary_enforcement(
+            input_pages,
+            translated_pages,
+            source_lang="en",
+            target_lang="de",
+        )
+
+    assert result[0]["text"] == "Der Aufenthaltstitel ist gültig."
+
+
+@pytest.mark.asyncio
+async def test_glossary_enforcement_replaces_source_term_leakage() -> None:
+    """Fallback path: source term leaked untranslated into target text."""
+    svc = TranslationService()
+    input_pages = [{"page": 1, "text": "The residence permit is valid."}]
+    translated_pages = [{"page": 1, "text": "Der residence permit ist gültig."}]
+    mock_term = _make_glossary_term(
+        term_en="residence permit",
+        term_de="Aufenthaltstitel",
+        term_fr="titre de séjour",
+    )
+
+    with patch("app.services.translation_service.extract_terms", return_value=[mock_term]):
+        result = svc._apply_glossary_enforcement(
+            input_pages,
+            translated_pages,
+            source_lang="en",
+            target_lang="de",
+        )
+
+    assert result[0]["text"] == "Der Aufenthaltstitel ist gültig."
+
+
+@pytest.mark.asyncio
+async def test_glossary_enforcement_multi_word_mistranslation_replacement() -> None:
+    svc = TranslationService()
+    input_pages = [{"page": 1, "text": "Please show your identity card."}]
+    translated_pages = [{"page": 1, "text": "Bitte zeigen Sie Ihren Personalausweis."}]
+    mock_term = _make_glossary_term(
+        term_en="identity card",
+        term_de="Identitätskarte",
+        term_fr="carte d'identité",
+        mistranslations=["Personalausweis"],
+    )
+
+    with patch("app.services.translation_service.extract_terms", return_value=[mock_term]):
+        result = svc._apply_glossary_enforcement(
+            input_pages,
+            translated_pages,
+            source_lang="en",
+            target_lang="de",
+        )
+
+    assert result[0]["text"] == "Bitte zeigen Sie Ihren Identitätskarte."

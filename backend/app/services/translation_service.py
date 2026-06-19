@@ -366,11 +366,10 @@ class TranslationService:
         Raises:
             TranslationError: on non-2xx response or API-level error.
         """
-        # m2m100 requires full language names ("english", not "en").
-        # "auto" defaults to English (most common source in EU doc use case).
-        iso_source = source_lang if source_lang != "auto" else "en"
-        full_source = _ISO_TO_M2M100_LANG.get(iso_source, iso_source)
-        full_target = _ISO_TO_M2M100_LANG.get(target_lang, target_lang)
+        # Cloudflare Workers AI m2m100-1.2b REST schema specifies language codes
+        # (e.g. "en", not "english") per the official sync-input.json schema.
+        # "auto" defaults to English for the common EU document source case.
+        payload_source = source_lang if source_lang != "auto" else "en"
 
         url = get_gateway_url("workers-ai", "@cf/meta/m2m100-1.2b")
         headers = {
@@ -379,8 +378,8 @@ class TranslationService:
         }
         payload = {
             "text": text,
-            "source_lang": full_source,
-            "target_lang": full_target,
+            "source_lang": payload_source,
+            "target_lang": target_lang,
         }
 
         async with httpx.AsyncClient(timeout=timeout) as client:
