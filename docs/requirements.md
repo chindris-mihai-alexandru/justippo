@@ -11,7 +11,7 @@
 
 ## 1. Overview
 
-EvidenceEU is a multilingual document intelligence platform for cross-border users in Europe (migrants, legal professionals, HR departments). It provides RAG-powered search across EU public documents, layout-preserving translation (EN/DE/FR), and secure cross-border document exchange via Matrix protocol.
+EvidenceEU is a multilingual document intelligence platform for cross-border users in Europe (migrants, legal professionals, HR departments). It provides RAG-powered search across EU public documents, plain text translation (EN/DE/FR; layout-preserving via BabelDOC in community tier), and secure cross-border document exchange via Matrix protocol.
 
 **Primary users:** Cross-border migrants, legal professionals, HR departments
 **Phase 1 scope:** Administrative and legal documents, EN/DE/FR only
@@ -59,11 +59,12 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 - Status: **IMPLEMENTED** — 6 unit tests covering all paths
 
 **FR-07**
-- Implementation: `backend/app/api/v1/endpoints/search.py` → `search_stream()` generator with `EventSourceResponse`
-- SSE event types: `result`, `citation`, `done`, `error` — each carries a `sequence` int
-- Keep-alive: FastAPI/sse-starlette emits `: ping` comment every 15s (built-in)
-- Client disconnect: checked via `request.is_disconnected()` between yields
-- Status: **IMPLEMENTED**
+- Implementation: `backend/app/api/v1/endpoints/search.py` → `_sse_generator()` + `_sse_response()` factory
+- SSE event types: `result` (one per RAG chunk), `error` (upstream failure), `done` (end-of-stream sentinel `[DONE]`)
+- No separate `citation` event type in Sprint 2 — citation metadata is embedded in the `result` payload via RAG service sources. The `api-contract-v1.md` describes an enriched schema with `citation` events and `sequence` fields; that is the TARGET for Sprint 3.
+- Keep-alive: `X-Accel-Buffering: no` header prevents proxy buffering; heartbeat is managed by the RAG service interval
+- Client disconnect: checked via `await request.is_disconnected()` between yields
+- Status: **IMPLEMENTED** (basic stream; enriched event types deferred to Sprint 3)
 
 **FR-13**
 - Implementation: `backend/app/api/v1/endpoints/health.py`
@@ -71,6 +72,36 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 - `/api/v1/health/ready` → readiness (all dependencies)
 - `/api/v1/health/pipeline` → per-component status: OCR, translation, RAG, glossary — for demo pre-flight
 - Status: **IMPLEMENTED** (sprint 2: pipeline endpoint added 2026-06-19)
+
+**FR-05** — EU document indexing
+- Implementation: `backend/app/services/rag_service.py` → `HindsightRAGService` with `ingest()` and `ingest_document()` methods
+- Indexing is delegated to the Hindsight service (HTTP). The RAG service supports chunking, upsert with dedup, and metadata tagging. The search endpoint catches `ImportError` and falls back to a stub stream when `hindsight-client` is absent.
+- Gap: upload pipeline (`documents.py`) does not auto-index after OCR — indexing requires a manual `ingest_document()` call.
+- Status: **IMPLEMENTED** (query + ingest service; auto-indexing on upload not wired)
+
+**FR-06** — Cross-language RAG retrieval
+- Implementation: `HindsightRAGService.query()` with glossary query expansion via `_expand_query_with_glossary()`
+- Cross-language is achieved by expanding the query with canonical terms in all 3 supported languages (EN/DE/FR) before dispatch to Hindsight's 4-way hybrid search (dense, BM25, rerank, graph).
+- Status: **IMPLEMENTED** (cross-language via glossary expansion; Sprint 3 enriched SSE schema pending)
+
+**FR-10** — Cross-border document comparison view
+- Implementation: NOT YET BUILT. Scheduled for Sprint 3.
+- Status: **NOT IMPLEMENTED (Sprint 3)**
+
+**FR-11** — Matrix protocol document exchange
+- Implementation: `backend/app/api/v1/endpoints/exchange.py` → `send_document()`, `create_room()`, `get_room_events()`
+- Gated by `require_feature("ENABLE_MATRIX_EXCHANGE")` — returns 403 if feature flag is off
+- Matrix client: `backend/app/integrations/matrix/client.py` → `MatrixClient`
+- Status: **IMPLEMENTED (feature-flagged)** — endpoints exist, gated behind `ENABLE_MATRIX_EXCHANGE`
+
+**FR-12** — Glossary API endpoint
+- Implementation: NO REST ENDPOINT EXISTS. The glossary service (`app/services/glossary_service.py`) is used internally by `TranslationService._apply_glossary_enforcement()` for post-translation replacement, but there is no public `GET /api/v1/glossary` endpoint.
+- Status: **NOT IMPLEMENTED** — internal glossary usage works; REST endpoint pending
+
+**FR-14** — EN/DE/FR language support
+- Implementation: `TranslationService._call_m2m100()` sends ISO 639-1 codes, restricted to `{"en", "de", "fr"}` via `_SUPPORTED_LANGUAGES` frozenset.
+- Translation accuracy: 26 test cases in `docs/testing/translation-test-cases.yaml` covering all 6 language pairs.
+- Status: **IMPLEMENTED** — 3 languages, 6 pairs, glossary enforcement, accuracy test suite
 
 ---
 
@@ -88,6 +119,8 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 | NFR-08 | All code shall pass CI checks (ruff linting, mypy type checking, pytest, Vitest) before merging to main | High | Maintainability — Modifiability | CI pipeline | .github/workflows/ci.yml |
 | NFR-09 | The frontend shall be deployed on Cloudflare Pages with a global CDN p95 load time of ≤ 3 seconds | High | Performance Efficiency — Time behaviour | #10, #28 | Datadog RUM (frontend) |
 | NFR-10 | Matrix protocol document exchange shall use end-to-end encryption (E2EE) with TI-Messenger compatible setup | High | Security — Integrity | #23 | Manual (Sprint 3) |
+
+---
 
 ### NFR Backend Implementation Notes (Mihai Chindriș, 2026-06-19)
 
@@ -138,12 +171,12 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 | FR-04 | Legal terms translated consistently across document | #32 | Sprint 2 | tests/unit/test_translation_service.py |
 | FR-05 | User queries EU regulation in their language | #9, #25 | Sprint 1, 3 | pytest (#34) |
 | FR-06 | Cross-language RAG retrieval with citations | #8 | Sprint 1 | pytest (#34) |
-| FR-07 | Results stream progressively (no full-page wait) | #16 | Sprint 2 | tests/unit/test_coverage_gaps.py |
+| FR-07 | Results stream progressively via SSE (result/error/done events) | #16 | Sprint 2 | tests/unit/test_coverage_gaps.py |
 | FR-08 | User sees upload progress and OCR status | #17 | Sprint 2 | Playwright E2E (#36) |
 | FR-09 | Side-by-side multilingual viewer | #18 | Sprint 2 | Playwright E2E (#36) |
-| FR-10 | Cross-border document comparison | #24 | Sprint 3 | Playwright E2E (#36) |
-| FR-11 | Secure document sharing via Matrix | #23 | Sprint 3 | Manual |
-| FR-12 | Glossary API for term lookup | #32 | Sprint 2 | pytest (#34) |
+| FR-10 | Cross-border document comparison | #24 | Sprint 3 | NOT YET BUILT |
+| FR-11 | Secure document sharing via Matrix (feature-flagged) | #23 | Sprint 3 | exchange.py (gated) |
+| FR-12 | Glossary API for term lookup | #32 | Sprint 2 | NOT IMPLEMENTED — internal only |
 | FR-13 | Health check endpoints (liveness/readiness/pipeline) | #8 | Sprint 2 | tests/unit/test_demo_pipeline.py |
 | FR-14 | EN/DE/FR language support | #14, #25 | Sprint 2, 3 | tests/integration/test_translation_accuracy.py |
 | NFR-01 | Query latency ≤ 5s (p95) | #8, #16 | Sprint 3 | OCR benchmark (250ms mean); SSE load test [EVIDENCE NEEDED] |
@@ -179,6 +212,8 @@ The EvidenceEU backend runs inside Cloudflare Python Workers (Pyodide/WebAssembl
 | No subprocess | `subprocess`, `os.fork`, `multiprocessing` are unavailable. | NFR-02 |
 | No disk I/O | No persistent filesystem. All state is in-memory (ephemeral). | NFR-04 (compliance by architecture) |
 | Cold start latency | First request to an idle Worker takes 2–5s extra (V8 isolate + Pyodide/WASM init). Excluded from steady-state p95. | NFR-01 |
+| No `sentry-sdk` | `sentry-sdk` uses `threading.Lock`, `socket`, `ssl` — all non-functional. Custom Sentry envelope forwarder at `app/integrations/sentry.py` uses `httpx` instead. | NFR-01 (observability) |
+| No `ddtrace` | `ddtrace` uses `socket`, `threading`, native C extensions — all non-functional. Custom Datadog metrics forwarder at `app/integrations/datadog.py` uses `httpx` instead. | NFR-01 (observability) |
 | Limited stdlib | Some stdlib modules are missing or shimmed (e.g., `sys.modules` injection required for module resolution — see `worker.py`). | NFR-08 (deployment complexity) |
 | In-memory job store | `TranslationJob` objects live in module-level `_jobs` dict. Lost on Worker restart. Sprint 3 wires to D1. | NFR-04 |
 
@@ -191,3 +226,4 @@ The EvidenceEU backend runs inside Cloudflare Python Workers (Pyodide/WebAssembl
 | 1.0 | 2026-05-27 | Mihai Chindriș (AdaL) | Initial scaffold from use-case.md, ADRs, GitHub issues |
 | 1.1 | 2026-06-19 | Mihai Chindriș | Backend slice review: FR-02/03/04/07/13 implementation notes, NFR evidence citations, Pyodide constraint catalog |
 | 1.2 | 2026-06-19 | Mihai Chindriș | Corrected FR-03 status (layout preservation PARTIAL — m2m100 only), added ISO 25010:2023 column to NFRs |
+| 1.3 | 2026-06-19 | Mihai Chindriș | Overview fix (layout-preserving → plain text), FR-07 SSE event types corrected, FR-05/06/10/11/12/14 implementation notes, Section 6 Pyodide constraints expanded (sentry-sdk/ddtrace) |

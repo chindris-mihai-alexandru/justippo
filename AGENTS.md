@@ -361,11 +361,12 @@ SRS releases use annotated git tags with format: `v{MAJOR}.{MINOR}-srs`
 ```bash
 git tag -a v1.0-srs -m "SRS v1.0 — initial scaffold"
 git tag -a v1.2-srs -m "SRS v1.2 — backend slice reviewed (NFR evidence, FR implementation notes, Pyodide constraints)"
+git tag -a v1.3-srs -m "SRS v1.3 — backend slice expanded (FR-05/06/10/11/12/14 impl notes, Section 6 expanded, api-contract shapes corrected to match backend)"
 git push origin --tags
 ```
 
-Current: `v1.2-srs` (2026-06-19, Mihai Chindriș backend review)
-Next: `v1.3-srs` after Akira fills [EVIDENCE NEEDED] items and Ahmed verifies FR-01/08/09
+Current: `v1.3-srs` (2026-06-19, Mihai Chindriș backend slice — FR-05/06/10/11/12/14 impl notes, Section 6 expanded, api-contract shapes corrected to match backend)
+Next: `v1.4-srs` after Akira fills [EVIDENCE NEEDED] items and Ahmed verifies FR-01/08/09
 
 ## Pyodide Constraint Catalog
 

@@ -3,7 +3,7 @@
 **Author:** Mihai Chindriș (Backend)  
 **Audience:** Ahmed Hassan (Frontend), Karen Mariano (Translation QA)  
 **Date:** 2026-06-19  
-**Status:** LIVE — single source of truth for the Sprint 2 demo flow
+**Status:** LIVE — Sprint 2 actual shapes documented below. Enriched SSE schema (Sprint 3 target) marked separately.
 
 ---
 
@@ -38,11 +38,14 @@ Fields:
 **Response (200):**
 ```json
 {
-  "document_id": "uuid-v4",
-  "ocr_text": "Full extracted text...",
-  "confidence": 0.92,
-  "processing_time_ms": 3200,
-  "page_count": 2
+  "doc_id": "uuid-v4",
+  "status": "processed",
+  "ephemeral": true,
+  "page_count": 2,
+  "pages": [
+    {"page": 1, "text": "Full extracted text...", "confidence": 0.92},
+    {"page": 2, "text": "Continued text...", "confidence": 0.88}
+  ]
 }
 ```
 
@@ -70,38 +73,40 @@ Fields:
 
 ### `POST /api/v1/translate/`
 
-Translates extracted text between supported languages (EN/DE/FR).
+Translates extracted text between supported languages (EN/DE/FR). Accepts OCR pages from a prior upload or runs on empty content (stub mode).
 
 **Request:**
 ```json
 {
   "document_id": "uuid-from-upload",
-  "source_lang": "en",
-  "target_lang": "de"
+  "source_language": "en",
+  "target_language": "de",
+  "preserve_layout": true,
+  "pages": [
+    {"page": 1, "text": "The residence permit is valid for five years."}
+  ]
 }
 ```
 
-OR inline text mode (for demo without prior upload):
-```json
-{
-  "text": "The residence permit is valid for five years.",
-  "source_lang": "en",
-  "target_lang": "de"
-}
-```
+The `pages` array is optional. Omit to run in stub mode (empty result) for demo fallback.
 
 **Response (200):**
 ```json
 {
   "job_id": "uuid-v4",
-  "translated_text": "Die Aufenthaltserlaubnis ist fünf Jahre gültig.",
-  "source_lang": "en",
-  "target_lang": "de",
-  "processing_time_ms": 2800,
-  "glossary_terms_applied": 1,
-  "truncated": false
+  "status": "done",
+  "translated_pages": [
+    {
+      "page": 1,
+      "text": "Die Aufenthaltserlaubnis ist fünf Jahre gültig."
+    }
+  ],
+  "error": null,
+  "download_url": null
 }
 ```
+
+**Glossary enforcement note:** `glossary_terms_applied` count is not in the actual response schema in Sprint 2. Karen should verify glossary enforcement by comparing raw m2m100 output vs post-glossary output via the pipeline health check.
 
 **Expected latencies:**
 | Input size | Latency (warm) | Latency (cold) |
@@ -112,13 +117,13 @@ OR inline text mode (for demo without prior upload):
 
 **Chunking behavior (demo mode):**
 - Texts > 2000 characters are truncated (configurable via `DEMO_MAX_CHARS`).
-- `"truncated": true` is set in the response.
+- `"truncated": true` is signalled via `job.output_path = "truncated"` in the service.
 - The translated output ends with `[truncated for demo]`.
 - This prevents m2m100 timeouts during live presentation.
 
 **Known limitation:** m2m100-1.2b does not preserve table formatting or column layout. Translated text is returned as flowing paragraphs.
 
-**Glossary enforcement:** After m2m100 translation, known terms (e.g., "residence permit" → "Aufenthaltstitel") are post-edited using the glossary service. `glossary_terms_applied` reports how many replacements were made.
+**Glossary enforcement:** After m2m100 translation, known terms (e.g., "residence permit" → "Aufenthaltstitel") are post-edited using the glossary service.
 
 ---
 
@@ -128,9 +133,27 @@ OR inline text mode (for demo without prior upload):
 
 Streams search results as Server-Sent Events. Uses `gdpr_consent` query param because the browser `EventSource` API cannot send custom headers.
 
-**SSE Event Schema:**
+**SSE Event Schema (Sprint 2 — actual):**
 
-Each event is a JSON object on the `data:` line:
+Each event is a JSON object on the `data:` line. Sprint 2 uses a flat schema from HindsightRAGService; Sprint 3 targets an enriched format with `sequence` fields and separate `citation` events (see Enriched Contract below).
+
+```
+event: result
+data: {"id": "chunk-uuid", "text": "Relevant document excerpt...", "type": "world", "chunk_id": "chunk-001", "entities": [], "rank": 1}
+
+event: done
+data: [DONE]
+```
+
+**Error event (mid-stream):**
+```
+event: error
+data: {"message": "RAG search timed out. The backend service may be starting up or unresponsive."}
+```
+
+**SSE Event Schema (Sprint 3 — enriched target):**
+
+The enriched format adds `sequence` for dedup, separate `citation` events, and structured `done`/`error` envelopes:
 
 ```
 event: result
@@ -141,10 +164,7 @@ data: {"type": "citation", "data": {"source": "EU Directive 2003/109/EC", "page"
 
 event: done
 data: {"type": "done", "data": {"total_results": 5, "processing_time_ms": 1200}, "sequence": 3}
-```
 
-**Error event (mid-stream):**
-```
 event: error
 data: {"type": "error", "data": {"error_code": "RAG_TIMEOUT", "message": "Vector search timed out", "retryable": true}, "sequence": 4}
 ```
@@ -157,30 +177,27 @@ data: {"type": "error", "data": {"error_code": "RAG_TIMEOUT", "message": "Vector
 | Recommended client timeout | 30s for first event |
 | Max response duration | Unlimited (CF Workers) |
 
-**Reconnect guidance for Ahmed's frontend:**
+**Reconnect guidance for Ahmed's frontend (Sprint 2):**
 1. Use `EventSource` with `withCredentials: false`.
 2. If connection drops (no `done` event received), retry after 2s with exponential backoff (max 3 retries).
-3. Track `sequence` numbers — if a reconnect yields duplicate sequences, deduplicate client-side.
-4. On `error` event with `retryable: true`, close connection and retry the full query.
+3. Sprint 2 events have no `sequence` field — deduplication is not needed.
+4. Sprint 3: track `sequence` numbers for dedup on reconnect.
+5. On `error` event, close connection and retry the full query.
 
-**Example: Full EN→DE query with 3 SSE events:**
+**Example: Full EN→DE query response (Sprint 2):**
 
 Request:
 ```
-GET /api/v1/search/?q=Aufenthaltstitel+verlängern&lang=de&gdpr_consent=demo
+GET /api/v1/search/?q=Aufenthaltstitel%20verlängern&top_k=5
 ```
 
 Response stream:
 ```
 event: result
-data: {"type": "result", "data": {"title": "Aufenthaltstitel-Verlängerung", "snippet": "Die Verlängerung eines Aufenthaltstitels...", "score": 0.94, "document_id": "abc-123"}, "sequence": 1}
-
-event: citation
-data: {"type": "citation", "data": {"source": "AufenthG §8", "page": 1, "relevance": 0.89}, "sequence": 2}
+data: {"id": "chunk-abc", "text": "Die Verlängerung eines Aufenthaltstitels richtet sich nach §8 AufenthG...", "type": "world", "chunk_id": "chunk-abc", "entities": [], "rank": 1}
 
 event: done
-data: {"type": "done", "data": {"total_results": 1, "processing_time_ms": 890}, "sequence": 3}
-
+data: [DONE]
 ```
 
 ---

@@ -30,12 +30,17 @@ Reference: `api-contract-v1.md §1` for full request/response schema.
 
 ```
 // complete state — fields consumed by the upload result card
+// ACTUAL Sprint 2 response shape (see api-contract-v1.md §1)
 {
-  document_id: string,       // pass to translate endpoint
-  ocr_text: string,          // show first 200 chars as preview
-  confidence: number,        // show as "Quality: 92%" badge
-  processing_time_ms: number,// show as "Processed in 3.2s" subtitle
-  page_count: number         // show as "2 pages"
+  doc_id: string,            // pass to translate endpoint as document_id
+  status: string,            // "processed"
+  ephemeral: boolean,        // always true
+  page_count: number,        // show as "2 pages"
+  pages: [{                  // per-page OCR results
+    page: number,
+    text: string,            // show first 200 chars of page 1 as preview
+    confidence: number|null  // show avg as "Quality: 92%" badge (null when Tesseract)
+  }]
 }
 ```
 
@@ -65,6 +70,16 @@ Reference: `api-contract-v1.md §3` for full SSE event schema and connection par
 
 ### 2.1 Each SSE Event Type Mapped to a UI State
 
+**Sprint 2 (actual) — flat schema from HindsightRAGService:**
+
+| Event type | What the UI renders |
+|------------|-------------------|
+| `result` | **Citation card appears** — show `text` excerpt, `rank` as position, `type` as chip |
+| `done` | **Spinner stops**, notify user results complete |
+| `error` | **Error banner**: `message` text + "Try again" button |
+
+**Sprint 3 (enriched target) — adds `sequence` and separate `citation` events:**
+
 | Event type | `sequence` | What the UI renders |
 |------------|-----------|-------------------|
 | `result` | 1, 2, 3… | **Citation card appears** — title, snippet, relevance score bar |
@@ -75,7 +90,17 @@ Reference: `api-contract-v1.md §3` for full SSE event schema and connection par
 ### 2.2 Fields per Event Type
 
 ```typescript
-// "result" event — render a citation card
+// Sprint 2 ACTUAL — "result" event is a raw HindsightRAGService chunk
+{
+  id: string,            // chunk UUID
+  text: string,          // document excerpt — render as card body
+  type: string,          // "world" | "experience"
+  chunk_id: string,
+  entities: object[],    // extracted entities (may be empty)
+  rank: number           // relevance rank 1..top_k
+}
+
+// Sprint 3 ENRICHED — "result" event
 {
   type: "result",
   data: {
@@ -87,7 +112,7 @@ Reference: `api-contract-v1.md §3` for full SSE event schema and connection par
   sequence: number
 }
 
-// "citation" event — append source chip to card
+// Sprint 3 ENRICHED — "citation" event (append source chip to card)
 {
   type: "citation",
   data: {
@@ -98,7 +123,7 @@ Reference: `api-contract-v1.md §3` for full SSE event schema and connection par
   sequence: number
 }
 
-// "done" event — stop spinner
+// Sprint 3 ENRICHED — "done" event (stop spinner)
 {
   type: "done",
   data: {
@@ -108,7 +133,7 @@ Reference: `api-contract-v1.md §3` for full SSE event schema and connection par
   sequence: number
 }
 
-// "error" event — show banner
+// Sprint 3 ENRICHED — "error" event (show banner)
 {
   type: "error",
   data: {
@@ -122,12 +147,20 @@ Reference: `api-contract-v1.md §3` for full SSE event schema and connection par
 
 ### 2.3 Streaming Sequence — What the User Sees
 
+**Sprint 2 (actual):**
 ```
-t=0ms   User submits query → spinner appears, "Searching…"
-t=200ms First "result" event → citation card #1 slides in
-t=400ms Second "result" event → citation card #2 slides in
-t=500ms "citation" event → source chip attaches to card #1
-t=800ms "done" event → spinner stops, "Found 3 results in 0.8s"
+t=0ms    User submits query → spinner appears, "Searching…"
+t=200ms  "result" event → citation card slides in with text excerpt
+t=1200ms "done" event → spinner stops, "Search complete"
+```
+
+**Sprint 3 (enriched target):**
+```
+t=0ms    User submits query → spinner appears, "Searching…"
+t=200ms  First "result" event → citation card #1 slides in
+t=400ms  Second "result" event → citation card #2 slides in
+t=500ms  "citation" event → source chip attaches to card #1
+t=800ms  "done" event → spinner stops, "Found 3 results in 0.8s"
 ```
 
 Progressive rendering: cards appear as events arrive, not all at once.
@@ -209,16 +242,20 @@ Reference: `api-contract-v1.md §2` for full translate endpoint schema.
 `. Single newlines within a paragraph are preserved.
 
 ```typescript
-// Translation viewer — fields consumed
+// Translation viewer — ACTUAL Sprint 2 response shape
 {
   job_id: string,                // for job status polling
-  translated_text: string,       // plain UTF-8, display in <pre> or whitespace-pre div
-  source_lang: string,           // "en" — show as language chip
-  target_lang: string,           // "de" — show as language chip
-  processing_time_ms: number,    // "Translated in 2.8s" subtitle
-  glossary_terms_applied: number,// show as "Glossary: 3 terms enforced" badge
-  truncated: boolean             // show warning banner if true (demo mode)
+  status: string,                // "done" | "failed" | "processing"
+  translated_pages: [{           // per-page translations
+    page: number,
+    text: string                 // plain UTF-8, display in <pre> or whitespace-pre div
+  }],
+  error: string | null,          // null when status="done"
+  download_url: string | null    // Sprint 3: R2 signed URL
 }
+
+// Sprint 2 caveat: no glossary_terms_applied count in response.
+// Karen validates glossary enforcement by inspecting translated text directly.
 ```
 
 ### 3.2 glossary_terms_applied — UI Representation
@@ -269,59 +306,63 @@ A complete example of the data flowing through all three wireframe screens for a
 
 ### 4.1 Example: Aufenthaltstitel document
 
-**Upload response:**
+**Upload response (Sprint 2 actual):**
 ```json
 {
-  "document_id": "de-residence-permit-abc123",
-  "ocr_text": "Aufenthaltstitel
-Dieser Aufenthaltstitel berechtigt den Inhaber zum Aufenthalt in der Bundesrepublik Deutschland...",
-  "confidence": 0.94,
-  "processing_time_ms": 2800,
-  "page_count": 1
+  "doc_id": "de-residence-permit-abc123",
+  "status": "processed",
+  "ephemeral": true,
+  "page_count": 1,
+  "pages": [
+    {
+      "page": 1,
+      "text": "Aufenthaltstitel\nDieser Aufenthaltstitel berechtigt den Inhaber zum Aufenthalt in der Bundesrepublik Deutschland...",
+      "confidence": 0.94
+    }
+  ]
 }
 ```
 
 **Upload card wireframe state (complete):**
 - Title: "Aufenthaltstitel.pdf"
-- Quality badge: "94% confidence" (green)
-- "1 page · Processed in 2.8s"
-- Preview: first 200 chars of `ocr_text`
+- Quality badge: "94% confidence" (green) — compute as avg of `pages[*].confidence`
+- "1 page"
+- Preview: first 200 chars of `pages[0].text`
 
 **Translation response (DE→EN):**
 ```json
 {
   "job_id": "job-xyz789",
-  "translated_text": "Residence Permit
-This residence permit entitles the holder to reside in the Federal Republic of Germany...",
-  "source_lang": "de",
-  "target_lang": "en",
-  "processing_time_ms": 3200,
-  "glossary_terms_applied": 2,
-  "truncated": false
+  "status": "done",
+  "translated_pages": [
+    {
+      "page": 1,
+      "text": "Residence Permit\nThis residence permit entitles the holder to reside in the Federal Republic of Germany..."
+    }
+  ],
+  "error": null,
+  "download_url": null
 }
 ```
 
 **Translation viewer wireframe state:**
-- Left panel: original DE text with `lang="de"` attribute
-- Right panel: translated EN text
-- Language chips: 🇩🇪 DE → 🇬🇧 EN
-- Glossary badge: "✓ 2 terms enforced"
+- Left panel: original DE text from `pages[0].text` with `lang="de"` attribute
+- Right panel: translated EN text from `translated_pages[0].text`
+- Language chips: DE → EN
+- Glossary badge: not returned in Sprint 2 response; Karen validates enforcement manually
 
 **SSE search query (in DE):**
 ```
-GET /api/v1/search/?q=Aufenthaltstitel+verlängern&lang=de&gdpr_consent=accepted
+GET /api/v1/search/?q=Aufenthaltstitel+verlängern&top_k=5
 ```
 
-**SSE events sequence:**
+**SSE events sequence (Sprint 2 actual):**
 ```
 event: result
-data: {"type":"result","data":{"title":"Aufenthaltstitel-Verlängerung","snippet":"Die Verlängerung eines Aufenthaltstitels richtet sich nach §8 AufenthG...","score":0.94,"document_id":"aufentg-sec8"},"sequence":1}
-
-event: citation
-data: {"type":"citation","data":{"source":"AufenthG §8 Abs. 1","page":1,"relevance":0.91},"sequence":2}
+data: {"id":"chunk-abc","text":"Die Verlängerung eines Aufenthaltstitels richtet sich nach §8 AufenthG...","type":"world","chunk_id":"chunk-abc","entities":[],"rank":1}
 
 event: done
-data: {"type":"done","data":{"total_results":1,"processing_time_ms":820},"sequence":3}
+data: [DONE]
 ```
 
 ### 4.2 Character Rendering Notes for DE Scenario
