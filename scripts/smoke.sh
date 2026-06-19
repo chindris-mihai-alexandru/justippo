@@ -10,6 +10,22 @@ FRONTEND_URL="${2:?Usage: $0 <api_url> <frontend_url>}"
 
 echo "=== Smoke Test (5 checks in parallel) ==="
 
+# Warm-up: hit a lightweight endpoint first so the proxy Worker cold-starts
+# before the parallel probes. This avoids HTTP 000 connection resets caused
+# by simultaneous TLS/HTTP handshakes to a freshly deployed Worker.
+warmed=false
+for _ in 1 2 3; do
+  if curl -sf --max-time 15 -H "X-GDPR-Consent: smoke-test" "$API_URL/api/v1/health/" >/dev/null 2>&1; then
+    warmed=true
+    break
+  fi
+  sleep 3
+done
+if [ "$warmed" != "true" ]; then
+  echo "  [✗] Proxy warm-up failed — cannot reach $API_URL/api/v1/health/"
+  exit 1
+fi
+
 # ── Checks (each runs as a background subshell; exit 1 = failure) ────────────
 
 _check_backend_health() {
