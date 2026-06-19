@@ -4,6 +4,7 @@ Translation Service — Layout-Preserving Document Translation (Sprint 2)
 Responsibilities:
 - Accept OCR-extracted text blocks and a target language
 - Route to Cloudflare Workers AI m2m100-1.2b (Sprint 2, Pyodide-safe)
+- Apply glossary enforcement via post-editing replacement (ADR-005)
 - Return per-page translated text with job tracking
 - Preserve an in-memory job store (ephemeral; Sprint 3 wires to D1)
 
@@ -11,6 +12,7 @@ Data flow:
   document_id → OCRService.process() → [OCRPage, ...]
     → TranslationService.translate()
     → [CF Workers AI m2m100-1.2b per block]
+    → glossary post-editing replacement
     → TranslationJob(status="done", pages=[...])
 
 Engine roadmap (see ADR-008 Addendum 2026-06-04):
@@ -23,6 +25,7 @@ Engine roadmap (see ADR-008 Addendum 2026-06-04):
 from __future__ import annotations
 
 import logging
+import re
 import uuid
 from dataclasses import dataclass, field
 
@@ -30,6 +33,8 @@ import httpx
 
 from app.core.config import settings
 from app.integrations.cloudflare.gateway import get_gateway_url
+from app.models.glossary import parse_mistranslations
+from app.services.glossary_service import extract_terms
 
 logger = logging.getLogger(__name__)
 
@@ -198,7 +203,12 @@ class TranslationService:
             job.error = str(exc)
             return job
 
-        job.translated_pages = translated
+        job.translated_pages = self._apply_glossary_enforcement(
+            pages,
+            translated,
+            source_language,
+            target_language,
+        )
         job.status = "done"
         return job
 
@@ -221,12 +231,112 @@ class TranslationService:
         Translates a single text block without job bookkeeping. This is the
         entry point used by integration tests so they exercise the same HTTP
         path as production while keeping the test surface small.
+
+        Note: glossary enforcement is applied only in translate(), which works
+        on full documents. Single-block callers get the raw model output.
         """
         return await self._call_m2m100(
             text=text,
             source_lang=source_lang,
             target_lang=target_lang,
         )
+
+    # ------------------------------------------------------------------
+    # Glossary enforcement (post-editing replacement)
+    # ------------------------------------------------------------------
+
+    def _apply_glossary_enforcement(
+        self,
+        input_pages: list[dict[str, object]],
+        translated_pages: list[dict[str, object]],
+        source_lang: str,
+        target_lang: str,
+    ) -> list[dict[str, object]]:
+        """Replace mistranslated glossary terms with canonical target terms.
+
+        m2m100-1.2b has no native glossary support, so we extract terms from
+        the source text and post-edit the model output. Replacement uses
+        casefold-aware, word-boundary-safe matching to avoid false positives.
+
+        Glossary extraction failures are logged but do not fail the job — the
+        raw translation is still useful and the extraction endpoint may be
+        unavailable in some environments.
+        """
+        if source_lang == "auto":
+            source_lang = "en"
+
+        if source_lang not in _SUPPORTED_LANGUAGES or target_lang not in _SUPPORTED_LANGUAGES:
+            return translated_pages
+
+        target_field = f"term_{target_lang}"
+        source_field = f"term_{source_lang}"
+
+        enforced_pages: list[dict[str, object]] = []
+        for in_page, trans_page in zip(input_pages, translated_pages, strict=False):
+            in_text = str(in_page.get("text", ""))
+            trans_text = str(trans_page.get("text", ""))
+
+            if not in_text.strip():
+                enforced_pages.append(trans_page)
+                continue
+
+            try:
+                terms = extract_terms(in_text, source_lang)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning(
+                    "Glossary extraction skipped for page %s: %s", in_page.get("page"), exc
+                )
+                enforced_pages.append(trans_page)
+                continue
+
+            for term in terms:
+                source_term = getattr(term, source_field, "")
+                target_term = getattr(term, target_field, "")
+                if not source_term or not target_term:
+                    continue
+
+                # Only enforce if the source term actually appears in the input.
+                if not _term_appears(source_term, in_text):
+                    continue
+
+                # If the target term is already present, no replacement needed.
+                if _term_appears(target_term, trans_text):
+                    continue
+
+                # Prefer replacing known mistranslations when available.
+                replaced = False
+                for mistranslation in parse_mistranslations(term):
+                    if not mistranslation:
+                        continue
+                    translated_text = _replace_term(trans_text, mistranslation, target_term)
+                    if translated_text != trans_text:
+                        logger.info(
+                            "Glossary enforcement: replaced mistranslation '%s' with '%s' (%s->%s)",
+                            mistranslation,
+                            target_term,
+                            source_lang,
+                            target_lang,
+                        )
+                        trans_text = translated_text
+                        replaced = True
+                        break
+
+                if not replaced:
+                    # Fallback: replace the source term if it leaked into the target text.
+                    translated_text = _replace_term(trans_text, source_term, target_term)
+                    if translated_text != trans_text:
+                        logger.info(
+                            "Glossary enforcement: replaced '%s' with '%s' (%s->%s)",
+                            source_term,
+                            target_term,
+                            source_lang,
+                            target_lang,
+                        )
+                        trans_text = translated_text
+
+            enforced_pages.append({"page": trans_page.get("page"), "text": trans_text})
+
+        return enforced_pages
 
     # ------------------------------------------------------------------
     # CF Workers AI m2m100-1.2b call
@@ -292,3 +402,53 @@ class TranslationService:
 
         translated = result.get("translated_text", "")
         return str(translated)
+
+
+# ---------------------------------------------------------------------------
+# Shared matching helpers (also used by tests)
+# ---------------------------------------------------------------------------
+
+
+def _term_appears(term: str, text: str) -> bool:
+    """Return True if *term* appears in *text* as a whole word/phrase."""
+    normalized_term = _normalize_for_matching(term)
+    normalized_text = _normalize_for_matching(text)
+    if " " in normalized_term:
+        return normalized_term in normalized_text
+    return bool(
+        re.search(
+            r"(?<!\w)" + re.escape(normalized_term) + r"(?!\w)",
+            normalized_text,
+        )
+    )
+
+
+def _replace_term(text: str, source_term: str, target_term: str) -> str:
+    """Replace occurrences of *source_term* in *text* with *target_term*.
+
+    Uses a Unicode-aware word-boundary regex so compound words are not
+    accidentally modified. Falls back to substring replacement for
+    multi-word terms.
+    """
+    normalized_source = _normalize_for_matching(source_term)
+    if " " in normalized_source:
+        # Multi-word term: case-insensitive substring replacement.
+        pattern = re.compile(re.escape(source_term), re.IGNORECASE)
+        return pattern.sub(target_term, text)
+
+    # Single-word term: word-boundary guarded replacement.
+    pattern = re.compile(
+        r"(?<!\w)" + re.escape(source_term) + r"(?!\w)",
+        re.IGNORECASE,
+    )
+    return pattern.sub(target_term, text)
+
+
+def _normalize_for_matching(text: str) -> str:
+    """Normalize text for robust case/punctuation/whitespace matching."""
+    text = str(text).casefold()
+    # Collapse periods between single letters (C.E. -> CE) before stripping punctuation.
+    text = re.sub(r"(?<=\b\w)\.(?=\w\b)", "", text)
+    text = re.sub(r"[^\w\s]", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text

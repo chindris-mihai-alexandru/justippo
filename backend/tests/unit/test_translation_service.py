@@ -25,7 +25,11 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import httpx
 import pytest
 
-from app.services.translation_service import TranslationService
+from app.services.translation_service import (
+    TranslationService,
+    _normalize_for_matching,
+    _term_appears,
+)
 
 # ---------------------------------------------------------------------------
 # Helpers / fixtures
@@ -352,3 +356,101 @@ async def test_call_m2m100_unexpected_result_shape_raises() -> None:
         pytest.raises(TranslationError, match="Unexpected CF Workers AI response shape"),
     ):
         await svc._call_m2m100(text="Hello", source_lang="en", target_lang="de")
+
+
+# ---------------------------------------------------------------------------
+# Glossary enforcement - post-editing replacement
+# ---------------------------------------------------------------------------
+
+
+def _make_glossary_term(
+    term_en: str,
+    term_de: str,
+    term_fr: str,
+    mistranslations: list[str] | None = None,
+) -> MagicMock:
+    return MagicMock(
+        term_en=term_en,
+        term_de=term_de,
+        term_fr=term_fr,
+        mistranslations=mistranslations,
+    )
+
+
+def test_normalize_for_matching_casefolds_and_strips_punctuation() -> None:
+    assert _normalize_for_matching("Aufenthaltstitel!") == "aufenthaltstitel"
+    assert _normalize_for_matching("C.E. 2003/109/CE") == "ce 2003 109 ce"
+
+
+def test_term_appears_word_boundary() -> None:
+    assert _term_appears("act", "We must act now.") is True
+    assert _term_appears("act", "The contract is valid.") is False
+    assert _term_appears("residence permit", "The residence permit is valid.") is True
+
+
+@pytest.mark.asyncio
+async def test_glossary_enforcement_replaces_mistranslation() -> None:
+    svc = TranslationService()
+    input_pages = [{"page": 1, "text": "The applicant needs a residence permit."}]
+    translated_pages = [
+        {"page": 1, "text": "Der Antragsteller benötigt einen Aufenthaltserlaubnis."}
+    ]
+    mock_term = _make_glossary_term(
+        term_en="residence permit",
+        term_de="Aufenthaltstitel",
+        term_fr="titre de séjour",
+        mistranslations=["Aufenthaltserlaubnis"],
+    )
+
+    with patch("app.services.translation_service.extract_terms", return_value=[mock_term]):
+        result = svc._apply_glossary_enforcement(
+            input_pages,
+            translated_pages,
+            source_lang="en",
+            target_lang="de",
+        )
+
+    assert result[0]["text"] == "Der Antragsteller benötigt einen Aufenthaltstitel."
+
+
+@pytest.mark.asyncio
+async def test_glossary_enforcement_skips_when_source_term_absent() -> None:
+    svc = TranslationService()
+    input_pages = [{"page": 1, "text": "The applicant needs a work permit."}]
+    translated_pages = [{"page": 1, "text": "Der Antragsteller benötigt eine Arbeitserlaubnis."}]
+    mock_term = _make_glossary_term(
+        term_en="residence permit",
+        term_de="Aufenthaltstitel",
+        term_fr="titre de séjour",
+        mistranslations=["Aufenthaltserlaubnis"],
+    )
+
+    with patch("app.services.translation_service.extract_terms", return_value=[mock_term]):
+        result = svc._apply_glossary_enforcement(
+            input_pages,
+            translated_pages,
+            source_lang="en",
+            target_lang="de",
+        )
+
+    assert result[0]["text"] == "Der Antragsteller benötigt eine Arbeitserlaubnis."
+
+
+@pytest.mark.asyncio
+async def test_glossary_enforcement_extraction_failure_is_non_fatal() -> None:
+    svc = TranslationService()
+    input_pages = [{"page": 1, "text": "The residence permit is valid."}]
+    translated_pages = [{"page": 1, "text": "Der Aufenthaltstitel ist gültig."}]
+
+    with patch(
+        "app.services.translation_service.extract_terms",
+        side_effect=RuntimeError("BAML unavailable"),
+    ):
+        result = svc._apply_glossary_enforcement(
+            input_pages,
+            translated_pages,
+            source_lang="en",
+            target_lang="de",
+        )
+
+    assert result[0]["text"] == "Der Aufenthaltstitel ist gültig."

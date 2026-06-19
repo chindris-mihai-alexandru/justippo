@@ -16,6 +16,7 @@ Design note (Pyodide constraint):
 
 from __future__ import annotations
 
+import json
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -48,6 +49,10 @@ class GlossaryTermRecord(SQLModel, table=True):
     term_en: str = Field(description="Canonical English term")
     term_de: str = Field(description="Canonical German term")
     term_fr: str = Field(description="Canonical French term")
+    mistranslations: str | None = Field(
+        default=None,
+        description="JSON-encoded list of known mistranslations for post-editing",
+    )
     definition: str = Field(default="", description="Plain-English definition")
     source_doc_id: str | None = Field(
         default=None,
@@ -81,6 +86,7 @@ class GlossaryTermCreate(SQLModel):
     term_en: str
     term_de: str
     term_fr: str
+    mistranslations: list[str] | None = None
     definition: str = ""
     source_doc_id: str | None = None
     source_lang: str | None = None
@@ -98,7 +104,29 @@ class GlossaryTermRead(SQLModel):
     term_en: str
     term_de: str
     term_fr: str
+    mistranslations: list[str] | None = None
     definition: str
     source_lang: str | None = None
     created_at: str
     updated_at: str
+
+
+def parse_mistranslations(term: object) -> list[str]:
+    """Return a list of mistranslations from a glossary term object.
+
+    Handles JSON-encoded strings (DB records), plain lists (Pydantic models),
+    and missing values gracefully.
+    """
+    raw = getattr(term, "mistranslations", None)
+    if raw is None:
+        return []
+    if isinstance(raw, list):
+        return [str(item) for item in raw]
+    if isinstance(raw, str):
+        try:
+            parsed = json.loads(raw)
+            if isinstance(parsed, list):
+                return [str(item) for item in parsed]
+        except (json.JSONDecodeError, TypeError):
+            return []
+    return []
