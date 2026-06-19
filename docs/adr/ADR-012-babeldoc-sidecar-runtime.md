@@ -38,7 +38,7 @@ Cloudflare Worker (Pyodide)
   └── FastAPI (backend/app/)
         └── babeldoc_adapter.py  ← httpx POST (async)
               │
-              ▼ HTTP (localhost:8700 or Docker network)
+              ▼ HTTP (localhost:8750 or Docker network)
         ┌─────────────────────────┐
         │  BabelDOC Sidecar       │
         │  (Docker container)     │
@@ -139,7 +139,7 @@ Content-Type: application/json
 | Memory floor | 2 GB (4 GB recommended for >20-page docs) |
 | CPU | 2+ cores recommended; no GPU required (ONNX CPU) |
 | Disk | 500 MB for models + temp space for PDF processing |
-| Port | 8700 (configurable) |
+| Port | 8750 (configurable) |
 | Health check | `GET /health` → `{"status": "ok"}` |
 | Startup time | 15-30s (model loading on first request) |
 
