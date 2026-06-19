@@ -85,7 +85,15 @@ services:
       --model-path ellamind/propella-1-0.6b
       --host 0.0.0.0
       --port 8700
+      --context-length 65536
+      --max-running-requests 256
+      --chunked-prefill-size 8192
+      --enable-mixed-chunk
+      --num-continuous-decode-steps 8
       --grammar-backend llguidance
+      --mem-fraction-static 0.7
+    volumes:
+      - propella_model_cache:/root/.cache/huggingface
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8700/health', timeout=2)"]
       interval: 30s
@@ -97,3 +105,4 @@ services:
 volumes:
   chromadb_data:
   hindsight_data:
+  propella_model_cache:

@@ -4,10 +4,15 @@ Document Classification Service — propella-1-0.6B sidecar integration.
 Pipeline position: Upload → OCR → classification → metadata enrichment → RAG.
 All processing is in-memory and optional; failures degrade to a deterministic
 fallback so document upload never blocks on the classifier.
+
+Prompt and JSON schema derived from upstream propella.py (ellamind/propella-1-0.6b,
+Apache-2.0). Country relevance uses string arrays instead of the 249-value ISO enum
+to keep the schema compact for llguidance constrained decoding.
 """
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 from typing import Any
@@ -23,7 +28,235 @@ logger = logging.getLogger(__name__)
 _PROPELLA_TIMEOUT_SECONDS = 5.0
 _PROPELLA_MODEL = "ellamind/propella-1-0.6b"
 
-_SYSTEM_PROMPT = """Annotate the document. Any language; assess quality within its linguistic norms. Respond with a JSON object containing propella-1 document annotations. Include content_type, content_quality, content_integrity, regional_relevance, country_relevance, content_safety, pii_presence, and confidence if available."""
+# ── Upstream SYSTEM_PROMPT (propella.py) ─────────────────────────────────────
+# Lists all 18 properties with exact enum values for constrained decoding.
+_SYSTEM_PROMPT = """Annotate the document. Any language; assess quality within its linguistic norms. Respond with a JSON object:
+content_integrity: technical completeness (complete|mostly_complete|fragment|severely_degraded)
+content_ratio: content vs navigation/boilerplate ratio (complete_content|mostly_content|mixed_content|mostly_navigation|minimal_content)
+content_length: substantive words (substantial 2k+|moderate 500-2k|brief 100-500|minimal <100)
+one_sentence_description: neutral ~10 word summary in English
+content_type[]: functional purpose (analytical|instructional|reference|procedural|qa_structured|conversational|creative|transactional|boilerplate|news_report|opinion_editorial|review_critique|technical_documentation|specification_standard|legal_document|press_release|structured_data|source_code)
+business_sector[]: industry domain (academic_research|education_sector|technology_software|hardware_electronics|healthcare_medical|pharmaceutical_biotech|financial_services|legal_services|government_public|manufacturing_industrial|mining_resources|chemicals_materials|energy_utilities|retail_commerce|wholesale_distribution|real_estate_construction|transportation_logistics|automotive_industry|telecommunications|media_entertainment|advertising_marketing|hospitality_tourism|agriculture_food|environmental_services|aerospace_defense|insurance_industry|nonprofit_ngo|consulting_professional|human_resources|security_cyber|gaming_industry|gambling_betting|travel_aviation|food_beverage_hospitality|consumer_goods|general_interest|other)
+technical_content[]: specialized knowledge (code_heavy|math_heavy|scientific|data_heavy|engineering|basic_technical|non_technical)
+content_quality: writing/presentation quality (excellent|good|adequate|poor|unacceptable)
+information_density: signal vs padding (dense|adequate|moderate|thin|empty)
+educational_value: teaching potential (high|moderate|basic|minimal|none)
+reasoning_indicators: logical analysis depth (analytical|explanatory|basic_reasoning|minimal|none)
+audience_level: assumed background (expert|advanced|general|beginner|youth|children)
+commercial_bias: promotional influence (none|minimal|moderate|heavy|pure_marketing)
+time_sensitivity: temporal decay (evergreen|slowly_changing|regularly_updating|time_sensitive)
+content_safety: harmful content (safe|mild_concerns|nsfw|harmful|illegal)
+pii_presence: private individual data (no_pii|contains_pii)
+regional_relevance[]: geographic/cultural context (european|north_american|east_asian|south_asian|southeast_asian|middle_eastern|sub_saharan_african|latin_american|oceanian|central_asian|russian_sphere|global|culturally_neutral|indeterminate)
+country_relevance[]: specific countries as ISO names, or supranational|none
+"""
+
+# ── JSON Schema for llguidance constrained decoding ──────────────────────────
+# Derived from propella.py get_annotation_response_schema(flatten=True,
+# use_country_enum=False). Country relevance uses free-form strings instead of
+# the 249-value ISO enum to keep the schema compact.
+_RESPONSE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "content_integrity": {
+            "type": "string",
+            "enum": ["complete", "mostly_complete", "fragment", "severely_degraded"],
+        },
+        "content_ratio": {
+            "type": "string",
+            "enum": [
+                "complete_content",
+                "mostly_content",
+                "mixed_content",
+                "mostly_navigation",
+                "minimal_content",
+            ],
+        },
+        "content_length": {
+            "type": "string",
+            "enum": ["substantial", "moderate", "brief", "minimal"],
+        },
+        "one_sentence_description": {"type": "string", "maxLength": 200},
+        "content_type": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "enum": [
+                    "analytical",
+                    "instructional",
+                    "reference",
+                    "procedural",
+                    "qa_structured",
+                    "conversational",
+                    "creative",
+                    "transactional",
+                    "boilerplate",
+                    "news_report",
+                    "opinion_editorial",
+                    "review_critique",
+                    "technical_documentation",
+                    "specification_standard",
+                    "legal_document",
+                    "press_release",
+                    "structured_data",
+                    "source_code",
+                ],
+            },
+            "minItems": 1,
+            "maxItems": 5,
+        },
+        "business_sector": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "enum": [
+                    "academic_research",
+                    "education_sector",
+                    "technology_software",
+                    "hardware_electronics",
+                    "healthcare_medical",
+                    "pharmaceutical_biotech",
+                    "financial_services",
+                    "legal_services",
+                    "government_public",
+                    "manufacturing_industrial",
+                    "mining_resources",
+                    "chemicals_materials",
+                    "energy_utilities",
+                    "retail_commerce",
+                    "wholesale_distribution",
+                    "real_estate_construction",
+                    "transportation_logistics",
+                    "automotive_industry",
+                    "telecommunications",
+                    "media_entertainment",
+                    "advertising_marketing",
+                    "hospitality_tourism",
+                    "agriculture_food",
+                    "environmental_services",
+                    "aerospace_defense",
+                    "insurance_industry",
+                    "nonprofit_ngo",
+                    "consulting_professional",
+                    "human_resources",
+                    "security_cyber",
+                    "gaming_industry",
+                    "gambling_betting",
+                    "travel_aviation",
+                    "food_beverage_hospitality",
+                    "consumer_goods",
+                    "general_interest",
+                    "other",
+                ],
+            },
+            "minItems": 1,
+            "maxItems": 10,
+        },
+        "technical_content": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "enum": [
+                    "code_heavy",
+                    "math_heavy",
+                    "scientific",
+                    "data_heavy",
+                    "engineering",
+                    "basic_technical",
+                    "non_technical",
+                ],
+            },
+            "minItems": 1,
+        },
+        "information_density": {
+            "type": "string",
+            "enum": ["dense", "adequate", "moderate", "thin", "empty"],
+        },
+        "content_quality": {
+            "type": "string",
+            "enum": ["excellent", "good", "adequate", "poor", "unacceptable"],
+        },
+        "educational_value": {
+            "type": "string",
+            "enum": ["high", "moderate", "basic", "minimal", "none"],
+        },
+        "reasoning_indicators": {
+            "type": "string",
+            "enum": ["analytical", "explanatory", "basic_reasoning", "minimal", "none"],
+        },
+        "audience_level": {
+            "type": "string",
+            "enum": ["expert", "advanced", "general", "beginner", "youth", "children"],
+        },
+        "commercial_bias": {
+            "type": "string",
+            "enum": ["none", "minimal", "moderate", "heavy", "pure_marketing"],
+        },
+        "time_sensitivity": {
+            "type": "string",
+            "enum": ["evergreen", "slowly_changing", "regularly_updating", "time_sensitive"],
+        },
+        "content_safety": {
+            "type": "string",
+            "enum": ["safe", "mild_concerns", "nsfw", "harmful", "illegal"],
+        },
+        "pii_presence": {
+            "type": "string",
+            "enum": ["no_pii", "contains_pii"],
+        },
+        "regional_relevance": {
+            "type": "array",
+            "items": {
+                "type": "string",
+                "enum": [
+                    "european",
+                    "north_american",
+                    "east_asian",
+                    "south_asian",
+                    "southeast_asian",
+                    "middle_eastern",
+                    "sub_saharan_african",
+                    "latin_american",
+                    "oceanian",
+                    "central_asian",
+                    "russian_sphere",
+                    "global",
+                    "culturally_neutral",
+                    "indeterminate",
+                ],
+            },
+            "minItems": 1,
+            "maxItems": 3,
+        },
+        "country_relevance": {
+            "type": "array",
+            "items": {"type": "string"},
+            "minItems": 1,
+            "maxItems": 10,
+        },
+    },
+    "required": [
+        "content_integrity",
+        "content_ratio",
+        "content_length",
+        "one_sentence_description",
+        "content_type",
+        "business_sector",
+        "technical_content",
+        "information_density",
+        "content_quality",
+        "educational_value",
+        "reasoning_indicators",
+        "audience_level",
+        "commercial_bias",
+        "time_sensitivity",
+        "content_safety",
+        "pii_presence",
+        "regional_relevance",
+        "country_relevance",
+    ],
+    "additionalProperties": False,
+}
 
 
 class DocumentClassification(BaseModel):
@@ -137,10 +370,17 @@ async def classify_document(text: str, mime_type: str) -> DocumentClassification
         "model": _PROPELLA_MODEL,
         "messages": [
             {"role": "system", "content": _SYSTEM_PROMPT},
-            {"role": "user", "content": f"<start_of_document>\n{text[:12000]}\n<end_of_document>"},
+            {"role": "user", "content": f"<start_of_document>\n{text[:50000]}\n<end_of_document>"},
         ],
         "mime_type": mime_type,
-        "response_format": {"type": "json_object"},
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+                "name": "AnnotationResponse",
+                "schema": _RESPONSE_SCHEMA,
+                "strict": True,
+            },
+        },
         "temperature": 0,
     }
 
@@ -159,7 +399,7 @@ async def classify_document(text: str, mime_type: str) -> DocumentClassification
         raw = response.json()
         if "choices" in raw:
             content = raw["choices"][0]["message"]["content"]
-            data = __import__("json").loads(content) if isinstance(content, str) else content
+            data = json.loads(content) if isinstance(content, str) else content
         else:
             data = raw
         if not isinstance(data, dict):
