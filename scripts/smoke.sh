@@ -8,45 +8,72 @@ set -uo pipefail  # -e intentionally omitted — individual check failures are h
 API_URL="${1:?Usage: $0 <api_url> <frontend_url>}"
 FRONTEND_URL="${2:?Usage: $0 <api_url> <frontend_url>}"
 
+# ── Retry helper (shared by all checks — DRY) ────────────────────────────────
+# Usage: _with_retry <name> <max_attempts> <delay_s> <cmd...>
+# Runs <cmd...> up to max_attempts times with delay_s between retries.
+# Cmd must print its result to stdout on success; last stdout is captured.
+# Returns 0 on success, 1 after all attempts exhausted.
+_with_retry() {
+  local name="$1" max="$2" delay="$3"; shift 3
+  local attempts=0 result=""
+  while [ $attempts -lt $max ]; do
+    result="$("$@" 2>/dev/null)" && { echo "$result"; return 0; }
+    attempts=$((attempts + 1))
+    [ $attempts -lt $max ] && sleep "$delay"
+  done
+  echo "$result"
+  return 1
+}
+
 echo "=== Smoke Test (5 checks in parallel) ==="
 
-# Warm-up: hit a lightweight endpoint first so the proxy Worker cold-starts
-# before the parallel probes. This avoids HTTP 000 connection resets caused
-# by simultaneous TLS/HTTP handshakes to a freshly deployed Worker.
+# ── Phase 1: Warm proxy isolate (no backend dependency) ────────────────────────
+# Hit /__warm 5 times with 1s delay to ensure the proxy Worker's edge isolate
+# is hot before we start sending concurrent requests. This prevents TLS
+# connection resets (curl 000) from Cloudflare edge routing to a cold isolate.
+echo "  Warming proxy isolate..."
 warmed=false
-for _ in 1 2 3; do
-  if curl -sf --max-time 15 -H "X-GDPR-Consent: smoke-test" "$API_URL/api/v1/health/" >/dev/null 2>&1; then
+for _ in 1 2 3 4 5; do
+  STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 "$API_URL/__warm" 2>/dev/null || echo "000")
+  if [ "$STATUS" = "200" ]; then
     warmed=true
-    break
   fi
-  sleep 3
+  sleep 1
 done
 if [ "$warmed" != "true" ]; then
-  echo "  [✗] Proxy warm-up failed — cannot reach $API_URL/api/v1/health/"
+  echo "  [✗] Proxy /__warm failed — cannot reach $API_URL"
   exit 1
 fi
+echo "  ✓ Proxy isolate warmed"
+
+# ── Phase 2: Warm backend (health endpoint activates FastAPI + D1) ────────────
+# After the proxy is warm, hit the health endpoint 3 times to ensure the
+# backend Worker (FastAPI cold-start ~2-3s) is ready before parallel checks.
+echo "  Warming backend..."
+for _ in 1 2 3; do
+  HEALTH=$(curl -sf --max-time 15 -H "X-GDPR-Consent: smoke-test" "$API_URL/api/v1/health/" 2>/dev/null || true)
+  if echo "$HEALTH" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('status')=='ok'" 2>/dev/null; then
+    echo "  ✓ Backend warmed"
+    break
+  fi
+  [ $_ -lt 3 ] && sleep 2
+done
 
 # ── Checks (each runs as a background subshell; exit 1 = failure) ────────────
 
 _check_backend_health() {
-  # Retry up to 3 times with 3s delay — cold-start race condition after fresh deploy
-  # can cause the first parallel request to return empty even when the endpoint is healthy.
-  local attempts=0
-  local max_attempts=3
-  local HEALTH=""
-  while [ $attempts -lt $max_attempts ]; do
-    HEALTH=$(curl -sf --max-time 12 "$API_URL/api/v1/health/" 2>/dev/null || true)
-    if echo "$HEALTH" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('status')=='ok'" 2>/dev/null; then
-      echo "  [✓] Backend /api/v1/health/ returns ok"
-      return 0
-    fi
-    attempts=$((attempts + 1))
-    if [ $attempts -lt $max_attempts ]; then
-      sleep 3
-    fi
-  done
-  echo "  [✗] Backend /api/v1/health/ — got: $(echo "$HEALTH" | head -c 200) (after $max_attempts attempts)"
-  exit 1
+  local out
+  out="$(_with_retry "health" 3 3 \
+    sh -c 'curl -sf --max-time 12 "$1/api/v1/health/" 2>/dev/null || true' _ "$API_URL")" || {
+    echo "  [✗] Backend /api/v1/health/ — got: $(echo "$out" | head -c 200) (after 3 attempts)"
+    exit 1
+  }
+  if echo "$out" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('status')=='ok'" 2>/dev/null; then
+    echo "  [✓] Backend /api/v1/health/ returns ok"
+  else
+    echo "  [✗] Backend /api/v1/health/ — unexpected payload: $(echo "$out" | head -c 200)"
+    exit 1
+  fi
 }
 
 _check_frontend() {
@@ -60,49 +87,30 @@ _check_frontend() {
 }
 
 _check_api_404() {
-  # Retry on 000/connection errors — freshly deployed Workers can reset the first
-  # TLS/HTTP request before routing is fully warmed up.
-  local attempts=0
-  local max_attempts=3
-  local STATUS=""
-  while [ $attempts -lt $max_attempts ]; do
-    STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 \
-      -H "X-GDPR-Consent: smoke-test" "$API_URL/api/v1/nonexistent" 2>/dev/null || echo "000")
-    if [ "$STATUS" = "404" ]; then
-      echo "  [✓] API 404 returns 404"
-      return 0
-    fi
-    attempts=$((attempts + 1))
-    if [ "$STATUS" = "000" ] && [ $attempts -lt $max_attempts ]; then
-      sleep 3
-    else
-      break
-    fi
-  done
-  echo "  [✗] API 404 expected 404, got $STATUS"
-  exit 1
+  local out
+  out="$(_with_retry "404" 5 3 \
+    sh -c 'curl -s -o /dev/null -w "%{http_code}" --max-time 10 \
+      -H "X-GDPR-Consent: smoke-test" "$1/api/v1/nonexistent" 2>/dev/null' _ "$API_URL")"
+  case "$out" in
+    404) echo "  [✓] API 404 returns 404"; return 0;;
+    000) echo "  [✗] API 404 expected 404, got 000 (connection reset after 5 attempts)"; exit 1;;
+    *)   echo "  [✗] API 404 expected 404, got $out"; exit 1;;
+  esac
 }
 
 _check_readiness() {
-  # Retry up to 3 times with 3s delay — same cold-start race condition pattern
-  # as _check_backend_health. A freshly deployed Worker needs time for D1
-  # and service bindings to initialize.
-  local attempts=0
-  local max_attempts=3
-  local READY=""
-  while [ $attempts -lt $max_attempts ]; do
-    READY=$(curl -sf --max-time 12 "$API_URL/api/v1/health/ready" 2>/dev/null || true)
-    if echo "$READY" | python3 -c "import sys,json; d=json.load(sys.stdin); assert 'dependencies' in d" 2>/dev/null; then
-      echo "  [✓] Readiness probe returns dependencies"
-      return 0
-    fi
-    attempts=$((attempts + 1))
-    if [ $attempts -lt $max_attempts ]; then
-      sleep 3
-    fi
-  done
-  echo "  [✗] Readiness probe — got: $(echo "$READY" | head -c 200) (after $max_attempts attempts)"
-  exit 1
+  local out
+  out="$(_with_retry "readiness" 3 3 \
+    sh -c 'curl -sf --max-time 12 "$1/api/v1/health/ready" 2>/dev/null || true' _ "$API_URL")" || {
+    echo "  [✗] Readiness probe — got: $(echo "$out" | head -c 200) (after 3 attempts)"
+    exit 1
+  }
+  if echo "$out" | python3 -c "import sys,json; d=json.load(sys.stdin); assert 'dependencies' in d" 2>/dev/null; then
+    echo "  [✓] Readiness probe returns dependencies"
+  else
+    echo "  [✗] Readiness probe — unexpected payload: $(echo "$out" | head -c 200)"
+    exit 1
+  fi
 }
 
 _check_security_headers() {
@@ -115,11 +123,15 @@ _check_security_headers() {
   fi
 }
 
-# ── Run all checks concurrently ───────────────────────────────────────────────
-_check_backend_health  & P1=$!
-_check_frontend        & P2=$!
-_check_api_404         & P3=$!
-_check_readiness       & P4=$!
+# ── Run all checks concurrently (staggered 200ms) ────────────────────────────
+# Stagger prevents TLS thundering herd: 5 simultaneous connections to a freshly
+# deployed Worker can trigger Cloudflare edge connection resets (curl 000).
+# 200ms between each launch spreads the TLS handshakes across edge servers
+# without adding meaningful latency (~800ms total stagger).
+_check_backend_health   & P1=$!; sleep 0.2
+_check_frontend         & P2=$!; sleep 0.2
+_check_api_404          & P3=$!; sleep 0.2
+_check_readiness        & P4=$!; sleep 0.2
 _check_security_headers & P5=$!
 
 # Collect results — wait for each PID so we get correct exit codes

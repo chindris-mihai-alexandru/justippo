@@ -32,6 +32,16 @@ export default Sentry.withSentry(
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
+    // ── Warm-up path ──────────────────────────────────────────────────────────
+    // Dedicated lightweight warm-up endpoint. Returns immediately without
+    // forwarding to the backend. Used by post-deploy smoke test to warm the
+    // proxy isolate at the edge before running parallel checks, avoiding
+    // TLS connection resets (curl 000) from simultaneous handshakes to a
+    // freshly deployed Worker.
+    if (url.pathname === "/__warm") {
+      return new Response("OK", { status: 200 });
+    }
+
     // Only proxy /api/v1/* — let everything else fall through to a 404
     if (!url.pathname.startsWith("/api/v1/")) {
       return new Response("Not Found", { status: 404 });
