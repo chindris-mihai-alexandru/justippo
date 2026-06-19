@@ -44,14 +44,27 @@ _check_frontend() {
 }
 
 _check_api_404() {
-  STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 \
-    -H "X-GDPR-Consent: smoke-test" "$API_URL/api/v1/nonexistent" 2>/dev/null || echo "000")
-  if [ "$STATUS" = "404" ]; then
-    echo "  [✓] API 404 returns 404"
-  else
-    echo "  [✗] API 404 expected 404, got $STATUS"
-    exit 1
-  fi
+  # Retry on 000/connection errors — freshly deployed Workers can reset the first
+  # TLS/HTTP request before routing is fully warmed up.
+  local attempts=0
+  local max_attempts=3
+  local STATUS=""
+  while [ $attempts -lt $max_attempts ]; do
+    STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 \
+      -H "X-GDPR-Consent: smoke-test" "$API_URL/api/v1/nonexistent" 2>/dev/null || echo "000")
+    if [ "$STATUS" = "404" ]; then
+      echo "  [✓] API 404 returns 404"
+      return 0
+    fi
+    attempts=$((attempts + 1))
+    if [ "$STATUS" = "000" ] && [ $attempts -lt $max_attempts ]; then
+      sleep 3
+    else
+      break
+    fi
+  done
+  echo "  [✗] API 404 expected 404, got $STATUS"
+  exit 1
 }
 
 _check_readiness() {
