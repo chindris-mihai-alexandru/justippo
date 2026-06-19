@@ -10,6 +10,7 @@ Responsibilities:
 
 import logging
 import uuid
+from collections import OrderedDict
 from typing import Annotated, Any
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
@@ -27,7 +28,8 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 _ocr = OCRService()
 _rag: Any | None = None  # Test seam; production RAG ingestion wiring remains provider-dependent.
-_classifications: dict[str, DocumentClassification] = {}
+_CLASSIFICATIONS_MAX = 1000
+_classifications: OrderedDict[str, DocumentClassification] = OrderedDict()
 
 # Supported MIME types for uploaded documents
 _ALLOWED_CONTENT_TYPES: frozenset[str] = frozenset(
@@ -108,6 +110,8 @@ async def upload_document(
         )
         classification = default_classification(combined_text)
 
+    if len(_classifications) >= _CLASSIFICATIONS_MAX:
+        _classifications.popitem(last=False)
     _classifications[doc_id] = classification
 
     if _rag is not None and combined_text.strip():

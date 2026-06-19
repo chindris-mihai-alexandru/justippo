@@ -256,6 +256,7 @@ _RESPONSE_SCHEMA: dict[str, Any] = {
         "country_relevance",
     ],
     "additionalProperties": False,
+    "x-guidance": {"whitespace_friendly": False},
 }
 
 
@@ -389,6 +390,8 @@ async def classify_document(text: str, mime_type: str) -> DocumentClassification
         url = f"{base_url.rstrip('/')}/v1/chat/completions"
         headers: dict[str, str] = {}
     else:
+        # Dead code: propella-1 is not in CF Workers AI catalog.
+        # Kept for future compatibility — uncomment when catalogued.
         url = get_gateway_url("workers-ai", _PROPELLA_MODEL)
         headers = get_gateway_auth_headers()
 

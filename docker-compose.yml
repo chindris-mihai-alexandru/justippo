@@ -75,7 +75,7 @@ services:
     restart: unless-stopped
 
   propella:
-    image: lmsysorg/sglang:latest
+    image: lmsysorg/sglang:v0.5.13.post1-runtime  # CPU-only; update after SGLang releases
     ports:
       - "8700:8700"
     environment:
