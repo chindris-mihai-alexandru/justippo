@@ -335,6 +335,49 @@ The HTTP boundary is what keeps AGPL from propagating to EvidenceEU's MIT codeba
 
 ---
 
+## Demo Pipeline (Sprint 2)
+
+### Pipeline Path & Expected Latencies
+
+```
+POST /api/v1/documents/  (upload + OCR)       → 2-8s (warm/cold)
+POST /api/v1/translate/  (m2m100 EN→DE)       → 2-8s (warm/cold)
+GET  /api/v1/search/     (SSE streaming RAG)   → 1-6s first event
+```
+
+**Full contract:** `docs/demo/api-contract-v1.md` (single source of truth)
+
+### Cold-Start Mitigation Strategy
+
+1. **DemoWarmupMiddleware** (`app/core/middleware.py`):
+   - Activated by `DEMO_MODE=true` env var.
+   - Detects first request after cold start, adds `X-Cold-Start: true` header.
+   - Logs cold-start latency separately (visible in Datadog without polluting p95).
+   - No-op when `DEMO_MODE=false` (default).
+
+2. **Pre-demo warm-up protocol:**
+   - Hit `GET /api/v1/health/` 30s before presenting.
+   - Confirm pipeline status via `GET /api/v1/health/pipeline`.
+   - All components should report "healthy" before starting.
+
+3. **CI smoke test** already warms the proxy Worker post-deploy (`scripts/smoke.sh`).
+
+### Demo Fallback Protocol
+
+If the live API fails mid-demo:
+1. **Pre-recorded screen capture:** stored in `docs/demo/recordings/` (placeholder).
+2. **Static JSON fixture:** `frontend/public/demo-fallback.json` — frontend renders without API.
+3. **Karen validates** recorded output matches expected translation quality.
+
+### Demo-Safe Limits
+
+| Setting | Default | Effect |
+|---------|---------|--------|
+| `DEMO_MODE` | `false` | Activates middleware + truncation |
+| `DEMO_MAX_CHARS` | `2000` | Max chars/page sent to m2m100 (prevents timeout) |
+
+---
+
 ## Context Shards (per-subdirectory instructions)
 
 | Directory | File | When to read |

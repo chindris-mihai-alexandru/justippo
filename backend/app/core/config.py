@@ -77,6 +77,10 @@ class Settings(BaseSettings):
     MATRIX_DEVICE_ID: str = ""
     MATRIX_ROOM_PREFIX: str = "evidence-eu"
 
+    # ── Demo ───────────────────────────────────────────────────────────────
+    DEMO_MODE: bool = False  # Activates DemoWarmupMiddleware + demo-safe limits
+    DEMO_MAX_CHARS: int = 2000  # Max chars per page sent to m2m100 in demo mode (0=disabled)
+
     # ── Feature Flags ─────────────────────────────────────────────────────
     ENABLE_MATRIX_EXCHANGE: bool = False  # Sprint 3
     ENABLE_HEALTHCARE_PHASE2: bool = False  # Phase 2 — never true in capstone

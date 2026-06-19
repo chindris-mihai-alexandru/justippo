@@ -73,6 +73,7 @@ app.add_middleware(GDPRConsentMiddleware)
 from app.core.middleware import (  # noqa: E402
     AuditLogMiddleware,
     DatadogMetricsMiddleware,
+    DemoWarmupMiddleware,
     SentryMiddleware,
 )
 
@@ -83,6 +84,9 @@ app.add_middleware(SentryMiddleware)
 
 # Datadog metrics middleware — records request duration + status (runs AFTER Sentry)
 app.add_middleware(DatadogMetricsMiddleware)
+
+# Demo warmup middleware — annotates cold-start responses (no-op unless DEMO_MODE=true)
+app.add_middleware(DemoWarmupMiddleware)
 
 # ── Routers ───────────────────────────────────────────────────────────────────
 app.include_router(api_v1_router, prefix="/api/v1")

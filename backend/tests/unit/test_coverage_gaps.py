@@ -44,7 +44,7 @@ class TestV1HealthLiveness:
         data = response.json()
         assert data["status"] == "ok"
         assert "version" in data
-        assert data["sprint"] == 1
+        assert data["sprint"] == 2
 
 
 # ---------------------------------------------------------------------------

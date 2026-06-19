@@ -1,0 +1,251 @@
+# EvidenceEU — Demo API Contract v1
+
+**Author:** Mihai Chindriș (Backend)  
+**Audience:** Ahmed Hassan (Frontend), Karen Mariano (Translation QA)  
+**Date:** 2026-06-19  
+**Status:** LIVE — single source of truth for the Sprint 2 demo flow
+
+---
+
+## Overview
+
+The demo flow exercises the complete document intelligence pipeline:
+
+```
+Upload + OCR → Translation → SSE Search
+```
+
+**Live Worker URL:** `https://evidence-eu-worker.mc146.workers.dev`  
+**Required header:** `X-GDPR-Consent: demo` (or query param `?gdpr_consent=demo` for SSE)
+
+---
+
+## Section 1: Upload + OCR
+
+### `POST /api/v1/documents/`
+
+Uploads a document, runs OCR, and returns extracted text.
+
+**Request:**
+```
+Content-Type: multipart/form-data
+X-GDPR-Consent: demo
+
+Fields:
+  file: <binary PDF/image>  (max 10 MB for demo)
+```
+
+**Response (200):**
+```json
+{
+  "document_id": "uuid-v4",
+  "ocr_text": "Full extracted text...",
+  "confidence": 0.92,
+  "processing_time_ms": 3200,
+  "page_count": 2
+}
+```
+
+**Error envelope (4xx/5xx):**
+```json
+{
+  "error_code": "OCR_TIMEOUT",
+  "message": "OCR processing exceeded 30s timeout",
+  "retryable": true
+}
+```
+
+**Expected latencies:**
+| Scenario | Latency |
+|----------|---------|
+| Warm Worker, 1-page PDF | 2–4s |
+| Cold start + 1-page PDF | 5–8s |
+| 3-page scanned PDF | 6–12s |
+
+**Demo limit:** Files > 10 MB are rejected with `413 Payload Too Large`.
+
+---
+
+## Section 2: Translation
+
+### `POST /api/v1/translate/`
+
+Translates extracted text between supported languages (EN/DE/FR).
+
+**Request:**
+```json
+{
+  "document_id": "uuid-from-upload",
+  "source_lang": "en",
+  "target_lang": "de"
+}
+```
+
+OR inline text mode (for demo without prior upload):
+```json
+{
+  "text": "The residence permit is valid for five years.",
+  "source_lang": "en",
+  "target_lang": "de"
+}
+```
+
+**Response (200):**
+```json
+{
+  "job_id": "uuid-v4",
+  "translated_text": "Die Aufenthaltserlaubnis ist fünf Jahre gültig.",
+  "source_lang": "en",
+  "target_lang": "de",
+  "processing_time_ms": 2800,
+  "glossary_terms_applied": 1,
+  "truncated": false
+}
+```
+
+**Expected latencies:**
+| Input size | Latency (warm) | Latency (cold) |
+|-----------|----------------|----------------|
+| < 100 words | 1–2s | 4–6s |
+| 100–500 words | 2–4s | 5–8s |
+| 500+ words (chunked) | 4–8s | 8–14s |
+
+**Chunking behavior (demo mode):**
+- Texts > 2000 characters are truncated (configurable via `DEMO_MAX_CHARS`).
+- `"truncated": true` is set in the response.
+- The translated output ends with `[truncated for demo]`.
+- This prevents m2m100 timeouts during live presentation.
+
+**Known limitation:** m2m100-1.2b does not preserve table formatting or column layout. Translated text is returned as flowing paragraphs.
+
+**Glossary enforcement:** After m2m100 translation, known terms (e.g., "residence permit" → "Aufenthaltstitel") are post-edited using the glossary service. `glossary_terms_applied` reports how many replacements were made.
+
+---
+
+## Section 3: SSE Search
+
+### `GET /api/v1/search/?q={query}&lang={lang}&gdpr_consent=demo`
+
+Streams search results as Server-Sent Events. Uses `gdpr_consent` query param because the browser `EventSource` API cannot send custom headers.
+
+**SSE Event Schema:**
+
+Each event is a JSON object on the `data:` line:
+
+```
+event: result
+data: {"type": "result", "data": {"title": "...", "snippet": "...", "score": 0.87, "document_id": "..."}, "sequence": 1}
+
+event: citation
+data: {"type": "citation", "data": {"source": "EU Directive 2003/109/EC", "page": 3, "relevance": 0.91}, "sequence": 2}
+
+event: done
+data: {"type": "done", "data": {"total_results": 5, "processing_time_ms": 1200}, "sequence": 3}
+```
+
+**Error event (mid-stream):**
+```
+event: error
+data: {"type": "error", "data": {"error_code": "RAG_TIMEOUT", "message": "Vector search timed out", "retryable": true}, "sequence": 4}
+```
+
+**Connection behavior:**
+| Parameter | Value |
+|-----------|-------|
+| Keep-alive ping interval | 15s (FastAPI built-in) |
+| Cloudflare 524 timeout | 100s of no data |
+| Recommended client timeout | 30s for first event |
+| Max response duration | Unlimited (CF Workers) |
+
+**Reconnect guidance for Ahmed's frontend:**
+1. Use `EventSource` with `withCredentials: false`.
+2. If connection drops (no `done` event received), retry after 2s with exponential backoff (max 3 retries).
+3. Track `sequence` numbers — if a reconnect yields duplicate sequences, deduplicate client-side.
+4. On `error` event with `retryable: true`, close connection and retry the full query.
+
+**Example: Full EN→DE query with 3 SSE events:**
+
+Request:
+```
+GET /api/v1/search/?q=Aufenthaltstitel+verlängern&lang=de&gdpr_consent=demo
+```
+
+Response stream:
+```
+event: result
+data: {"type": "result", "data": {"title": "Aufenthaltstitel-Verlängerung", "snippet": "Die Verlängerung eines Aufenthaltstitels...", "score": 0.94, "document_id": "abc-123"}, "sequence": 1}
+
+event: citation
+data: {"type": "citation", "data": {"source": "AufenthG §8", "page": 1, "relevance": 0.89}, "sequence": 2}
+
+event: done
+data: {"type": "done", "data": {"total_results": 1, "processing_time_ms": 890}, "sequence": 3}
+
+```
+
+---
+
+## Section 4: Demo Failure Modes + Fallback
+
+### 4.1 Cold Start
+
+**What happens:** First request to an idle Cloudflare Worker takes 2–5s extra before any response (V8 isolate spin-up + Pyodide/WASM initialization).
+
+**Mitigation implemented:**
+- `DemoWarmupMiddleware` detects cold starts and adds `X-Cold-Start: true` header to the response.
+- Cold-start latency is logged separately so it doesn't pollute p95 metrics.
+- **Pre-demo warm-up:** Hit `GET /api/v1/health/` 30s before presenting to warm the Worker.
+- The pipeline health endpoint (`GET /api/v1/health/pipeline`) confirms all components are responsive.
+
+**Ahmed's responsibility:** Fire a health check on page load; show a "Connecting..." spinner until 200.
+
+### 4.2 m2m100 Timeout
+
+**What happens:** Large texts (> 2000 chars) can exceed m2m100's processing window, returning a 504 or hanging.
+
+**Mitigation implemented:**
+- Demo mode truncates input at `DEMO_MAX_CHARS` (default: 2000 characters).
+- Response includes `"truncated": true` so the frontend can show a notice.
+- Error response if timeout still occurs:
+```json
+{
+  "error_code": "TRANSLATION_TIMEOUT",
+  "message": "Translation exceeded 30s timeout. Input was too large.",
+  "retryable": false
+}
+```
+
+**Ahmed's responsibility:** Show truncation notice in the UI when `truncated: true`.
+
+### 4.3 SSE Connection Drop
+
+**What happens:** Browser SSE connections can drop silently (network change, Cloudflare edge restart, laptop sleep).
+
+**Server-side behavior:**
+- FastAPI sends a keep-alive comment (`: ping`) every 15 seconds.
+- If the generator completes, a `done` event is always the final event.
+- If the server errors mid-stream, an `error` event is sent before closing.
+
+**Ahmed's responsibility:**
+- Implement `EventSource.onerror` handler with retry logic (max 3 retries, 2s backoff).
+- If no `done` event received within 30s of last event, assume connection dropped and retry.
+- Show "Connection lost, retrying..." in the UI during reconnect.
+
+### 4.4 Recorded Fallback
+
+**If the live API fails mid-demo:**
+- A pre-recorded screen capture of the full demo flow is stored at: `docs/demo/recordings/` (placeholder — to be recorded during dry run).
+- Ahmed prepares a static JSON fixture at `frontend/public/demo-fallback.json` that the frontend can render without API calls.
+- Karen validates the recorded output matches expected translation quality.
+
+---
+
+## Appendix: Quick Reference
+
+| Endpoint | Method | Auth | Cold Start | Warm p95 |
+|----------|--------|------|-----------|----------|
+| `/api/v1/health/` | GET | None | 1–3s | <100ms |
+| `/api/v1/health/pipeline` | GET | None | 2–5s | <500ms |
+| `/api/v1/documents/` | POST | GDPR | 5–8s | 2–4s |
+| `/api/v1/translate/` | POST | GDPR | 5–8s | 2–4s |
+| `/api/v1/search/` | GET | GDPR (query param) | 3–6s | 1–2s |

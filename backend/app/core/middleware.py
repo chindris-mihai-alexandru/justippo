@@ -244,3 +244,44 @@ class DatadogMetricsMiddleware(BaseHTTPMiddleware):
             await ship_metrics(series)
 
         return response
+
+
+class DemoWarmupMiddleware(BaseHTTPMiddleware):
+    """Detects cold starts and annotates responses for demo observability.
+
+    Activated only when DEMO_MODE=true. On the first request after Worker
+    cold start, adds X-Cold-Start: true header and logs the cold-start
+    latency separately so it does not pollute p95 metrics.
+
+    No-op when DEMO_MODE is false (default).
+    """
+
+    _warmed_up: bool = False
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        import logging as _logging
+        import time as _time
+
+        from app.core.config import settings  # noqa: PLC0415
+
+        # No-op if demo mode is disabled
+        if not getattr(settings, "DEMO_MODE", False):
+            return await call_next(request)
+
+        is_cold = not DemoWarmupMiddleware._warmed_up
+        start = _time.perf_counter()
+        response = await call_next(request)
+        duration_ms = (_time.perf_counter() - start) * 1000
+
+        if is_cold:
+            DemoWarmupMiddleware._warmed_up = True
+            response.headers["X-Cold-Start"] = "true"
+            response.headers["X-Cold-Start-Ms"] = str(int(duration_ms))
+            _logging.getLogger(__name__).info(
+                "DEMO cold start detected: %.0fms on %s %s",
+                duration_ms,
+                request.method,
+                request.url.path,
+            )
+
+        return response
