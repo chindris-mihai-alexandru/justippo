@@ -72,6 +72,10 @@ Pure vector search misses these structural/temporal relationships. So graph memo
 
 ---
 
+## Sprint 3 Note — propella-1 Metadata Enrichment
+
+Sprint 3 adds `ellamind/propella-1-0.6b` as a non-blocking document classification sidecar before Hindsight ingestion. This does **not** add a parallel memory store; it enriches the existing Hindsight metadata with `doc_type`, `lang_code`, `quality_score`, and `safety_flags` so retrieval/filtering can use consistent document-level annotations. The sidecar is feature-flagged with `PROPELLA_ENABLED` and gracefully falls back when unavailable.
+
 ## Related
 
 - [ADR-001](ADR-001-rag-vector-db.md) — RAG vector store (ChromaDB dev / Vectorize prod)

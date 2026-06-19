@@ -206,6 +206,7 @@ make clean
 | `ModuleNotFoundError: No module named 'hindsight'` | Python deps not installed on host | `uv pip install hindsight-client` |
 | `Bind for 0.0.0.0:8600 failed: port is already allocated` | Old Hindsight container running | `docker stop $(docker ps -q --filter ancestor=ghcr.io/vectorize-io/hindsight)` then retry |
 | `Cannot send a request, as the client has been closed` | HuggingFace model download race condition on first boot | `docker compose down hindsight && docker compose up -d hindsight` (restart usually fixes it) |
+| `propella` stays unhealthy or upload logs classification fallback | SGLang sidecar still downloading `ellamind/propella-1-0.6b` or llguidance failed to initialize | `docker compose logs -f propella`; wait for model download, then `docker compose restart propella`. Upload still succeeds via fallback. |
 
 ---
 

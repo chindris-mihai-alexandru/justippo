@@ -62,6 +62,10 @@ class Settings(BaseSettings):
     MISTRAL_OCR_ENABLED: bool = True  # Set to false to skip Mistral and use Tesseract directly
     TESSERACT_LANG: str = "eng"  # Tesseract language pack(s), e.g. "eng+deu+fra"
 
+    # ── Document Classification ───────────────────────────────────────────
+    PROPELLA_ENABLED: bool = True
+    PROPELLA_BASE_URL: str = "http://propella:8700"
+
     # ── Translation ───────────────────────────────────────────────────────
     # Sprint 2: Cloudflare Workers AI m2m100-1.2b (free, Pyodide-safe, EN/DE/FR)
     # Post-graduation community: BabelDOC sidecar (AGPL, layout-preserving)

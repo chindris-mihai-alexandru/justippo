@@ -31,6 +31,18 @@ from app.services.ocr_service import OCRPage
 GDPR_HEADERS = {"X-GDPR-Consent": "test-token"}
 
 
+@pytest.fixture(autouse=True)
+def mock_classification() -> object:
+    from app.services.classification_service import DocumentClassification
+
+    classification = DocumentClassification(document_type="unknown", language_code="en")
+    with patch(
+        "app.api.v1.endpoints.documents.classify_document", new_callable=AsyncMock
+    ) as mock:
+        mock.return_value = classification
+        yield mock
+
+
 @pytest.fixture
 def client() -> TestClient:
     from app.main import app

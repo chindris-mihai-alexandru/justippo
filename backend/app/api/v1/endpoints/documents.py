@@ -8,16 +8,26 @@ Responsibilities:
 - Return structured document metadata including per-page OCR results
 """
 
+import logging
 import uuid
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel
 
+from app.services.classification_service import (
+    DocumentClassification,
+    classify_document,
+    default_classification,
+)
 from app.services.ocr_service import OCRPage, OCRService
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 _ocr = OCRService()
+_rag: Any | None = None  # Test seam; production RAG ingestion wiring remains provider-dependent.
+_classifications: dict[str, DocumentClassification] = {}
 
 # Supported MIME types for uploaded documents
 _ALLOWED_CONTENT_TYPES: frozenset[str] = frozenset(
@@ -37,6 +47,7 @@ class DocumentUploadResponse(BaseModel):
     ephemeral: bool
     page_count: int
     pages: list[dict[str, object]]  # [{page: int, text: str, confidence: float|None}]
+    classification: DocumentClassification
 
 
 class DocumentMetadata(BaseModel):
@@ -47,6 +58,7 @@ class DocumentMetadata(BaseModel):
     page_count: int
     created_at: str
     translations: list[dict[str, str]]  # [{language, status, download_url}]
+    classification: DocumentClassification | None = None
 
 
 @router.post("/", response_model=DocumentUploadResponse, status_code=200)
@@ -86,11 +98,35 @@ async def upload_document(
         # Explicitly release the in-memory buffer regardless of OCR outcome
         del file_bytes
 
+    doc_id = str(uuid.uuid4())
+    combined_text = "\n\n".join(str(p["text"]) for p in pages if p.get("text"))
+    try:
+        classification = await classify_document(combined_text, content_type)
+    except Exception as exc:  # defensive: service should already degrade internally
+        logger.warning("Document classification failed for doc_id=%s — continuing (%s)", doc_id, exc)
+        classification = default_classification(combined_text)
+
+    _classifications[doc_id] = classification
+
+    if _rag is not None and combined_text.strip():
+        metadata = {
+            "language": classification.language_code,
+            "doc_type": classification.document_type,
+            "lang_code": classification.language_code,
+            "quality_score": classification.quality_score,
+            "safety_flags": classification.safety_flags,
+        }
+        try:
+            await _rag.ingest_document(doc_id=doc_id, content=combined_text, metadata=metadata)
+        except Exception as exc:
+            logger.warning("RAG ingestion failed for doc_id=%s — continuing (%s)", doc_id, exc)
+
     return DocumentUploadResponse(
-        doc_id=str(uuid.uuid4()),
+        doc_id=doc_id,
         status="processed",
         ephemeral=True,
         page_count=len(pages),
+        classification=classification,
         pages=[
             {
                 "page": p["page"],
@@ -107,6 +143,19 @@ async def get_document(document_id: str) -> DocumentMetadata:
     """Retrieve metadata and processing status for an uploaded document."""
     # TODO: Sprint 3 — fetch from D1
     raise HTTPException(status_code=501, detail="Sprint 3 — document metadata retrieval from D1")
+
+
+@router.get("/{document_id}/classification", response_model=DocumentClassification)
+async def get_document_classification(document_id: str) -> DocumentClassification:
+    """Retrieve classification metadata for an uploaded document.
+
+    Sprint 3 dev implementation uses an in-memory metadata seam until D1-backed
+    document persistence lands. Missing IDs return 404 rather than fabricating data.
+    """
+    classification = _classifications.get(document_id)
+    if classification is None:
+        raise HTTPException(status_code=404, detail="Classification metadata not found")
+    return classification
 
 
 @router.get("/{document_id}/download")

@@ -1,6 +1,6 @@
 # Current Sprint — Sprint 2 / Sprint 3 Bridge
 
-**Last updated:** 2026-06-19 (#15, #37 closed; #32 reopened — ClickUp sync bot auto-closed, handoff work remains)
+**Last updated:** 2026-06-19 (#47 propella-1 backend integration complete; Karen validation pending)
 
 ---
 
@@ -31,7 +31,7 @@
 | #28 | Production deploy (final) | Mihai, Ahmed | Open |
 | #29 | Record 15–20 min demo | All | Open |
 | #30 | Final code freeze & submission | Mihai | Open |
-| #47 | 🏷️ Integrate propella-1-0.6B document classification | Mihai → Karen | Open |
+| #47 | 🏷️ Integrate propella-1-0.6B document classification | Mihai → Karen | Validation pending |
 | #48 | 📐 Build multilingual RAG eval suite with lm-eval-harness | Akira | Open |
 | #49 | 🛡️ Prompt injection hardening + AI safety posture | Mihai → Akira | Open |
 
@@ -50,5 +50,5 @@
 | Status | Tasks |
 |--------|-------|
 | ✅ Complete (5) | A11y CI, Perf testing, Favicon, DE+FR seeding, Matrix integration |
-| 🔄 In Progress (2) | Design & Testing doc, Security review |
-| 📋 To Do (9) | Code freeze, Demo recording, Prod deploy, Cross-border view, Sprint 3 review, AGPL decision, propella-1 classifier, lm-eval-harness eval, Prompt injection hardening |
+| 🔄 In Progress (3) | Design & Testing doc, Security review, propella-1 classifier validation |
+| 📋 To Do (8) | Code freeze, Demo recording, Prod deploy, Cross-border view, Sprint 3 review, AGPL decision, lm-eval-harness eval, Prompt injection hardening |
