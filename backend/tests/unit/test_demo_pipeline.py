@@ -105,13 +105,14 @@ class TestDemoWarmupMiddleware:
 class TestDemoTruncation:
     @pytest.mark.asyncio
     async def test_demo_truncation_applied_when_text_exceeds_limit(self) -> None:
-        """When DEMO_MAX_CHARS is set and text exceeds it, text is truncated."""
+        """When DEMO_MODE=true and DEMO_MAX_CHARS is set, text is truncated."""
         from app.services.translation_service import TranslationService
 
         svc = TranslationService()
         long_text = "A" * 3000  # 3000 chars, exceeds default 2000
 
         with patch("app.services.translation_service.settings") as mock_settings:
+            mock_settings.DEMO_MODE = True
             mock_settings.DEMO_MAX_CHARS = 500
             mock_settings.CF_WORKERS_AI_API_TOKEN = "test"
 
@@ -132,15 +133,16 @@ class TestDemoTruncation:
                 assert job.output_path == "truncated"
 
     @pytest.mark.asyncio
-    async def test_no_truncation_when_demo_max_chars_zero(self) -> None:
-        """When DEMO_MAX_CHARS is 0 (disabled), no truncation."""
+    async def test_no_truncation_when_demo_mode_off(self) -> None:
+        """When DEMO_MODE=false, no truncation regardless of DEMO_MAX_CHARS."""
         from app.services.translation_service import TranslationService
 
         svc = TranslationService()
         text = "B" * 3000
 
         with patch("app.services.translation_service.settings") as mock_settings:
-            mock_settings.DEMO_MAX_CHARS = 0
+            mock_settings.DEMO_MODE = False
+            mock_settings.DEMO_MAX_CHARS = 500
             mock_settings.CF_WORKERS_AI_API_TOKEN = "test"
 
             with patch.object(svc, "_call_m2m100", new_callable=AsyncMock) as mock_call:
@@ -159,13 +161,14 @@ class TestDemoTruncation:
 
     @pytest.mark.asyncio
     async def test_no_truncation_when_text_under_limit(self) -> None:
-        """Text shorter than DEMO_MAX_CHARS is not truncated."""
+        """Text shorter than DEMO_MAX_CHARS is not truncated even with DEMO_MODE=true."""
         from app.services.translation_service import TranslationService
 
         svc = TranslationService()
         text = "C" * 100
 
         with patch("app.services.translation_service.settings") as mock_settings:
+            mock_settings.DEMO_MODE = True
             mock_settings.DEMO_MAX_CHARS = 2000
             mock_settings.CF_WORKERS_AI_API_TOKEN = "test"
 
