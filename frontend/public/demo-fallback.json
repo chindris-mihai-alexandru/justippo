@@ -1,0 +1,29 @@
+{
+  "fallbackMode": true,
+  "search": {
+    "answer": "This is a static fallback answer from demo-fallback.json. The live Cloudflare API is currently unreachable. The EU Patient Rights Directive guarantees citizens the right to receive medical treatment in another EU country...",
+    "sources": [
+      {
+        "title": "Directive 2011/24/EU",
+        "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32011L0024",
+        "excerpt": "Directive 2011/24/EU of the European Parliament and of the Council of 9 March 2011 on the application of patients’ rights in cross-border healthcare.",
+        "language": "en"
+      }
+    ]
+  },
+  "upload": {
+    "status": "processed",
+    "documentId": "fallback-uuid-0000-0000",
+    "targetLanguage": "de"
+  },
+  "translate": {
+    "jobId": "fallback-job-0000-0000",
+    "status": "done",
+    "translatedPages": [
+      {
+        "page": 1,
+        "text": "[STATIC FALLBACK] Die Aufenthaltserlaubnis ist fünf Jahre gültig. [truncated for demo]"
+      }
+    ]
+  }
+}

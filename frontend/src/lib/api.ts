@@ -75,58 +75,83 @@ export function searchStream(
   const url = new URL(`${API_BASE}/api/v1/search/`);
   url.searchParams.set("q", query);
   url.searchParams.set("language", language);
-
   url.searchParams.set("gdpr_consent", getGdprConsent());
 
-  const eventSource = new EventSource(url.toString());
   const sources: SearchResult["sources"] = [];
+  let eventSource: EventSource | null = null;
+  let isClosed = false;
+  let retryCount = 0;
+  const MAX_RETRIES = 3;
 
-  eventSource.addEventListener("result", (e: any) => {
-    try {
-      const data = JSON.parse(e.data);
-      if (data.text) onToken(data.text);
-      else if (data.message) onToken(data.message);
-    } catch (err) {
-      console.error("Failed to parse SSE result", err);
-    }
-  });
+  function connect() {
+    if (isClosed) return;
+    
+    eventSource = new EventSource(url.toString());
 
-  eventSource.addEventListener("source", (e: any) => {
-    try {
-      const data = JSON.parse(e.data);
-      sources.push(data);
-    } catch (err) {
-      console.error("Failed to parse SSE source", err);
-    }
-  });
-
-  eventSource.addEventListener("error", (e: any) => {
-    let errMsg = "SSE connection failed.";
-    // Can be an EventSource generic error or our custom 'error' frame
-    if (e.data) {
+    eventSource.addEventListener("result", (e: any) => {
       try {
         const data = JSON.parse(e.data);
-        if (data.message) {
-          errMsg = data.message;
-          console.error("SSE custom error:", data.message);
-        }
-      } catch (err) {}
-    } else {
-      console.error("SSE connection error", e);
-    }
-    if (onError) {
-      onError(new Error(errMsg));
-    }
-    eventSource.close();
-  });
+        if (data.text) onToken(data.text);
+        else if (data.message) onToken(data.message);
+      } catch (err) {
+        console.error("Failed to parse SSE result", err);
+      }
+    });
 
-  eventSource.addEventListener("done", () => {
-    onDone(sources);
-    eventSource.close();
-  });
+    eventSource.addEventListener("source", (e: any) => {
+      try {
+        const data = JSON.parse(e.data);
+        sources.push(data);
+      } catch (err) {
+        console.error("Failed to parse SSE source", err);
+      }
+    });
+
+    eventSource.addEventListener("error", (e: any) => {
+      if (isClosed) return;
+
+      let errMsg = "SSE connection failed.";
+      let isFatal = false;
+
+      if (e.data) {
+        try {
+          const data = JSON.parse(e.data);
+          if (data.message) {
+            errMsg = data.message;
+            console.error("SSE custom error:", data.message);
+            isFatal = true; // Upstream errors are fatal, no reconnect
+          }
+        } catch (err) {}
+      }
+
+      eventSource?.close();
+
+      if (isFatal || retryCount >= MAX_RETRIES) {
+        if (onError) onError(new Error(errMsg));
+        isClosed = true;
+      } else {
+        // Reconnect with exponential backoff (2s, 4s, 8s)
+        const delay = 2000 * Math.pow(2, retryCount);
+        retryCount++;
+        console.log(`Connection lost. Retrying in ${delay}ms... (Attempt ${retryCount}/${MAX_RETRIES})`);
+        setTimeout(connect, delay);
+      }
+    });
+
+    eventSource.addEventListener("done", () => {
+      isClosed = true;
+      eventSource?.close();
+      onDone(sources);
+    });
+  }
+
+  connect();
 
   return () => {
-    eventSource.close();
+    isClosed = true;
+    if (eventSource) {
+      eventSource.close();
+    }
   };
 }
 
@@ -164,14 +189,24 @@ export async function translateDocument(
   const res = await fetch(`${API_BASE}/api/v1/translate/`, {
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }),
-    body: JSON.stringify({ document_id: documentId, target_language: targetLanguage }),
+    body: JSON.stringify({ 
+      document_id: documentId, 
+      source_language: "en",
+      target_language: targetLanguage,
+      preserve_layout: true
+    }),
   });
 
   if (!res.ok) {
     throw new Error(`Translation failed: ${res.statusText}`);
   }
 
-  return res.json();
+  const data = await res.json() as { job_id: string; status: any; download_url?: string };
+  return {
+    jobId: data.job_id,
+    status: data.status,
+    downloadUrl: data.download_url
+  };
 }
 
 // ── Sprint 3 ──────────────────────────────────────────────────────────────────

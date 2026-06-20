@@ -8,7 +8,7 @@
 
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, useEffect, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import "@/app/tokens.css";
 import styles from "./HomePage.module.css";
@@ -43,6 +43,13 @@ const EXAMPLE_QUERIES = [
 export default function HomePage() {
   const router = useRouter();
   const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    // Demo Warm-up: Fire a health check on mount to wake up the Cloudflare Worker 
+    // and prevent a 5-second cold start when clicking search/upload.
+    const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+    fetch(`${API_BASE}/api/v1/health/`).catch(() => {});
+  }, []);
 
   function handleSearch(e: FormEvent) {
     e.preventDefault();
