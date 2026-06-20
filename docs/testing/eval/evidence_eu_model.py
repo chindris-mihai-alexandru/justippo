@@ -21,7 +21,7 @@ from __future__ import annotations
 import json
 import logging
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 from urllib.parse import quote
 
 from lm_eval.api.instance import Instance
@@ -62,21 +62,21 @@ class EvidenceEUModel(LM):
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
         self._current_event: str = ""
-        self._header: Dict[str, str] = {
+        self._header: dict[str, str] = {
             "Accept": "text/event-stream",
             "X-GDPR-Consent": "true",  # Required by GDPRConsentMiddleware
         }
 
     @property
-    def eot_token_id(self) -> Optional[int]:
+    def eot_token_id(self) -> int | None:
         """Not applicable for an HTTP endpoint without a tokenizer."""
         return None
 
-    def tok_encode(self, string: str, **kwargs: Any) -> List[int]:
+    def tok_encode(self, string: str, **kwargs: Any) -> list[int]:
         """No-op encode — EvidenceEU endpoint accepts plain text."""
         return [0]  # Dummy token list
 
-    def loglikelihood(self, requests: List[Instance]) -> List[Tuple[float, bool]]:
+    def loglikelihood(self, requests: list[Instance]) -> list[tuple[float, bool]]:
         """
         Log-likelihood is unsupported for the SSE endpoint.
         """
@@ -84,7 +84,7 @@ class EvidenceEUModel(LM):
             "loglikelihood is not supported for the EvidenceEU SSE endpoint."
         )
 
-    def loglikelihood_rolling(self, requests: List[Instance]) -> List[float]:
+    def loglikelihood_rolling(self, requests: list[Instance]) -> list[float]:
         """
         Rolling log-likelihood is unsupported for the SSE endpoint.
         """
@@ -92,15 +92,19 @@ class EvidenceEUModel(LM):
             "loglikelihood_rolling is not supported for the EvidenceEU SSE endpoint."
         )
 
-    def generate_until(self, requests: List[Instance]) -> List[str]:
+    def generate_until(self, requests: list[Instance]) -> list[str]:
         """
         Send each request to the EvidenceEU search endpoint and collect
         all SSE result events into a single string.
         """
-        results: List[str] = []
+        results: list[str] = []
         for req in requests:
             context, gen_kwargs = req.args
             answer = self._query_sse(context)
+            if not answer.strip():
+                eval_logger.warning(
+                    "Empty response for query: %.80s...", context
+                )
             results.append(answer)
         return results
 
@@ -123,7 +127,7 @@ class EvidenceEUModel(LM):
         try:
             with requests.get(url, headers=self._header, stream=True, timeout=self.timeout) as resp:
                 resp.raise_for_status()
-                parts: List[str] = []
+                parts: list[str] = []
                 for line in resp.iter_lines(decode_unicode=True):
                     if not line:
                         continue
@@ -142,7 +146,7 @@ class EvidenceEUModel(LM):
             if latency > self.timeout * 0.8:
                 eval_logger.warning("SSE request took %.2f s (close to timeout)", latency)
 
-    def _parse_sse_line(self, line: str) -> Optional[str]:
+    def _parse_sse_line(self, line: str) -> str | None:
         """
         Parse a single SSE line produced by ``sse_frame()``.
 

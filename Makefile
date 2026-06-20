@@ -1,4 +1,4 @@
-.PHONY: dev dev-build test-backend test-frontend test-e2e eval-multilingual eval-multilingual-report lint format seed clean logs perf-locust perf-k6 perf-all
+.PHONY: dev dev-build test-backend test-frontend test-e2e eval-multilingual eval-multilingual-report eval-seed-and-lint lint format seed clean logs perf-locust perf-k6 perf-all
 
 # ── Local Development ─────────────────────────────────────────────────────────
 dev:
@@ -58,6 +58,10 @@ eval-multilingual:
 
 eval-multilingual-report:
 	@cat docs/testing/multilingual-eval-report.md
+
+eval-seed-and-lint:
+	EVAL_BASE_URL=$(EVAL_BASE_URL) EVAL_TIMEOUT=$(EVAL_TIMEOUT) \
+		python3 docs/testing/eval/run_eval.py --seed-multilingual
 
 # ── Utilities ─────────────────────────────────────────────────────────────────
 logs:
