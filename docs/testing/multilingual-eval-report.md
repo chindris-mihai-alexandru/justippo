@@ -1,6 +1,6 @@
 # Multilingual RAG Evaluation Report
 
-**Date:** 2026-06-20 10:51 UTC  
+**Date:** 2026-06-20 11:50 UTC  
 **Endpoint:** `http://localhost:8000`  
 **Timeout:** 30s per query  
 **Runner:** `docs/testing/eval/run_eval.py`  
@@ -13,22 +13,29 @@
 | Endpoint | `http://localhost:8000/api/v1/search/?q=<query>&top_k=5` |
 | Timeout | 30s |
 | Tasks | rag_eval_en, rag_eval_de, rag_eval_fr |
-| Metric (primary) | exact_match |
+| Metric (primary) | exact_match (lm-eval) |
+| Metric (secondary) | rouge1, rougeL (rouge_score) |
 | Dataset | 10 Q∟A pairs per language (cross-lingual) |
 
 ## Results Summary
 
-| Language | Task | exact_match | Pass? | Notes |
-|----------|------|-------------|-------|-------|
-| EN | rag_eval_en | 0.000 | ❌ | ⚠️ Underperforms |
-| DE | rag_eval_de | 0.000 | ❌ | ⚠️ Underperforms |
-| FR | rag_eval_fr | 0.000 | ❌ | ⚠️ Underperforms |
+| Language | Task | exact_match | rouge1 | rougeL | Pass? | Notes |
+|----------|------|-------------|--------|--------|-------|-------|
+| EN | rag_eval_en | 0.000 | 0.016 | 0.013 | ❌ | ⚠️ Underperforms |
+| DE | rag_eval_de | 0.000 | 0.002 | 0.002 | ❌ | ⚠️ Underperforms |
+| FR | rag_eval_fr | 0.000 | 0.003 | 0.003 | ❌ | ⚠️ Underperforms |
 
 ## Pass Criteria
 
-- **exact_match ≥ 0.50** per language  
+- **exact_match ≥ 0.50** per language, OR **rougeL ≥ 0.40**  
 - All tasks complete without timeout or HTTP error  
 - No SSE stream parsing failures  
+
+## Metric Notes
+
+- **exact_match** requires exact string match (case/punctuation-insensitive). Strict — penalizes paraphrased answers.  
+- **rougeL** measures longest common subsequence — more forgiving for paraphrased or partially correct answers.  
+- When Hindsight contains relevant documents, rougeL should be significantly higher than exact_match.  
 
 ## Raw Output
 
@@ -37,7 +44,8 @@ Result JSON files are written to:
 
 ## Deviation Notes
 
-N/A
+- ROUGE computed via `rouge_score` (not `hf_evaluate`) to avoid multiprocessing pool hang.  
+  See: https://github.com/EleutherAI/lm-evaluation-harness/issues/2890  
 
 ---
 

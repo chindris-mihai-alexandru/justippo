@@ -21,7 +21,7 @@ doc_to_text: "{{query}}"
 doc_to_target: "{{expected}}"
 generation_kwargs:
   until:
-    - "\n"
+    - "[UNUSED_SENTINEL]"
   max_gen_toks: 256
 metric_list:
   - metric: exact_match
@@ -29,8 +29,4 @@ metric_list:
     higher_is_better: true
     ignore_case: true
     ignore_punctuation: true
-  - metric: rouge
-    hf_evaluate: true
-    aggregation: mean
-    higher_is_better: true
 num_fewshot: 0
