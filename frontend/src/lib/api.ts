@@ -85,7 +85,7 @@ export function searchStream(
 
   function connect() {
     if (isClosed) return;
-    
+
     eventSource = new EventSource(url.toString());
 
     eventSource.addEventListener("result", (e: any) => {
@@ -133,7 +133,9 @@ export function searchStream(
         // Reconnect with exponential backoff (2s, 4s, 8s)
         const delay = 2000 * Math.pow(2, retryCount);
         retryCount++;
-        console.log(`Connection lost. Retrying in ${delay}ms... (Attempt ${retryCount}/${MAX_RETRIES})`);
+        console.log(
+          `Connection lost. Retrying in ${delay}ms... (Attempt ${retryCount}/${MAX_RETRIES})`
+        );
         setTimeout(connect, delay);
       }
     });
@@ -189,11 +191,11 @@ export async function translateDocument(
   const res = await fetch(`${API_BASE}/api/v1/translate/`, {
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }),
-    body: JSON.stringify({ 
-      document_id: documentId, 
+    body: JSON.stringify({
+      document_id: documentId,
       source_language: "en",
       target_language: targetLanguage,
-      preserve_layout: true
+      preserve_layout: true,
     }),
   });
 
@@ -201,11 +203,11 @@ export async function translateDocument(
     throw new Error(`Translation failed: ${res.statusText}`);
   }
 
-  const data = await res.json() as { job_id: string; status: any; download_url?: string };
+  const data = (await res.json()) as { job_id: string; status: any; download_url?: string };
   return {
     jobId: data.job_id,
     status: data.status,
-    downloadUrl: data.download_url
+    downloadUrl: data.download_url,
   };
 }
 

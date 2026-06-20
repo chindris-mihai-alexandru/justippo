@@ -45,7 +45,7 @@ export default function HomePage() {
   const [query, setQuery] = useState("");
 
   useEffect(() => {
-    // Demo Warm-up: Fire a health check on mount to wake up the Cloudflare Worker 
+    // Demo Warm-up: Fire a health check on mount to wake up the Cloudflare Worker
     // and prevent a 5-second cold start when clicking search/upload.
     const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
     fetch(`${API_BASE}/api/v1/health/`).catch(() => {});
