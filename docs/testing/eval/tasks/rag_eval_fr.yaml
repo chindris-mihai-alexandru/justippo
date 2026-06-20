@@ -1,0 +1,6 @@
+# EvidenceEU Multilingual RAG Evaluation — French
+# Extends: rag_eval_base.yaml
+include: rag_eval_base.yaml
+task: rag_eval_fr
+dataset_kwargs:
+  data_files: docs/testing/eval/fixtures/qa_fr.jsonl

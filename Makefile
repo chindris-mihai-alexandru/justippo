@@ -1,4 +1,4 @@
-.PHONY: dev dev-build test-backend test-frontend test-e2e lint format seed clean logs perf-locust perf-k6 perf-all
+.PHONY: dev dev-build test-backend test-frontend test-e2e eval-multilingual eval-multilingual-report lint format seed clean logs perf-locust perf-k6 perf-all
 
 # ── Local Development ─────────────────────────────────────────────────────────
 dev:
@@ -47,6 +47,17 @@ perf-k6:
 	K6_TARGET_HOST=$(PERF_TARGET_HOST) k6 run backend/tests/benchmark/k6_search.js
 
 perf-all: perf-locust perf-k6
+
+# ── RAG Evaluation ──────────────────────────────────────────────────────────
+EVAL_BASE_URL ?= http://localhost:8000
+EVAL_TIMEOUT ?= 30
+
+eval-multilingual:
+	EVAL_BASE_URL=$(EVAL_BASE_URL) EVAL_TIMEOUT=$(EVAL_TIMEOUT) \
+		python3 docs/testing/eval/run_eval.py
+
+eval-multilingual-report:
+	@cat docs/testing/multilingual-eval-report.md
 
 # ── Utilities ─────────────────────────────────────────────────────────────────
 logs:
