@@ -57,7 +57,7 @@ describe("lib/api — connected endpoints", () => {
   it("translateDocument() calls POST /api/v1/translate/", async () => {
     (global.fetch as any).mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ jobId: "job-1", status: "queued" }),
+      json: async () => ({ job_id: "job-1", status: "queued" }),
     });
 
     const res = await translateDocument("doc-123", "de");
