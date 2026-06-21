@@ -21,7 +21,7 @@ TASK_IDS=(
   "869dexb38" "869dexb3a" "869dexb3j" "869dexb3w" "869dexb40"
   "869dexb43" "869dexv68" "869dey6c9" "869df865u" "869df8661"
   "869df866c" "869df866n" "869df866w" "869df8677" "869dfdqah"
-  "869dgc2np" "869dja24c" ""
+  "869dgc2np" "869dja24c" "869dqq9fe"
 )
 TASK_COMMENTS=(
   "Decide on domain name"
