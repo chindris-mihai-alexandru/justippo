@@ -27,6 +27,7 @@ export class UploadPage {
     this.statusDone = page.locator('[data-testid="upload-status-done"]');
     this.statusError = page.locator('[data-testid="upload-status-error"]');
     this.statusUploading = page.locator('[data-testid="upload-status-uploading"]');
+    this.statusTranslating = page.locator('[data-testid="upload-status-translating"]');
   }
 
   async goto(): Promise<void> {
