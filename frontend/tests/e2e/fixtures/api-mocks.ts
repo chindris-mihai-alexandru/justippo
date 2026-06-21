@@ -83,14 +83,12 @@ export async function mockUploadSuccess(page: Page): Promise<void> {
       body: JSON.stringify(UPLOAD_RESULT),
     })
   );
-  await page.route("**/api/v1/translate/**", (route) => {
-    if (route.request().method() === "GET") {
-      return route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(TRANSLATE_RESULT),
-      });
-    }
+  await page.route("**/api/v1/translate/**", async (route) => {
+    // Artificial delay so the "translating" phase is visible long enough
+    // for the E2E test to assert on the status element. Without this the
+    // mock responds so fast (<50ms) that React batches the state transition
+    // and the "translating" element never appears.
+    await new Promise((r) => setTimeout(r, 2_000));
     return route.fulfill({
       status: 200,
       contentType: "application/json",

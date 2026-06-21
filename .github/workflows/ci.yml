@@ -93,12 +93,14 @@ jobs:
       # Key: OS + Python version + pyproject.toml hash.
       # Separate from uv's wheel cache: wheel cache speeds up cache-miss installs,
       # venv cache eliminates installs entirely on unchanged deps.
+      # NOTE: key is prefixed with "backend-" to prevent the deploy job's
+      # uv sync --group workers from overwriting the full dev-deps cache.
       - name: Cache .venv
         id: venv-cache
         uses: actions/cache@v4
         with:
           path: backend/.venv
-          key: venv-${{ runner.os }}-py3.12-${{ hashFiles('backend/pyproject.toml') }}
+          key: venv-backend-${{ runner.os }}-py3.12-${{ hashFiles('backend/pyproject.toml') }}
 
       - name: Install dependencies
         if: steps.venv-cache.outputs.cache-hit != 'true'
@@ -395,12 +397,14 @@ jobs:
           cache-dependency-glob: "backend/pyproject.toml"
 
       # Cache .venv in deploy too — same key as backend job.
+      # Separate deploy cache key so uv sync --group workers never overwrites
+      # the full dev-deps venv cached by the backend job (which includes mypy).
       - name: Cache .venv (deploy)
         id: venv-cache
         uses: actions/cache@v4
         with:
           path: backend/.venv
-          key: venv-${{ runner.os }}-py3.12-${{ hashFiles('backend/pyproject.toml') }}
+          key: venv-deploy-${{ runner.os }}-py3.12-${{ hashFiles('backend/pyproject.toml') }}
 
       - name: Install backend deps (deploy)
         if: steps.venv-cache.outputs.cache-hit != 'true'
