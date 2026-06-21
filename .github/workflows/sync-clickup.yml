@@ -11,7 +11,7 @@ jobs:
       issues: write
     steps:
       - name: Checkout (for shared task map)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Close or reopen matching ClickUp task
         env:
