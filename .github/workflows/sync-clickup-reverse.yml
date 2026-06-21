@@ -17,7 +17,8 @@ jobs:
   sync:
     runs-on: [self-hosted, macOS, ARM64]
     permissions:
-      issues: write
+      contents: read    # needed for actions/checkout
+      issues: write     # needed to close issues via GITHUB_TOKEN
     steps:
       - name: Checkout (for shared task map)
         uses: actions/checkout@v6

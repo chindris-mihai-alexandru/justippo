@@ -162,9 +162,7 @@ export default function UploadPage() {
           <p className="text-sm text-green-700">
             Target language: {status.targetLang.toUpperCase()}
           </p>
-          <p className="text-sm text-green-700 mt-2">
-            Redirecting to document viewer…
-          </p>
+          <p className="text-sm text-green-700 mt-2">Redirecting to document viewer…</p>
         </div>
       )}
 
