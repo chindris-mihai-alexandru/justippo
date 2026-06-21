@@ -4,32 +4,56 @@
  * Document Viewer Page — Page 2 (Sprint 2)
  *
  * Assembles DocumentViewer (left) + ExchangePanel (right) in a
- * two-column layout. Breadcrumb navigation at the top links back to
- * Search Results as shown in the wireframe.
- *
- * E2E wiring (Task 4 / #36):
- * - Language toggle buttons now control column visibility state so the
- *   multilingual viewer can be exercised end-to-end.
+ * two-column layout. Reads document data from sessionStorage
+ * (populated by the upload page after OCR + translation).
  */
 
 import "@/app/tokens.css";
 import styles from "./DocumentViewerPage.module.css";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { DocumentViewer } from "@/components/document/DocumentViewer";
 import { ExchangePanel } from "@/components/exchange/ExchangePanel";
+import type { PageContent } from "@/types";
 import Link from "next/link";
 
-const FILENAME = "directive_2011_24_eu_patients_rights.pdf";
-const TOTAL_PAGES = 24;
+interface StoredDocData {
+  documentId: string;
+  filename: string;
+  targetLang: string;
+  sourceLang: string;
+  pageCount: number;
+  sourcePages: PageContent[];
+  translatedPages: PageContent[];
+}
+
+const STORAGE_KEY = "evidence-eu-document-data";
 
 export default function DocumentViewerPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const [showEnglish, setShowEnglish] = useState(true);
   const [showGerman, setShowGerman] = useState(true);
+  const [docData, setDocData] = useState<StoredDocData | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        setDocData(JSON.parse(raw));
+      }
+    } catch {
+      // sessionStorage unavailable or corrupt
+    }
+  }, []);
+
+  const filename = docData?.filename ?? "uploaded_document";
+  const totalPages = docData?.pageCount ?? 1;
+  const sourcePages = docData?.sourcePages ?? [];
+  const translatedPages = docData?.translatedPages ?? [];
+  const sourceLang = docData?.sourceLang ?? "en";
+  const targetLang = docData?.targetLang ?? "de";
 
   return (
     <>
-      {/* ── Page Title (SEO) ──────────────────────────────────────── */}
       <title>Document Viewer — EvidenceEU</title>
       <meta
         name="description"
@@ -40,8 +64,8 @@ export default function DocumentViewerPage() {
         {/* ── Breadcrumb + Language Toggle ─────────────────────────── */}
         <header className={styles["dvp-topbar"]} role="banner">
           <nav className={styles["dvp-breadcrumb"]} aria-label="Breadcrumb">
-            <Link href="/search" className={styles["dvp-breadcrumb-link"]} id="btn-back">
-              ← Search Results
+            <Link href="/upload" className={styles["dvp-breadcrumb-link"]} id="btn-back">
+              ← Upload
             </Link>
             <span className={styles["dvp-breadcrumb-sep"]} aria-hidden="true">
               /
@@ -52,10 +76,10 @@ export default function DocumentViewerPage() {
             </span>
             <span
               className={styles["dvp-breadcrumb-filename"]}
-              title={FILENAME}
-              aria-label={`Current file: ${FILENAME}`}
+              title={filename}
+              aria-label={`Current file: ${filename}`}
             >
-              {FILENAME}
+              {filename}
             </span>
           </nav>
 
@@ -70,10 +94,10 @@ export default function DocumentViewerPage() {
               type="button"
               className={`${styles["dvp-lang-btn"]} ${showEnglish ? styles["dvp-lang-btn--active"] : ""}`}
               aria-pressed={showEnglish}
-              aria-label="Show English column"
+              aria-label="Show source language column"
               onClick={() => setShowEnglish((v) => !v)}
             >
-              EN
+              SRC
             </button>
             <span className={styles["dvp-lang-sep"]} aria-hidden="true">
               |
@@ -83,17 +107,16 @@ export default function DocumentViewerPage() {
               type="button"
               className={`${styles["dvp-lang-btn"]} ${showGerman ? styles["dvp-lang-btn--active"] : ""}`}
               aria-pressed={showGerman}
-              aria-label="Show German column"
+              aria-label="Show translated language column"
               onClick={() => setShowGerman((v) => !v)}
             >
-              DE
+              TGT
             </button>
           </div>
         </header>
 
         {/* ── Main Content: Viewer + Panel ─────────────────────────── */}
         <main className={styles["dvp-main"]} id="main-content">
-          {/* Skip to main content link for keyboard/AT users */}
           <a href="#main-content" className={styles["dvp-skip-link"]}>
             Skip to document viewer
           </a>
@@ -101,14 +124,27 @@ export default function DocumentViewerPage() {
           <div className={styles["dvp-content-grid"]}>
             {/* Left: bilingual document viewer */}
             <div className={styles["dvp-viewer-col"]}>
-              <DocumentViewer
-                filename={FILENAME}
-                currentPage={currentPage}
-                totalPages={TOTAL_PAGES}
-                onPageChange={setCurrentPage}
-                showEnglish={showEnglish}
-                showGerman={showGerman}
-              />
+              {!docData ? (
+                <div className="p-8 text-center text-gray-500">
+                  <p>No document loaded.</p>
+                  <Link href="/upload" className="text-blue-600 underline mt-2 inline-block">
+                    Upload a document
+                  </Link>
+                </div>
+              ) : (
+                <DocumentViewer
+                  filename={filename}
+                  currentPage={currentPage}
+                  totalPages={totalPages}
+                  onPageChange={setCurrentPage}
+                  showEnglish={showEnglish}
+                  showGerman={showGerman}
+                  sourcePages={sourcePages}
+                  translatedPages={translatedPages}
+                  sourceLang={sourceLang}
+                  targetLang={targetLang}
+                />
+              )}
             </div>
 
             {/* Right: exchange panel */}

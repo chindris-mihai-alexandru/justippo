@@ -10,7 +10,12 @@
  * TODO: Sprint 3 — implement createExchangeRoom(), listRoomDocuments()
  */
 
-import type { SupportedLanguage } from "@/types";
+import type {
+  DocumentUploadResult,
+  PageContent,
+  SupportedLanguage,
+  TranslationJobType,
+} from "@/types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -26,12 +31,6 @@ export interface SearchResult {
   sources: Array<{ title: string; url: string; excerpt: string; language: string }>;
   queryLanguage: string;
   resultLanguages: string[];
-}
-
-export interface TranslationJob {
-  jobId: string;
-  status: "queued" | "processing" | "done" | "failed";
-  downloadUrl?: string;
 }
 
 /** Safely read GDPR consent from localStorage (graceful in SSR/test). */
@@ -162,9 +161,7 @@ export function searchStream(
 export async function uploadDocument(
   file: File,
   targetLanguage: SupportedLanguage = "en"
-): Promise<{ documentId: string }> {
-  // TODO: #19 — finalize integration once backend is fully wired.
-  // This client already hits the real POST /api/v1/documents/ endpoint shape.
+): Promise<DocumentUploadResult> {
   const formData = new FormData();
   formData.append("file", file);
   formData.append("target_lang", targetLanguage);
@@ -180,22 +177,45 @@ export async function uploadDocument(
     throw new Error(err.detail || `Upload failed (${res.status})`);
   }
 
-  const data = (await res.json()) as { doc_id: string };
-  return { documentId: data.doc_id };
+  const data = (await res.json()) as {
+    doc_id: string;
+    page_count: number;
+    pages: Array<{ page: number; text: string; confidence: number | null }>;
+    classification: {
+      document_type: string;
+      language_code: string;
+      quality_score: number;
+      confidence: number;
+    };
+  };
+
+  return {
+    documentId: data.doc_id,
+    pageCount: data.page_count,
+    pages: data.pages,
+    classification: {
+      documentType: data.classification.document_type,
+      languageCode: data.classification.language_code,
+      qualityScore: data.classification.quality_score,
+      confidence: data.classification.confidence,
+    },
+  };
 }
 
 export async function translateDocument(
   documentId: string,
-  targetLanguage: string
-): Promise<TranslationJob> {
+  targetLanguage: string,
+  pages?: PageContent[]
+): Promise<TranslationJobType> {
   const res = await fetch(`${API_BASE}/api/v1/translate/`, {
     method: "POST",
     headers: getHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({
       document_id: documentId,
-      source_language: "en",
+      source_language: "auto",
       target_language: targetLanguage,
       preserve_layout: true,
+      pages: pages ?? null,
     }),
   });
 
@@ -203,10 +223,17 @@ export async function translateDocument(
     throw new Error(`Translation failed: ${res.statusText}`);
   }
 
-  const data = (await res.json()) as { job_id: string; status: any; download_url?: string };
+  const data = (await res.json()) as {
+    job_id: string;
+    status: string;
+    translated_pages?: Array<{ page: number; text: string }>;
+    download_url?: string;
+  };
+
   return {
     jobId: data.job_id,
-    status: data.status,
+    status: data.status as TranslationJobType["status"],
+    translatedPages: data.translated_pages,
     downloadUrl: data.download_url,
   };
 }

@@ -41,12 +41,27 @@ describe("lib/api — connected endpoints", () => {
     const file = new File(["dummy"], "test.pdf", { type: "application/pdf" });
     mockFetch.mockResolvedValueOnce({
       ok: true,
-      json: async () => ({ doc_id: "doc-upload-123" }),
+      json: async () => ({
+        doc_id: "doc-upload-123",
+        status: "processed",
+        ephemeral: true,
+        page_count: 1,
+        pages: [{ page: 1, text: "extracted text", confidence: 0.9 }],
+        classification: {
+          document_type: "legal_document",
+          language_code: "de",
+          quality_score: 0.85,
+          confidence: 0.8,
+        },
+      }),
     });
 
     const result = await uploadDocument(file, "de");
 
-    expect(result).toEqual({ documentId: "doc-upload-123" });
+    expect(result.documentId).toBe("doc-upload-123");
+    expect(result.pageCount).toBe(1);
+    expect(result.pages).toHaveLength(1);
+    expect(result.classification.languageCode).toBe("de");
     expect(mockFetch).toHaveBeenCalledTimes(1);
     const [url, init] = mockFetch.mock.calls[0];
     expect(url).toContain("/api/v1/documents/");

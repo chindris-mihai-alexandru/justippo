@@ -7,6 +7,11 @@
 
 export type SupportedLanguage = "en" | "de" | "fr";
 
+export interface PageContent {
+  page: number;
+  text: string;
+}
+
 export interface DocumentSource {
   title: string;
   url: string;
@@ -39,7 +44,20 @@ export interface DocumentMetadata {
 export interface TranslationJobType {
   jobId: string;
   status: "queued" | "processing" | "done" | "failed";
+  translatedPages?: Array<{ page: number; text: string }>;
   downloadUrl?: string;
+}
+
+export interface DocumentUploadResult {
+  documentId: string;
+  pageCount: number;
+  pages: Array<{ page: number; text: string; confidence: number | null }>;
+  classification: {
+    documentType: string;
+    languageCode: string;
+    qualityScore: number;
+    confidence: number;
+  };
 }
 
 // Phase 2 stub — never used during capstone

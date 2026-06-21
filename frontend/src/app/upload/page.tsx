@@ -3,25 +3,13 @@
 /**
  * Upload Page — Document Upload and Translation Trigger (Sprint 2)
  *
- * Purpose: Allows users to upload a PDF or scanned document,
- * select source and target languages, and initiate the
- * BabelDOC layout-preserving translation pipeline.
- *
- * Implemented for E2E testability (Task 4 / #36):
- * - Renders DocumentUploader for client-side validation and file selection.
- * - Adds target-language selector wired to the upload form.
- * - Calls uploadDocument() from lib/api.ts when the user submits.
- * - Shows processing status and a mocked translation preview.
- *
- * Remaining work (after Task #19 frontend–backend connection closes):
- * - Replace uploadDocument() stub with a real multipart POST to /api/v1/documents/.
- * - Poll /api/v1/documents/{id} for OCR + translation status.
- * - Add download button for translated PDF once Sprint 3 R2 storage is ready.
+ * Flow: upload → OCR → translate → navigate to /exchange with results.
  */
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { DocumentUploader } from "@/components/document/DocumentUploader";
-import { uploadDocument } from "@/lib/api";
+import { uploadDocument, translateDocument } from "@/lib/api";
 import type { SupportedLanguage } from "@/types";
 
 const TARGET_LANGUAGES: { code: SupportedLanguage; label: string }[] = [
@@ -34,10 +22,12 @@ type UploadPageStatus =
   | { phase: "idle"; targetLang: SupportedLanguage }
   | { phase: "selected"; file: File; targetLang: SupportedLanguage }
   | { phase: "uploading"; file: File; targetLang: SupportedLanguage }
+  | { phase: "translating"; file: File; targetLang: SupportedLanguage; documentId: string }
   | { phase: "done"; file: File; targetLang: SupportedLanguage; documentId: string }
   | { phase: "error"; file: File; targetLang: SupportedLanguage; message: string };
 
 export default function UploadPage() {
+  const router = useRouter();
   const [status, setStatus] = useState<UploadPageStatus>({ phase: "idle", targetLang: "en" });
 
   function handleLangChange(lang: SupportedLanguage) {
@@ -49,9 +39,38 @@ export default function UploadPage() {
     setStatus({ phase: "uploading", file, targetLang });
 
     try {
-      // TODO: #19 — uploadDocument() currently throws; replace with real API client.
-      const { documentId } = await uploadDocument(file, targetLang);
-      setStatus({ phase: "done", file, targetLang, documentId });
+      const uploadResult = await uploadDocument(file, targetLang);
+      setStatus({ phase: "translating", file, targetLang, documentId: uploadResult.documentId });
+
+      const translationJob = await translateDocument(
+        uploadResult.documentId,
+        targetLang,
+        uploadResult.pages.map((p) => ({ page: p.page, text: p.text }))
+      );
+
+      if (translationJob.status === "failed") {
+        throw new Error("Translation failed");
+      }
+
+      setStatus({ phase: "done", file, targetLang, documentId: uploadResult.documentId });
+
+      sessionStorage.setItem(
+        "evidence-eu-document-data",
+        JSON.stringify({
+          documentId: uploadResult.documentId,
+          filename: file.name,
+          targetLang,
+          sourceLang: uploadResult.classification.languageCode,
+          pageCount: uploadResult.pageCount,
+          sourcePages: uploadResult.pages,
+          translatedPages: translationJob.translatedPages ?? [],
+        })
+      );
+
+      router.push(
+        `/exchange?doc_id=${uploadResult.documentId}&target=${targetLang}` +
+          `&pages=${uploadResult.pageCount}`
+      );
     } catch (err) {
       setStatus({
         phase: "error",
@@ -84,7 +103,7 @@ export default function UploadPage() {
           className="border rounded px-3 py-2"
           value={status.targetLang}
           onChange={(e) => handleLangChange(e.target.value as SupportedLanguage)}
-          disabled={status.phase === "uploading"}
+          disabled={status.phase === "uploading" || status.phase === "translating"}
           aria-label="Select target translation language"
         >
           {TARGET_LANGUAGES.map(({ code, label }) => (
@@ -95,11 +114,11 @@ export default function UploadPage() {
         </select>
       </div>
 
-      {/* Uploader — component manages its own drop zone / file input */}
+      {/* Uploader */}
       <DocumentUploader
         onSubmit={handleSubmit}
         onCancel={handleReset}
-        isUploading={status.phase === "uploading"}
+        isUploading={status.phase === "uploading" || status.phase === "translating"}
       />
 
       {/* Status regions */}
@@ -112,7 +131,20 @@ export default function UploadPage() {
           <span className="mr-2" aria-hidden="true">
             ⏳
           </span>
-          Uploading and extracting text from “{status.file.name}”…
+          Uploading and extracting text from &ldquo;{status.file.name}&rdquo;…
+        </div>
+      )}
+
+      {status.phase === "translating" && (
+        <div
+          className="mt-6 p-4 border rounded bg-blue-50"
+          aria-live="polite"
+          data-testid="upload-status-translating"
+        >
+          <span className="mr-2" aria-hidden="true">
+            ⏳
+          </span>
+          Translating to {status.targetLang.toUpperCase()}…
         </div>
       )}
 
@@ -123,14 +155,16 @@ export default function UploadPage() {
           role="status"
           data-testid="upload-status-done"
         >
-          <p className="font-medium text-green-800">Document processed</p>
+          <p className="font-medium text-green-800">Document processed and translated</p>
           <p className="text-sm text-green-700">
             Document ID: <code>{status.documentId}</code>
           </p>
           <p className="text-sm text-green-700">
             Target language: {status.targetLang.toUpperCase()}
           </p>
-          {/* TODO: #19 + Sprint 3 — add download button and link to /exchange/{documentId} */}
+          <p className="text-sm text-green-700 mt-2">
+            Redirecting to document viewer…
+          </p>
         </div>
       )}
 

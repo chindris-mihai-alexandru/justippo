@@ -4,18 +4,13 @@
  * DocumentViewer — Side-by-Side Bilingual Layout (Sprint 2)
  *
  * Accessibility: WCAG 2.1 AA
- * - Each language column uses correct lang="en" / lang="de" attributes so
- *   screen readers switch pronunciation engines correctly.
- * - The two panels are siblings in a <section> with role="region" and
- *   aria-label describing both languages so the linear reading order
- *   remains coherent: EN text is read first, DE text second.
- * - Glossary Override: exposes a disclosure panel with change log and a
- *   "Revert to literal translation" button to prevent forced choices.
+ * - Each language column uses correct lang attributes for screen readers.
+ * - Glossary Override: exposes a disclosure panel with change log.
  */
 
 import { useState } from "react";
 import { GlossaryOverridePanel } from "@/components/document/GlossaryOverridePanel";
-import { EN_CONTENT, DE_CONTENT } from "@/mocks/documents";
+import type { PageContent } from "@/types";
 import styles from "./DocumentViewer.module.css";
 
 interface DocumentViewerProps {
@@ -25,6 +20,10 @@ interface DocumentViewerProps {
   onPageChange: (page: number) => void;
   showEnglish?: boolean;
   showGerman?: boolean;
+  sourcePages?: PageContent[];
+  translatedPages?: PageContent[];
+  sourceLang?: string;
+  targetLang?: string;
 }
 
 export function DocumentViewer({
@@ -34,8 +33,18 @@ export function DocumentViewer({
   onPageChange,
   showEnglish = true,
   showGerman = true,
+  sourcePages = [],
+  translatedPages = [],
+  sourceLang = "en",
+  targetLang = "de",
 }: DocumentViewerProps) {
   const [showGlossaryPanel, setShowGlossaryPanel] = useState(false);
+
+  const currentSource = sourcePages.find((p) => p.page === currentPage);
+  const currentTranslated = translatedPages.find((p) => p.page === currentPage);
+
+  const sourceLabel = sourceLang.toUpperCase();
+  const targetLabel = targetLang.toUpperCase();
 
   return (
     <article className={styles["dv-article"]} aria-label={`Document viewer: ${filename}`}>
@@ -68,99 +77,60 @@ export function DocumentViewer({
       </div>
 
       {/* ── Language Column Headers ─────────────────────────────────── */}
-      {/*
-        ACCESSIBILITY NOTE:
-        The two columns are siblings within a single <section role="region">.
-        The aria-label on the section announces both languages upfront.
-        Each column carries its own lang attribute so the AT switches the
-        correct TTS pronunciation engine per paragraph, not per page.
-        Screen readers using "linear reading" mode will read EN fully first,
-        then DE fully — which is the intended sequential order.
-      */}
       <section
         className={styles["dv-columns-region"]}
         role="region"
-        aria-label="Bilingual document: English original and German translation side by side"
+        aria-label={`Bilingual document: ${sourceLabel} original and ${targetLabel} translation side by side`}
       >
-        {/* Column Header Row */}
         <div className={styles["dv-col-headers"]} aria-hidden="true">
           <div className={`${styles["dv-col-header"]} ${styles["dv-col-header--original"]}`}>
-            {/*
-              Badge contrast: dark navy text (#1e3a5f) on pale blue (#dbeafe)
-              → contrast ratio ≈ 7.2:1  ✓ WCAG AA + AAA
-            */}
             <span className={`${styles["dv-badge"]} ${styles["dv-badge--original"]}`}>
               Original
             </span>
-            <span>English (EN)</span>
+            <span>{sourceLabel}</span>
           </div>
           <div className={`${styles["dv-col-header"]} ${styles["dv-col-header--translated"]}`}>
-            {/*
-              Badge contrast: white text (#ffffff) on deep purple (#6b21a8)
-              → contrast ratio ≈ 7.5:1  ✓ WCAG AA + AAA
-            */}
             <span className={`${styles["dv-badge"]} ${styles["dv-badge--translated"]}`}>
               Translated
             </span>
-            <span>Deutsch (DE)</span>
+            <span>{targetLabel}</span>
           </div>
         </div>
 
         {/* ── Dual-column content ──────────────────────────────────── */}
         <div className={styles["dv-columns"]}>
-          {/* English column — lang="en" so screen readers use EN pronunciation */}
+          {/* Source language column */}
           <div
             className={`${styles["dv-col"]} ${styles["dv-col--en"]}`}
-            lang="en"
+            lang={sourceLang}
             role="document"
-            aria-label="Original document in English"
+            aria-label={`Original document in ${sourceLabel}`}
             hidden={!showEnglish}
             data-testid="viewer-column-en"
           >
-            <h2 className={styles["dv-doc-heading"]}>{EN_CONTENT.heading}</h2>
-            <h3 className={styles["dv-doc-subheading"]}>{EN_CONTENT.subheading}</h3>
-            <p className={styles["dv-doc-body"]}>{EN_CONTENT.body}</p>
-
-            <div className={styles["dv-doc-table-label"]} role="note" aria-label="Table reference">
-              {EN_CONTENT.table}
-            </div>
-
-            <blockquote className={styles["dv-doc-quote"]} cite="#">
-              {EN_CONTENT.quote}
-            </blockquote>
+            {currentSource ? (
+              <p className={styles["dv-doc-body"]}>{currentSource.text}</p>
+            ) : (
+              <p className={styles["dv-doc-body"]}>No content available for this page.</p>
+            )}
           </div>
 
-          {/* German column — lang="de" so screen readers use DE pronunciation */}
+          {/* Target language column */}
           <div
             className={`${styles["dv-col"]} ${styles["dv-col--de"]}`}
-            lang="de"
+            lang={targetLang}
             role="document"
-            aria-label="Übersetzung des Dokuments auf Deutsch"
+            aria-label={`Translation in ${targetLabel}`}
             hidden={!showGerman}
             data-testid="viewer-column-de"
           >
-            <h2 className={styles["dv-doc-heading"]}>{DE_CONTENT.heading}</h2>
-            <h3 className={styles["dv-doc-subheading"]}>{DE_CONTENT.subheading}</h3>
-            <p className={styles["dv-doc-body"]}>{DE_CONTENT.body}</p>
-
-            <div className={styles["dv-doc-table-label"]} role="note" aria-label="Tabellenreferenz">
-              {DE_CONTENT.table}
-            </div>
-
-            <blockquote className={styles["dv-doc-quote"]} cite="#">
-              {DE_CONTENT.quote}
-            </blockquote>
+            {currentTranslated ? (
+              <p className={styles["dv-doc-body"]}>{currentTranslated.text}</p>
+            ) : (
+              <p className={styles["dv-doc-body"]}>No translation available for this page.</p>
+            )}
 
             {/* ── Glossary Override Notice ────────────────────────── */}
-            {/*
-              ETHICAL UX:
-              The override badge now surfaces:
-              1. What was changed (term + original → overridden value)
-              2. A disclosure button to view full change history
-              3. A one-click "Revert to literal translation" action
-              This prevents algorithmic bias by giving users transparent
-              control over auto-applied glossary substitutions.
-            */}
             <div
               className={styles["dv-glossary-notice"]}
               role="status"
@@ -168,10 +138,6 @@ export function DocumentViewer({
               aria-label="Glossary override applied to this column"
             >
               <div className={styles["dv-glossary-header"]}>
-                {/*
-                  Badge contrast: white (#ffffff) on deep indigo (#3730a3)
-                  → contrast ratio ≈ 8.9:1  ✓ WCAG AA + AAA
-                */}
                 <span className={`${styles["dv-badge"]} ${styles["dv-badge--glossary"]}`} lang="en">
                   ✦ Glossary Override Active
                 </span>
@@ -207,7 +173,6 @@ export function DocumentViewer({
               </div>
             </div>
 
-            {/* Glossary disclosure panel */}
             {showGlossaryPanel && <GlossaryOverridePanel id="glossary-panel" />}
           </div>
         </div>
