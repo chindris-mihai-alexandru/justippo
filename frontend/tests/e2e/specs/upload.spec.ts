@@ -30,8 +30,10 @@ test.describe("Upload → OCR → translation flow", () => {
     await upload.targetLangSelect.selectOption("de");
     await expect(upload.submitBtn).toBeVisible();
     await upload.submitBtn.click();
-    await expect(upload.statusDone).toBeVisible({ timeout: 15_000 });
-    await expect(upload.statusDone).toContainText("Document processed");
+    // New flow: upload → translate → navigate to /exchange
+    await expect(upload.statusTranslating).toBeVisible({ timeout: 15_000 });
+    await expect(upload.statusTranslating).toContainText("Translating to DE");
+    await page.waitForURL("**/exchange**", { timeout: 15_000 });
   });
 
   test("cancels a selected file", async ({ page }) => {

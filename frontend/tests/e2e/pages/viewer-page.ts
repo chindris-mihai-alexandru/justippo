@@ -33,4 +33,30 @@ export class ViewerPage {
   async goto(): Promise<void> {
     await this.page.goto("/exchange");
   }
+
+  /** Navigate to /exchange with mock document data in sessionStorage */
+  async gotoWithMockData(): Promise<void> {
+    await this.page.goto("/exchange");
+    await this.page.evaluate(() => {
+      sessionStorage.setItem(
+        "evidence-eu-document-data",
+        JSON.stringify({
+          documentId: "mock-doc-id",
+          filename: "test_document.pdf",
+          targetLang: "de",
+          sourceLang: "en",
+          pageCount: 5,
+          sourcePages: [
+            { page: 1, text: "First page text content." },
+            { page: 2, text: "Second page text content." },
+          ],
+          translatedPages: [
+            { page: 1, text: "Textinhalt der ersten Seite." },
+            { page: 2, text: "Textinhalt der zweiten Seite." },
+          ],
+        })
+      );
+    });
+    await this.page.reload();
+  }
 }

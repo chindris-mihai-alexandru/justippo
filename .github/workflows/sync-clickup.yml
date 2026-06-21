@@ -8,8 +8,8 @@ jobs:
   sync:
     runs-on: [self-hosted, macOS, ARM64]
     permissions:
-      contents: read    # needed for actions/checkout
-      issues: write     # needed to read issue metadata via GITHUB_TOKEN
+      contents: read # needed for actions/checkout
+      issues: write # needed to read issue metadata via GITHUB_TOKEN
     steps:
       - name: Checkout (for shared task map)
         uses: actions/checkout@v6
@@ -24,7 +24,7 @@ jobs:
           # Source shared task map (single source of truth)
           source "${{ github.workspace }}/.github/clickup-task-map.sh"
 
-          TASK_ID="${TASK_MAP[$ISSUE_NUMBER]}"
+          TASK_ID=$(lookup_task_id "$ISSUE_NUMBER")
 
           if [ -z "$TASK_ID" ]; then
             echo "No ClickUp task mapped for GitHub issue #$ISSUE_NUMBER — skipping."

@@ -29,6 +29,19 @@ const UPLOAD_RESULT = {
   ephemeral: true,
   page_count: 1,
   pages: [{ page: 1, text: "Extracted text content.", confidence: 0.97 }],
+  classification: {
+    document_type: "legal_document",
+    language_code: "en",
+    quality_score: 0.85,
+    confidence: 0.8,
+  },
+};
+
+const TRANSLATE_RESULT = {
+  job_id: "job-550e8400",
+  status: "done",
+  translated_pages: [{ page: 1, text: "Übersetzter Textinhalt." }],
+  download_url: null,
 };
 
 /** Mock GET /api/v1/search/ to return a successful canned SSE result */
@@ -61,7 +74,7 @@ export async function mockSearchError(page: Page): Promise<void> {
   });
 }
 
-/** Mock POST /api/v1/documents/ to return a successful upload result */
+/** Mock POST /api/v1/documents/ to return a successful upload result + mock translate */
 export async function mockUploadSuccess(page: Page): Promise<void> {
   await page.route("**/api/v1/documents/**", (route) =>
     route.fulfill({
@@ -70,6 +83,20 @@ export async function mockUploadSuccess(page: Page): Promise<void> {
       body: JSON.stringify(UPLOAD_RESULT),
     })
   );
+  await page.route("**/api/v1/translate/**", (route) => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(TRANSLATE_RESULT),
+      });
+    }
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(TRANSLATE_RESULT),
+    });
+  });
 }
 
 /** Mock POST /api/v1/documents/ to return a backend validation error */

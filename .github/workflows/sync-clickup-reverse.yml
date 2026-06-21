@@ -6,19 +6,19 @@ name: Sync ClickUp → GitHub Issues
 
 on:
   schedule:
-    - cron: "*/30 * * * *"   # every 30 minutes
-  workflow_dispatch:          # manual trigger from Actions tab
+    - cron: "*/30 * * * *" # every 30 minutes
+  workflow_dispatch: # manual trigger from Actions tab
 
 concurrency:
   group: clickup-reverse-sync
-  cancel-in-progress: false   # let the current run finish, queue the next
+  cancel-in-progress: false # let the current run finish, queue the next
 
 jobs:
   sync:
     runs-on: [self-hosted, macOS, ARM64]
     permissions:
-      contents: read    # needed for actions/checkout
-      issues: write     # needed to close issues via GITHUB_TOKEN
+      contents: read # needed for actions/checkout
+      issues: write # needed to close issues via GITHUB_TOKEN
     steps:
       - name: Checkout (for shared task map)
         uses: actions/checkout@v6
@@ -36,8 +36,9 @@ jobs:
           SKIPPED=0
           ERRORS=0
 
-          for ISSUE_NUM in "${!TASK_MAP[@]}"; do
-            TASK_ID="${TASK_MAP[$ISSUE_NUM]}"
+          for i in "${!ISSUE_NUMS[@]}"; do
+            ISSUE_NUM="${ISSUE_NUMS[$i]}"
+            TASK_ID="${TASK_IDS[$i]}"
 
             # Check if GitHub issue is already closed — skip if so
             GH_STATE=$(curl -s \

@@ -2,30 +2,29 @@ import { test, expect } from "@playwright/test";
 import { ViewerPage } from "../pages/viewer-page";
 
 test.describe("Multilingual document viewer", () => {
-  test("renders bilingual columns with correct lang attributes", async ({ page }) => {
-    const viewer = new ViewerPage(page);
-    await viewer.goto();
+  let viewer: ViewerPage;
+
+  test.beforeEach(async ({ page }) => {
+    viewer = new ViewerPage(page);
+    await viewer.gotoWithMockData();
+  });
+
+  test("renders bilingual columns with correct lang attributes", async () => {
     await expect(viewer.columnEn).toBeVisible();
     await expect(viewer.columnDe).toBeVisible();
     await expect(viewer.columnEn).toHaveAttribute("lang", "en");
     await expect(viewer.columnDe).toHaveAttribute("lang", "de");
   });
 
-  test("language toggles control column visibility", async ({ page }) => {
-    const viewer = new ViewerPage(page);
-    await viewer.goto();
-    // Hide English column
+  test("language toggles control column visibility", async () => {
     await viewer.toggleEn.click();
     await expect(viewer.columnEn).toBeHidden();
     await expect(viewer.columnDe).toBeVisible();
-    // Restore English
     await viewer.toggleEn.click();
     await expect(viewer.columnEn).toBeVisible();
   });
 
   test("pagination updates page indicator", async ({ page }) => {
-    const viewer = new ViewerPage(page);
-    await viewer.goto();
     await expect(viewer.prevBtn).toBeDisabled();
     await viewer.nextBtn.click();
     await expect(
@@ -34,9 +33,7 @@ test.describe("Multilingual document viewer", () => {
     await expect(viewer.prevBtn).toBeEnabled();
   });
 
-  test("glossary history panel opens and closes", async ({ page }) => {
-    const viewer = new ViewerPage(page);
-    await viewer.goto();
+  test("glossary history panel opens and closes", async () => {
     await expect(viewer.glossaryPanel).toHaveCount(0);
     await viewer.glossaryBtn.click();
     await expect(viewer.glossaryPanel).toBeVisible();
@@ -44,10 +41,8 @@ test.describe("Multilingual document viewer", () => {
     await expect(viewer.glossaryPanel).toHaveCount(0);
   });
 
-  test("breadcrumb navigates back to search", async ({ page }) => {
-    const viewer = new ViewerPage(page);
-    await viewer.goto();
+  test("breadcrumb navigates back to upload", async () => {
     await viewer.breadcrumbBack.click();
-    await expect(page).toHaveURL(/\/search/);
+    await expect(viewer.page).toHaveURL(/\/upload/);
   });
 });

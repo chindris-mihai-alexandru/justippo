@@ -14,6 +14,7 @@ export class UploadPage {
   readonly statusDone: Locator;
   readonly statusError: Locator;
   readonly statusUploading: Locator;
+  readonly statusTranslating: Locator;
 
   constructor(page: Page) {
     this.page = page;
