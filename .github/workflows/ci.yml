@@ -103,7 +103,6 @@ jobs:
           key: venv-backend-${{ runner.os }}-py3.12-${{ hashFiles('backend/pyproject.toml') }}
 
       - name: Install dependencies
-        if: steps.venv-cache.outputs.cache-hit != 'true'
         run: uv sync --extra dev
 
       # Cache mypy incremental state. Hit: ~3s. Miss: ~12s.
