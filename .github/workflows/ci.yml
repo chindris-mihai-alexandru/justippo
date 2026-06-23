@@ -578,14 +578,15 @@ jobs:
           cache-dependency-glob: "backend/pyproject.toml"
           python-version: "3.12"
 
-      - name: Install lm-eval and dependencies
+      - name: Install dependencies
         run: |
-          pip install "lm_eval[api]" requests rouge-score
+          pip install requests
 
       - name: Run multilingual RAG evaluation
         env:
           EVAL_BASE_URL: ${{ env.LIVE_API_URL }}
           EVAL_TIMEOUT: "30"
+          EVAL_TOP_K: "5"
         run: |
           python3 docs/testing/eval/run_eval.py
 

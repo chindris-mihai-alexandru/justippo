@@ -89,7 +89,7 @@ async def _sse_generator(
         # Use asyncio.wait with a shorter timeout so we can yield periodic
         # SSE comment lines while the external RAG API is still processing.
         query_task = asyncio.ensure_future(
-            asyncio.wait_for(rag.query(q=q, top_k=top_k), timeout=15.0)
+            asyncio.wait_for(rag.query(q=q, top_k=top_k), timeout=90.0)
         )
 
         _KEEPALIVE_INTERVAL = 10.0
@@ -120,7 +120,7 @@ async def _sse_generator(
                 await asyncio.sleep(settings.SSE_CHUNK_DELAY_MS / 1000)
 
     except TimeoutError:
-        logger.error("RAG query timed out after 15 seconds")
+        logger.error("RAG query timed out after 90 seconds")
         yield sse_frame(
             "error",
             {

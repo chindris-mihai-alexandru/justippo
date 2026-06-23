@@ -70,6 +70,10 @@ services:
       # chunks mode: store pre-split text as-is — no fact extraction LLM call per chunk.
       # Semantic search (embeddings + BM25 + graph) still works fully for recall.
       - HINDSIGHT_API_RETAIN_EXTRACTION_MODE=chunks
+      # bge-small-en-v1.5 — fast 384-dim model (default Hindsight model).
+      # English-only but works acceptably for DE/FR via CELEX regulation numbers in queries.
+      # bge-m3 was tested but causes 600s+ reranking per query — unusable for eval.
+      - HINDSIGHT_API_EMBEDDINGS_LOCAL_MODEL=BAAI/bge-small-en-v1.5
       # Stable worker identity so in-flight tasks survive restarts
       - HINDSIGHT_API_WORKER_ID=hindsight-evidence-eu
     restart: unless-stopped

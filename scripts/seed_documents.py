@@ -80,8 +80,8 @@ REDUCTO_BASE_URL: str = os.getenv("REDUCTO_BASE_URL", "https://api.reducto.ai")
 CHUNK_SIZE_CHARS = 2048
 CHUNK_OVERLAP_CHARS = 256
 
-MAX_RETRIES = 3
-RETRY_BASE_SLEEP = 1.5
+MAX_RETRIES = 5
+RETRY_BASE_SLEEP = 2.0
 
 EURLEX_HTML = "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:{celex}"
 
@@ -237,6 +237,9 @@ def _fetch_html(client: httpx.Client, celex: str) -> tuple[bytes, str | None] | 
     Returns None on permanent failure. Retries on non-404 errors.
     The charset is extracted from the Content-Type header so callers can decode
     bytes correctly — important for non-ASCII EU legal text.
+
+    Retries on: 202 (rate limit/processing), 429 (too many requests),
+    500/502/503/504 (server errors). Uses exponential backoff.
     """
     url = EURLEX_HTML.format(celex=celex)
     for attempt in range(MAX_RETRIES + 1):
@@ -246,8 +249,16 @@ def _fetch_html(client: httpx.Client, celex: str) -> tuple[bytes, str | None] | 
                 return resp.content, _charset_from_response(resp)
             if resp.status_code == 404:
                 return None  # permanent — don't retry
-            # 429/503 = rate-limited/overloaded; 500/502/504 = transient server error.
+            # 202 = rate-limited/processing; 429 = too many requests;
+            # 500/502/503/504 = transient server error.
             # All use exponential backoff so we don't hammer a struggling server.
+            if resp.status_code in (202, 429, 500, 502, 503, 504):
+                if attempt < MAX_RETRIES:
+                    # 202 needs longer delays — EUR-Lex is processing
+                    base_delay = RETRY_BASE_SLEEP * 3 if resp.status_code == 202 else RETRY_BASE_SLEEP
+                    time.sleep(base_delay * (2 ** attempt))
+                continue
+            # Other non-200 codes — treat as transient
             if attempt < MAX_RETRIES:
                 time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
         except Exception:
@@ -488,8 +499,12 @@ async def run() -> int:
                     if fetch_result is None:
                         tqdm.write(f"  {YELLOW}SKIP{RESET} {celex} — not found / fetch failed")
                         failed.append(celex)
+                        # Rate-limit delay after failure to avoid hammering
+                        time.sleep(2)
                         continue
                     html, charset = fetch_result
+                    # Rate-limit delay after successful fetch to avoid 202 responses
+                    time.sleep(1)
 
                 # Extract text; pass declared charset so BS4 decodes correctly
                 text = _extract_text(html, charset)

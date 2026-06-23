@@ -50,17 +50,18 @@ perf-all: perf-locust perf-k6
 
 # ── RAG Evaluation ──────────────────────────────────────────────────────────
 EVAL_BASE_URL ?= http://localhost:8000
-EVAL_TIMEOUT ?= 30
+EVAL_TIMEOUT ?= 15
+EVAL_TOP_K ?= 10
 
 eval-multilingual:
-	EVAL_BASE_URL=$(EVAL_BASE_URL) EVAL_TIMEOUT=$(EVAL_TIMEOUT) \
+	EVAL_BASE_URL=$(EVAL_BASE_URL) EVAL_TIMEOUT=$(EVAL_TIMEOUT) EVAL_TOP_K=$(EVAL_TOP_K) \
 		python3 docs/testing/eval/run_eval.py
 
 eval-multilingual-report:
 	@cat docs/testing/multilingual-eval-report.md
 
 eval-seed-and-lint:
-	EVAL_BASE_URL=$(EVAL_BASE_URL) EVAL_TIMEOUT=$(EVAL_TIMEOUT) \
+	EVAL_BASE_URL=$(EVAL_BASE_URL) EVAL_TIMEOUT=$(EVAL_TIMEOUT) EVAL_TOP_K=$(EVAL_TOP_K) \
 		python3 docs/testing/eval/run_eval.py --seed-multilingual
 
 # ── Utilities ─────────────────────────────────────────────────────────────────

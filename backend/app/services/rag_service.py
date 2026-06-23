@@ -280,9 +280,8 @@ class HindsightRAGService:
             bank_id=self._bank_id,
             query=expanded_q,
             budget="high",
-            types=["world", "experience"],
             include_chunks=True,
-            max_tokens=top_k * 512,
+            max_tokens=8192,
         )
 
         results: list[dict[str, Any]] = []
