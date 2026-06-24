@@ -100,10 +100,12 @@ jobs:
         uses: actions/cache@v4
         with:
           path: backend/.venv
-          key: venv-backend-${{ runner.os }}-py3.12-${{ hashFiles('backend/pyproject.toml') }}
+          key: venv-backend-${{ runner.os }}-py3.12-${{ hashFiles('backend/pyproject.toml', 'backend/uv.lock') }}
 
       - name: Install dependencies
-        run: uv sync --extra dev
+        # --refresh ensures cached .venv is repaired if the lockfile added dev tools
+        # (e.g. mypy, ruff) that the old key did not account for.
+        run: uv sync --extra dev --refresh
 
       # Cache mypy incremental state. Hit: ~3s. Miss: ~12s.
       - name: Cache mypy
