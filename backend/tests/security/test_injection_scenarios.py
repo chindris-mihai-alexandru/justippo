@@ -25,9 +25,6 @@ from __future__ import annotations
 
 from io import BytesIO
 
-import pytest
-from fpdf import FPDF
-
 from app.services.rag_service import (
     _CONTENT_END,
     _CONTENT_START,
@@ -35,7 +32,6 @@ from app.services.rag_service import (
     sanitize_for_injection,
 )
 from tests.benchmark.pdf_fixture_generator import SampleMeta, _make_blank
-
 
 # ---------------------------------------------------------------------------
 # Adversarial PDF fixture generators (in-memory, CI-safe, no disk writes)
