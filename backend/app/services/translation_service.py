@@ -28,6 +28,7 @@ import logging
 import re
 import uuid
 from dataclasses import dataclass, field
+from typing import Any
 
 import httpx
 
@@ -109,7 +110,7 @@ class TranslationService:
     - m2m100-1.2b quality is lower than BabelDOC for complex layouts
     """
 
-    def __init__(self, glossary_repo: object | None = None) -> None:
+    def __init__(self, glossary_repo: Any | None = None) -> None:
         self._glossary_repo = glossary_repo
 
     async def translate(
@@ -119,7 +120,7 @@ class TranslationService:
         target_language: str,
         pages: list[dict[str, object]] | None = None,
         preserve_layout: bool = True,  # reserved for Sprint 3 BabelDOC sidecar
-        glossary_repo: object | None = None,
+        glossary_repo: Any | None = None,
     ) -> TranslationJob:
         """
         Translate extracted OCR pages to the target language.
@@ -263,7 +264,7 @@ class TranslationService:
         text: str,
         source_lang: str,
         target_lang: str,
-        glossary_repo: object | None,
+        glossary_repo: Any | None,
     ) -> str:
         """Augment source text with glossary hints for the translation model.
 

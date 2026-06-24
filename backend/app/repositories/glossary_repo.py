@@ -28,6 +28,7 @@ from __future__ import annotations
 import json
 import logging
 from datetime import UTC, datetime
+from typing import Any
 from uuid import uuid4
 
 logger = logging.getLogger(__name__)
@@ -45,7 +46,7 @@ class GlossaryRepo:
     """
 
     # TODO(Karen): accept D1Client | aiosqlite connection in __init__
-    def __init__(self, db: object | None = None) -> None:
+    def __init__(self, db: Any = None) -> None:
         """*db* will be a D1Client (Workers) or aiosqlite connection (Docker).
 
         For now, None is accepted so the RAG expansion wiring works
@@ -58,10 +59,10 @@ class GlossaryRepo:
     # TODO(Karen): implement full D1 logic
     async def upsert_terms(
         self,
-        terms: list[dict[str, object]],
+        terms: list[dict[str, Any]],
         doc_id: str,
         lang: str,
-    ) -> list:  # type: ignore[type-arg]  # returns list[GlossaryTermRecord]
+    ) -> list[dict[str, Any]]:
         """Insert or replace glossary terms extracted from a document.
 
         Uses INSERT OR REPLACE (D1 SQLite) with the UNIQUE(term_en, term_de,
@@ -87,7 +88,7 @@ class GlossaryRepo:
             return []
 
         now = datetime.now(UTC).isoformat()
-        inserted: list = []
+        inserted: list[dict[str, Any]] = []
 
         for term in terms:
             record = {
@@ -99,7 +100,7 @@ class GlossaryRepo:
                 "definition": str(term.get("definition", "")).strip(),
                 "source_doc_id": str(term.get("source_doc_id", doc_id) or doc_id),
                 "source_lang": str(term.get("source_lang", lang) or lang),
-                "confidence": float(term.get("confidence", 1.0) or 1.0),
+                "confidence": float(term.get("confidence") or 1.0),
                 "created_at": now,
                 "updated_at": now,
             }
