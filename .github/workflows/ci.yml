@@ -82,6 +82,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Pre-pull base image
+        run: |
+          for i in 1 2 3; do
+            docker pull python:3.12-slim && break
+            echo "Pull attempt $i failed, retrying..."
+            sleep 10
+          done
+
       - name: Build sidecar image
         run: docker compose --profile babeldoc build babeldoc
 
