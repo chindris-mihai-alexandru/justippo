@@ -73,7 +73,7 @@ jobs:
     name: BabelDOC Sidecar
     needs: changes
     if: needs.changes.outputs.sidecar == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 12
     permissions:
       contents: read
