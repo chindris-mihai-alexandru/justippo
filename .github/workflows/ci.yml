@@ -82,6 +82,10 @@ jobs:
       - uses: actions/checkout@v6
 
       # setup-uv caches uv's wheel download cache (not the .venv itself).
+      # We intentionally do NOT cache backend/.venv: uv console-script wrappers
+      # store absolute paths that break when a cached venv is restored on a
+      # self-hosted runner with a different checkout path (astral-sh/uv#11454).
+      # A fresh uv sync from the wheel cache is reliable and still fast.
       - name: Set up uv + Python 3.12
         uses: astral-sh/setup-uv@v4
         with:
@@ -89,29 +93,8 @@ jobs:
           cache-dependency-glob: "backend/pyproject.toml"
           python-version: "3.12"
 
-      # Cache the entire .venv dir. On hit: skip uv sync entirely (35s→1s).
-      # Key: OS + Python version + pyproject.toml hash.
-      # Separate from uv's wheel cache: wheel cache speeds up cache-miss installs,
-      # venv cache eliminates installs entirely on unchanged deps.
-      # NOTE: key is prefixed with "backend-" to prevent the deploy job's
-      # uv sync --group workers from overwriting the full dev-deps cache.
-      - name: Cache .venv
-        id: venv-cache
-        uses: actions/cache@v4
-        with:
-          path: backend/.venv
-          key: venv-backend-${{ runner.os }}-py3.12-${{ hashFiles('backend/pyproject.toml', 'backend/uv.lock') }}
-
       - name: Install dependencies
-        # A stale .venv cache can be missing dev tools (e.g. mypy) if pyproject.toml
-        # did not change when the lockfile did. Verify the key tools exist and
-        # reinstall from the lockfile when the cache is incomplete.
-        run: |
-          if ! uv run python -c "import mypy.api" 2>/dev/null; then
-            echo "mypy missing from cached venv — recreating"
-            rm -rf .venv
-          fi
-          uv sync --extra dev --frozen
+        run: uv sync --extra dev --frozen
 
       # Cache mypy incremental state. Hit: ~3s. Miss: ~12s.
       - name: Cache mypy
@@ -130,9 +113,7 @@ jobs:
         run: uv run ruff format --check app/ tests/
 
       - name: Type check (mypy)
-        # Use `python -m mypy` to avoid relying on the mypy console-script
-        # wrapper, which can be missing in a self-hosted runner's cached .venv.
-        run: uv run python -m mypy app/ --ignore-missing-imports --explicit-package-bases
+        run: uv run mypy app/ --ignore-missing-imports --explicit-package-bases
 
       - name: Security — no direct LLM provider URLs (REM-8)
         run: |
