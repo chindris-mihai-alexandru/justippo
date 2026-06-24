@@ -24,6 +24,8 @@ from pydantic import BaseModel
 
 from app.core.config import settings
 from app.core.sse import sse_frame
+from app.db.d1_client import D1Client
+from app.repositories.glossary_repo import GlossaryRepo
 from app.services.rag_service import HindsightRAGService
 
 logger = logging.getLogger(__name__)
@@ -55,6 +57,7 @@ async def _sse_generator(
     top_k: int,
     rag: HindsightRAGService,
     request: Request,
+    lang: str = "en",
 ) -> AsyncGenerator[str, None]:
     """
     Async generator that streams typed SSE events for a single search request.
@@ -89,7 +92,7 @@ async def _sse_generator(
         # Use asyncio.wait with a shorter timeout so we can yield periodic
         # SSE comment lines while the external RAG API is still processing.
         query_task = asyncio.ensure_future(
-            asyncio.wait_for(rag.query(q=q, top_k=top_k), timeout=90.0)
+            asyncio.wait_for(rag.query(q=q, top_k=top_k, lang=lang), timeout=90.0)
         )
 
         _KEEPALIVE_INTERVAL = 10.0
@@ -175,6 +178,7 @@ async def search_stream(
     request: Request,
     q: str = Query(..., description="Natural-language query in any supported EU language"),
     top_k: int = Query(5, ge=1, le=50, description="Maximum number of results to return"),
+    language: str = Query("en", description="Query language (ISO 639-1: en, de, fr)"),
 ) -> StreamingResponse:
     """
     SSE streaming search — yields typed events as results arrive from HindsightRAGService.
@@ -188,9 +192,21 @@ async def search_stream(
       error   — upstream failure: {"message": "<str>"}
       done    — end-of-stream sentinel: "[DONE]"
     """
+    normalized_language = language.lower().strip()
+    if normalized_language not in {"en", "de", "fr"}:
+        normalized_language = "en"
+
     try:
-        rag: HindsightRAGService = HindsightRAGService()
-        generator = _sse_generator(q=q, top_k=top_k, rag=rag, request=request)
+        rag: HindsightRAGService = HindsightRAGService(
+            glossary_repo=GlossaryRepo(D1Client.from_scope(request.scope))
+        )
+        generator = _sse_generator(
+            q=q,
+            top_k=top_k,
+            rag=rag,
+            request=request,
+            lang=normalized_language,
+        )
     except ImportError:
         # hindsight-client not installed (Sprint 1) — return informational stub stream.
         logger.warning("HindsightRAGService unavailable — returning Sprint 1 stub SSE stream")

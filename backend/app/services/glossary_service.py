@@ -91,6 +91,45 @@ def extract_terms(text: str, source_lang: str) -> list[GlossaryTerm]:
         raise RuntimeError(f"Glossary extraction failed: {exc}") from exc
 
 
+async def insert_terms(
+    terms: list[GlossaryTerm],
+    doc_id: str | None = None,
+    source_lang: str | None = None,
+    db: object | None = None,
+) -> list[dict[str, object]]:
+    """Persist extracted glossary terms via the repository layer.
+
+    This is intentionally fire-and-forget: persistence failures are logged and
+    swallowed so glossary extraction never blocks the document pipeline.
+    """
+    if not terms:
+        return []
+
+    try:
+        from app.repositories.glossary_repo import GlossaryRepo  # noqa: PLC0415
+
+        repo = GlossaryRepo(db)
+        payload: list[dict[str, object]] = []
+        for term in terms:
+            payload.append(
+                {
+                    "term_en": str(getattr(term, "term_en", "") or ""),
+                    "term_de": str(getattr(term, "term_de", "") or ""),
+                    "term_fr": str(getattr(term, "term_fr", "") or ""),
+                    "definition": str(getattr(term, "definition", "") or ""),
+                    "mistranslations": getattr(term, "mistranslations", None),
+                    "source_doc_id": doc_id,
+                    "source_lang": source_lang,
+                    "confidence": float(getattr(term, "confidence", 1.0) or 1.0),
+                }
+            )
+
+        return await repo.upsert_terms(payload, doc_id=doc_id or "", lang=source_lang or "")
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("Glossary persistence skipped: %s", exc)
+        return []
+
+
 def _unwrap_checked_terms(raw_terms: list) -> list:  # type: ignore[type-arg]
     """Unwrap Checked<T> fields from BAML @check decorators in-place.
 

@@ -389,3 +389,27 @@ class TestSearchStreamEndpoint:
             if line.startswith("event: ")
         ]
         assert event_types == ["result", "result", "done"]
+
+    def test_search_stream_wires_glossary_repo_and_language(self) -> None:
+        app = self._make_app()
+
+        with (
+            patch("app.api.v1.endpoints.search.HindsightRAGService") as mock_rag_cls,
+            patch("app.api.v1.endpoints.search.settings") as mock_settings,
+        ):
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            mock_rag_instance = MagicMock()
+            mock_rag_instance.query = AsyncMock(return_value=[])
+            mock_rag_cls.return_value = mock_rag_instance
+
+            with TestClient(app) as client:
+                resp = client.get("/api/v1/search/?q=Aufenthaltstitel&language=de")
+
+        assert resp.status_code == 200
+        _, constructor_kwargs = mock_rag_cls.call_args
+        assert constructor_kwargs["glossary_repo"] is not None
+        mock_rag_instance.query.assert_awaited_once_with(
+            q="Aufenthaltstitel",
+            top_k=5,
+            lang="de",
+        )

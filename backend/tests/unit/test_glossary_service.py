@@ -14,11 +14,11 @@ All BAML calls are mocked — no real LLM calls are made.
 
 from __future__ import annotations
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from app.services.glossary_service import extract_terms
+from app.services.glossary_service import extract_terms, insert_terms
 
 # ── Fixtures ─────────────────────────────────────────────────────────────────
 
@@ -150,6 +150,26 @@ class TestSuccessfulExtraction:
         with patch("app.services.glossary_service._get_baml_client", return_value=mock_b):
             result = extract_terms("No special terms here", "en")
             assert result == []
+
+
+class TestPersistence:
+    @pytest.mark.asyncio
+    async def test_insert_terms_persists_via_repository(self) -> None:
+        mock_repo = MagicMock()
+        mock_repo.upsert_terms = AsyncMock(return_value=[{"id": "seed-1"}])
+
+        with patch("app.repositories.glossary_repo.GlossaryRepo", return_value=mock_repo):
+            result = await insert_terms(
+                [
+                    _make_glossary_term(),
+                ],
+                doc_id="doc-1",
+                source_lang="en",
+                db=object(),
+            )
+
+        assert result == [{"id": "seed-1"}]
+        mock_repo.upsert_terms.assert_awaited_once()
 
 
 # ── Error handling ───────────────────────────────────────────────────────────

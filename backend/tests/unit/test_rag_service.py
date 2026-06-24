@@ -18,6 +18,7 @@ All Hindsight calls are mocked — no real network calls are made.
 from __future__ import annotations
 
 import sys
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -30,7 +31,7 @@ from app.services.rag_service import RAGService, _chunk_text
 # ---------------------------------------------------------------------------
 
 
-def _make_hindsight_svc() -> tuple[Any, MagicMock]:
+def _make_hindsight_svc(glossary_repo: object | None = None) -> tuple[Any, MagicMock]:
     """
     Return a (HindsightRAGService, mock_client) pair with hindsight_client mocked.
 
@@ -56,7 +57,11 @@ def _make_hindsight_svc() -> tuple[Any, MagicMock]:
 
         from app.services.rag_service import HindsightRAGService
 
-        svc = HindsightRAGService(base_url="http://localhost:8600", bank_id="test-bank")
+        svc = HindsightRAGService(
+            base_url="http://localhost:8600",
+            bank_id="test-bank",
+            glossary_repo=glossary_repo,
+        )
 
     # __init__ already set svc._client = mock_client via the mock constructor;
     # reassign explicitly so test teardown doesn't depend on patch lifetime.
@@ -404,6 +409,46 @@ class TestHindsightQuery:
         assert call_kwargs["bank_id"] == "test-bank"
         assert call_kwargs["query"] == "residence permit Germany"
         assert call_kwargs["budget"] == "high"
+
+    @pytest.mark.asyncio
+    async def test_query_expands_with_glossary_terms(self) -> None:
+        glossary_repo = MagicMock()
+        glossary_repo.search_terms = AsyncMock(
+            return_value=[
+                SimpleNamespace(
+                    term_en="residence permit",
+                    term_de="Aufenthaltstitel",
+                    term_fr="titre de séjour",
+                )
+            ]
+        )
+        svc, mock_client = _make_hindsight_svc(glossary_repo=glossary_repo)
+        mock_response = MagicMock()
+        mock_response.results = []
+        mock_client.arecall = AsyncMock(return_value=mock_response)
+
+        await svc.query(q="Aufenthaltstitel beantragen", top_k=5, lang="de")
+
+        call_kwargs = mock_client.arecall.call_args.kwargs
+        assert "Aufenthaltstitel beantragen" in call_kwargs["query"]
+        assert "residence permit" in call_kwargs["query"]
+        assert "aufenthaltstitel" in call_kwargs["query"]
+        assert "titre de séjour" in call_kwargs["query"]
+        glossary_repo.search_terms.assert_any_await("aufenthaltstitel", lang="de")
+
+    @pytest.mark.asyncio
+    async def test_query_expansion_degrades_when_glossary_lookup_fails(self) -> None:
+        glossary_repo = MagicMock()
+        glossary_repo.search_terms = AsyncMock(side_effect=RuntimeError("D1 down"))
+        svc, mock_client = _make_hindsight_svc(glossary_repo=glossary_repo)
+        mock_response = MagicMock()
+        mock_response.results = []
+        mock_client.arecall = AsyncMock(return_value=mock_response)
+
+        await svc.query(q="residence permit", top_k=5, lang="en")
+
+        call_kwargs = mock_client.arecall.call_args.kwargs
+        assert call_kwargs["query"] == "residence permit"
 
     @pytest.mark.asyncio
     async def test_none_results_attribute_returns_empty(self) -> None:

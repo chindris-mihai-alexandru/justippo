@@ -1,0 +1,49 @@
+from __future__ import annotations
+
+from unittest.mock import AsyncMock, MagicMock, patch
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.api.v1.endpoints.translate import router
+from app.services.translation_service import TranslationJob
+
+
+def _make_app() -> FastAPI:
+    app = FastAPI()
+    app.include_router(router, prefix="/api/v1/translate")
+    return app
+
+
+def test_translate_document_wires_glossary_repo() -> None:
+    app = _make_app()
+    job = TranslationJob(
+        job_id="job-1",
+        document_id="doc-1",
+        source_language="de",
+        target_language="en",
+        status="done",
+        translated_pages=[{"page": 1, "text": "residence permit"}],
+    )
+    mock_svc = MagicMock()
+    mock_svc.translate = AsyncMock(return_value=job)
+
+    with patch("app.api.v1.endpoints.translate._svc", mock_svc), TestClient(app) as client:
+        response = client.post(
+            "/api/v1/translate/",
+            json={
+                "document_id": "doc-1",
+                "source_language": "de",
+                "target_language": "en",
+                "pages": [{"page": 1, "text": "Aufenthaltstitel"}],
+            },
+        )
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["translated_pages"][0]["text"] == "residence permit"
+    _, kwargs = mock_svc.translate.await_args
+    assert kwargs["document_id"] == "doc-1"
+    assert kwargs["source_language"] == "de"
+    assert kwargs["target_language"] == "en"
+    assert kwargs["glossary_repo"] is not None

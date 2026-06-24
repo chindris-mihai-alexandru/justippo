@@ -19,7 +19,8 @@ test-e2e:
 
 # ── Lint & Format ─────────────────────────────────────────────────────────────
 lint:
-	ruff check backend/
+	cd backend && uv run ruff check app/ tests/
+	cd backend && uv run ruff format --check app/ tests/
 	cd frontend && npm run lint
 
 format:

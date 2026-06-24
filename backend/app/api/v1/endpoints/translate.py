@@ -14,9 +14,11 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
+from app.db.d1_client import D1Client
+from app.repositories.glossary_repo import GlossaryRepo
 from app.services.translation_service import TranslationService
 
 router = APIRouter()
@@ -48,7 +50,10 @@ class LanguagePairsResponse(BaseModel):
 
 
 @router.post("/", response_model=TranslationResponse, status_code=200)
-async def translate_document(request: TranslationRequest) -> TranslationResponse:
+async def translate_document(
+    request: Request,
+    payload: TranslationRequest,
+) -> TranslationResponse:
     """
     Translate a document's extracted text to the target language.
 
@@ -56,11 +61,12 @@ async def translate_document(request: TranslationRequest) -> TranslationResponse
     Pass `pages` from a prior OCR call; omit to run in stub mode (empty result).
     """
     job = await _svc.translate(
-        document_id=request.document_id,
-        source_language=request.source_language,
-        target_language=request.target_language,
-        pages=request.pages,
-        preserve_layout=request.preserve_layout,
+        document_id=payload.document_id,
+        source_language=payload.source_language,
+        target_language=payload.target_language,
+        pages=payload.pages,
+        preserve_layout=payload.preserve_layout,
+        glossary_repo=GlossaryRepo(D1Client.from_scope(request.scope)),
     )
     return TranslationResponse(
         job_id=job.job_id,
