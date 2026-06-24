@@ -103,9 +103,15 @@ jobs:
           key: venv-backend-${{ runner.os }}-py3.12-${{ hashFiles('backend/pyproject.toml', 'backend/uv.lock') }}
 
       - name: Install dependencies
-        # --refresh ensures cached .venv is repaired if the lockfile added dev tools
-        # (e.g. mypy, ruff) that the old key did not account for.
-        run: uv sync --extra dev --refresh
+        # A stale .venv cache can be missing dev tools (e.g. mypy) if pyproject.toml
+        # did not change when the lockfile did. Verify the key tools exist and
+        # reinstall from the lockfile when the cache is incomplete.
+        run: |
+          if ! uv run python -c "import mypy.api" 2>/dev/null; then
+            echo "mypy missing from cached venv — recreating"
+            rm -rf .venv
+          fi
+          uv sync --extra dev --frozen
 
       # Cache mypy incremental state. Hit: ~3s. Miss: ~12s.
       - name: Cache mypy
