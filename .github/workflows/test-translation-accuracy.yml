@@ -15,10 +15,8 @@ on:
       - 'docs/testing/translation-test-cases.yaml'
       - '.github/workflows/test-translation-accuracy.yml'
   workflow_dispatch:
-    # Manual trigger: allows running tests on demand without code changes
 
 env:
-  # Rate-limiting delay between test cases (seconds)
   TRANSLATION_TEST_DELAY_S: '0.5'
 
 jobs:
@@ -35,21 +33,15 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up uv + Python 3.12
+        uses: astral-sh/setup-uv@v4
         with:
-          python-version: '3.12'
-
-      - name: Install uv
-        uses: astral-sh/setup-uv@v3
-        with:
-          version: '0.4.x'
           enable-cache: true
+          cache-dependency-glob: "backend/pyproject.toml"
+          python-version: "3.12"
 
-      - name: Sync dependencies
-        # No .venv cache: uv.lock is gitignored, cached venv breaks on different runners.
-        # See ADR for main CI fix (astral-sh/uv#11454).
-        run: uv sync --all-groups
+      - name: Install dependencies
+        run: uv sync --extra dev
 
       - name: Run real-model translation accuracy tests
         if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
