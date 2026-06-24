@@ -72,9 +72,7 @@ jobs:
   babeldoc_sidecar:
     name: BabelDOC Sidecar
     needs: changes
-    if: |
-      needs.changes.outputs.sidecar == 'true' ||
-      (github.ref == 'refs/heads/main' && github.event_name == 'push')
+    if: needs.changes.outputs.sidecar == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:

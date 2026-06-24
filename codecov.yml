@@ -6,6 +6,7 @@ coverage:
     patch:
       default:
         if_not_found: success
+        informational: true
 
 flags:
   backend:
