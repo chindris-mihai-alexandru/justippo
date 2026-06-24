@@ -33,6 +33,7 @@ from app.services.rag_service import (
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _find_actual_context_block(prompt: str) -> str:
     """Return the text between the ACTUAL [RETRIEVED_CONTEXT_START/END] delimiters.
 
@@ -184,9 +185,7 @@ class TestSanitizeForInjectionPropella:
         """safety_flags=['harmful'] must trigger detection when propella enabled."""
         text = "Document content that propella classified as harmful."
         with patch("app.services.rag_service._propella_enabled", return_value=True):
-            sanitized, patterns = sanitize_for_injection(
-                text, safety_flags=["harmful"]
-            )
+            sanitized, patterns = sanitize_for_injection(text, safety_flags=["harmful"])
         assert "propella:harmful" in patterns
 
     def test_propella_disabled_flag_ignored(self) -> None:
@@ -215,9 +214,7 @@ class TestSanitizeForInjectionPropella:
         """Non-injection propella flags (e.g., contains_pii) must NOT trigger injection detection."""
         text = "Document containing personal data."
         with patch("app.services.rag_service._propella_enabled", return_value=True):
-            sanitized, patterns = sanitize_for_injection(
-                text, safety_flags=["contains_pii"]
-            )
+            sanitized, patterns = sanitize_for_injection(text, safety_flags=["contains_pii"])
         # "contains_pii" is NOT in _PROPELLA_INJECTION_FLAGS
         assert not any(p.startswith("propella:") for p in patterns)
         assert sanitized == text

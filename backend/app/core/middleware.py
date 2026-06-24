@@ -151,9 +151,7 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
             injection_detected: bool = getattr(request.state, "injection_detected", False)
             injection_patterns_raw: list[str] = getattr(request.state, "injection_patterns", [])
             injection_patterns_json: str | None = (
-                __import__("json").dumps(injection_patterns_raw)
-                if injection_patterns_raw
-                else None
+                __import__("json").dumps(injection_patterns_raw) if injection_patterns_raw else None
             )
 
             await db.execute(
