@@ -109,8 +109,8 @@ class TranslationService:
     - m2m100-1.2b quality is lower than BabelDOC for complex layouts
     """
 
-    def __init__(self) -> None:
-        pass
+    def __init__(self, glossary_repo: object | None = None) -> None:
+        self._glossary_repo = glossary_repo
 
     async def translate(
         self,
@@ -119,6 +119,7 @@ class TranslationService:
         target_language: str,
         pages: list[dict[str, object]] | None = None,
         preserve_layout: bool = True,  # reserved for Sprint 3 BabelDOC sidecar
+        glossary_repo: object | None = None,
     ) -> TranslationJob:
         """
         Translate extracted OCR pages to the target language.
@@ -170,6 +171,7 @@ class TranslationService:
         translated: list[dict[str, object]] = []
 
         try:
+            active_repo = glossary_repo or self._glossary_repo
             for page in pages:
                 page_num = page.get("page", 0)
                 text = str(page.get("text", "")).strip()
@@ -193,8 +195,15 @@ class TranslationService:
                     text = text[:demo_max]
                     job.output_path = "truncated"  # Signal to caller
 
-                translated_text = await self._call_m2m100(
+                enriched_text = await self._inject_glossary_hints(
                     text=text,
+                    source_lang=source_language,
+                    target_lang=target_language,
+                    glossary_repo=active_repo,
+                )
+
+                translated_text = await self._call_m2m100(
+                    text=enriched_text,
                     source_lang=source_language,
                     target_lang=target_language,
                 )
@@ -248,6 +257,58 @@ class TranslationService:
             source_lang=source_lang,
             target_lang=target_lang,
         )
+
+    async def _inject_glossary_hints(
+        self,
+        text: str,
+        source_lang: str,
+        target_lang: str,
+        glossary_repo: object | None,
+    ) -> str:
+        """Augment source text with glossary hints for the translation model.
+
+        This is a best-effort optimization: if no repository is available or
+        the lookup fails, the original text is returned unchanged.
+        """
+        if glossary_repo is None:
+            return text
+
+        try:
+            effective_source = source_lang if source_lang != "auto" else "en"
+            if effective_source not in _SUPPORTED_LANGUAGES or target_lang not in _SUPPORTED_LANGUAGES:
+                return text
+
+            tokens = {token.lower() for token in re.findall(r"\b\w{3,}\b", text, re.UNICODE)}
+            if not tokens:
+                return text
+
+            hints: list[str] = []
+            seen_pairs: set[str] = set()
+            for token in tokens:
+                matches = await glossary_repo.search_terms(token, lang=effective_source)
+                for term in matches:
+                    source_term = str(getattr(term, f"term_{effective_source}", "") or "").strip()
+                    target_term = str(getattr(term, f"term_{target_lang}", "") or "").strip()
+                    if not source_term or not target_term:
+                        continue
+                    pair = f"{source_term} -> {target_term}"
+                    if pair in seen_pairs:
+                        continue
+                    seen_pairs.add(pair)
+                    hints.append(pair)
+                    if len(hints) >= 10:
+                        break
+                if len(hints) >= 10:
+                    break
+
+            if not hints:
+                return text
+
+            glossary_context = " ; ".join(hints)
+            return f"{text}\n\n[glossary: {glossary_context}]"
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Glossary hint injection skipped: %s", exc)
+            return text
 
     # ------------------------------------------------------------------
     # Glossary enforcement (post-editing replacement)

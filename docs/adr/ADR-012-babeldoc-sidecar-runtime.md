@@ -151,6 +151,27 @@ Content-Type: application/json
 2. **Docker image available**: Either community PDFMathTranslate-next image or custom thin wrapper
 3. **Karen's integration tests**: EN↔DE/FR sample documents validated against sidecar contract
 
+### Current Skeleton Status (2026-06-19)
+
+The repository now includes the HTTP sidecar skeleton in `sidecars/babeldoc/`.
+It provides:
+
+- Docker Compose profile `babeldoc`
+- `GET /health`
+- `POST /translate` request validation
+- ADR-012 error envelopes
+- glossary CSV contract validation
+- Dockerized contract tests wired into CI
+
+The skeleton intentionally does not run real BabelDOC translation yet. The
+future execution path will use Workers AI through the approved Cloudflare
+Gateway-backed LLM backend after #42 / ADR-008 are resolved.
+
+Legal and operational references:
+
+- `LICENSES/BABELDOC-AGPL-NOTICE.md`
+- `docs/translation/babeldoc-sidecar-runbook.md`
+
 ---
 
 ## Consequences

@@ -12,9 +12,11 @@ Document layout preservation during translation is the core technical differenti
 
 ## Decision
 
-Use **BabelDOC** (`pip install BabelDOC`) as the primary translation engine. BabelDOC uses DocLayout-YOLO for layout analysis, preserving tables, columns, headers, and signatures during translation.
+Use **Cloudflare Workers AI `m2m100-1.2b`** as the Sprint 2 / capstone translation engine for EN/DE/FR text translation. Keep **BabelDOC** as the post-capstone, layout-preserving community-tier sidecar, called over HTTP through the adapter defined in ADR-012.
 
-Fallback chain: `BabelDOC → DeepL API → LLM-based translation`
+Fallback chain for the capstone path: `m2m100-1.2b → glossary enforcement → manual review`
+
+BabelDOC remains the layout-preserving option for the community edition, where the sidecar can run as an external Docker service with its own process boundary.
 
 ## Alternatives Considered
 
@@ -27,7 +29,7 @@ Fallback chain: `BabelDOC → DeepL API → LLM-based translation`
 
 ## Consequences
 
-- BabelDOC is pip-installable (v0.6.2 on PyPI as of May 2026) — no custom Docker layer needed
+- Sprint 2 ships a Pyodide-safe translation path with no native layout engine dependency
 - German (`deu`) and French (`fra`) Tesseract language packs installed in backend Dockerfile for OCR fallback
 - Translation quality for bureaucratic/legal documents must be validated with real German administrative PDFs in Sprint 2
-- Evaluate Doclingo and BelinDoc in Sprint 2 as more production-ready alternatives
+- BabelDOC sidecar work stays isolated behind HTTP so the AGPL boundary remains clear

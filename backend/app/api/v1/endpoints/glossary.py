@@ -55,7 +55,7 @@ class GlossaryExtractResponse(BaseModel):
 
 def _to_read_model(term: object) -> GlossaryTermRead:
     return GlossaryTermRead(
-        id=str(term.id),
+        id=str(getattr(term, "id", "")),
         term_en=str(getattr(term, "term_en", "")),
         term_de=str(getattr(term, "term_de", "")),
         term_fr=str(getattr(term, "term_fr", "")),

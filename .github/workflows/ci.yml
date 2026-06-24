@@ -48,6 +48,7 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
+      sidecar: ${{ steps.filter.outputs.sidecar }}
     steps:
       - uses: actions/checkout@v6
       - uses: dorny/paths-filter@v3
@@ -61,6 +62,32 @@ jobs:
               - 'frontend/**'
               - 'worker/**'
               - '.github/workflows/ci.yml'
+            sidecar:
+              - 'sidecars/babeldoc/**'
+              - 'docker-compose.yml'
+              - 'Makefile'
+              - '.github/workflows/ci.yml'
+
+  # ── BabelDOC Sidecar ────────────────────────────────────────────────────────
+  babeldoc_sidecar:
+    name: BabelDOC Sidecar
+    needs: changes
+    if: |
+      needs.changes.outputs.sidecar == 'true' ||
+      (github.ref == 'refs/heads/main' && github.event_name == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Build sidecar image
+        run: docker compose --profile babeldoc build babeldoc
+
+      - name: Run sidecar contract tests
+        run: docker run --rm evidence-eu-babeldoc python -m unittest discover -s tests -v
 
   # ── Backend ──────────────────────────────────────────────────────────────────
   backend:
@@ -294,17 +321,19 @@ jobs:
     name: CI OK
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 1
-    needs: [backend, frontend]
+    needs: [backend, frontend, babeldoc_sidecar]
     if: always()
     steps:
       - name: Check all jobs passed or were skipped
         env:
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
+          BABELDOC_SIDECAR: ${{ needs.babeldoc_sidecar.result }}
         run: |
           echo "backend:  $BACKEND"
           echo "frontend: $FRONTEND"
-          for result in "$BACKEND" "$FRONTEND"; do
+          echo "babeldoc-sidecar: $BABELDOC_SIDECAR"
+          for result in "$BACKEND" "$FRONTEND" "$BABELDOC_SIDECAR"; do
             if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
               echo "❌ CI failed — see job logs above"
               exit 1
@@ -319,14 +348,15 @@ jobs:
     timeout-minutes: 12
     permissions:
       contents: read
-    needs: [ci-ok, backend, frontend]
+    needs: [ci-ok, backend, frontend, babeldoc_sidecar]
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
       github.event_name == 'push' &&
       needs.ci-ok.result == 'success' &&
       needs.backend.result == 'success' &&
-      needs.frontend.result == 'success'
+      needs.frontend.result == 'success' &&
+      needs.babeldoc_sidecar.result == 'success'
     concurrency:
       group: deploy-production
       cancel-in-progress: false

@@ -266,7 +266,7 @@ evidence-eu/
 | Sprint | Dates | Deliverable |
 |--------|-------|-------------|
 | **Sprint 1** | Jun 1 – Jun 14 | Cloudflare infra, [Hindsight](https://hindsight.vectorize.io) RAG pipeline, EU public document corpus (55 docs, EN/DE/FR), SSE streaming search, OCR service (Mistral + Tesseract fallback), GDPRConsentMiddleware, health/upload/search endpoints, CI/CD pipeline |
-| **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), [Reducto](https://reducto.ai) public-corpus OCR (ADR-009), [BAML](https://boundaryml.com) glossary extraction (ADR-010), Storybook 8.6 + [Chromatic](https://www.chromatic.com) a11y CI (ADR-011), frontend–backend connection (#19), Playwright E2E 54 tests (#36), translation accuracy test suite, performance test suite (k6 + Locust), WCAG 2.1 AA a11y (33/33) — **remaining:** glossary D1 persistence + translation-time injection (Karen, #32), 3-way OCR benchmark (#37) |
+| **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), [Reducto](https://reducto.ai) public-corpus OCR (ADR-009), [BAML](https://boundaryml.com) glossary extraction (ADR-010), glossary D1 persistence + translation-time injection, Storybook 8.6 + [Chromatic](https://www.chromatic.com) a11y CI (ADR-011), frontend–backend connection (#19), Playwright E2E 54 tests (#36), translation accuracy test suite, performance test suite (k6 + Locust), WCAG 2.1 AA a11y (33/33), 3-way OCR benchmark (#37) |
 | **Sprint 3** | Jun 29 – Jul 12 | D1/R2 document storage wiring, cross-border document viewer, performance testing, security review, final documentation, demo |
 
 ---
@@ -289,7 +289,7 @@ evidence-eu/
 | ADR | Decision |
 |-----|---------|
 | [ADR-001](docs/adr/ADR-001-rag-vector-db.md) | ChromaDB (dev) + Cloudflare Vectorize (prod) |
-| [ADR-002](docs/adr/ADR-002-translation-babeldoc.md) | Translation strategy — m2m100-1.2b via Cloudflare Workers AI for EN/DE/FR (layout-preserving pipeline) |
+| [ADR-002](docs/adr/ADR-002-translation-babeldoc.md) | Translation strategy — m2m100-1.2b via Cloudflare Workers AI for EN/DE/FR; BabelDOC remains the post-capstone sidecar |
 | [ADR-003](docs/adr/ADR-003-matrix-protocol.md) | Matrix protocol for secure cross-border exchange |
 | [ADR-004](docs/adr/ADR-004-cloudflare-infrastructure.md) | Cloudflare-native edge infrastructure |
 | [ADR-005](docs/adr/ADR-005-glossary-terminology.md) | Domain glossary for legal term consistency (EN/DE/FR) |

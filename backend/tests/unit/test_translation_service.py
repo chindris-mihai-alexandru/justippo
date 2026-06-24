@@ -19,6 +19,7 @@ All HTTP calls are mocked — no real network calls are made.
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -94,6 +95,33 @@ async def test_translate_happy_path() -> None:
     assert job.translated_pages[0]["text"] == "Hallo Welt"
     assert job.translated_pages[1]["text"] == "Inhalt der zweiten Seite"
     assert call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_inject_glossary_hints_appends_context() -> None:
+    svc = TranslationService()
+
+    class Repo:
+        async def search_terms(self, query: str, lang: str | None = None) -> list[object]:
+            if query.lower() == "aufenthaltstitel":
+                return [
+                    SimpleNamespace(
+                        term_en="residence permit",
+                        term_de="Aufenthaltstitel",
+                        term_fr="titre de séjour",
+                    )
+                ]
+            return []
+
+    enriched = await svc._inject_glossary_hints(
+        text="Der Antragsteller benötigt einen Aufenthaltstitel.",
+        source_lang="de",
+        target_lang="en",
+        glossary_repo=Repo(),
+    )
+
+    assert "[glossary:" in enriched
+    assert "Aufenthaltstitel -> residence permit" in enriched
 
 
 # ---------------------------------------------------------------------------

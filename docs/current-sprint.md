@@ -1,6 +1,6 @@
 # Current Sprint — Sprint 2 / Sprint 3 Bridge
 
-**Last updated:** 2026-06-19 (#47 propella-1 backend integration complete; Karen validation pending)
+**Last updated:** 2026-06-24 (glossary #32 merged; QA harness #51 merged; BabelDOC branches in review)
 
 ---
 
@@ -15,7 +15,8 @@
 | #18 | Multilingual output viewer | Ahmed | Open |
 | #20 | Translation accuracy test cases | Akira, Karen | Open |
 | #21 | End-to-end demo: EN→DE pipeline | Mihai, Ahmed, Karen | Open |
-| #32 | Domain glossary management | Mihai, Karen | Open |
+| #32 | Domain glossary management | Mihai, Karen | Merged |
+| #37 | 3-way OCR benchmark | Akira | Reopened |
 | #40 | Review & finalize SRS | All | Open |
 | #42 | AGPL vs Proprietary (ADR-008) | All | Open |
 | #45 | BabelDOC sidecar runtime | Mihai, Karen | Open |

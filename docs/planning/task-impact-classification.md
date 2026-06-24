@@ -109,11 +109,8 @@
 **#32 — Domain glossary management**
 - Extraction layer shipped: BAML `glossary_service.py` (89 lines) → `b.ExtractGlossaryTerms()` → `List[GlossaryTerm]`
 - `GlossaryTerm` fields map 1:1 to ADR-005 D1 schema (`term_en`, `term_de`, `term_fr`, `definition`)
-- Remaining work:
-  1. `GlossaryService.insert_terms()` → D1 `glossaries` table
-  2. Inject glossary into BabelDOC/m2m100 translation API at translate time
-  3. Seed ~50 initial legal/administrative terms (EUR-Lex multilingual glossary)
-- **Action:** Update issue — mark extraction done via BAML (ADR-010). Scope remaining to storage + injection.
+- Shipped: `GlossaryService.insert_terms()` persists to D1, translation-time glossary hint injection is wired, and ~50 seed terms are added via migration.
+- **Action:** Update issue — mark glossary persistence + injection + seed data complete; close #32 after issue review.
 
 **#18 — Multilingual output viewer**
 - 3 components with stories shipped: `SearchResults` (3 stories), `DocumentViewer` (5 stories), `DocumentComparison` (5 stories, full a11y)

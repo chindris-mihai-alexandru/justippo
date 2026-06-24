@@ -60,7 +60,6 @@ ocr = [
     "pdf2image>=1.17.0",
 ]
 translation = [
-    "BabelDOC>=0.6.2",
     "deep-translator>=1.11.4",
 ]
 matrix = [

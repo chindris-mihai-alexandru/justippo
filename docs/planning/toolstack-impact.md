@@ -74,7 +74,7 @@ Mapped against the ACTUAL 35 open GitHub issues (which mirror ClickUp tasks acro
 |-------|--------|---------------|--------|-----------|
 | #15 | Sprint 2 | Integrate Mistral OCR + Tesseract fallback | **MODIFY** | OCR ingestion: in-house (uploads) + Reducto (public corpus) |
 | #37 | Sprint 2 | OCR quality report — Mistral vs Tesseract benchmark | **MODIFY** | OCR quality report — Mistral vs Tesseract vs Reducto (3-way) |
-| #14 | Sprint 2 | Integrate BabelDOC translation pipeline | **MODIFY** (indirect) | Decide parse boundary: Reducto parse → BabelDOC, or BabelDOC alone |
+| #14 | Sprint 2 | Integrate BabelDOC translation pipeline | **MODIFY** (indirect) | Capstone translation stays on m2m100-1.2b; BabelDOC is the HTTP sidecar for the community tier (ADR-012). The remaining work is the sidecar runtime boundary, tracked by #45. |
 | #9 (closed) | Sprint 1 | Index first EU public document corpus (English) | **MODIFY** (indirect) | Reducto's chunk_mode: variable could replace manual chunking |
 | #25 (closed) | Sprint 3 | Add German + French document index | **MODIFY** (indirect) | Use Reducto variable chunking for DE/FR public corpus |
 | — | NEW | — | **NEW** | ADR-009: Reducto vs in-house OCR (incl. GDPR public-only scope) |
