@@ -57,6 +57,7 @@ class TranslateContractTests(unittest.TestCase):
         self.assertEqual(payload["error"]["code"], "INVALID_INPUT")
         self.assertEqual(payload["error"]["message"], "document_b64 must be valid base64")
 
+>>>>>>> origin/main
     def test_unsupported_language_returns_unsupported_language(self) -> None:
         request = BabelDocRequest(
             source_lang="es",
@@ -71,6 +72,7 @@ class TranslateContractTests(unittest.TestCase):
         self.assertEqual(payload["error"]["code"], "UNSUPPORTED_LANGUAGE")
         self.assertFalse(payload["error"]["retryable"])
 
+>>>>>>> origin/main
 
 class GlossaryContractTests(unittest.TestCase):
     """Verify optional glossary CSV validation."""

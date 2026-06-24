@@ -12,7 +12,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY pyproject.toml ./
-RUN pip install --no-cache-dir -e ".[all]"
+RUN pip install --no-cache-dir -e ".[core,ocr,translation,database,reducto]" \
+    "baml-py>=0.222.0" \
+    "hindsight-client>=0.7.0"
 
 COPY . .
 

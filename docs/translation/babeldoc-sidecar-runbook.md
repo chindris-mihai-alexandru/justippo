@@ -17,6 +17,7 @@ Run the sidecar locally:
 make babeldoc-sidecar
 ```
 
+>>>>>>> origin/main
 Health check:
 
 ```bash
@@ -67,6 +68,7 @@ When real execution is added:
 - Return ADR-012 error envelopes for timeout, validation, service availability,
   and translation failures.
 - Keep user document bytes out of logs and validation error details.
+>>>>>>> origin/main
 
 ## Troubleshooting
 

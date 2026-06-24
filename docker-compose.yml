@@ -12,6 +12,7 @@ services:
     environment:
       - PYTHONPATH=/app
       - DATABASE_URL=sqlite+aiosqlite:///./evidence_eu.db
+      - HINDSIGHT_API_URL=http://hindsight:8888
     depends_on:
       - chromadb
     develop:
@@ -96,7 +97,7 @@ services:
       start_period: 30s
 
   propella:
-    image: lmsysorg/sglang:v0.5.13.post1-runtime  # CPU-only; update after SGLang releases
+    image: lmsysorg/sglang:v0.5.13.post1-runtime
     ports:
       - "8700:8700"
     environment:

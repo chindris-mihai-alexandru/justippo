@@ -31,7 +31,7 @@ lint:
 	cd frontend && npm run lint
 
 format:
-	ruff format backend/
+	cd backend && uv run ruff format app/ tests/
 	cd frontend && npm run format
 
 # ── Data ──────────────────────────────────────────────────────────────────────

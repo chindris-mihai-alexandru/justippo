@@ -1,7 +1,7 @@
 # ADR-012: BabelDOC as External HTTP Sidecar Runtime
 
 **Date:** 2026-06-19
-**Status:** PROPOSED — blocked on #42 (licensing decision) + Docker image availability
+**Status:** PROPOSED — runtime wired locally; production rollout blocked on #42 (licensing decision) + configured translation backend
 **Deciders:** Mihai Chindriș (architect), Karen Mariano (translation/UX)
 **Context source:** ADR-008 (AGPL strategy), ADR-006 (PDF extraction license), BabelDOC GitHub
 
