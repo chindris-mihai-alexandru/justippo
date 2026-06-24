@@ -37,7 +37,7 @@ core = [
     "passlib[bcrypt]>=1.7.4",
 ]
 rag = [
-    "baml-py>=0.222.0",
+    "baml-py==0.222.0",
     "langchain-text-splitters>=0.2.0",
     "sentence-transformers>=3.0.0",
     "hindsight-client>=0.7.0",
@@ -89,7 +89,7 @@ dev = [
 
 [dependency-groups]
 rag = [
-    "baml-py>=0.222.0",
+    "baml-py==0.222.0",
 ]
 workers = [
     "workers-py",
