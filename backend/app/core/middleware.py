@@ -143,12 +143,26 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
                 "(expected in local dev and CI)"
             )
         else:
+            # NT-3: Read injection detection fields from request.state.
+            # Services/endpoints set these via:
+            #   request.state.injection_detected = True
+            #   request.state.injection_patterns = ["pattern_name", ...]
+            # Falls back to False/None when not set (backwards-compatible).
+            injection_detected: bool = getattr(request.state, "injection_detected", False)
+            injection_patterns_raw: list[str] = getattr(request.state, "injection_patterns", [])
+            injection_patterns_json: str | None = (
+                __import__("json").dumps(injection_patterns_raw)
+                if injection_patterns_raw
+                else None
+            )
+
             await db.execute(
                 """
                 INSERT INTO audit_log
                     (timestamp, method, path, status_code, duration_ms,
-                     request_id_hash, mime_type, target_lang)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                     request_id_hash, mime_type, target_lang,
+                     injection_detected, injection_patterns)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 [
                     timestamp,
@@ -159,6 +173,8 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
                     request_id_hash,
                     mime_type,
                     target_lang,
+                    1 if injection_detected else 0,
+                    injection_patterns_json,
                 ],
             )
 
