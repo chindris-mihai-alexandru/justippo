@@ -94,9 +94,10 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        # --locked uses uv.lock if present, otherwise creates it; safe because the
-        # job default working-directory is backend/ where pyproject.toml lives.
-        run: uv sync --extra dev --locked
+        # No --frozen/--locked: backend/uv.lock is gitignored (pyproject.toml is
+        # the source of truth). Plain uv sync resolves and installs from
+        # pyproject.toml, creating a fresh lockfile each run.
+        run: uv sync --extra dev
 
       # Cache mypy incremental state. Hit: ~3s. Miss: ~12s.
       - name: Cache mypy
