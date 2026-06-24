@@ -522,7 +522,7 @@ async def test_translation_accuracy(
 def test_generate_findings_report() -> None:
     """Validate YAML structure and generate a findings report template."""
     cases = load_translation_test_cases()
-    assert len(cases) == 26, f"Expected 26 test cases, got {len(cases)}"
+    assert len(cases) == 30, f"Expected 30 test cases, got {len(cases)}"
 
     categories: dict[str, int] = {}
     for tc in cases:

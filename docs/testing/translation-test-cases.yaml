@@ -571,3 +571,81 @@ test_cases:
     forbidden_terms: ["bald"]
     quality_thresholds:
       term_accuracy: 1.0
+
+  # ===========================================================================
+  # CATEGORY 10: Karen domain-review additions (4 cases)
+  # ===========================================================================
+
+  - <<: *defaults
+    id: TC-027
+    category: administrative
+    description: "DE→EN: 'Meldebescheinigung' must translate to 'certificate of residence'"
+    source_lang: "de"
+    target_lang: "en"
+    input_pages:
+      - page: 1
+        text: "Bitte legen Sie eine aktuelle Meldebescheinigung sowie Ihren gültigen Personalausweis vor."
+    expected_terms:
+      - source: "Meldebescheinigung"
+        target: "certificate of residence"
+      - source: "Personalausweis"
+        target: "identity card"
+    forbidden_terms: ["registration certificate", "message certificate", "personal card"]
+    quality_thresholds:
+      term_accuracy: 1.0
+
+  - <<: *defaults
+    id: TC-028
+    category: administrative
+    description: "DE→EN: Commercial register extract and certificate of good conduct"
+    source_lang: "de"
+    target_lang: "en"
+    input_pages:
+      - page: 1
+        text: "Für den Antrag sind ein Handelsregisterauszug und ein Führungszeugnis einzureichen."
+    expected_terms:
+      - source: "Handelsregisterauszug"
+        target: "commercial register extract"
+      - source: "Führungszeugnis"
+        target: "certificate of good conduct"
+    forbidden_terms: ["leadership certificate", "management certificate", "commercial register pullout"]
+    quality_thresholds:
+      term_accuracy: 1.0
+
+  - <<: *defaults
+    id: TC-029
+    category: false_friends
+    description: "DE→EN: 'Protokoll' in an administrative meeting means 'minutes', not network protocol"
+    source_lang: "de"
+    target_lang: "en"
+    input_pages:
+      - page: 1
+        text: "Das Protokoll der Anhörung wird der Akte beigefügt."
+    expected_terms:
+      - source: "Protokoll"
+        target: "minutes"
+      - source: "Akte"
+        target: "file"
+    forbidden_terms: ["protocol"]
+    quality_thresholds:
+      term_accuracy: 1.0
+
+  - <<: *defaults
+    id: TC-030
+    category: false_friends
+    description: "FR→EN: 'demande' in administrative context means 'application/request', not 'demand'"
+    source_lang: "fr"
+    target_lang: "en"
+    input_pages:
+      - page: 1
+        text: "La demande de regroupement familial doit être déposée auprès de la préfecture compétente."
+    expected_terms:
+      - source: "demande"
+        target: "application"
+      - source: "regroupement familial"
+        target: "family reunification"
+      - source: "préfecture"
+        target: "prefecture"
+    forbidden_terms: ["demand"]
+    quality_thresholds:
+      term_accuracy: 0.67

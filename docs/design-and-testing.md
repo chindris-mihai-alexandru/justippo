@@ -21,7 +21,7 @@ The platform is deployed as an edge-native stack on Cloudflare Workers (Python b
 - Frontend unit tests: **27/27 passing**
 - Storybook a11y + interaction tests: **33/33 passing** (WCAG 2.1 AA)
 - Performance baseline: Locust + k6 SSE endpoint suite (15 queries, 4 categories)
-- Translation accuracy: 21 parametrized integration tests (7 check functions)
+- Translation accuracy: 30 parametrized integration tests (8 check functions, real m2m100 suite gated)
 - OCR benchmark: 3-way comparison (Mistral/Tesseract/Reducto) validated
 
 ---
@@ -244,7 +244,7 @@ See: [`docs/testing/multilingual-recall.md`](testing/multilingual-recall.md) and
 | L-03 | Pyodide cold start ~2-3s on Cloudflare | Medium | Monitor TTFB p99; warm-up pings planned | Mihai |
 | L-04 | BabelDOC AGPL transitive dependency | High | ADR-008 open-core strategy; legal review pending | Team |
 | L-05 | Concurrent SSE limit (6 per script instance) | Low | Cloudflare Workers architecture limitation | Mihai |
-| L-06 | Translation mock-based only (no real model output yet) | Medium | Real model testing after BabelDOC wiring | Karen |
+| L-06 | Real m2m100 translation QA is gated, not default CI | Medium | Mock suite runs by default; real model suite runs with `TRANSLATION_INTEGRATION_TESTS=true` to protect Workers AI quota | Karen |
 | L-07 | German/French Tesseract language packs not installed in prod | Low | Docker image update in Sprint 3 | Mihai |
 | L-08 | Graph spreading RAG mode not activated | Low | Requires larger entity-relationship corpus | Mihai |
 | L-09 | ~~Matrix protocol not yet integrated~~ | ~~Medium~~ | ✅ Integrated (Sprint 3, commits 5cee8d5–b03ca06) | Done |
@@ -271,7 +271,7 @@ See: [`docs/testing/multilingual-recall.md`](testing/multilingual-recall.md) and
 |--------|-------------|----------------|---------------|-----|
 | FR-01 | Document upload (PDF/DOCX/PNG) | `endpoints/documents.py` | `tests/unit/test_documents.py` | — |
 | FR-02 | Mistral OCR + Tesseract fallback | `services/ocr_service.py` | `tests/benchmark/run_ocr_benchmark.py` | ADR-009 |
-| FR-03 | Layout-preserving translation | `services/translation_service.py` | `tests/integration/test_translation_accuracy.py` | ADR-002 |
+| FR-03 | Plain-text m2m100 translation; layout preservation deferred to BabelDOC sidecar | `services/translation_service.py` | `tests/integration/test_translation_accuracy.py`, `docs/testing/translation-qa-domain-review.md` | ADR-002 |
 | FR-04 | Domain glossary enforcement | `services/glossary_service.py` | Translation TC-020 | ADR-005 |
 | FR-05 | Multilingual RAG indexing | `services/rag_service.py` | `docs/testing/multilingual-recall.md` | ADR-001, ADR-007 |
 | FR-06 | Cross-lingual retrieval + citations | `endpoints/search.py` | Performance test suite | ADR-001, ADR-007 |
@@ -282,7 +282,7 @@ See: [`docs/testing/multilingual-recall.md`](testing/multilingual-recall.md) and
 | FR-11 | Matrix secure exchange | `ExchangePanel.tsx` (stub) | Storybook stories | ADR-003 |
 | FR-12 | Glossary lookup API (`GET /api/v1/glossary`) | 🟡 Not implemented — no endpoint or D1 `glossaries` table yet | — (tracked in open Issue #32) | ADR-005 |
 | FR-13 | Health check endpoint | `endpoints/health.py` | `tests/unit/test_health.py` | ADR-004 |
-| FR-14 | 3-language MVP (EN/DE/FR) | All services | Translation test cases (20 TCs) | ADR-002 |
+| FR-14 | 3-language MVP (EN/DE/FR) | All services | Translation test cases (30 TCs) | ADR-002 |
 | NFR-01 | p95 latency ≤ 5s | SSE endpoint + AI Gateway | `tests/benchmark/k6_search.js` thresholds | ADR-004 |
 | NFR-02 | 50 concurrent users | Workers scaling | `tests/benchmark/locustfile.py` | ADR-004 |
 | NFR-03 | All LLM via AI Gateway | `integrations/cloudflare/gateway.py` | REM-8 CI grep | ADR-004 |

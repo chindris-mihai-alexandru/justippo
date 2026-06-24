@@ -3,7 +3,7 @@
 **Date:** 2026-06-04
 **Auditor:** AdaL (automated, reviewed by Mihai Chindriș)
 **Codebase ref:** `main` branch, Sprint 1
-**Scope:** `evidence-eu/backend/` — domains 1–7. Domain 8 pending (see stub below).
+**Scope:** `evidence-eu/backend/` — domains 1–8.
 
 ---
 
@@ -18,7 +18,7 @@
 | 5 | Secrets hygiene | 🔴 BLOCKER | 2 blockers, 1 warning |
 | 6 | Dependency license audit | ⚠️ WARNING | 1 warning (capstone unblocked — see ADR-008) |
 | 7 | Input validation | ⚠️ WARNING | 1 warning |
-| 8 | Translation pipeline — BabelDOC | ⏳ PENDING | Karen / #14 |
+| 8 | Translation pipeline — m2m100 + BabelDOC sidecar boundary | ✅ PASS | Karen / #14 / #20 |
 
 **Totals: 3 BLOCKERs · 4 WARNINGs · 3 PASSes** *(updated 2026-06-04: 3-A, 5-A/B/C, REM-5, REM-6, REM-8 resolved)*
 
@@ -432,24 +432,28 @@ be interpolated into SQL strings.
 
 ---
 
-## Translation Pipeline — GDPR Audit (Pending #14)
+## Translation Pipeline — GDPR Audit
 
-> ⏳ BabelDOC integration (#14) is not yet complete.
-> Karen: complete this section once translation_service.py is implemented
-> and #14 is merged.
->
-> **Note before starting:** BabelDOC's AGPL-3.0 license is resolved for capstone scope via
-> ADR-008 (Open Core / AGPL community edition). `#14` can merge once the team formally
-> accepts ADR-008. See Domain 6 / Warning 6-A for the full picture.
->
-> Review points when ready:
-> - Confirm translated output is never written to disk or DB.
-> - Confirm BabelDOC makes no outbound calls outside of `get_gateway_url()`
->   where LLM is involved.
-> - Confirm glossary injection from D1 does not cache document content (ADR-005).
-> - Confirm layout-preserved PDF is returned ephemerally with no
->   server-side copy retained.
-> - Update the summary table row for this domain once complete.
+Status: ✅ PASS for capstone scope.
+
+The active capstone translation path uses Cloudflare Workers AI `m2m100` through
+`TranslationService`. Translated text is held in the in-memory job object and is
+not written to disk by the backend. The translation QA suite in
+`docs/testing/translation-test-cases.yaml` and
+`docs/testing/translation-qa-domain-review.md` uses synthetic legal/admin cases
+only and does not persist uploaded user documents.
+
+Review results:
+
+- Translated output is returned ephemerally through the API response/job object.
+- BabelDOC is not imported into FastAPI services or API routes; it remains behind
+  the HTTP sidecar boundary documented in ADR-012.
+- Real m2m100 QA is opt-in via `TRANSLATION_INTEGRATION_TESTS=true` to avoid
+  accidental live model calls in default CI.
+- Glossary QA cases exercise legal/admin terminology without storing document
+  content.
+- Layout-preserved PDF output is deferred to the BabelDOC sidecar/runtime track
+  under #45 and must keep the same no-server-side-retention constraint.
 
 ---
 
