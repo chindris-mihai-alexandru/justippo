@@ -1,19 +1,11 @@
 name: Translation Accuracy — Real Model Tests
 
 # ── Gated translation accuracy testing with live m2m100 via Cloudflare Workers AI ──
-# Runs only on main branch or manual trigger to protect Cloudflare quota.
+# Manual trigger only to protect Cloudflare quota.
 # Uses TRANSLATION_INTEGRATION_TESTS=true to gate the real-model test class.
 # Requires CF_WORKERS_AI_API_TOKEN secret to be configured in GitHub.
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'backend/tests/integration/test_translation_accuracy.py'
-      - 'backend/app/services/translation_service.py'
-      - 'backend/tests/translation_accuracy_utils.py'
-      - 'docs/testing/translation-test-cases.yaml'
-      - '.github/workflows/test-translation-accuracy.yml'
   workflow_dispatch:
 
 env:
@@ -44,7 +36,6 @@ jobs:
         run: uv sync --extra dev
 
       - name: Run real-model translation accuracy tests
-        if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
         env:
           CF_WORKERS_AI_API_TOKEN: ${{ secrets.CF_WORKERS_AI_API_TOKEN || '' }}
           TRANSLATION_INTEGRATION_TESTS: 'true'
