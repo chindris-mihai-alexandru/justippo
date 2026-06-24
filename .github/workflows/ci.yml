@@ -130,7 +130,9 @@ jobs:
         run: uv run ruff format --check app/ tests/
 
       - name: Type check (mypy)
-        run: uv run mypy app/ --ignore-missing-imports --explicit-package-bases
+        # Use `python -m mypy` to avoid relying on the mypy console-script
+        # wrapper, which can be missing in a self-hosted runner's cached .venv.
+        run: uv run python -m mypy app/ --ignore-missing-imports --explicit-package-bases
 
       - name: Security — no direct LLM provider URLs (REM-8)
         run: |
