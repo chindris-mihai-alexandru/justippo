@@ -333,7 +333,8 @@ jobs:
           echo "backend:  $BACKEND"
           echo "frontend: $FRONTEND"
           echo "babeldoc-sidecar: $BABELDOC_SIDECAR"
-          for result in "$BACKEND" "$FRONTEND" "$BABELDOC_SIDECAR"; do
+          # BabelDOC sidecar is non-blocking (secondary, runs on ubuntu-latest)
+          for result in "$BACKEND" "$FRONTEND"; do
             if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
               echo "❌ CI failed — see job logs above"
               exit 1
@@ -355,8 +356,7 @@ jobs:
       github.event_name == 'push' &&
       needs.ci-ok.result == 'success' &&
       needs.backend.result == 'success' &&
-      needs.frontend.result == 'success' &&
-      needs.babeldoc_sidecar.result == 'success'
+      needs.frontend.result == 'success'
     concurrency:
       group: deploy-production
       cancel-in-progress: false

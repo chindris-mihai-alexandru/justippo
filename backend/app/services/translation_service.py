@@ -275,7 +275,10 @@ class TranslationService:
 
         try:
             effective_source = source_lang if source_lang != "auto" else "en"
-            if effective_source not in _SUPPORTED_LANGUAGES or target_lang not in _SUPPORTED_LANGUAGES:
+            if (
+                effective_source not in _SUPPORTED_LANGUAGES
+                or target_lang not in _SUPPORTED_LANGUAGES
+            ):
                 return text
 
             tokens = {token.lower() for token in re.findall(r"\b\w{3,}\b", text, re.UNICODE)}
