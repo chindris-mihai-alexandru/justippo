@@ -1,7 +1,7 @@
 # ADR-012: BabelDOC as External HTTP Sidecar Runtime
 
-**Date:** 2026-06-19
-**Status:** PROPOSED — runtime wired locally; production rollout blocked on #42 (licensing decision) + configured translation backend
+**Date:** 2026-06-19 (updated 2026-06-25)
+**Status:** ACCEPTED — BabelDOC is part of the capstone implementation (not post-capstone). Full layout-preserving PDF translation via DocLayout-YOLO is included. HTTP sidecar pattern maintained for AGPL isolation.
 **Deciders:** Mihai Chindriș (architect), Karen Mariano (translation/UX)
 **Context source:** ADR-008 (AGPL strategy), ADR-006 (PDF extraction license), BabelDOC GitHub
 
@@ -188,7 +188,7 @@ Legal and operational references:
 - Cold start on first request (15-30s model loading)
 
 ### Neutral
-- Capstone demo uses CF Workers AI `m2m100-1.2b` — BabelDOC sidecar is post-capstone only
+- Capstone demo uses BabelDOC sidecar for full layout-preserving PDF translation. CF Workers AI `m2m100-1.2b` remains available as a text-only fallback for Pyodide-safe operation.
 
 ---
 

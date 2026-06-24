@@ -1,7 +1,7 @@
 # ADR-002: Document Translation Engine — BabelDOC
 
-**Date:** 2026-05-14
-**Status:** Accepted for capstone — ⚠️ license review required before commercialization (see ADR-006 + GitHub #41)
+**Date:** 2026-05-14 (updated 2026-06-25)
+**Status:** ACCEPTED — BabelDOC is the capstone translation engine with full layout preservation via DocLayout-YOLO. HTTP sidecar pattern (ADR-012) isolates AGPL-3.0 license. CF Workers AI m2m100-1.2b remains as text-only fallback.
 **Author:** Mihai Chindriș
 
 > **⚠️ License note (added 2026-05-30):** BabelDOC 0.6.2 is licensed **AGPL-3.0** and hard-depends on `pymupdf>=1.25.1` (also AGPL). This is **fine for the graded capstone** (no distribution/commercial trigger), but is a **blocker for the planned startup phase** as a network-served product. The Sprint 2 evaluation of Doclingo/BelinDoc (below) must now weigh **license** as a first-class criterion, not just quality. See [ADR-006](ADR-006-pdf-extraction-license.md) for full findings.
@@ -12,11 +12,11 @@ Document layout preservation during translation is the core technical differenti
 
 ## Decision
 
-Use **Cloudflare Workers AI `m2m100-1.2b`** as the Sprint 2 / capstone translation engine for EN/DE/FR text translation. Keep **BabelDOC** as the post-capstone, layout-preserving community-tier sidecar, called over HTTP through the adapter defined in ADR-012.
+Use **BabelDOC** as the primary capstone translation engine for layout-preserving PDF translation. BabelDOC runs as an HTTP sidecar (ADR-012) and uses DocLayout-YOLO for layout analysis — preserving tables, columns, headers, and signatures during translation. Cloudflare Workers AI `m2m100-1.2b` remains as a text-only fallback for Pyodide-safe operation when the sidecar is unavailable.
 
-Fallback chain for the capstone path: `m2m100-1.2b → glossary enforcement → manual review`
+Translation chain: `BabelDOC (layout-preserving, sidecar) → m2m100-1.2b (text-only, Pyodide) → glossary enforcement → manual review`
 
-BabelDOC remains the layout-preserving option for the community edition, where the sidecar can run as an external Docker service with its own process boundary.
+BabelDOC's AGPL-3.0 license is isolated behind the HTTP boundary — the MIT-licensed codebase never imports BabelDOC directly.
 
 ## Alternatives Considered
 
