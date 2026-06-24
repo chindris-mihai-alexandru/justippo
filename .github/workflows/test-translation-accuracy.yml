@@ -46,14 +46,9 @@ jobs:
           version: '0.4.x'
           enable-cache: true
 
-      - name: Cache .venv
-        id: cache-venv
-        uses: actions/cache@v4
-        with:
-          path: backend/.venv
-          key: venv-${{ runner.os }}-${{ hashFiles('backend/uv.lock') }}
-
       - name: Sync dependencies
+        # No .venv cache: uv.lock is gitignored, cached venv breaks on different runners.
+        # See ADR for main CI fix (astral-sh/uv#11454).
         run: uv sync --all-groups
 
       - name: Run real-model translation accuracy tests
