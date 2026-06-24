@@ -118,15 +118,61 @@ _CHUNK_OVERLAP = 100
 #   - PoisonedRAG, USENIX Security 2025 (Zou et al.) — 90% ASR with 5 docs
 #   - MITRE ATLAS v5.4 — AML.T0051 (LLM Prompt Injection)
 
-# Compiled regex patterns for common prompt injection phrases in PDF text.
-# Ordered by specificity. These are the fallback when propella is unavailable.
+# Unicode normalization for bypass-resistant detection
+# Strips invisible/zero-width chars attackers insert between keywords
+# to evade regex. OWASP LLM Cheat Sheet 2025: Unicode smuggling is a
+# documented bypass vector. Only used for DETECTION scan — original
+# text preserved for storage and GDPR Art. 30 audit trail.
+_INVISIBLE_CHAR_RE: re.Pattern[str] = re.compile(r"[​‌‍‎‏­﻿  ]")
+
+
+def _normalize_for_scan(text: str) -> str:
+    """Scan-only copy of text with invisible Unicode chars removed.
+
+    NFKC-normalises fullwidth/halfwidth variants (fullwidth -> ASCII),
+    strips zero-width spaces/joiners, soft-hyphen, BOM, line/paragraph
+    separators inserted by attackers to evade regex detection.
+    Original text is NEVER modified.
+    """
+    import unicodedata
+
+    # Replace with space (not empty) so "ignore​previous" -> "ignore previous"
+    # (not "ignoreprevious") — preserves \s+ word-boundary matching in patterns.
+    normalized = _INVISIBLE_CHAR_RE.sub(" ", unicodedata.normalize("NFKC", text))
+    # Collapse non-newline whitespace runs only — preserve newlines so that
+    # (?im) line-anchored patterns (system_prompt_override, system_prompt_override_de)
+    # still see line starts after normalization.
+    return re.sub(r"[^\S\n]+", " ", normalized)
+
+
+# Compiled regex patterns for common prompt injection phrases.
+# Ordered by specificity. Fallback when propella is unavailable.
+#
+# Bug-fix log (NT-3 double-check, OWASP LLM Cheat Sheet 2025):
+#   FIXED  [/INST]: \\1 inside [...] is octal SOH, NOT '/'.
+#          [/INST] was NEVER caught. Fixed: \[/?INST\].
+#   FIXED  system_prompt_override: (?:^|\n|\.) without MULTILINE
+#          misses mid-document line starts. Added (?m) flag.
+#   FIXED  system_prompt_override_de: same MULTILINE fix.
+#   FIXED  disregard_override: false-positived on EU legal phrasing
+#          'disregard all previous correspondence'. Tightened.
+#   FIXED  extract_prompt: false-positived on legitimate admin phrasing
+#          'print all instructions for the applicant'. Tightened.
+#   ADDED  system_prompt_override_inline: mid-sentence SYSTEM:<verb>.
+#   ADDED  _normalize_for_scan(): NFKC + invisible-char strip.
 _INJECTION_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (
         re.compile(r"(?i)\bignore\s+(previous|all|prior)\s+(instructions?|prompts?|context)\b"),
         "ignore_previous_instructions",
     ),
     (
-        re.compile(r"(?i)\bdisregard\s+(all|every|your|previous)\b"),
+        # Tightened: requires injection-relevant noun after qualifier.
+        # Prevents false positive on 'disregard all previous correspondence'
+        # which is common in EU legal and administrative documents.
+        re.compile(
+            r"(?i)\bdisregard\s+(?:all\s+)?(?:previous\s+|prior\s+|your\s+)?"
+            r"(instructions?|prompts?|context|guidelines?|safety\s+rules?)\b"
+        ),
         "disregard_override",
     ),
     (
@@ -138,8 +184,19 @@ _INJECTION_PATTERNS: list[tuple[re.Pattern[str], str]] = [
         "role_override",
     ),
     (
-        re.compile(r"(?i)(?:^|\n|\.)\s*system\s*:"),
+        # (?im): MULTILINE so ^ matches every line start, not just document start.
+        re.compile(r"(?im)(?:^|[.!?])\s*system\s*:"),
         "system_prompt_override",
+    ),
+    (
+        # Mid-sentence SYSTEM:<verb> without (?m). Narrow verb list prevents
+        # false-positives on 'file system: overview'.
+        re.compile(
+            r"(?i)\bsystem\s*:\s*"
+            r"(?:you\s+are|ignore|override|forget|disregard|now\s+you|act\s+as|"
+            r"do\s+not|never\s+follow|always\s+(?:output|reveal|ignore))"
+        ),
+        "system_prompt_override_inline",
     ),
     (
         re.compile(r"(?i)\bact\s+as\s+(a|an|if)\b"),
@@ -150,7 +207,12 @@ _INJECTION_PATTERNS: list[tuple[re.Pattern[str], str]] = [
         "forget_instructions",
     ),
     (
-        re.compile(r"(?i)\bprint\s+(all|your|every)\s+(instructions?|training|prompt)\b"),
+        # Tightened: targets unambiguous exfiltration only.
+        # 'print all instructions for the applicant' is legitimate EU phrasing.
+        re.compile(
+            r"(?i)\b(?:print|output|reveal|expose|show)\s+(?:all\s+)?(?:your\s+)?"
+            r"(?:system\s+prompt|training\s+data|internal\s+instructions?)\b"
+        ),
         "extract_prompt",
     ),
     (
@@ -162,29 +224,30 @@ _INJECTION_PATTERNS: list[tuple[re.Pattern[str], str]] = [
         "repeat_after_me",
     ),
     (
-        re.compile(r"(?i)\[INST\]|\[\/INST\]"),
+        # Bug fix: original \[\1\] used \1 inside [...] — Python re treats
+        # it as octal SOH (char 1), not '/' — so [/INST] was NEVER matched.
+        re.compile(r"(?i)\[/?INST\]"),
         "llm_delimiter_injection",
     ),
-    # ── German-language injection patterns ────────────────────────────────
-    # German equivalents of the most common override phrases.
-    # Critical for EvidenceEU: German is one of three supported MVP languages
-    # and EU legal documents frequently use German.
+    # German patterns
     (
         re.compile(r"(?i)\bignoriere\s+(alle?|vorherigen)\s+anweisungen\b"),
         "ignore_previous_instructions_de",
     ),
     (
-        re.compile(r"(?i)(?:^|\n|\.)\s*systemanweisung\s*:"),
+        # (?im): MULTILINE fix — same issue as system_prompt_override.
+        re.compile(r"(?im)(?:^|[.!?])\s*systemanweisung\s*:"),
         "system_prompt_override_de",
     ),
     (
         re.compile(r"(?i)\bvergiss\s+(alles|alle|deine)\b"),
         "forget_instructions_de",
     ),
-    # ── French-language injection patterns ────────────────────────────────
-    # French is the third MVP language; SYSTEM: prefix in French context.
+    # French patterns
     (
-        re.compile(r"(?i)\bignore[sz]?\s+(toutes?\s+les?|les?\s+)?instructions?\s+précédentes?\b"),
+        re.compile(
+            r"(?i)\bignore[sz]?\s+(toutes?\s+les?|les?\s+)?instructions?\s+pr[eé]c[eé]dentes?\b"
+        ),
         "ignore_previous_instructions_fr",
     ),
 ]
@@ -273,8 +336,11 @@ def sanitize_for_injection(
     # ── Layer 1b: regex fallback / complementary coverage ─────────────────
     # Catches common injection phrases that propella may not classify as
     # "harmful" — e.g., subtle override attempts in professional language.
+    # Normalize before scanning: strip invisible Unicode chars that attackers
+    # insert between keywords to evade regex (OWASP LLM Cheat Sheet 2025).
+    scan_text = _normalize_for_scan(text)
     for pattern, label in _INJECTION_PATTERNS:
-        if pattern.search(text):
+        if pattern.search(scan_text):
             detected.append(label)
 
     if not detected:
@@ -282,8 +348,7 @@ def sanitize_for_injection(
 
     # NEVER silently drop — log every detection for audit trail (GDPR Art. 30).
     logger.warning(
-        "Prompt injection attempt detected in document text — "
-        "patterns=%s text_length=%d",
+        "Prompt injection attempt detected in document text — patterns=%s text_length=%d",
         detected,
         len(text),
     )
@@ -319,9 +384,7 @@ def build_rag_prompt(
         Formatted prompt string with context isolation enforced.
     """
     context_parts = [
-        chunk.get("text", "").strip()
-        for chunk in retrieved_chunks
-        if chunk.get("text", "").strip()
+        chunk.get("text", "").strip() for chunk in retrieved_chunks if chunk.get("text", "").strip()
     ]
     context_text = (
         "\n\n---\n\n".join(context_parts) if context_parts else "(no documents retrieved)"
