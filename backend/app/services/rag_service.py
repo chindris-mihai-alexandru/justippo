@@ -123,7 +123,7 @@ _CHUNK_OVERLAP = 100
 # to evade regex. OWASP LLM Cheat Sheet 2025: Unicode smuggling is a
 # documented bypass vector. Only used for DETECTION scan — original
 # text preserved for storage and GDPR Art. 30 audit trail.
-_INVISIBLE_CHAR_RE: re.Pattern[str] = re.compile(r"[​‌‍‎‏­﻿  ]")
+_INVISIBLE_CHAR_RE: re.Pattern[str] = re.compile(r"[​‌‍‎‏­  ]")
 
 
 def _normalize_for_scan(text: str) -> str:
