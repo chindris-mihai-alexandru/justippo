@@ -32,7 +32,7 @@
     <text x="450" y="178" text-anchor="middle" fill="white"
           font-family="Inter,Helvetica,sans-serif" font-size="17" font-weight="700">Frontend (Next.js)</text>
     <text x="450" y="202" text-anchor="middle" fill="#a0b4d8"
-          font-family="Inter,Helvetica,sans-serif" font-size="13">Document Search · Document Viewer · Cross-Border Exchange</text>
+          font-family="Inter,Helvetica,sans-serif" font-size="13">Bun · Turborepo · Document Search · Document Viewer · Cross-Border Exchange</text>
   </g>
   <g>
     <rect x="900" y="150" width="500" height="70" rx="12"
