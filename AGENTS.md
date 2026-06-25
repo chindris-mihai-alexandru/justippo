@@ -442,7 +442,7 @@ If the live API fails mid-demo:
 | `use-case.md` | Product decisions, feature scope |
 | `docs/design-and-testing.md` | Testing strategy, architecture details |
 | `docs/requirements.md` | SRS spec |
-| `docs/adr/` | Architecture decision records (11 total) |
+| `docs/adr/` | Architecture decision records (13 total) |
 | `docs/current-sprint.md` | Current sprint task status |
 | `docs/testing/` | Test cases, benchmark results |
 | `diagrams/*.json` | tldraw architecture diagrams |
