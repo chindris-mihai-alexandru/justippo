@@ -15,7 +15,7 @@ test-frontend:
 	cd frontend && bun run test
 
 test-e2e:
-	cd frontend && bunx --bun playwright test
+	cd frontend && npx playwright test
 
 test-babeldoc-sidecar:
 	docker compose --profile babeldoc build babeldoc

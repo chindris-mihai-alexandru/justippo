@@ -290,7 +290,9 @@ jobs:
 
       - name: Build Storybook
         if: steps.storybook-cache.outputs.cache-hit != 'true'
-        run: bun run build-storybook
+        # Storybook's webpack builder is incompatible with Bun (webpack plugin loading fails).
+        # Use Node.js via npm — same pattern as Playwright/test-storybook below.
+        run: npm run build-storybook
 
       # Cache Chromium-only Playwright binaries (~170 MB vs 310 MB for all 3 browsers).
       # Firefox and WebKit visual parity is covered by Chromatic.
