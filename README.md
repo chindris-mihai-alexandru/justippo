@@ -352,6 +352,3 @@ MIT © 2026 EvidenceEU Team — Quantic School of Business and Technology, MSSE 
 
 > **Note:** Licensing model is under active team review — see [ADR-008](docs/adr/ADR-008-licensing-strategy.md) and [#42](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/42).
 
----
-
-*Generated with [AdaL](https://github.com/adal-cli/)*
