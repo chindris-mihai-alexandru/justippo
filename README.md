@@ -33,7 +33,7 @@
 
 <!-- Project -->
 [![Task Board](https://img.shields.io/badge/board-ClickUp-7B68EE)](https://app.clickup.com/90121672895/v/f/901211405830/90127249325)
-[![Built with Devin](https://img.shields.io/badge/Built%20with-Devin-FF6F61)](https://devin.ai)
+[![Built with AdaL](https://img.shields.io/badge/Built%20with-AdaL-FF6F61)](https://github.com/adal-cli/)
 [![DeepWiki](https://img.shields.io/badge/DeepWiki-chindris--mihai--alexandru/evidence--eu-blue)](https://deepwiki.com/chindris-mihai-alexandru/evidence-eu)
 
 **Multilingual Document Intelligence for Cross-Border Europe**
@@ -256,12 +256,14 @@ evidence-eu/
 ├── worker/                   # TypeScript Proxy Worker (routes /api/v1/* via Service Binding)
 │   ├── index.ts
 │   └── wrangler.toml
-├── frontend/                 # Next.js 14 App Router frontend
-│   └── src/
-│       ├── app/              # Pages: /, /search, /upload, /exchange
-│       ├── components/       # UI components with Storybook stories
-│       ├── lib/api.ts        # Typed API client
-│       └── types/index.ts    # Shared TypeScript types
+├── frontend/                 # Next.js 14 App Router frontend (Bun 1.3 + Turborepo)
+│   ├── src/
+│   │   ├── app/              # Pages: /, /search, /upload, /exchange
+│   │   ├── components/       # UI components with Storybook stories
+│   │   ├── lib/api.ts        # Typed API client
+│   │   └── types/index.ts    # Shared TypeScript types
+│   ├── bunfig.toml           # Bun config (install cache)
+│   └── .bun-version          # Pins Bun 1.3.14
 ├── experiments/
 │   └── adalflow/             # Offline Text-Grad prompt optimization (not production)
 ├── scripts/
@@ -269,12 +271,17 @@ evidence-eu/
 ├── assets/                   # Project visuals (tech stack diagram, etc.)
 ├── docs/
 │   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-013)
+│   ├── infrastructure/       # Bun migration rollback + benchmark docs
 │   ├── planning/             # Sprint planning + task impact classification
 │   ├── security/             # GDPR compliance report
 │   └── testing/              # OCR benchmark, a11y report, performance report
-├── .github/workflows/ci.yml  # GitHub Actions CI (lint → test → deploy, ~4 min warm cache)
+├── .github/workflows/ci.yml  # GitHub Actions CI (lint → test → deploy, ~2.5 min warm cache)
+├── bunfig.toml               # Root Bun config (linker = hoisted for Storybook/Playwright compat)
+├── package.json              # Root workspace (frontend + worker) + Turborepo scripts
+├── turbo.json                # Turborepo task pipeline (build, test, lint, dev)
+├── bun.lock                  # Bun workspace lockfile
 ├── docker-compose.yml        # Local dev: backend + frontend + chromadb + hindsight
-├── Makefile                  # dev, test, lint, seed, clean
+├── Makefile                  # dev, test, lint, seed, clean (bun run for frontend)
 └── pyproject.toml            # Python dependencies + tool config
 ```
 
@@ -284,9 +291,9 @@ evidence-eu/
 
 | Sprint | Dates | Deliverable |
 |--------|-------|-------------|
-| **Sprint 1** | Jun 1 – Jun 14 | Cloudflare infra, [Hindsight](https://hindsight.vectorize.io) RAG pipeline, EU public document corpus (55 docs, EN/DE/FR), SSE streaming search, OCR service (Mistral + Tesseract fallback), GDPRConsentMiddleware, health/upload/search endpoints, CI/CD pipeline |
-| **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), [Reducto](https://reducto.ai) public-corpus OCR (ADR-009), [BAML](https://boundaryml.com) glossary extraction (ADR-010), glossary D1 persistence + translation-time injection, Storybook 8.6 + [Chromatic](https://www.chromatic.com) a11y CI (ADR-011), frontend–backend connection (#19), Playwright E2E 54 tests (#36), translation accuracy test suite, performance test suite (k6 + Locust), WCAG 2.1 AA a11y (33/33), 3-way OCR benchmark (#37) |
-| **Sprint 3** | Jun 29 – Jul 12 | D1/R2 document storage wiring, cross-border document viewer, performance testing, security review, final documentation, demo |
+| **Sprint 1** | May 5 – Jun 1 | Cloudflare infra, [Hindsight](https://hindsight.vectorize.io) RAG pipeline, EU public document corpus (55 docs, EN/DE/FR), SSE streaming search, OCR service (Mistral + Tesseract fallback), GDPRConsentMiddleware, health/upload/search endpoints, CI/CD pipeline |
+| **Sprint 2** | Jun 2 – Jun 29 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), [Reducto](https://reducto.ai) public-corpus OCR (ADR-009), [BAML](https://boundaryml.com) glossary extraction (ADR-010), glossary D1 persistence + translation-time injection, Storybook 8.6 + [Chromatic](https://www.chromatic.com) a11y CI (ADR-011), frontend–backend connection (#19), Playwright E2E 54 tests (#36), translation accuracy test suite, performance test suite (k6 + Locust), WCAG 2.1 AA a11y (33/33), 3-way OCR benchmark (#37), Bun 1.3.14 + Turborepo migration (CI/CD 3.8× faster), wrangler 4.x upgrade, SRS v1.4 finalized |
+| **Sprint 3** | Jun 25 – Jul 12 | Matrix protocol E2EE, cross-border document comparison, production deploy, security review, final D&T document, capstone demo, v1.0.0 release |
 
 ---
 
@@ -334,6 +341,8 @@ evidence-eu/
 | Performance Report | [docs/testing/performance-report.md](docs/testing/performance-report.md) | k6 + Locust SSE benchmark results |
 | OCR Benchmark | [docs/testing/ocr-benchmark.md](docs/testing/ocr-benchmark.md) | Mistral vs Tesseract vs Reducto comparison |
 | Translation Test Cases | [docs/testing/translation-test-cases.yaml](docs/testing/translation-test-cases.yaml) | EN↔DE↔FR accuracy test definitions |
+| Bun Migration Rollback | [docs/infrastructure/bun-migration-rollback.md](docs/infrastructure/bun-migration-rollback.md) | Step-by-step rollback to Node.js/npm (~25 min) |
+| Bun Migration Benchmarks | [docs/infrastructure/bun-migration-benchmark.md](docs/infrastructure/bun-migration-benchmark.md) | CI pipeline before/after comparison (3.8× faster) |
 
 ---
 
