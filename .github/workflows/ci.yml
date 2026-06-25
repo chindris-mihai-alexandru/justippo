@@ -447,9 +447,10 @@ jobs:
       - name: Install worker dependencies
         # Bun workspace install at root covers both frontend + worker.
         # npm ci fails because root package.json (workspaces) has no package-lock.json.
+        # With hoisted node_modules, wrangler is at root node_modules/.bin/.
         run: |
           bun install --frozen-lockfile
-          echo "$PWD/worker/node_modules/.bin" >> $GITHUB_PATH
+          echo "$PWD/node_modules/.bin" >> $GITHUB_PATH
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v4
