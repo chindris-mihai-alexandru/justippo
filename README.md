@@ -61,13 +61,13 @@ EvidenceEU delivers three capabilities in one platform:
 
 ## Architecture
 
-![EvidenceEU Architecture](docs/diagrams/architecture.png)
+![EvidenceEU Architecture](docs/diagrams/architecture.svg)
 
 ---
 
 ## Tech Stack
 
-![EvidenceEU Tech Stack](assets/tech-stack.png)
+![EvidenceEU Tech Stack](assets/tech-stack.svg)
 
 ---
 

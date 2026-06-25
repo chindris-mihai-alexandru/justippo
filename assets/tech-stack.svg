@@ -1,0 +1,268 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="100%" height="100%">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="900" fill="#0a1628"/>
+  <rect width="1600" height="900" fill="url(#grid)"/>
+  <g>
+    <rect x="500" y="30" width="600" height="65" rx="12"
+          fill="rgba(255,255,255,0.04)" stroke="#F38020" stroke-width="2"/>
+    <rect x="500" y="30" width="5" height="65" rx="2" fill="#F38020"/>
+    <text x="800" y="56" text-anchor="middle" fill="white"
+          font-family="Inter,Helvetica,sans-serif" font-size="16" font-weight="700">Cloudflare Edge</text>
+    <text x="800" y="78" text-anchor="middle" fill="#a0b4d8"
+          font-family="Inter,Helvetica,sans-serif" font-size="12">Pages · Workers · AI Gateway · Vectorize · D1</text>
+  </g>
+  <defs>
+    <marker id="e_ts_700_95_350_140" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#6b8cce"/>
+    </marker>
+    <marker id="s_ts_700_95_350_140" markerWidth="10" markerHeight="8" refX="0" refY="4" orient="auto">
+      <polygon points="10,0 0,4 10,8" fill="#6b8cce"/>
+    </marker>
+  </defs>
+  <line x1="700" y1="95" x2="350" y2="140" stroke="#6b8cce" stroke-width="2"
+        marker-end="url(#e_ts_700_95_350_140)" marker-start="url(#s_ts_700_95_350_140)"/>
+  <defs>
+    <marker id="e_ts_900_95_800_140" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#6b8cce"/>
+    </marker>
+    <marker id="s_ts_900_95_800_140" markerWidth="10" markerHeight="8" refX="0" refY="4" orient="auto">
+      <polygon points="10,0 0,4 10,8" fill="#6b8cce"/>
+    </marker>
+  </defs>
+  <line x1="900" y1="95" x2="800" y2="140" stroke="#6b8cce" stroke-width="2"
+        marker-end="url(#e_ts_900_95_800_140)" marker-start="url(#s_ts_900_95_800_140)"/>
+  <g>
+    <rect x="80" y="140" width="500" height="80" rx="12"
+          fill="rgba(255,255,255,0.04)" stroke="#3b82f6" stroke-width="2"/>
+    <rect x="80" y="140" width="5" height="80" rx="2" fill="#3b82f6"/>
+    <text x="330" y="166" text-anchor="middle" fill="white"
+          font-family="Inter,Helvetica,sans-serif" font-size="16" font-weight="700">Frontend</text>
+    <text x="330" y="188" text-anchor="middle" fill="#a0b4d8"
+          font-family="Inter,Helvetica,sans-serif" font-size="12">Next.js 14 · Tailwind CSS · Storybook 8.6 · Playwright E2E</text>
+  </g>
+  <g>
+    <rect x="570" y="140" width="480" height="80" rx="12"
+          fill="rgba(255,255,255,0.04)" stroke="#22c55e" stroke-width="2"/>
+    <rect x="570" y="140" width="5" height="80" rx="2" fill="#22c55e"/>
+    <text x="810" y="166" text-anchor="middle" fill="white"
+          font-family="Inter,Helvetica,sans-serif" font-size="16" font-weight="700">Backend & API</text>
+    <text x="810" y="188" text-anchor="middle" fill="#a0b4d8"
+          font-family="Inter,Helvetica,sans-serif" font-size="12">Python 3.12 · FastAPI · Pyodide · SSE Streaming</text>
+  </g>
+  <defs>
+    <marker id="e_ts_580_180_570_180" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#6b8cce"/>
+    </marker>
+    <marker id="s_ts_580_180_570_180" markerWidth="10" markerHeight="8" refX="0" refY="4" orient="auto">
+      <polygon points="10,0 0,4 10,8" fill="#6b8cce"/>
+    </marker>
+  </defs>
+  <line x1="580" y1="180" x2="570" y2="180" stroke="#6b8cce" stroke-width="2"
+        marker-end="url(#e_ts_580_180_570_180)" marker-start="url(#s_ts_580_180_570_180)"/>
+  <defs>
+    <marker id="e_ts_810_220_810_260" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#6b8cce"/>
+    </marker>
+    <marker id="s_ts_810_220_810_260" markerWidth="10" markerHeight="8" refX="0" refY="4" orient="auto">
+      <polygon points="10,0 0,4 10,8" fill="#6b8cce"/>
+    </marker>
+  </defs>
+  <line x1="810" y1="220" x2="810" y2="260" stroke="#6b8cce" stroke-width="2"
+        marker-end="url(#e_ts_810_220_810_260)" marker-start="url(#s_ts_810_220_810_260)"/>
+  <g>
+    <rect x="570" y="260" width="480" height="75" rx="12"
+          fill="rgba(255,255,255,0.04)" stroke="#8b5cf6" stroke-width="2"/>
+    <rect x="570" y="260" width="5" height="75" rx="2" fill="#8b5cf6"/>
+    <text x="810" y="286" text-anchor="middle" fill="white"
+          font-family="Inter,Helvetica,sans-serif" font-size="16" font-weight="700">AI & RAG</text>
+    <text x="810" y="308" text-anchor="middle" fill="#a0b4d8"
+          font-family="Inter,Helvetica,sans-serif" font-size="12">Hindsight Memory · LangChain · BAML · Cloudflare AI Gateway</text>
+  </g>
+  <defs>
+    <marker id="e_ts_810_260_810_95" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#8b5cf6"/>
+    </marker>
+  </defs>
+  <line x1="810" y1="260" x2="810" y2="95" stroke="#8b5cf6" stroke-width="2"
+        marker-end="url(#e_ts_810_260_810_95)" stroke-dasharray="8,5"/>
+  <g>
+    <rect x="1100" y="140" width="420" height="80" rx="12"
+          fill="rgba(255,255,255,0.04)" stroke="#f59e0b" stroke-width="3"/>
+    <rect x="1100" y="140" width="5" height="80" rx="2" fill="#f59e0b"/>
+    <text x="1310" y="166" text-anchor="middle" fill="white"
+          font-family="Inter,Helvetica,sans-serif" font-size="16" font-weight="700">BabelDOC Engine</text>
+    <text x="1310" y="188" text-anchor="middle" fill="#a0b4d8"
+          font-family="Inter,Helvetica,sans-serif" font-size="12">DocLayout-YOLO · Full layout preservation · Docker (HTTP :8750)</text>
+  </g>
+  <defs>
+    <marker id="e_ts_1050_180_1100_180" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#f59e0b"/>
+    </marker>
+  </defs>
+  <line x1="1050" y1="180" x2="1100" y2="180" stroke="#f59e0b" stroke-width="2"
+        marker-end="url(#e_ts_1050_180_1100_180)" stroke-dasharray="8,5"/>
+  <g>
+    <rect x="1100" y="250" width="420" height="60" rx="12"
+          fill="rgba(255,255,255,0.04)" stroke="#6b8280" stroke-width="2"/>
+    <rect x="1100" y="250" width="5" height="60" rx="2" fill="#6b8280"/>
+    <text x="1310" y="276" text-anchor="middle" fill="white"
+          font-family="Inter,Helvetica,sans-serif" font-size="16" font-weight="700">m2m100-1.2b</text>
+    <text x="1310" y="298" text-anchor="middle" fill="#a0b4d8"
+          font-family="Inter,Helvetica,sans-serif" font-size="12">Cloudflare Workers AI · Text-only fallback</text>
+  </g>
+  <defs>
+    <marker id="e_ts_1310_220_1310_250" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#6b8280"/>
+    </marker>
+  </defs>
+  <line x1="1310" y1="220" x2="1310" y2="250" stroke="#6b8280" stroke-width="2"
+        marker-end="url(#e_ts_1310_220_1310_250)"/>
+  <defs>
+    <marker id="e_ts_1310_250_900_60" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#6b8280"/>
+    </marker>
+  </defs>
+  <line x1="1310" y1="250" x2="900" y2="60" stroke="#6b8280" stroke-width="2"
+        marker-end="url(#e_ts_1310_250_900_60)" stroke-dasharray="8,5"/>
+  <g>
+    <rect x="80" y="380" width="400" height="75" rx="12"
+          fill="rgba(255,255,255,0.04)" stroke="#14b8a6" stroke-width="2"/>
+    <rect x="80" y="380" width="5" height="75" rx="2" fill="#14b8a6"/>
+    <text x="280" y="406" text-anchor="middle" fill="white"
+          font-family="Inter,Helvetica,sans-serif" font-size="16" font-weight="700">Domain Glossary</text>
+    <text x="280" y="428" text-anchor="middle" fill="#a0b4d8"
+          font-family="Inter,Helvetica,sans-serif" font-size="12">EN/DE/FR legal terms · D1-backed · Query expansion</text>
+  </g>
+  <defs>
+    <marker id="e_ts_280_380_700_220" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#14b8a6"/>
+    </marker>
+    <marker id="s_ts_280_380_700_220" markerWidth="10" markerHeight="8" refX="0" refY="4" orient="auto">
+      <polygon points="10,0 0,4 10,8" fill="#14b8a6"/>
+    </marker>
+  </defs>
+  <line x1="280" y1="380" x2="700" y2="220" stroke="#14b8a6" stroke-width="2"
+        marker-end="url(#e_ts_280_380_700_220)" marker-start="url(#s_ts_280_380_700_220)"/>
+  <defs>
+    <marker id="e_ts_480_415_1100_200" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#14b8a6"/>
+    </marker>
+    <marker id="s_ts_480_415_1100_200" markerWidth="10" markerHeight="8" refX="0" refY="4" orient="auto">
+      <polygon points="10,0 0,4 10,8" fill="#14b8a6"/>
+    </marker>
+  </defs>
+  <line x1="480" y1="415" x2="1100" y2="200" stroke="#14b8a6" stroke-width="2"
+        marker-end="url(#e_ts_480_415_1100_200)" marker-start="url(#s_ts_480_415_1100_200)" stroke-dasharray="8,5"/>
+  <g>
+    <rect x="570" y="380" width="480" height="75" rx="12"
+          fill="rgba(255,255,255,0.04)" stroke="#ef4444" stroke-width="2"/>
+    <rect x="570" y="380" width="5" height="75" rx="2" fill="#ef4444"/>
+    <text x="810" y="406" text-anchor="middle" fill="white"
+          font-family="Inter,Helvetica,sans-serif" font-size="16" font-weight="700">Document Processing</text>
+    <text x="810" y="428" text-anchor="middle" fill="#a0b4d8"
+          font-family="Inter,Helvetica,sans-serif" font-size="12">Mistral Vision OCR · Tesseract · PDF Layout Analysis</text>
+  </g>
+  <defs>
+    <marker id="e_ts_700_380_750_335" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#ef4444"/>
+    </marker>
+  </defs>
+  <line x1="700" y1="380" x2="750" y2="335" stroke="#ef4444" stroke-width="2"
+        marker-end="url(#e_ts_700_380_750_335)"/>
+  <defs>
+    <marker id="e_ts_900_380_1200_220" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#ef4444"/>
+    </marker>
+  </defs>
+  <line x1="900" y1="380" x2="1200" y2="220" stroke="#ef4444" stroke-width="2"
+        marker-end="url(#e_ts_900_380_1200_220)"/>
+  <g>
+    <rect x="1100" y="380" width="150" height="75" rx="12"
+          fill="rgba(255,255,255,0.04)" stroke="#14b8a6" stroke-width="2"/>
+    <rect x="1100" y="380" width="5" height="75" rx="2" fill="#14b8a6"/>
+    <text x="1175" y="406" text-anchor="middle" fill="white"
+          font-family="Inter,Helvetica,sans-serif" font-size="16" font-weight="700">Observability</text>
+    <text x="1175" y="428" text-anchor="middle" fill="#a0b4d8"
+          font-family="Inter,Helvetica,sans-serif" font-size="12">Sentry · Datadog</text>
+  </g>
+  <g>
+    <rect x="1265" y="380" width="150" height="75" rx="12"
+          fill="rgba(255,255,255,0.04)" stroke="#dc2626" stroke-width="2"/>
+    <rect x="1265" y="380" width="5" height="75" rx="2" fill="#dc2626"/>
+    <text x="1340" y="406" text-anchor="middle" fill="white"
+          font-family="Inter,Helvetica,sans-serif" font-size="16" font-weight="700">Security</text>
+    <text x="1340" y="428" text-anchor="middle" fill="#a0b4d8"
+          font-family="Inter,Helvetica,sans-serif" font-size="12">GDPR · AGPL</text>
+  </g>
+  <g>
+    <rect x="1430" y="380" width="150" height="75" rx="12"
+          fill="rgba(255,255,255,0.04)" stroke="#3730a3" stroke-width="2"/>
+    <rect x="1430" y="380" width="5" height="75" rx="2" fill="#3730a3"/>
+    <text x="1505" y="406" text-anchor="middle" fill="white"
+          font-family="Inter,Helvetica,sans-serif" font-size="16" font-weight="700">Infra</text>
+    <text x="1505" y="428" text-anchor="middle" fill="#a0b4d8"
+          font-family="Inter,Helvetica,sans-serif" font-size="12">Docker · CI/CD</text>
+  </g>
+  <defs>
+    <marker id="e_ts_1050_200_1175_380" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#374151"/>
+    </marker>
+  </defs>
+  <line x1="1050" y1="200" x2="1175" y2="380" stroke="#374151" stroke-width="2"
+        marker-end="url(#e_ts_1050_200_1175_380)"/>
+  <defs>
+    <marker id="e_ts_1050_200_1340_380" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#374151"/>
+    </marker>
+  </defs>
+  <line x1="1050" y1="200" x2="1340" y2="380" stroke="#374151" stroke-width="2"
+        marker-end="url(#e_ts_1050_200_1340_380)"/>
+  <defs>
+    <marker id="e_ts_1050_200_1505_380" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#374151"/>
+    </marker>
+  </defs>
+  <line x1="1050" y1="200" x2="1505" y2="380" stroke="#374151" stroke-width="2"
+        marker-end="url(#e_ts_1050_200_1505_380)"/>
+  <g>
+    <rect x="80" y="510" width="1500" height="60" rx="12"
+          fill="rgba(255,255,255,0.04)" stroke="#3730a3" stroke-width="2"/>
+    <rect x="80" y="510" width="5" height="60" rx="2" fill="#3730a3"/>
+    <text x="830" y="536" text-anchor="middle" fill="white"
+          font-family="Inter,Helvetica,sans-serif" font-size="16" font-weight="700">Infrastructure & Services</text>
+    <text x="830" y="558" text-anchor="middle" fill="#a0b4d8"
+          font-family="Inter,Helvetica,sans-serif" font-size="12">Docker Compose · Hindsight Container · BabelDOC Container · Propella (SGLang) · ChromaDB</text>
+  </g>
+  <g>
+    <rect x="80" y="600" width="700" height="60" rx="12"
+          fill="rgba(255,255,255,0.04)" stroke="#0d9488" stroke-width="2"/>
+    <rect x="80" y="600" width="5" height="60" rx="2" fill="#0d9488"/>
+    <text x="430" y="626" text-anchor="middle" fill="white"
+          font-family="Inter,Helvetica,sans-serif" font-size="16" font-weight="700">Testing & QA</text>
+    <text x="430" y="648" text-anchor="middle" fill="#a0b4d8"
+          font-family="Inter,Helvetica,sans-serif" font-size="12">pytest · Vitest · Playwright · BrowserStack · Locust · axe-core</text>
+  </g>
+  <g>
+    <rect x="800" y="600" width="780" height="60" rx="12"
+          fill="rgba(255,255,255,0.04)" stroke="#6366f1" stroke-width="2"/>
+    <rect x="800" y="600" width="5" height="60" rx="2" fill="#6366f1"/>
+    <text x="1190" y="626" text-anchor="middle" fill="white"
+          font-family="Inter,Helvetica,sans-serif" font-size="16" font-weight="700">CI/CD Pipeline</text>
+    <text x="1190" y="648" text-anchor="middle" fill="#a0b4d8"
+          font-family="Inter,Helvetica,sans-serif" font-size="12">GitHub Actions · Codecov · Ruff · mypy · ESLint · Prettier</text>
+  </g>
+  <defs>
+    <marker id="e_ts_780_630_800_630" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <polygon points="0,0 10,4 0,8" fill="#6b8cce"/>
+    </marker>
+    <marker id="s_ts_780_630_800_630" markerWidth="10" markerHeight="8" refX="0" refY="4" orient="auto">
+      <polygon points="10,0 0,4 10,8" fill="#6b8cce"/>
+    </marker>
+  </defs>
+  <line x1="780" y1="630" x2="800" y2="630" stroke="#6b8cce" stroke-width="2"
+        marker-end="url(#e_ts_780_630_800_630)" marker-start="url(#s_ts_780_630_800_630)"/>
+</svg>
