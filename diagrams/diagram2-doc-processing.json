@@ -4,7 +4,7 @@
     { "id": "d2-input",       "type": "rectangle", "x": 40,  "y": 100, "width": 160, "height": 90, "text": "Input\n\nPDF / Scan / Form",                              "color": "red", "fill": "semi", "size": "m", "font": "sans", "dash": "solid" },
     { "id": "d2-ocr",         "type": "rectangle", "x": 240, "y": 100, "width": 160, "height": 90, "text": "OCR Engine\n\nMistral Vision\n+ Tesseract fallback",       "color": "red", "fill": "semi", "size": "m", "font": "sans", "dash": "solid" },
     { "id": "d2-layout",      "type": "rectangle", "x": 440, "y": 100, "width": 160, "height": 90, "text": "Layout Analysis\n\nBounding boxes\nColumns · Tables",       "color": "red", "fill": "semi", "size": "m", "font": "sans", "dash": "solid" },
-    { "id": "d2-babeldoc",    "type": "rectangle", "x": 640, "y": 100, "width": 160, "height": 90, "text": "BabelDOC\nTranslation\n\nDocLayout-YOLO\nLayout-preserving\nSidecar (HTTP)",  "color": "red", "fill": "semi", "size": "m", "font": "sans", "dash": "solid" },
+    { "id": "d2-babeldoc",    "type": "rectangle", "x": 640, "y": 100, "width": 160, "height": 90, "text": "BabelDOC\nTranslation\n\nDocLayout-YOLO\nLayout-preserving\nEngine (Docker)",  "color": "red", "fill": "semi", "size": "m", "font": "sans", "dash": "solid" },
     { "id": "d2-format",      "type": "rectangle", "x": 840, "y": 100, "width": 160, "height": 90, "text": "Format\nReconstruction\n\nPDF/HTML output\nOrig structure", "color": "red", "fill": "semi", "size": "m", "font": "sans", "dash": "solid" },
     { "id": "d2-output",      "type": "rectangle", "x": 1040,"y": 100, "width": 160, "height": 90, "text": "Output\n\nTranslated doc\nFormatting intact",               "color": "red", "fill": "semi", "size": "m", "font": "sans", "dash": "solid" },
 
