@@ -12,10 +12,10 @@ test-backend:
 	docker compose exec backend pytest backend/tests/ -v
 
 test-frontend:
-	cd frontend && npm run test
+	cd frontend && bun run test
 
 test-e2e:
-	cd frontend && npx playwright test
+	cd frontend && bunx --bun playwright test
 
 test-babeldoc-sidecar:
 	docker compose --profile babeldoc build babeldoc
@@ -28,11 +28,11 @@ babeldoc-sidecar:
 lint:
 	cd backend && uv run ruff check app/ tests/
 	cd backend && uv run ruff format --check app/ tests/
-	cd frontend && npm run lint
+	cd frontend && bun run lint
 
 format:
 	cd backend && uv run ruff format app/ tests/
-	cd frontend && npm run format
+	cd frontend && bun run format
 
 # ── Data ──────────────────────────────────────────────────────────────────────
 seed:

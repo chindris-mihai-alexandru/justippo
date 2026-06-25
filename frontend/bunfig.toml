@@ -1,0 +1,7 @@
+# Bun configuration for EvidenceEU frontend
+# Bun is used for local dev + CI/CD speed. Cloudflare Pages runtime is V8 (workerd).
+# Build output (next build) is Node.js/V8-compatible regardless of which runtime runs the build.
+
+[install]
+# Cache resolved packages globally for faster reinstalls (~/.bun/install/cache)
+cache = true

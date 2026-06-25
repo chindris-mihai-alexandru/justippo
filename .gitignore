@@ -81,10 +81,10 @@ backend/tmp/
 *.log
 build-storybook.log
 
-# Root artifacts (defensive — packages should only exist in frontend/)
+# Root artifacts (root package.json is now tracked for Turborepo workspaces)
 /node_modules/
-/package.json
 /package-lock.json
+/.turbo/
 
 # Experiment outputs (generated data, NOT source code)
 experiments/**/optimized_prompt.json

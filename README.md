@@ -75,7 +75,8 @@ EvidenceEU delivers three capabilities in one platform:
 
 ### Prerequisites
 - **Docker & Docker Compose** (for containerized environment)
-- **Node.js v20+ & npm** (for local frontend development)
+- **Bun 1.3.14+** (primary, for local frontend development & CI/CD): `curl -fsSL https://bun.sh/install | bash`
+- **Node.js v20+ & npm** (fallback — Cloudflare Pages production runtime is V8-based, not Bun)
 - **Python 3.12+ & uv** (for local backend development)
 - **make** utility
 
@@ -138,15 +139,32 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```bash
 cd frontend
 
-# Install node dependencies
-npm install
+# Install dependencies (Bun is ~7× faster than npm)
+bun install
 
 # Start Next.js development server
-npm run dev
+bun run dev
 
 # Start Storybook (component explorer, port 6006)
-npm run storybook
+bun run storybook
 ```
+
+#### Bun/Node.js Dual-Runtime Strategy
+
+EvidenceEU uses **Bun for local development and CI/CD speed**, while **Cloudflare Pages production runtime is V8-based** (`workerd`, not Bun's JavaScriptCore). The build output (`next build`) is Node.js/V8-compatible regardless of which runtime runs the build command.
+
+| Use Case | Runtime | Why |
+|----------|---------|-----|
+| Local development | ✅ Bun 1.3.14+ | 7× faster installs, faster builds |
+| CI/CD pipeline | ✅ Bun 1.3.14+ | 40-60% faster pipeline execution |
+| Cloudflare Pages production | ⚠️ V8 (`workerd`) | Cloudflare runs V8 isolates, not JavaScriptCore |
+| Playwright E2E tests | ⚠️ Node.js 22 | [Playwright does not support Bun](https://github.com/microsoft/playwright/issues/27139) |
+
+**Troubleshooting:**
+- If `bun install` fails, try: `bun install --frozen-lockfile`
+- If Cloudflare Pages build fails, verify `bunfig.toml` exists and Bun version matches `.bun-version`
+- If Playwright tests fail under `bunx`, use `npx playwright test` instead (Node.js fallback)
+- To revert entirely to Node.js/npm, see `docs/infrastructure/bun-migration-rollback.md`
 
 ---
 
