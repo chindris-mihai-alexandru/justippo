@@ -36,20 +36,20 @@ EvidenceEU is a startup MVP in capstone form. We use **pre-1.0 semantic versioni
 | Tag | Sprint | Date Range | Description | Status |
 |-----|--------|------------|-------------|--------|
 | `v0.1.0` | Sprint 1 | May 14 – May 30 | Infra & RAG foundation | ✅ Complete |
-| `v0.2.0` | Sprint 2 | Jun 2 – Jun 24 | Translation & UI | ⚠️ Incomplete (5 issues carried to Sprint 3) |
+| `v0.2.0` | Sprint 2 | Jun 2 – Jun 29 | Translation & UI | ⚠️ In progress (5 issues remaining for Sprint 2) |
 | `v0.3.0` | Sprint 3 | Jun 25 – Jul 12 | Matrix, Polish & Demo | 🔜 At sprint completion |
 | `v1.0.0` | MVP | Jul 12 | First production-ready release | 🔜 At capstone submission |
 
 ### Incomplete Sprint Releases
 
-When a sprint ends with open issues, the release tag is still created at the sprint boundary commit. The GitHub Release notes include a prominent warning:
+When a sprint tag is created before all sprint tasks are complete, the GitHub Release notes include a prominent notice:
 
 ```markdown
-> ⚠️ **Sprint X Incomplete** — N issues remain open (#X, #Y, #Z). These are carried to Sprint X+1.
-> This tag marks the Sprint X codebase boundary, not full sprint completion.
+> ⚠️ **Sprint X In Progress** — N issues remain open (#X, #Y, #Z). These will be completed within Sprint X.
+> This tag marks the codebase boundary at this point in time, not full sprint completion.
 ```
 
-This preserves an accurate timeline — the tag marks *what was deployed at that point in time*, not what was planned.
+This preserves an accurate timeline — the tag marks *what was deployed at that point in time*, not what was planned. The tag may be moved to a later commit if the sprint end date changes.
 
 ### Sprint 3 Tag Timing
 
