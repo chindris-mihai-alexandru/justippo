@@ -75,17 +75,17 @@ EvidenceEU delivers three capabilities in one platform:
 ## Getting Started & Running the Project
 
 ### Prerequisites
-- **Docker & Docker Compose** (for containerized environment)
-- **Bun 1.3.14+** (primary, for local frontend development & CI/CD): `curl -fsSL https://bun.sh/install | bash`
-- **Node.js v20+ & npm** (fallback — Cloudflare Pages production runtime is V8-based, not Bun)
-- **Python 3.12+ & uv** (for local backend development)
-- **make** utility
+- **[Docker](https://docker.com) & Docker Compose** (for containerized environment)
+- **[Bun](https://bun.sh) 1.3.14+** (primary, for local frontend development & CI/CD): `curl -fsSL https://bun.sh/install | bash`
+- **[Node.js](https://nodejs.org) v20+ & npm** (fallback — Cloudflare Pages production runtime is V8-based, not Bun)
+- **[Python](https://python.org) 3.12+ & [uv](https://github.com/astral-sh/uv)** (for local backend development)
+- **[make](https://www.gnu.org/software/make/)** utility
 
 ---
 
 ### Method A: Running with Docker (Recommended)
 
-This starts the entire stack: Next.js Frontend (`:3000`), FastAPI Backend (`:8000`), ChromaDB (`:8500`), and Hindsight RAG service (`:8600`/`:9999`).
+This starts the entire stack: Next.js Frontend (`:3000`), FastAPI Backend (`:8000`), [ChromaDB](https://www.trychroma.com) (`:8500`), and [Hindsight](https://hindsight.vectorize.io) RAG service (`:8600`/`:9999`).
 
 ```bash
 # 1. Clone the repository
@@ -140,7 +140,7 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```bash
 cd frontend
 
-# Install dependencies (Bun is ~7× faster than npm)
+# Install dependencies ([Bun](https://bun.sh) is ~7x faster than npm)
 bun install
 
 # Start Next.js development server
@@ -165,7 +165,7 @@ EvidenceEU uses **Bun for local development and CI/CD speed**, while **Cloudflar
 - If `bun install` fails, try: `bun install --frozen-lockfile`
 - If Cloudflare Pages build fails, verify `bunfig.toml` exists and Bun version matches `.bun-version`
 - If Playwright tests fail under `bunx`, use `npx playwright test` instead (Node.js fallback)
-- To revert entirely to Node.js/npm, see `docs/infrastructure/bun-migration-rollback.md`
+- To revert entirely to Node.js/npm, see [docs/infrastructure/bun-migration-rollback.md](docs/infrastructure/bun-migration-rollback.md)
 
 ---
 
@@ -293,7 +293,7 @@ evidence-eu/
 | Sprint | Dates | Deliverable |
 |--------|-------|-------------|
 | **Sprint 1** | May 5 – Jun 1 | Cloudflare infra, [Hindsight](https://hindsight.vectorize.io) RAG pipeline, EU public document corpus (55 docs, EN/DE/FR), SSE streaming search, OCR service (Mistral + Tesseract fallback), GDPRConsentMiddleware, health/upload/search endpoints, CI/CD pipeline |
-| **Sprint 2** | Jun 2 – Jun 29 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), [Reducto](https://reducto.ai) public-corpus OCR (ADR-009), [BAML](https://boundaryml.com) glossary extraction (ADR-010), glossary D1 persistence + translation-time injection, Storybook 8.6 + [Chromatic](https://www.chromatic.com) a11y CI (ADR-011), frontend–backend connection (#19), Playwright E2E 54 tests (#36), translation accuracy test suite, performance test suite (k6 + Locust), WCAG 2.1 AA a11y (33/33), 3-way OCR benchmark (#37), Bun 1.3.14 + Turborepo migration (CI/CD 3.8× faster), wrangler 4.x upgrade, SRS v1.4 finalized |
+| **Sprint 2** | Jun 2 – Jun 29 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), [Reducto](https://reducto.ai) public-corpus OCR (ADR-009), [BAML](https://boundaryml.com) glossary extraction (ADR-010), glossary D1 persistence + translation-time injection, Storybook 8.6 + [Chromatic](https://www.chromatic.com) a11y CI (ADR-011), frontend–backend connection ([#19](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/19)), Playwright E2E 54 tests ([#36](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/36)), translation accuracy test suite, performance test suite (k6 + Locust), WCAG 2.1 AA a11y (33/33), 3-way OCR benchmark ([#37](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/37)), Bun 1.3.14 + Turborepo migration (CI/CD 3.8× faster), wrangler 4.x upgrade, SRS v1.4 finalized |
 | **Sprint 3** | Jun 25 – Jul 12 | Matrix protocol E2EE, cross-border document comparison, production deploy, security review, final D&T document, capstone demo, v1.0.0 release |
 
 ---
