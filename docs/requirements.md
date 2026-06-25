@@ -203,6 +203,8 @@ The following acceptance criteria define "accurate enough" for DE/FR translation
 | NFR-08 | CI gates on all PRs | CI pipeline | Sprint 1 | ci.yml (all pushes) |
 | NFR-09 | Cloudflare Pages CDN ≤ 3s load | #10, #28 | Sprint 3 | Datadog RUM (frontend) |
 | NFR-10 | Matrix E2EE + TI-Messenger | #23 | Sprint 3 | Manual |
+| NFR-T1 | Translation latency ≤ 8s (demo-safe, excl. cold start) | #14 | Sprint 3 | tests/integration/test_translation_accuracy.py (mocked) |
+| NFR-T2 | Terminology consistency — canonical glossary terms in target language | #32 | Sprint 3 | tests/unit/test_translation_accuracy.py, tests/integration/test_translation_accuracy.py |
 
 ---
 
