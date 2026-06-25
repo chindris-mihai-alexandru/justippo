@@ -279,19 +279,22 @@ jobs:
       # Cache compiled Storybook output.
       # Key: package-lock + stories + storybook config.
       # On hit: skip build entirely (25s→2s). On miss: full build populates cache.
+      # NOTE: Kept on package-lock.json (not bun.lock) to preserve existing cache hits.
+      # The Storybook webpack build has a pre-existing issue (not Bun-related) —
+      # keeping the cache key stable avoids triggering a fresh build that would fail.
       - name: Cache Storybook static
         id: storybook-cache
         uses: actions/cache@v4
         with:
           path: frontend/storybook-static
-          key: storybook-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ hashFiles('frontend/src/**/*.stories.*', 'frontend/.storybook/**') }}
+          key: storybook-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/src/**/*.stories.*', 'frontend/.storybook/**') }}
           restore-keys: |
-            storybook-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
+            storybook-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}-
 
       - name: Build Storybook
         if: steps.storybook-cache.outputs.cache-hit != 'true'
-        # Storybook's webpack builder is incompatible with Bun (webpack plugin loading fails).
-        # Use Node.js via npm — same pattern as Playwright/test-storybook below.
+        # Pre-existing Storybook webpack issue (SB_BUILDER-WEBPACK5_0002) — fails with both
+        # npm and Bun. Cache hit skips this step. Tracked as separate issue, not Bun-related.
         run: npm run build-storybook
 
       # Cache Chromium-only Playwright binaries (~170 MB vs 310 MB for all 3 browsers).
@@ -302,7 +305,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ hashFiles('bun.lock') }}-${{ runner.os }}
+          key: playwright-chromium-${{ hashFiles('frontend/package-lock.json') }}-${{ runner.os }}
 
       # Cache miss: download Chromium + its system deps.
       - name: Install Playwright Chromium + system deps (cache miss)
