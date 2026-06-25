@@ -1,9 +1,9 @@
 # EvidenceEU — Software Requirements Specification
 
-**Version:** 1.3 (Sprint 2 — Backend-reviewed slice)
-**Date:** 2026-06-19
+**Version:** 1.4 (Sprint 3 — Final team review)
+**Date:** 2026-06-26
 **Authors:** Mihai Chindriș, Karen Mariano, Ahmed Hassan, Akira Dheena
-**Status:** Living document — backend slice reviewed and patched by Mihai Chindriș (2026-06-19)
+**Status:** Final — all team reviews incorporated (backend: Mihai, translation: Karen, QA: Akira)
 **ISO Reference:** ISO/IEC 25010:2023 (9-characteristic model: Functional Suitability, Performance Efficiency, Compatibility, Interaction Capability, Reliability, Security, Maintainability, Flexibility, Safety)
 **NFR Evidence Map:** See `AGENTS.md → NFR Evidence Map` (canonical reference — not duplicated here)
 
@@ -26,7 +26,7 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 | FR-01 | The system shall allow users to upload documents in PDF, DOCX, and PNG formats | High | #17 | #36 (Playwright) |
 | FR-02 | The system shall extract text from uploaded documents using Mistral OCR, with automatic fallback to Tesseract if Mistral is unavailable | High | #15 | #37 (OCR benchmark) |
 | FR-03 | The system shall translate documents between English, German, and French using Cloudflare Workers AI m2m100-1.2b, with domain glossary enforcement applied as post-translation replacement | High | #14 | #20 (translation accuracy tests) |
-| FR-04 | The system shall enforce domain-specific terminology via a legal/administrative glossary during translation using post-editing replacement | High | #32 | tests/unit/test_translation_service.py |
+| FR-04 | The system shall enforce domain-specific terminology via a legal/administrative glossary during translation using post-editing replacement | High | #32 | tests/unit/test_translation_service.py, tests/integration/test_translation_accuracy.py |
 | FR-05 | The system shall index EU public documents in EN, DE, and FR for RAG search | High | #9, #25 | #34 (pytest) |
 | FR-06 | The system shall respond to multilingual RAG queries (query in one language, retrieve from another) with source citations | High | #8 | #34 (pytest) |
 | FR-07 | The system shall stream RAG query results to the frontend using Server-Sent Events (SSE) with keep-alive pings and a terminal `done` event | High | #16 | tests/unit/test_coverage_gaps.py |
@@ -34,7 +34,7 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 | FR-09 | The system shall provide a side-by-side multilingual output viewer showing original and translated content with highlighted cited passages | High | #18 | #36 (Playwright) |
 | FR-10 | The system shall provide a cross-border document comparison view for field-level alignment (passports, diplomas, contracts) | Medium | #24 | #36 (Playwright) |
 | FR-11 | The system shall allow users to securely share documents across borders via Matrix protocol (E2EE, federated) | Medium | #23 | Manual (Sprint 3) |
-| FR-12 | The system shall expose a glossary API endpoint: `GET /api/v1/glossary?domain=legal&source=de&target=en` | Medium | #32 | #34 (pytest) |
+| FR-12 | The system shall expose a glossary API endpoint: `GET /api/v1/glossary?domain=legal&source=de&target=en` | Medium | #32 | tests/unit/test_glossary_endpoint.py, tests/unit/test_glossary_repo.py, tests/unit/test_glossary_service.py |
 | FR-13 | The system shall provide health check endpoints: `GET /api/v1/health/` (liveness), `GET /api/v1/health/ready` (readiness), `GET /api/v1/health/pipeline` (demo pre-flight) | High | #8 | tests/unit/test_coverage_gaps.py, tests/unit/test_demo_pipeline.py |
 | FR-14 | The system shall support at least 3 languages in the MVP: English, German, French | High | #14, #25 | #20, #37 |
 
@@ -103,6 +103,18 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 - Translation accuracy: 26 test cases in `docs/testing/translation-test-cases.yaml` covering all 6 language pairs.
 - Status: **IMPLEMENTED** — 3 languages, 6 pairs, glossary enforcement, accuracy test suite
 
+### Translation Accuracy Acceptance Criteria (Karen Mariano, 2026-06-22)
+
+The following acceptance criteria define "accurate enough" for DE/FR translation (FR-03/FR-04):
+
+1. Translation tests shall cover EN→DE, DE→EN, EN→FR, FR→EN, DE→FR, and FR→DE for MVP legal/administrative terms.
+2. Required glossary terms must appear in the target language output after glossary enforcement.
+3. Forbidden mistranslations listed in the glossary must not appear in final translated output.
+4. German comparisons must use Unicode-aware case folding (`str.casefold()`) so `ß` / `ss` behavior is handled correctly (see `tests/translation_accuracy_utils.py`).
+5. Real-model tests may be gated behind `TRANSLATION_INTEGRATION_TESTS=true`, but mock-based accuracy tests must run in CI on every push.
+
+> **FR-03 vs FR-04 clarification:** FR-03 is the translation behavior (m2m100 + glossary post-replacement). FR-04 is the glossary enforcement mechanism (term extraction, replacement, ß/casefold). FR-12 is the API access to glossary data.
+
 ---
 
 ## 3. Non-Functional Requirements
@@ -119,6 +131,8 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 | NFR-08 | All code shall pass CI checks (ruff linting, mypy type checking, pytest, Vitest) before merging to main | High | Maintainability — Modifiability | CI pipeline | .github/workflows/ci.yml |
 | NFR-09 | The frontend shall be deployed on Cloudflare Pages with a global CDN p95 load time of ≤ 3 seconds | High | Performance Efficiency — Time behaviour | #10, #28 | Datadog RUM (frontend) |
 | NFR-10 | Matrix protocol document exchange shall use end-to-end encryption (E2EE) with TI-Messenger compatible setup | High | Security — Integrity | #23 | Manual (Sprint 3) |
+| NFR-T1 | The system shall complete text translation for demo-safe documents within ≤ 8 seconds per request under normal demo conditions, excluding cold start. Larger layout-preserving PDF translation via BabelDOC is outside the capstone latency target. | Medium | Performance Efficiency — Time behaviour | #14 | tests/integration/test_translation_accuracy.py (mocked) |
+| NFR-T2 | For legal/administrative glossary terms present in the controlled glossary, the final translated output shall use the canonical target-language term for EN/DE/FR translations in all supported MVP language pairs | High | Functional Suitability — Accuracy | #32 | tests/unit/test_translation_accuracy.py, tests/integration/test_translation_accuracy.py |
 
 ---
 
@@ -176,7 +190,7 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 | FR-09 | Side-by-side multilingual viewer | #18 | Sprint 2 | Playwright E2E (#36) |
 | FR-10 | Cross-border document comparison | #24 | Sprint 3 | NOT YET BUILT |
 | FR-11 | Secure document sharing via Matrix (feature-flagged) | #23 | Sprint 3 | exchange.py (gated) |
-| FR-12 | Glossary API for term lookup | #32 | Sprint 2 | NOT IMPLEMENTED — internal only |
+| FR-12 | Glossary API for term lookup | #32 | Sprint 2 | tests/unit/test_glossary_endpoint.py, tests/unit/test_glossary_repo.py, tests/unit/test_glossary_service.py |
 | FR-13 | Health check endpoints (liveness/readiness/pipeline) | #8 | Sprint 2 | tests/unit/test_demo_pipeline.py |
 | FR-14 | EN/DE/FR language support | #14, #25 | Sprint 2, 3 | tests/integration/test_translation_accuracy.py |
 | NFR-01 | Query latency ≤ 5s (p95) | #8, #16 | Sprint 3 | OCR benchmark (250ms mean); SSE load test [EVIDENCE NEEDED] |
@@ -227,3 +241,4 @@ The EvidenceEU backend runs inside Cloudflare Python Workers (Pyodide/WebAssembl
 | 1.1 | 2026-06-19 | Mihai Chindriș | Backend slice review: FR-02/03/04/07/13 implementation notes, NFR evidence citations, Pyodide constraint catalog |
 | 1.2 | 2026-06-19 | Mihai Chindriș | Corrected FR-03 status (layout preservation PARTIAL — m2m100 only), added ISO 25010:2023 column to NFRs |
 | 1.3 | 2026-06-19 | Mihai Chindriș | Overview fix (layout-preserving → plain text), FR-07 SSE event types corrected, FR-05/06/10/11/12/14 implementation notes, Section 6 Pyodide constraints expanded (sentry-sdk/ddtrace) |
+| 1.4 | 2026-06-26 | Mihai Chindriș (team review) | Karen's recommendations applied: translation accuracy acceptance criteria (FR-03/FR-04), FR-12 test traceability to specific glossary tests, NFR-T1 (translation latency ≤ 8s) and NFR-T2 (terminology consistency) added. Akira's QA harness merged (NFR evidence, Locust, a11y, translation accuracy). Version finalized for capstone submission. |
