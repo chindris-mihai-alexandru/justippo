@@ -491,8 +491,15 @@ jobs:
       # Deploy backend Python Worker + proxy Worker in parallel.
       # Each has its own working-directory; use subshells to switch.
       # Serial: 25s (backend) + 7s (proxy) = 32s. Parallel: max(25, 7) = ~25s.
+      #
+      # CRITICAL: Clean stale pywrangler artifacts before deploy.
+      # Self-hosted runners persist .venv-workers/ and python_modules/ across runs.
+      # The .synced marker file causes pywrangler to skip re-packaging, resulting
+      # in a 215KB upload (app code only) instead of ~20MB (app + all packages).
+      # This causes ModuleNotFoundError: No module named 'fastapi' at runtime.
       - name: Deploy backend + proxy Workers in parallel
         run: |
+          rm -rf backend/.venv-workers backend/python_modules
           (cd backend && uv run --group workers pywrangler deploy) &
           (cd worker && npx wrangler deploy --env production) &
           wait
