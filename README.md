@@ -271,6 +271,7 @@ evidence-eu/
 ├── assets/                   # Project visuals (tech stack diagram, etc.)
 ├── docs/
 │   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-013)
+│   ├── diagrams/             # Architecture, tech stack, banner PNGs + tldraw sources
 │   ├── infrastructure/       # Bun migration rollback + benchmark docs
 │   ├── planning/             # Sprint planning + task impact classification
 │   ├── security/             # GDPR compliance report
