@@ -91,3 +91,4 @@ experiments/**/optimized_prompt.json
 
 # Performance test artifacts
 k6_results.json
+assets/media_assets.json
