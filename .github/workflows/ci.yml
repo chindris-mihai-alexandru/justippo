@@ -433,18 +433,23 @@ jobs:
             exit 1
           fi
 
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: frontend/.bun-version
+
       - name: Set up Node 22
         uses: actions/setup-node@v6
         with:
           node-version: "22"
-          cache: npm
-          cache-dependency-path: worker/package-lock.json
+          # Node.js kept for wrangler CLI (npx wrangler deploy).
 
       - name: Install worker dependencies
-        working-directory: worker
+        # Bun workspace install at root covers both frontend + worker.
+        # npm ci fails because root package.json (workspaces) has no package-lock.json.
         run: |
-          npm ci --no-audit --no-fund
-          echo "$PWD/node_modules/.bin" >> $GITHUB_PATH
+          bun install --frozen-lockfile
+          echo "$PWD/worker/node_modules/.bin" >> $GITHUB_PATH
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v4
