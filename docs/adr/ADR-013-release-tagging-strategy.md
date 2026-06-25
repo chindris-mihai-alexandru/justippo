@@ -6,9 +6,9 @@
 
 ## Context
 
-EvidenceEU had no formal release tagging strategy. The only tags were SRS document versions (`v1.3-srs`, `v1.4-srs`). With 407 commits across 3 sprints and the capstone deadline approaching, we need a structured approach to mark sprint boundaries and communicate changes.
+EvidenceEU had no formal release tagging strategy. The only tags were SRS document versions (`v1.3-srs`, `v1.4-srs`) — and those were missing v1.0 through v1.2. With 407 commits across 3 sprints and the capstone deadline approaching, we need a structured approach to mark sprint boundaries and communicate changes.
 
-Research: [OpenCode (AnomalyCo)](https://github.com/anomalyco/opencode/releases) uses semantic versioning with categorized GitHub releases. [SemVer 2.0.0](https://semver.org/) recommends pre-1.0 versions (`0.x.y`) for initial development.
+Research: [OpenCode (AnomalyCo)](https://github.com/anomalyco/opencode/releases) uses semantic versioning with categorized GitHub releases. [SemVer 2.0.0](https://semver.org/) recommends pre-1.0 versions (`0.x.y`) for initial development. [CloudBees](https://www.cloudbees.com/blog/best-practices-when-versioning-a-release) recommends starting at 0.1.0 and incrementing minor per release. [GeekLaunch](https://geeklaunch.io/blog/versioning/) recommends releasing 1.0.0 sooner rather than later for small projects reaching MVP.
 
 ## Decision
 
@@ -19,21 +19,60 @@ Research: [OpenCode (AnomalyCo)](https://github.com/anomalyco/opencode/releases)
 | **Software release** | `v{MAJOR}.{MINOR}.{PATCH}` | Marks sprint/delivery milestones — the actual deployed software | `v0.1.0`, `v0.2.0` |
 | **SRS document** | `v{MAJOR}.{MINOR}-srs` | Marks SRS document revisions — independent of software releases | `v1.4-srs` |
 
-### Software Versioning (Pre-1.0)
+### Software Versioning (Pre-1.0 → 1.0 at MVP)
 
-EvidenceEU is a capstone project in active development. We use **pre-1.0 semantic versioning**:
+EvidenceEU is a startup MVP in capstone form. We use **pre-1.0 semantic versioning** during development:
 
 - **`v0.x.0`** — Sprint releases (MINOR bump per sprint)
 - **`v0.x.y`** — Hotfix/patch releases within a sprint (PATCH bump)
-- **`v1.0.0`** — Final capstone submission (Jul 12, 2026)
+- **`v1.0.0`** — First production-ready MVP release
+
+**When do we hit v1.0.0?** The capstone submission (Jul 12, 2026) marks the first time the product is feature-complete, deployed to production, demoed end-to-end, and documented. This is the MVP — the minimum viable product that delivers the three core pillars (search, translation, exchange). In startup terms, this is the "launch" version.
+
+> **Startup MVP context:** Staying at 0.x forever signals "not ready." The capstone submission IS the MVP launch — the product works, it's deployed, it's demoed. v1.0.0 communicates "this is usable" to evaluators, investors, and users. Post-capstone, if the team continues, v1.x.y would be feature updates and v2.0.0 would be a major platform shift (e.g., adding healthcare/EHDS from Phase 2 scope).
 
 ### Sprint → Release Mapping
 
-| Tag | Sprint | Date Range | Description |
-|-----|--------|------------|-------------|
-| `v0.1.0` | Sprint 1 | May 14 – May 30 | Infra & RAG foundation |
-| `v0.2.0` | Sprint 2 | Jun 2 – Jun 24 | Translation & UI |
-| `v0.3.0` | Sprint 3 | Jun 25 – Jul 12 | Matrix, Polish & Demo |
+| Tag | Sprint | Date Range | Description | Status |
+|-----|--------|------------|-------------|--------|
+| `v0.1.0` | Sprint 1 | May 14 – May 30 | Infra & RAG foundation | ✅ Complete |
+| `v0.2.0` | Sprint 2 | Jun 2 – Jun 24 | Translation & UI | ⚠️ Incomplete (5 issues carried to Sprint 3) |
+| `v0.3.0` | Sprint 3 | Jun 25 – Jul 12 | Matrix, Polish & Demo | 🔜 At sprint completion |
+| `v1.0.0` | MVP | Jul 12 | First production-ready release | 🔜 At capstone submission |
+
+### Incomplete Sprint Releases
+
+When a sprint ends with open issues, the release tag is still created at the sprint boundary commit. The GitHub Release notes include a prominent warning:
+
+```markdown
+> ⚠️ **Sprint X Incomplete** — N issues remain open (#X, #Y, #Z). These are carried to Sprint X+1.
+> This tag marks the Sprint X codebase boundary, not full sprint completion.
+```
+
+This preserves an accurate timeline — the tag marks *what was deployed at that point in time*, not what was planned.
+
+### Sprint 3 Tag Timing
+
+**The `v0.3.0` tag should be created at Sprint 3 completion, not now.** Creating it prematurely would:
+1. Tag code that hasn't been written yet (Sprint 3 just started)
+2. Misrepresent the state of the codebase
+3. Violate the "tag = deployed milestone" principle
+
+The `v0.3.0` tag will be created when Sprint 3 closes — either at the capstone submission (Jul 12) or when the team declares Sprint 3 done. If `v0.3.0` and `v1.0.0` coincide (Sprint 3 = MVP), both tags point to the same commit.
+
+### SRS Document Tags (Independent Timeline)
+
+SRS tags track document revisions, not software releases. They have their own version sequence starting at v1.0:
+
+| Tag | Date | Description |
+|-----|------|-------------|
+| `v1.0-srs` | May 27 | Initial scaffold |
+| `v1.1-srs` | Jun 19 | Backend slice review (FR notes, NFR evidence, Pyodide constraints) |
+| `v1.2-srs` | Jun 19 | FR-03 layout correction, ISO 25010:2023 NFR column |
+| `v1.3-srs` | Jun 19 | FR-05/06/10/11/12/14 notes, Section 6 expanded |
+| `v1.4-srs` | Jun 26 | Final team review (Karen's translation criteria, NFR-T1/T2, Akira's QA) |
+
+> **Why SRS starts at v1.0 while software starts at v0.1:** The SRS was a complete document from the first commit — it had all 14 FRs and 10 NFRs scaffolded. It was "v1.0-worthy" as a draft. The software, by contrast, started as a scaffold with no working features. SRS v1.0 = "first complete draft." Software v0.1.0 = "first sprint, incomplete product."
 
 ### GitHub Releases
 
@@ -49,15 +88,11 @@ Each software tag gets a GitHub Release with categorized notes (OpenCode pattern
 ## Frontend
 ### Features
 - ...
-
-## Infrastructure
-### Features
-- ...
 ```
 
 ### Conventional Commits
 
-The project already uses conventional commit prefixes (`feat`, `fix`, `chore`, `docs`, `ci`, `refactor`, `test`, `style`, `perf`, `build`). These map to release note categories:
+The project uses conventional commit prefixes (`feat`, `fix`, `chore`, `docs`, `ci`, `refactor`, `test`, `style`, `perf`, `build`). These map to release note categories:
 - `feat` → Features
 - `fix` → Bug Fixes
 - `docs` → Documentation
@@ -86,6 +121,7 @@ For a 4-person capstone with 3 sprints, manual tagging is simpler and more relia
 ## Consequences
 
 - Retroactive tags created for Sprint 1 (`v0.1.0`) and Sprint 2 (`v0.2.0`)
+- Retroactive SRS tags created for v1.0 through v1.2 (were missing)
 - GitHub Releases created with generated changelogs from conventional commits
 - SRS tags (`v*-srs`) continue independently — no collision with semver tags
-- Final capstone submission will be tagged `v1.0.0`
+- `v0.3.0` created at Sprint 3 completion; `v1.0.0` at capstone submission
