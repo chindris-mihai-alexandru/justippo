@@ -54,9 +54,9 @@ EvidenceEU delivers three capabilities in one platform:
 
 | Pillar | What It Does |
 |--------|-------------|
-| **🔍 Search & Intelligence** | RAG-powered search across EU public documents in any EU language — query in German, get answers from French regulations, with source citations |
-| **📄 Translation & Formatting** | Upload a PDF bureaucratic or legal document and receive a translated version with tables, columns, signatures, and layout fully preserved (m2m100-1.2b via Cloudflare Workers AI, EN/DE/FR) |
-| **🔒 Cross-Border Exchange** | Securely share and receive translated documents across borders via [Matrix protocol](https://matrix.org) (E2EE, federated, GDPR-native) |
+| **Search & Intelligence** | RAG-powered search across EU public documents in any EU language — query in German, get answers from French regulations, with source citations |
+| **Translation & Formatting** | Upload a PDF bureaucratic or legal document and receive a translated version with tables, columns, signatures, and layout fully preserved (m2m100-1.2b via Cloudflare Workers AI, EN/DE/FR) |
+| **Cross-Border Exchange** | Securely share and receive translated documents across borders via [Matrix protocol](https://matrix.org) (E2EE, federated, GDPR-native) |
 
 ---
 
@@ -156,10 +156,10 @@ EvidenceEU uses **Bun for local development and CI/CD speed**, while **Cloudflar
 
 | Use Case | Runtime | Why |
 |----------|---------|-----|
-| Local development | ✅ Bun 1.3.14+ | 7× faster installs, faster builds |
-| CI/CD pipeline | ✅ Bun 1.3.14+ | 40-60% faster pipeline execution |
-| Cloudflare Pages production | ⚠️ V8 (`workerd`) | Cloudflare runs V8 isolates, not JavaScriptCore |
-| Playwright E2E tests | ⚠️ Node.js 22 | [Playwright does not support Bun](https://github.com/microsoft/playwright/issues/27139) |
+| Local development | Bun 1.3.14+ | 7× faster installs, faster builds |
+| CI/CD pipeline | Bun 1.3.14+ | 40-60% faster pipeline execution |
+| Cloudflare Pages production | V8 (`workerd`) | Cloudflare runs V8 isolates, not JavaScriptCore |
+| Playwright E2E tests | Node.js 22 | [Playwright does not support Bun](https://github.com/microsoft/playwright/issues/27139) |
 
 **Troubleshooting:**
 - If `bun install` fails, try: `bun install --frozen-lockfile`
@@ -354,4 +354,4 @@ MIT © 2026 EvidenceEU Team — Quantic School of Business and Technology, MSSE 
 
 ---
 
-*🌸 Generated with [AdaL](https://github.com/adal-cli/)*
+*Generated with [AdaL](https://github.com/adal-cli/)*
