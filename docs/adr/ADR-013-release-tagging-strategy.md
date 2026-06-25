@@ -56,7 +56,7 @@ This preserves an accurate timeline — the tag marks *what was deployed at that
 2. Misrepresent the state of the codebase
 3. Violate the "tag = deployed milestone" principle
 
-The `v0.3.0` tag will be created when Sprint 3 closes — either at the capstone submission (Jul 12) or when the team declares Sprint 3 done. If `v0.3.0` and `v1.0.0` coincide (Sprint 3 = MVP), both tags point to the same commit.
+The `v0.3.0` tag will be created when Sprint 3 closes — either at the capstone submission (Jul 12) or when the team declares Sprint 3 done. If `v0.3.0` and `v1.0.0` coincide (Sprint 3 completion = capstone submission), both tags point to the same commit.
 
 ### SRS Document Tags (Independent Timeline)
 
