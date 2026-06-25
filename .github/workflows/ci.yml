@@ -458,19 +458,12 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "backend/pyproject.toml"
 
-      # Cache .venv in deploy — runner-specific key.
-      # uv console-script wrappers store absolute paths that break when a cached
-      # venv is restored on a different self-hosted runner (astral-sh/uv#11454).
-      # Including runner.name ensures each runner gets its own cache entry.
-      - name: Cache .venv (deploy)
-        id: venv-cache
-        uses: actions/cache@v4
-        with:
-          path: backend/.venv
-          key: venv-deploy-${{ runner.os }}-${{ runner.name }}-py3.12-${{ hashFiles('backend/pyproject.toml') }}
-
+      # Install backend deps — always fresh (no .venv cache).
+      # We intentionally do NOT cache backend/.venv: uv console-script wrappers
+      # store absolute paths that break when restored on a different self-hosted
+      # runner (astral-sh/uv#11454). A fresh uv sync from the wheel cache is
+      # reliable and still fast. Same pattern as the backend CI job (lines 118-122).
       - name: Install backend deps (deploy)
-        if: steps.venv-cache.outputs.cache-hit != 'true'
         working-directory: backend
         run: uv sync --group workers
 
