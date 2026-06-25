@@ -267,7 +267,7 @@ evidence-eu/
 │   └── seed_documents.py     # EU public document indexing (Reducto + multilingual)
 ├── assets/                   # Project visuals (tech stack diagram, etc.)
 ├── docs/
-│   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-011)
+│   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-013)
 │   ├── planning/             # Sprint planning + task impact classification
 │   ├── security/             # GDPR compliance report
 │   └── testing/              # OCR benchmark, a11y report, performance report
@@ -317,6 +317,8 @@ evidence-eu/
 | [ADR-009](docs/adr/ADR-009-reducto-vs-inhouse-ocr.md) | Reducto (public corpus only) vs in-house OCR (user uploads) — GDPR boundary |
 | [ADR-010](docs/adr/ADR-010-baml-llm-interface.md) | BAML type-safe LLM generation (glossary only) + AdalFlow offline prompt optimization |
 | [ADR-011](docs/adr/ADR-011-ui-testing.md) | UI testing strategy — Storybook 8.6 + Chromatic TurboSnap + Vitest boundary (Playwright deferred) |
+| [ADR-012](docs/adr/ADR-012-babeldoc-sidecar-runtime.md) | BabelDOC sidecar runtime — AGPL isolation via HTTP boundary, Docker container |
+| [ADR-013](docs/adr/ADR-013-release-tagging-strategy.md) | Release tagging strategy — pre-1.0 semver per sprint, SRS tags, GitHub Releases |
 
 ---
 
