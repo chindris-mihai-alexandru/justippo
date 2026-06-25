@@ -61,7 +61,6 @@ frontend/.wrangler/
 # Wrangler reads .gitignore from the Worker's directory (backend/). If
 # python_modules/ appears in backend/.gitignore, wrangler excludes it from
 # the upload, causing ModuleNotFoundError: No module named 'fastapi' (502).
-# Root .gitignore is read by git but NOT by wrangler (which reads from backend/).
 backend/python_modules/
 backend/.venv-workers/
 

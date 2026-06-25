@@ -75,8 +75,8 @@ If `SENTRY_DSN` is unset or empty, ALL Sentry code must be a transparent no-op. 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | `sentry-sdk` import fails in Pyodide | Uses threading/socket/ssl | Use `app/integrations/sentry.py` custom forwarder instead |
-| Frontend build fails with `Cannot find module '@sentry/nextjs'` | `npm install` not run after adding dep | Run `cd frontend && npm install @sentry/nextjs --save` |
-| Worker deploy fails with `Cannot find module '@sentry/cloudflare'` | `npm install` not run in worker dir | Run `cd worker && npm install @sentry/cloudflare --save` |
+| Frontend build fails with `Cannot find module '@sentry/nextjs'` | `bun install` not run after adding dep | Run `cd frontend && bun add @sentry/nextjs` |
+| Worker deploy fails with `Cannot find module '@sentry/cloudflare'` | `bun install` not run in worker dir | Run `bun add @sentry/cloudflare` (from repo root — workspace) |
 | Sentry shows `0ms` spans on Cloudflare Workers | V8 isolate security model — timers don't advance during CPU-bound work | Expected behavior; see Sentry CF Workers docs |
 | `withSentry` type error in worker | `process.env` not available in Workers | Use hardcoded env string or `env.APP_ENV` binding |
 | SentryMiddlware blocks health checks | Middleware catches all exceptions including `/health` | Middleware only catches unhandled 500s — health probe 200s pass through untouched |
@@ -117,7 +117,7 @@ If `DATADOG_API_KEY` is unset or empty, ALL Datadog code must be a transparent n
 | Symptom | Cause | Fix |
 |---------|-------|-----|
 | `ddtrace` import fails in Pyodide | Uses socket/threading/C extensions | Use `app/integrations/datadog.py` custom forwarder instead |
-| Frontend build fails with `Cannot find module '@datadog/browser-rum'` | `npm install` not run | Run `cd frontend && npm install @datadog/browser-rum @datadog/browser-logs --save` |
+| Frontend build fails with `Cannot find module '@datadog/browser-rum'` | `bun install` not run | Run `cd frontend && bun add @datadog/browser-rum @datadog/browser-logs` |
 | No metrics in Datadog dashboard | Wrong API key or site | Verify `DATADOG_API_KEY` in Datadog → Organization Settings → API Keys |
 | High cardinality tags | UUIDs in route paths | `normalize_route()` in `datadog.py` replaces UUIDs with `{id}` |
 | PII in metric tags | Query params contain document content | `normalize_route()` strips ALL query params from tags |

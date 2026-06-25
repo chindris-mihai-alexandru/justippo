@@ -45,11 +45,11 @@ cd "$PROJECT_ROOT/frontend"
 # Check if Next.js project has been built
 if [ ! -d ".vercel/output/static" ]; then
   echo "⚠️ Warning: .vercel/output/static not found. Building the project first..."
-  npm install --silent
-  npx @cloudflare/next-on-pages
+  bun install --silent
+  bunx @cloudflare/next-on-pages
 fi
 
 # Deploy Pages
-npx wrangler pages deploy .vercel/output/static --project-name=evidence-eu-frontend
+bunx wrangler pages deploy .vercel/output/static --project-name=evidence-eu-frontend
 
 echo "🌸 Cloudflare deployment completed successfully!"

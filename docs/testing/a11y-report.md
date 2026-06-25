@@ -89,7 +89,7 @@ parameters: {
 All 8 story files now have `a11y: { test: "error" }` — no exceptions or suppressions.
 
 ### CI Pipeline
-1. `npm run build-storybook` → static build
+1. `bun run build-storybook` → static build
 2. `npx test-storybook` → axe-core a11y + interaction tests (33 tests)
 3. `chromaui/action@v16` → Chromatic visual regression + a11y dashboard
 
