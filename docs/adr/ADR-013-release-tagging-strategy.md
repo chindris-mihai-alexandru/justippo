@@ -19,17 +19,15 @@ Research: [OpenCode (AnomalyCo)](https://github.com/anomalyco/opencode/releases)
 | **Software release** | `v{MAJOR}.{MINOR}.{PATCH}` | Marks sprint/delivery milestones — the actual deployed software | `v0.1.0`, `v0.2.0` |
 | **SRS document** | `v{MAJOR}.{MINOR}-srs` | Marks SRS document revisions — independent of software releases | `v1.4-srs` |
 
-### Software Versioning (Pre-1.0 → 1.0 at MVP)
+### Software Versioning (Pre-1.0 → 1.0 at Capstone Submission)
 
-EvidenceEU is a startup MVP in capstone form. We use **pre-1.0 semantic versioning** during development:
+EvidenceEU uses **pre-1.0 semantic versioning** during development:
 
 - **`v0.x.0`** — Sprint releases (MINOR bump per sprint)
 - **`v0.x.y`** — Hotfix/patch releases within a sprint (PATCH bump)
-- **`v1.0.0`** — First production-ready MVP release
+- **`v1.0.0`** — First production-ready release (capstone submission, Jul 12, 2026)
 
-**When do we hit v1.0.0?** The capstone submission (Jul 12, 2026) marks the first time the product is feature-complete, deployed to production, demoed end-to-end, and documented. This is the MVP — the minimum viable product that delivers the three core pillars (search, translation, exchange). In startup terms, this is the "launch" version.
-
-> **Startup MVP context:** Staying at 0.x forever signals "not ready." The capstone submission IS the MVP launch — the product works, it's deployed, it's demoed. v1.0.0 communicates "this is usable" to evaluators, investors, and users. Post-capstone, if the team continues, v1.x.y would be feature updates and v2.0.0 would be a major platform shift (e.g., adding healthcare/EHDS from Phase 2 scope).
+**When do we hit v1.0.0?** The capstone submission marks the first time the product is feature-complete, deployed to production, demoed end-to-end, and documented. The three core pillars (search, translation, exchange) are all working. Staying at 0.x forever signals "not ready" — v1.0.0 communicates that the product is usable. Post-capstone, v1.x.y would be feature updates and v2.0.0 would be a major platform shift (e.g., adding healthcare/EHDS from Phase 2 scope).
 
 ### Sprint → Release Mapping
 
@@ -38,7 +36,7 @@ EvidenceEU is a startup MVP in capstone form. We use **pre-1.0 semantic versioni
 | `v0.1.0` | Sprint 1 | May 14 – May 30 | Infra & RAG foundation | ✅ Complete |
 | `v0.2.0` | Sprint 2 | Jun 2 – Jun 29 | Translation & UI | ⚠️ In progress (5 issues remaining for Sprint 2) |
 | `v0.3.0` | Sprint 3 | Jun 25 – Jul 12 | Matrix, Polish & Demo | 🔜 At sprint completion |
-| `v1.0.0` | MVP | Jul 12 | First production-ready release | 🔜 At capstone submission |
+| `v1.0.0` | Capstone | Jul 12 | First production-ready release | 🔜 At capstone submission |
 
 ### Incomplete Sprint Releases
 
