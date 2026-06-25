@@ -10,7 +10,7 @@ ISSUE_NUMS=(
   11 12 13 14 15 16 17 18 19 20
   21 22 23 24 25 26 27 28 29 30
   31 32 33 34 35 36 37 38 39 40
-  41 42 48
+  41 42 48 56
 )
 TASK_IDS=(
   "869dexdyn" "869dexdyp" "869dexdyw" "869dexdz3" "869dexb0k"
@@ -21,7 +21,7 @@ TASK_IDS=(
   "869dexb38" "869dexb3a" "869dexb3j" "869dexb3w" "869dexb40"
   "869dexb43" "869dexv68" "869dey6c9" "869df865u" "869df8661"
   "869df866c" "869df866n" "869df866w" "869df8677" "869dfdqah"
-  "869dgc2np" "869dja24c" "869dqq9fe"
+  "869dgc2np" "869dja24c" "869dqq9fe" "869dvvwd6"
 )
 TASK_COMMENTS=(
   "Decide on domain name"
@@ -67,6 +67,7 @@ TASK_COMMENTS=(
   "S1: Replace PyMuPDF (AGPL) with license-safe PDF extraction"
   "Backlog: AGPL Open Core vs Proprietary licensing decision"
   "S3: Multilingual RAG evaluation suite with lm-eval-harness"
+  "S3: Bun + Turborepo migration (CI/CD optimization)"
 )
 
 # Lookup functions (bash 3 compatible)
