@@ -17,7 +17,6 @@ from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field, field_validator
 from starlette.responses import JSONResponse
 
->>>>>>> origin/main
 SUPPORTED_LANGUAGES = {"en", "de", "fr"}
 ERROR_STATUS = {
     "TRANSLATION_FAILED": 500,
@@ -94,7 +93,6 @@ def validate_base64_pdf(document_b64: str) -> bytes:
 
     if not document:
         raise ValueError("document_b64 decoded to an empty document")
->>>>>>> origin/main
 
     return document
 

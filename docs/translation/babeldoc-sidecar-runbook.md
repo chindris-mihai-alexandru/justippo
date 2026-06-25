@@ -17,11 +17,10 @@ Run the sidecar locally:
 make babeldoc-sidecar
 ```
 
->>>>>>> origin/main
 Health check:
 
 ```bash
-curl http://localhost:8700/health
+curl http://localhost:8750/health
 ```
 
 ## Current Contract
@@ -68,7 +67,6 @@ When real execution is added:
 - Return ADR-012 error envelopes for timeout, validation, service availability,
   and translation failures.
 - Keep user document bytes out of logs and validation error details.
->>>>>>> origin/main
 
 ## Troubleshooting
 
