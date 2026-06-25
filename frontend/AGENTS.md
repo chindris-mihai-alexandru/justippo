@@ -28,9 +28,9 @@ src/components/{domain}/
 ## Testing
 
 ```bash
-npm run test         # Vitest (unit)
-npm run test:e2e     # Playwright (E2E)
-npm run storybook    # Storybook dev server
+bun run test         # Vitest (unit)
+npx playwright test  # Playwright (E2E) — npx required, Playwright doesn't support Bun
+bun run storybook    # Storybook dev server
 ```
 
 ## Storybook

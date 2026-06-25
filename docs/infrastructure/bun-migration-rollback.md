@@ -1,6 +1,7 @@
 # Bun + Turborepo Migration — Rollback Plan
 
 > Created: 2026-06-25 | Sprint 3 | Owner: Mihai Chindriș
+> Updated: 2026-06-25 — Reflects actual migration state (wrangler 4.x, hoisted linker, deploy job changes)
 
 If Bun causes Cloudflare build failures, test breakage, or CI instability, follow these steps to revert to Node.js/npm.
 
@@ -17,22 +18,36 @@ If Bun causes Cloudflare build failures, test breakage, or CI instability, follo
 
 ## Rollback Steps
 
-### Step 1: Revert CI Workflow
+### Step 1: Revert CI Workflow (`.github/workflows/ci.yml`)
 
-In `.github/workflows/ci.yml`:
+**Frontend job:**
+1. Remove the `oven-sh/setup-bun@v2` step
+2. Restore `cache: npm` + `cache-dependency-path: frontend/package-lock.json` on `actions/setup-node@v6`
+3. Change `bun install --frozen-lockfile` → `npm ci --no-audit --no-fund` (set `working-directory: frontend`)
+4. Change all `bun run` → `npm run` and `bunx prettier` → `npx prettier`
+5. Remove the Turborepo cache step
+6. Restore cache keys from `hashFiles('bun.lock')` → `hashFiles('frontend/package-lock.json')`
 
-1. **Frontend job**: Remove the `oven-sh/setup-bun@v2` step and restore `cache: npm` on `actions/setup-node@v6`
-2. **Frontend job**: Change `bun install --frozen-lockfile` → `npm ci --no-audit --no-fund`
-3. **Frontend job**: Change all `bun run` / `bunx` commands back to `npm run` / `npx`
-4. **BrowserStack job**: Same changes as frontend job
-5. **Deploy job**: No changes needed (already uses Node.js/npm)
+**BrowserStack job:**
+1. Remove `oven-sh/setup-bun@v2`
+2. Restore `cache: npm` + `cache-dependency-path: frontend/package-lock.json`
+3. Change `bun install --frozen-lockfile` → `npm ci --no-audit --no-fund`
+4. Change `bun run build` → `npm run build`
+
+**Deploy job:**
+1. Remove `oven-sh/setup-bun@v2`
+2. Restore `cache: npm` + `cache-dependency-path: worker/package-lock.json`
+3. Change `bun install --frozen-lockfile` → `npm ci --no-audit --no-fund` (set `working-directory: worker`)
+4. Restore PATH: `echo "$PWD/node_modules/.bin" >> $GITHUB_PATH` (was `echo "$PWD/worker/node_modules/.bin"`)
+5. Remove `rm -rf backend/.venv-workers backend/python_modules` (only needed with Bun)
+6. Restore `.venv` cache step (removed during migration — see Step 4 note below)
 
 ### Step 2: Revert Makefile
 
 ```bash
 # In Makefile, change:
 #   cd frontend && bun run test     →  cd frontend && npm run test
-#   cd frontend && bunx --bun playwright test  →  cd frontend && npx playwright test
+#   cd frontend && npx playwright test  (already npx, no change needed)
 #   cd frontend && bun run lint     →  cd frontend && npm run lint
 #   cd frontend && bun run format   →  cd frontend && npm run format
 ```
@@ -41,11 +56,14 @@ In `.github/workflows/ci.yml`:
 
 1. Delete `frontend/bunfig.toml`
 2. Delete `frontend/.bun-version`
-3. Delete `turbo.json`
-4. Delete root `package.json`
-5. Remove `"packageManager": "bun@1.3.14"` from `frontend/package.json`
-6. Remove `.turbo/` from `.gitignore`
-7. Restore `/package.json` to `.gitignore` (line was removed during migration)
+3. Delete `bunfig.toml` (root — contains `linker = "hoisted"`)
+4. Delete `turbo.json`
+5. Delete root `package.json`
+6. Delete `bun.lock`
+7. Remove `"packageManager": "bun@1.3.14"` from `frontend/package.json`
+8. Restore `/package.json` and `/package-lock.json` to `.gitignore`
+9. Remove `/.turbo/` from `.gitignore`
+10. Downgrade `wrangler` in `worker/package.json` from `^4.0.0` back to `^3.57.0` (optional — wrangler 4.x works with npm too, but 3.x was the pre-migration version)
 
 ### Step 4: Restore Lockfile-Based CI
 
@@ -55,7 +73,13 @@ ls -la frontend/package-lock.json worker/package-lock.json
 
 # Run npm install to verify lockfile is valid
 cd frontend && npm ci && cd ..
+cd worker && npm ci && cd ..
 ```
+
+> **Note on `.venv` cache**: The migration removed the deploy job's `.venv` cache
+> (absolute paths break across runners — uv#11454). If rolling back, you can
+> restore the cache but it may cause the same FastAPI ModuleNotFoundError on
+> different runners. Safer to keep `uv sync` fresh (no cache) even after rollback.
 
 ### Step 5: Verify Cloudflare Pages Build
 
@@ -75,11 +99,11 @@ git push origin main
 
 ## Rollback Time Estimate
 
-- **CI workflow revert**: 5 minutes (string replacements)
+- **CI workflow revert**: 10 minutes (multiple jobs to update)
 - **Makefile revert**: 2 minutes
-- **Config file deletion**: 2 minutes
+- **Config file deletion**: 3 minutes
 - **Verification**: 10 minutes (npm ci + build + test)
-- **Total**: ~20 minutes to fully revert
+- **Total**: ~25 minutes to fully revert
 
 ## Post-Rollback Actions
 

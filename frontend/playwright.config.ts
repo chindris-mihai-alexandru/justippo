@@ -4,7 +4,7 @@ import { defineConfig, devices } from "@playwright/test";
  * Playwright E2E configuration — EvidenceEU Frontend
  *
  * Design choices:
- * - Runs against the static Next.js export (`npm run build`) so tests exercise
+ * - Runs against the static Next.js export (`bun run build`) so tests exercise
  *   the production bundle and do not depend on a live dev server.
  * - CI runs Chromium + Firefox + WebKit for cross-browser coverage. Local runs
  *   default to Chromium to keep feedback fast; set CI=true or use test:e2e:ci
