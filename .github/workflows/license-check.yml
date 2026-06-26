@@ -56,7 +56,7 @@ jobs:
           # Check for AGPL/GPL/LGPL licenses in direct dependencies
           # NOTE: AGPL deps are acceptable as RUNTIME-ONLY (sidecar isolation).
           # They are flagged as WARNINGS, not failures, because the HTTP boundary
-          # means AGPL does not propagate to EvidenceEU's MIT codebase.
+          # means AGPL does not propagate to EvidenceEU's AGPL-3.0 codebase.
           # See ADR-008 and ADR-012 for the legal rationale.
 
           echo "=== Checking for copyleft licenses ==="
