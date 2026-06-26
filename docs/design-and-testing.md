@@ -61,7 +61,7 @@ FastAPI Application       (GDPRConsentMiddleware → routers → services → AI
 | Ephemeral processing | No disk writes, in-memory only | NFR-04 |
 | GDPR-first | Consent middleware, 451 responses, no PII storage | NFR-05 |
 | DRY testing | YAML-driven parametrized tests, shared fixtures | ADR-011 |
-| Open-core licensing | Apache-2.0 core, AGPL shield for BabelDOC | ADR-008 |
+| Open-core licensing | AGPL-3.0 backend/worker, MIT frontend | ADR-008 |
 | Type-safe LLM | BAML for structured LLM generation | ADR-010 |
 
 ### 2.3 Deployed Endpoints
@@ -93,7 +93,7 @@ All Architecture Decision Records are maintained in `docs/adr/` and follow the N
 | ADR-005 | Glossary & Terminology | Accepted | D1-backed glossary with domain/language/term schema |
 | ADR-006 | PDF Extraction License | Implemented | PyMuPDF (AGPL) → pypdfium2 (Apache-2.0) |
 | ADR-007 | Memory/RAG Layer — Hindsight | Accepted | 4-way hybrid: Dense + BM25 + Rerank + Graph |
-| ADR-008 | Licensing Strategy | Proposed | Open-core with AGPL shield for transitive deps |
+| ADR-008 | Licensing Strategy | Accepted | AGPL-3.0 open core with dual licensing (MIT frontend) |
 | ADR-009 | Reducto vs In-House OCR | Accepted | Reducto for public corpus only; Mistral+Tesseract for user docs |
 | ADR-010 | BAML LLM Interface | Accepted | Type-safe structured generation with compile-time validation |
 | ADR-011 | UI Testing Strategy | Accepted | Storybook + Chromatic + Vitest boundary |
@@ -242,7 +242,7 @@ See: [`docs/testing/multilingual-recall.md`](testing/multilingual-recall.md) and
 | L-01 | RAG stub fallback when Hindsight unavailable | Medium | Graceful fallback to stub SSE stream; real results require Hindsight running | Mihai |
 | L-02 | `ß` → `SS` case folding not handled by Python `re.IGNORECASE` | Low | Test cases avoid `ß`; documented constraint | Mihai |
 | L-03 | Pyodide cold start ~2-3s on Cloudflare | Medium | Monitor TTFB p99; warm-up pings planned | Mihai |
-| L-04 | BabelDOC AGPL transitive dependency | High | ADR-008 open-core strategy; legal review pending | Team |
+| L-04 | BabelDOC AGPL transitive dependency | Low | ADR-008 accepted; HTTP boundary isolation (ADR-012) confirmed | Resolved |
 | L-05 | Concurrent SSE limit (6 per script instance) | Low | Cloudflare Workers architecture limitation | Mihai |
 | L-06 | Real m2m100 translation QA is gated, not default CI | Medium | Mock suite runs by default; real model suite runs with `TRANSLATION_INTEGRATION_TESTS=true` to protect Workers AI quota | Karen |
 | L-07 | German/French Tesseract language packs not installed in prod | Low | Docker image update in Sprint 3 | Mihai |
@@ -255,7 +255,7 @@ See: [`docs/testing/multilingual-recall.md`](testing/multilingual-recall.md) and
 
 | Risk | Probability | Impact | Mitigation |
 |------|-------------|--------|------------|
-| BabelDOC AGPL contaminates Apache-2.0 core | Medium | High | ADR-008 shield strategy; evaluate Doclingo/BelinDoc |
+| BabelDOC AGPL propagates to core | Very Low | High | HTTP boundary isolation (ADR-012); AST test + CI enforce |
 | Hindsight API unavailable at demo time | Low | High | Graceful stub fallback in production |
 | Cloudflare Students tier not approved | Low | Medium | Free tier sufficient for capstone scope |
 | German legal OCR quality insufficient | Medium | Medium | 3-way benchmark; Reducto for public corpus |
@@ -306,21 +306,24 @@ See: [`docs/testing/multilingual-recall.md`](testing/multilingual-recall.md) and
 
 ## 8. Licensing
 
-The project follows the **open-core licensing strategy** defined in ADR-008:
+The project follows the **open-core licensing strategy** defined in ADR-008 (Accepted, 2026-06-26):
 
-| Component | License | Risk |
-|-----------|---------|------|
-| EvidenceEU core (backend, frontend) | Apache-2.0 | None |
-| pypdfium2 (PDF extraction) | Apache-2.0 | None (replaced AGPL PyMuPDF) |
-| BabelDOC (translation) | AGPL-3.0 | ⚠️ Transitive; shielded via process boundary |
-| Cloudflare Workers SDK | Apache-2.0 / MIT | None |
-| React / Next.js | MIT | None |
-| Storybook + Chromatic | MIT | None |
+| Component | License | Notes |
+|-----------|---------|-------|
+| Backend (`backend/`) | AGPL-3.0 | Copyleft prevents SaaS free-riding |
+| Frontend (`frontend/`) | MIT | Enables white-label/OEM embedding |
+| Proxy Worker (`worker/`) | AGPL-3.0 | Server-side stack |
+| Documentation (`docs/`) | CC-BY-4.0 | Allows reuse with attribution |
+| pypdfium2 (PDF extraction) | Apache-2.0 | Replaced AGPL PyMuPDF (ADR-006) |
+| BabelDOC (translation sidecar) | AGPL-3.0 | Isolated via HTTP boundary (ADR-012); no propagation |
+| Cloudflare Workers SDK | Apache-2.0 / MIT | No conflict |
+| React / Next.js | MIT | No conflict |
+| Storybook + Chromatic | MIT | No conflict |
 | Hindsight (RAG) | Commercial API | No source dependency |
 | Mistral OCR | Commercial API | BYOK via AI Gateway |
 | Reducto | Commercial API | Public corpus only (ADR-009) |
 
-**AGPL Shield (ADR-008):** BabelDOC runs as a separate process/container. The core application communicates via API boundary, preventing AGPL contamination of the Apache-2.0 codebase.
+**HTTP Boundary Isolation (ADR-012):** BabelDOC runs as a separate Docker container (sidecar). Communication is exclusively via HTTP POST. The AGPL does not propagate across network API boundaries per FSF guidance. Enforced by AST test + CI license audit.
 
 ---
 
@@ -353,16 +356,16 @@ The project follows the **open-core licensing strategy** defined in ADR-008:
 | Document | Path |
 |----------|------|
 | Software Requirements Specification | [`docs/requirements.md`](requirements.md) |
-| Sprint 1 D&T Section | [`docs/design-testing/sprint-1-section.md`](design-testing/sprint-1-section.md) |
+| ADR-012 (HTTP Boundary) | [`docs/adr/ADR-012-babeldoc-sidecar-runtime.md`](adr/ADR-012-babeldoc-sidecar-runtime.md) |
 | A11y Audit Report | [`docs/testing/a11y-report.md`](testing/a11y-report.md) |
 | Performance Report | [`docs/testing/performance-report.md`](testing/performance-report.md) |
 | OCR Benchmark | [`docs/testing/ocr-benchmark.md`](testing/ocr-benchmark.md) |
 | Translation Test Cases | [`docs/testing/translation-test-cases.yaml`](testing/translation-test-cases.yaml) |
 | Multilingual Recall | [`docs/testing/multilingual-recall.md`](testing/multilingual-recall.md) |
 | Prompt Optimization | [`docs/testing/prompt-optimization.md`](testing/prompt-optimization.md) |
-| ADRs (001–011) | [`docs/adr/`](adr/) |
+| ADRs (001–013) | [`docs/adr/`](adr/) |
 | CI/CD Pipeline | [`.github/workflows/ci.yml`](https://github.com/chindris-mihai-alexandru/evidence-eu/blob/main/.github/workflows/ci.yml) |
 
 ---
 
-*Document version 2.1 — Sprint 2 close. Last updated 2026-06-16 by Mihai Chindriș.*
+*Document version 2.2 — Sprint 3. Last updated 2026-06-26 by Mihai Chindriș.*

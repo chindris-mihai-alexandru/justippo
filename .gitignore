@@ -75,6 +75,10 @@ frontend/.vercel/
 frontend/next-env.d.ts
 
 # Planning docs — private (outreach notes, meeting logs)
+docs/planning/conversations-tracker.md
+docs/planning/package-distribution-strategy.md
+docs/reference/dead-lawyer-theory-reference.md
+docs/reference/emoji-conventions-reference.md
 *.swp
 *.swo
 
