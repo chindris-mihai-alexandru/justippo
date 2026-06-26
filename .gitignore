@@ -75,7 +75,6 @@ frontend/.vercel/
 frontend/next-env.d.ts
 
 # Planning docs — private (outreach notes, meeting logs)
-conversations-tracker.md
 *.swp
 *.swo
 
@@ -98,7 +97,4 @@ experiments/**/optimized_prompt.json
 # Performance test artifacts
 k6_results.json
 assets/media_assets.json
-package-distribution-strategy.md
 ci.log
-emoji-conventions-reference.md
-dead-lawyer-theory-reference.md
