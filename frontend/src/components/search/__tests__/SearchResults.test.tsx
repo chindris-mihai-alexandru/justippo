@@ -1,4 +1,3 @@
-// SPDX-License-Identifier: MIT
 /**
  * SearchResults.test.tsx — Vitest unit tests (GitHub Issue #35)
  *

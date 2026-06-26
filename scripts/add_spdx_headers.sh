@@ -22,12 +22,13 @@ add_header_if_missing() {
 
     # shellcheck disable=SC2086
     find "$_dir" -type f -name "$_pattern" 2>/dev/null | while IFS= read -r file; do
-        # Skip generated/cache directories
+        # Skip generated/cache directories and test/story files
         case "$file" in
             */__pycache__/*) continue ;;
             */node_modules/*) continue ;;
             */.venv/*) continue ;;
             */.next/*) continue ;;
+            *.stories.*|*.test.*|*.spec.*) continue ;;
         esac
 
         # Skip if already has SPDX header
