@@ -1,4 +1,4 @@
-.PHONY: dev dev-build test-backend test-frontend test-e2e test-babeldoc-sidecar babeldoc-sidecar eval-multilingual eval-multilingual-report eval-seed-and-lint lint format seed clean logs perf-locust perf-k6 perf-all
+.PHONY: dev dev-build test-backend test-frontend test-e2e test-babeldoc-sidecar babeldoc-sidecar eval-multilingual eval-multilingual-report eval-seed-and-lint lint format seed clean logs perf-locust perf-k6 perf-all deploy-production pre-deploy-check smoke-test create-release
 
 # ── Local Development ─────────────────────────────────────────────────────────
 dev:
@@ -71,6 +71,19 @@ eval-multilingual-report:
 eval-seed-and-lint:
 	EVAL_BASE_URL=$(EVAL_BASE_URL) EVAL_TIMEOUT=$(EVAL_TIMEOUT) EVAL_TOP_K=$(EVAL_TOP_K) \
 		python3 docs/testing/eval/run_eval.py --seed-multilingual
+
+# ── Deployment ───────────────────────────────────────────────────────────────
+deploy-production:
+	sh scripts/deploy-production.sh
+
+pre-deploy-check:
+	sh scripts/pre-deploy-check.sh
+
+smoke-test:
+	sh scripts/smoke-test.sh
+
+create-release:
+	sh scripts/create-release.sh
 
 # ── Utilities ─────────────────────────────────────────────────────────────────
 logs:
