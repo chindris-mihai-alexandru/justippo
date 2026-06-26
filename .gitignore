@@ -101,4 +101,8 @@ experiments/**/optimized_prompt.json
 # Performance test artifacts
 k6_results.json
 assets/media_assets.json
+
+# Demo artifacts (binary/large — not submitted via git)
+docs/demo/screenshots/
+docs/demo/recordings/
 ci.log
