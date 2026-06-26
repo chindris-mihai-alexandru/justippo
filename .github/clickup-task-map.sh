@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ClickUp ↔ GitHub Issue Task Map (single source of truth)
-# Both sync-clickup.yml and sync-clickup-reverse.yml source this file.
+# Both sync-user-stories-to-clickup.yml and sync-clickup-reverse.yml source this file.
 # To add a new task: add one entry to both ISSUE_NUMS and TASK_IDS.
 #
 # NOTE: uses indexed arrays (not associative) for macOS bash 3.2 compatibility.

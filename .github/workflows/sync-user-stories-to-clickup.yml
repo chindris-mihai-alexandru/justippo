@@ -1,0 +1,292 @@
+name: Sync User Stories → ClickUp
+
+on:
+  issues:
+    types: [opened, edited, labeled, unlabeled, reopened, closed]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "GitHub issue number to sync to ClickUp"
+        required: true
+        type: string
+
+jobs:
+  sync:
+    runs-on: [self-hosted, macOS, ARM64]
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout (for shared task map)
+        uses: actions/checkout@v6
+
+      - name: Create or update ClickUp user story
+        env:
+          CLICKUP_TOKEN: ${{ secrets.CLICKUP_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          EVENT_ACTION: ${{ github.event.action || 'workflow_dispatch' }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+          SPRINT_2_LIST_ID: "901218355210"
+          SPRINT_3_LIST_ID: "901218355212"
+          CLICKUP_ASSIGNEE_MAP: ${{ secrets.CLICKUP_ASSIGNEE_MAP }}
+        run: |
+          if [ -z "$CLICKUP_TOKEN" ]; then
+            echo "CLICKUP_TOKEN secret is not configured."
+            exit 1
+          fi
+
+          if [ -z "$ISSUE_NUMBER" ]; then
+            echo "No issue number provided."
+            exit 1
+          fi
+
+          source "${{ github.workspace }}/.github/clickup-task-map.sh"
+          MAPPED_TASK_ID=$(lookup_task_id "$ISSUE_NUMBER" || true)
+          export MAPPED_TASK_ID
+
+          python3 <<'PY'
+          import json
+          import os
+          import re
+          import sys
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          CLICKUP_TOKEN = os.environ["CLICKUP_TOKEN"]
+          GH_TOKEN = os.environ["GH_TOKEN"]
+          REPO = os.environ["REPO"]
+          ISSUE_NUMBER = os.environ["ISSUE_NUMBER"]
+          EVENT_ACTION = os.environ["EVENT_ACTION"]
+          MAPPED_TASK_ID = os.environ.get("MAPPED_TASK_ID", "").strip()
+          SPRINT_2_LIST_ID = os.environ["SPRINT_2_LIST_ID"]
+          SPRINT_3_LIST_ID = os.environ["SPRINT_3_LIST_ID"]
+          CLICKUP_ASSIGNEE_MAP = os.environ.get("CLICKUP_ASSIGNEE_MAP", "").strip()
+          MARKER_PREFIX = "<!-- evidence-eu-clickup-task-id:"
+          PRIORITY_LABELS = {
+              "priority-urgent": 1,
+              "priority-high": 2,
+              "priority-normal": 3,
+              "priority-low": 4,
+          }
+          TAG_EXCLUDED_LABELS = set(PRIORITY_LABELS) | {"sprint-2", "sprint 2", "sprint-3", "sprint 3"}
+
+
+          def request_json(method, url, headers=None, payload=None):
+              body = None
+              merged_headers = dict(headers or {})
+              if payload is not None:
+                  body = json.dumps(payload).encode("utf-8")
+                  merged_headers["Content-Type"] = "application/json"
+
+              req = urllib.request.Request(url, data=body, method=method, headers=merged_headers)
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      raw = response.read().decode("utf-8")
+                      return response.status, json.loads(raw) if raw else {}
+              except urllib.error.HTTPError as exc:
+                  raw = exc.read().decode("utf-8", errors="replace")
+                  print(f"{method} {url} failed with HTTP {exc.code}: {raw[:1000]}")
+                  raise
+
+
+          def gh_request(method, path, payload=None):
+              return request_json(
+                  method,
+                  f"https://api.github.com/repos/{REPO}{path}",
+                  headers={
+                      "Authorization": f"Bearer {GH_TOKEN}",
+                      "Accept": "application/vnd.github+json",
+                      "X-GitHub-Api-Version": "2022-11-28",
+                  },
+                  payload=payload,
+              )
+
+
+          def clickup_request(method, path, payload=None):
+              return request_json(
+                  method,
+                  f"https://api.clickup.com/api/v2{path}",
+                  headers={"Authorization": CLICKUP_TOKEN},
+                  payload=payload,
+              )
+
+
+          def labels_for(issue):
+              return {label["name"].strip().lower() for label in issue.get("labels", [])}
+
+
+          def original_labels(issue):
+              return [label["name"].strip() for label in issue.get("labels", []) if label.get("name", "").strip()]
+
+
+          def clickup_list_for(issue):
+              labels = labels_for(issue)
+              if "sprint-2" in labels or "sprint 2" in labels:
+                  return SPRINT_2_LIST_ID
+              return SPRINT_3_LIST_ID
+
+
+          def desired_status(issue):
+              return "complete" if issue.get("state") == "closed" else "to do"
+
+
+          def desired_priority(issue):
+              labels = labels_for(issue)
+              for label, priority in PRIORITY_LABELS.items():
+                  if label in labels:
+                      return priority
+              body = (issue.get("body") or "").lower()
+              for label, priority in PRIORITY_LABELS.items():
+                  if label in body:
+                      return priority
+              return None
+
+
+          def desired_tags(issue):
+              return sorted(
+                  {
+                      label.lower()
+                      for label in original_labels(issue)
+                      if label.lower() not in TAG_EXCLUDED_LABELS
+                  }
+              )
+
+
+          def assignee_map():
+              if not CLICKUP_ASSIGNEE_MAP:
+                  return {}
+              try:
+                  raw_map = json.loads(CLICKUP_ASSIGNEE_MAP)
+              except json.JSONDecodeError as exc:
+                  print(f"CLICKUP_ASSIGNEE_MAP is invalid JSON: {exc}")
+                  return {}
+              return {str(k).lower(): int(v) for k, v in raw_map.items()}
+
+
+          def desired_assignees(issue):
+              mapping = assignee_map()
+              if not mapping:
+                  return []
+              assignees = []
+              for user in issue.get("assignees", []):
+                  clickup_id = mapping.get(user["login"].lower())
+                  if clickup_id:
+                      assignees.append(clickup_id)
+              return sorted(set(assignees))
+
+
+          def story_description(issue):
+              body = (issue.get("body") or "").strip()
+              labels = ", ".join(label["name"] for label in issue.get("labels", [])) or "none"
+              assignees = ", ".join(user["login"] for user in issue.get("assignees", [])) or "unassigned"
+              return "\n".join(
+                  [
+                      f"GitHub issue: {issue['html_url']}",
+                      f"Labels: {labels}",
+                      f"Assignees: {assignees}",
+                      "",
+                      body or "_No user story body provided yet._",
+                  ]
+              )
+
+
+          def find_task_id_comment(issue):
+              _, comments = gh_request("GET", f"/issues/{ISSUE_NUMBER}/comments?per_page=100")
+              marker_re = re.compile(r"<!-- evidence-eu-clickup-task-id:\s*([A-Za-z0-9_-]+)\s*-->")
+              for comment in comments:
+                  match = marker_re.search(comment.get("body") or "")
+                  if match:
+                      return match.group(1)
+              return ""
+
+
+          def create_marker_comment(task_id):
+              body = (
+                  f"{MARKER_PREFIX} {task_id} -->\n"
+                  f"ClickUp task synced: https://app.clickup.com/t/{task_id}"
+              )
+              gh_request("POST", f"/issues/{ISSUE_NUMBER}/comments", {"body": body})
+
+
+          def sync_tags(task_id, issue):
+              desired = set(desired_tags(issue))
+              try:
+                  _, task = clickup_request("GET", f"/task/{task_id}")
+              except urllib.error.HTTPError:
+                  print("Could not read ClickUp task tags; skipping tag sync.")
+                  return
+
+              current = {
+                  tag.get("name", "").strip().lower()
+                  for tag in task.get("tags", [])
+                  if tag.get("name", "").strip()
+              }
+
+              for tag in sorted(desired - current):
+                  print(f"Adding ClickUp tag '{tag}' to task {task_id}.")
+                  encoded_tag = urllib.parse.quote(tag, safe="")
+                  clickup_request("POST", f"/task/{task_id}/tag/{encoded_tag}")
+
+
+          def sync_assignees(task_id, issue):
+              desired = set(desired_assignees(issue))
+              if not desired:
+                  return
+
+              try:
+                  _, task = clickup_request("GET", f"/task/{task_id}")
+              except urllib.error.HTTPError:
+                  print("Could not read ClickUp task assignees; skipping assignee sync.")
+                  return
+
+              current = {
+                  int(user["id"])
+                  for user in task.get("assignees", [])
+                  if str(user.get("id", "")).isdigit()
+              }
+              to_add = sorted(desired - current)
+              if not to_add:
+                  return
+
+              print(f"Adding ClickUp assignees to task {task_id}: {to_add}")
+              clickup_request("PUT", f"/task/{task_id}", {"assignees": {"add": to_add, "rem": []}})
+
+
+          _, issue = gh_request("GET", f"/issues/{ISSUE_NUMBER}")
+          task_id = MAPPED_TASK_ID or find_task_id_comment(issue)
+
+          if not task_id and EVENT_ACTION in {"closed", "reopened"}:
+              print(f"No ClickUp task mapped for issue #{ISSUE_NUMBER}; skipping status-only sync.")
+              sys.exit(0)
+
+          payload = {
+              "name": issue["title"],
+              "description": story_description(issue),
+              "status": desired_status(issue),
+          }
+          priority = desired_priority(issue)
+          if priority:
+              payload["priority"] = priority
+
+          assignees = desired_assignees(issue)
+
+          if task_id:
+              print(f"Updating ClickUp task {task_id} from GitHub issue #{ISSUE_NUMBER}.")
+              clickup_request("PUT", f"/task/{task_id}", payload)
+          else:
+              list_id = clickup_list_for(issue)
+              print(f"Creating ClickUp task in list {list_id} from GitHub issue #{ISSUE_NUMBER}.")
+              payload["tags"] = desired_tags(issue)
+              if assignees:
+                  payload["assignees"] = assignees
+              _, created = clickup_request("POST", f"/list/{list_id}/task", payload)
+              task_id = created["id"]
+              create_marker_comment(task_id)
+              print(f"Created ClickUp task {task_id}.")
+
+          sync_tags(task_id, issue)
+          sync_assignees(task_id, issue)
+          print(f"ClickUp sync complete for issue #{ISSUE_NUMBER}: {task_id}")
+          PY

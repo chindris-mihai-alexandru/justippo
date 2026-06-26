@@ -1,0 +1,54 @@
+name: User Story
+description: Create a user story and sync it to ClickUp
+title: "[Story] "
+labels:
+  - sprint-3
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this template for ClickUp-synced EvidenceEU user stories. Add `sprint-2` only when the work belongs in Sprint 2; otherwise Sprint 3 is the default.
+  - type: textarea
+    id: story
+    attributes:
+      label: User Story
+      description: Who needs what, and why?
+      value: |
+        As a [user/persona],
+        I want [capability],
+        so that [outcome].
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance Criteria
+      description: What must be true for this story to be done?
+      placeholder: |
+        - [ ] Given..., when..., then...
+        - [ ] Given..., when..., then...
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope Notes
+      description: Boundaries, exclusions, dependencies, or implementation notes.
+      placeholder: |
+        In scope:
+        Out of scope:
+        Dependencies:
+    validations:
+      required: false
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: Add the matching GitHub label after creating the issue so ClickUp priority syncs.
+      options:
+        - priority-normal
+        - priority-high
+        - priority-urgent
+        - priority-low
+    validations:
+      required: false
