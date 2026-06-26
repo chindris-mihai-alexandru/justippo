@@ -22,6 +22,8 @@ import styles from "./NavigationBar.module.css";
 const NAV_LINKS = [
   { href: "/search", label: "Search", icon: "🔍", id: "nav-search" },
   { href: "/upload", label: "Upload", icon: "📄", id: "nav-upload" },
+  { href: "/viewer", label: "Viewer", icon: "👁", id: "nav-viewer" },
+  { href: "/compare", label: "Compare", icon: "⇄", id: "nav-compare" },
   { href: "/exchange", label: "Exchange", icon: "🔄", id: "nav-exchange" },
 ] as const;
 
