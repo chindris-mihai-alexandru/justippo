@@ -1,22 +1,25 @@
-# BabelDOC AGPL Notice
+# BabelDOC AGPL-3.0 Notice
 
-EvidenceEU keeps BabelDOC isolated in `sidecars/babeldoc/` as a separate Docker
-runtime. The Cloudflare Python Worker backend must not import BabelDOC directly.
+EvidenceEU uses BabelDOC as an isolated Docker sidecar (`sidecars/babeldoc/`).
+The AGPL-3.0 license does NOT propagate to the EvidenceEU core because
+communication occurs exclusively over HTTP (see ADR-012).
 
-Current status:
+## Boundary Rules
 
-- The sidecar HTTP wrapper and tests are part of this repository.
-- The sidecar image installs `BabelDOC==0.6.3` inside the isolated container.
-- BabelDOC is licensed AGPL-3.0.
-- Distribution guidance is pending the team decision tracked by GitHub #42 and
-  ADR-008.
+- EvidenceEU backend communicates with BabelDOC only over HTTP POST.
+- BabelDOC dependencies are NOT in `backend/pyproject.toml`.
+- Do NOT import `babeldoc` in `backend/app/`, `worker/`, or `frontend/`.
+- An AST test in `test_babeldoc_adapter.py` enforces this boundary in CI.
 
-Operational boundary:
+## Distribution
 
-- EvidenceEU backend code communicates with the sidecar only over HTTP.
-- BabelDOC dependencies stay out of `backend/pyproject.toml`.
-- If the project distributes a community sidecar image that contains BabelDOC,
-  the release notes and distribution package must include the applicable
-  AGPL-3.0 notice and source-offer requirements.
+When distributing the community sidecar image (which contains BabelDOC):
+- Include this notice and the full AGPL-3.0 text (`LICENSES/AGPL-3.0-or-later.txt`)
+- Provide a source-code offer or link to the upstream repo:
+  https://github.com/funstory-ai/BabelDOC
 
-Do not copy BabelDOC code into `backend/app/`, `worker/`, or `frontend/`.
+## Status
+
+- **ADR-008:** Accepted (2026-06-26) — AGPL Open Core strategy confirmed.
+- **GitHub #42:** Resolved — licensing decision finalized.
+- **Upstream license:** BabelDOC cannot provide a commercial license (BabelDOC#595).

@@ -8,7 +8,8 @@
 [![CI](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml/badge.svg)](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml)
 [![codecov](https://codecov.io/github/chindris-mihai-alexandru/evidence-eu/graph/badge.svg?token=ARKYS5YM5K)](https://codecov.io/github/chindris-mihai-alexandru/evidence-eu)
 [![Deploy](https://img.shields.io/badge/deploy-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com)
-[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
+[![Frontend: MIT](https://img.shields.io/badge/frontend-MIT-green)](frontend/LICENSE)
 
 <!-- Backend -->
 [![Python](https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org)
@@ -349,7 +350,13 @@ evidence-eu/
 
 ## License
 
-MIT © 2026 EvidenceEU Team — Quantic School of Business and Technology, MSSE Capstone
+This project uses an **Open Core** licensing model:
 
-> **Note:** Licensing model is under active team review — see [ADR-008](docs/adr/ADR-008-licensing-strategy.md) and [#42](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/42).
+- **Backend & Proxy Worker:** [AGPL-3.0](LICENSE)
+- **Frontend:** [MIT](frontend/LICENSE)
+- **Documentation:** [CC-BY-4.0](LICENSES/CC-BY-4.0.txt)
+
+See [ADR-008](docs/adr/ADR-008-licensing-strategy.md) for the full rationale.
+
+© 2026 EvidenceEU Team — Quantic School of Business and Technology, MSSE Capstone
 
