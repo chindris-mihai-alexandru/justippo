@@ -8,10 +8,11 @@
 # To generate HTML report:
 # pytest tests/e2e/test_accessibility.py --headed --html=reports/accessibility-report.html --self-contained-html
 
-import pytest
-from playwright.sync_api import Page, expect
 import json
 import os
+
+from playwright.sync_api import Page
+
 
 def test_homepage_accessibility(page: Page):
     """NFR-06: Ensure homepage meets WCAG 2.1 AA standards."""

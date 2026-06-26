@@ -4,8 +4,8 @@
 These tests are CI-safe: they skip gracefully when tools are not installed
 rather than failing. They serve as smoke checks for the NFR evidence chain.
 """
-import shutil
 import os
+import shutil
 
 import pytest
 
