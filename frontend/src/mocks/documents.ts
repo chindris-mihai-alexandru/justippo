@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Mock data for document content stubs.
  *

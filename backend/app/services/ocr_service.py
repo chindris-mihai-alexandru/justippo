@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 # See docs/adr/ADR-006 — do not re-introduce pymupdf or fitz imports
 """
 OCR Service — Document Text and Layout Extraction (Sprint 2)

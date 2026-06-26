@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Shared TypeScript Types — EvidenceEU Frontend
  *

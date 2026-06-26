@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * NavigationBar — Persistent App Header (Sprint 1)
  *

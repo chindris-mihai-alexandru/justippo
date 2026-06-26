@@ -140,7 +140,7 @@ EvidenceEU's classification: document translation/search is likely "limited risk
 - [x] Update `LICENSES/BABELDOC-AGPL-NOTICE.md` (remove pending language)
 - [x] Add `LICENSES/CC-BY-4.0.txt` for docs
 - [x] Add CONTRIBUTING.md with DCO section
-- [ ] Add SPDX headers to source files (separate PR — low priority)
+- [x] Add SPDX headers to source files (via `scripts/add_spdx_headers.sh`)
 - [x] Close issue #42, unblock issue #46
 
 ---

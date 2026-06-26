@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Shared Datadog RUM + Logs configuration — imported by the DatadogInit
  * client component to avoid duplicating config (DRY).

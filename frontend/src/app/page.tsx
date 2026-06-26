@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Home Page — EvidenceEU Landing & Search Entry Point (Sprint 1)
  *

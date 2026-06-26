@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """
 Glossary Endpoint — domain glossary lookup and search.
 

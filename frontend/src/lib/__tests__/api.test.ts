@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * api.test.ts — Vitest unit tests for lib/api.ts (GitHub Issue #35)
  *

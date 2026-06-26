@@ -356,6 +356,7 @@ This project uses an **Open Core** licensing model:
 - **Frontend:** [MIT](frontend/LICENSE)
 - **Documentation:** [CC-BY-4.0](LICENSES/CC-BY-4.0.txt)
 
+Commercial license available — see [LICENSES/Commercial.txt](LICENSES/Commercial.txt)
 See [ADR-008](docs/adr/ADR-008-licensing-strategy.md) for the full rationale.
 
 © 2026 EvidenceEU Team — Quantic School of Business and Technology, MSSE Capstone

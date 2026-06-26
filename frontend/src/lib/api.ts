@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * API Client — Typed fetch wrapper for EvidenceEU backend (Sprint 1)
  *

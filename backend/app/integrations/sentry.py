@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """
 Sentry Integration — Custom HTTP Envelope Forwarder (No sentry-sdk)
 

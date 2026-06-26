@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Shared Sentry configuration — imported by both sentry.client.config.ts
  * and sentry.server.config.ts to avoid duplicating DSN, environment, and

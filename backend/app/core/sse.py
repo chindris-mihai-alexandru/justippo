@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """
 SSE Utilities — Frame Encoding + Keepalive (Sprint 2)
 

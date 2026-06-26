@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """
 Glossary Repository — D1 / SQLite data access for glossary_terms.
 

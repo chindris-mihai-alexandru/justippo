@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """
 D1 Client — Thin async wrapper for Cloudflare D1 binding.
 

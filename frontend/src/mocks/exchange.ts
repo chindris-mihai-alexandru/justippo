@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * Mock data for Matrix rooms and pending document exchanges.
  *

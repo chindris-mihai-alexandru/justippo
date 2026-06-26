@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """
 Document Classification Service — propella-1-0.6B sidecar integration.
 

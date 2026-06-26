@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """
 Glossary SQLModel Schemas — Domain Glossary (ADR-005, ADR-010)
 

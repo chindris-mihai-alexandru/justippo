@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 import type { Meta, StoryObj } from "@storybook/react";
 import { userEvent, within, expect } from "@storybook/test";
 import { NavigationBar } from "./NavigationBar";

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """
 Translate Endpoint — Document Translation via CF Workers AI (Sprint 2)
 

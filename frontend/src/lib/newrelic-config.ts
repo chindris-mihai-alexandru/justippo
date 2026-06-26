@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: MIT
 /**
  * New Relic Browser Agent configuration — frontend only.
  *
