@@ -1,28 +1,52 @@
 {
   "fallbackMode": true,
-  "search": {
-    "answer": "This is a static fallback answer from demo-fallback.json. The live Cloudflare API is currently unreachable. The EU Patient Rights Directive guarantees citizens the right to receive medical treatment in another EU country...",
+  "document": {
+    "id": "demo-001",
+    "filename": "residence-permit-sample.pdf",
+    "ocr_text": "EU Residence Permit Application Form\n\nField 1: Full Name — John Smith\nField 2: Nationality — British\nField 3: Date of Birth — 15 March 1990\nField 4: Address in Germany — Hauptstrasse 12, 10115 Berlin\nField 5: Purpose of Residence — Employment (IT Specialist)\nField 6: Permit Duration — 5 years (2026-2031)\n\nThis permit is issued under Section 18 of the German Residence Act (Aufenthaltsgesetz) and is valid throughout the Federal Republic of Germany. The holder is entitled to seek employment without additional work permits. This document must be renewed 6 weeks before expiry.",
+    "confidence": 0.94
+  },
+  "search_result": {
+    "query": "Aufenthaltsrecht",
+    "answer": "According to Section 18 of the German Residence Act (Aufenthaltsgesetz), a residence permit for employment purposes is granted to qualified professionals who have a concrete job offer in Germany. The permit is initially issued for up to 4 years and can be extended. Holders of an Aufenthaltstitel under Section 18 are entitled to work without a separate work permit. Family members may apply for family reunification under Section 27-30.",
     "sources": [
       {
-        "title": "Directive 2011/24/EU",
-        "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32011L0024",
-        "excerpt": "Directive 2011/24/EU of the European Parliament and of the Council of 9 March 2011 on the application of patients’ rights in cross-border healthcare.",
+        "title": "Aufenthaltsgesetz (AufenthG) Section 18",
+        "url": "https://www.gesetze-im-internet.de/aufenthg_2004/__18.html",
+        "excerpt": "Section 18 Residence title for the purpose of qualified professional employment",
+        "language": "de"
+      },
+      {
+        "title": "Directive 2003/86/EC (Family Reunification)",
+        "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32003L0086",
+        "excerpt": "Council Directive on the right to family reunification for third-country nationals",
         "language": "en"
       }
     ]
   },
+  "translation": {
+    "source": "EU Residence Permit Application Form\n\nField 1: Full Name — John Smith\nField 2: Nationality — British\nField 3: Date of Birth — 15 March 1990\nField 4: Address in Germany — Hauptstrasse 12, 10115 Berlin\nField 5: Purpose of Residence — Employment (IT Specialist)\nField 6: Permit Duration — 5 years (2026-2031)",
+    "translated": "EU-Aufenthaltstitel-Antragsformular\n\nFeld 1: Vollständiger Name — John Smith\nFeld 2: Nationalität — Britisch\nFeld 3: Geburtsdatum — 15. März 1990\nFeld 4: Adresse in Deutschland — Hauptstraße 12, 10115 Berlin\nFeld 5: Aufenthaltszweck — Beschäftigung (IT-Spezialist)\nFeld 6: Genehmigungsdauer — 5 Jahre (2026-2031)",
+    "source_lang": "en",
+    "target_lang": "de",
+    "glossary_terms_applied": [
+      "Aufenthaltstitel",
+      "Aufenthaltszweck",
+      "Genehmigungsdauer"
+    ]
+  },
   "upload": {
     "status": "processed",
-    "documentId": "fallback-uuid-0000-0000",
+    "documentId": "demo-001",
     "targetLanguage": "de"
   },
   "translate": {
-    "jobId": "fallback-job-0000-0000",
+    "jobId": "demo-job-001",
     "status": "done",
     "translatedPages": [
       {
         "page": 1,
-        "text": "[STATIC FALLBACK] Die Aufenthaltserlaubnis ist fünf Jahre gültig. [truncated for demo]"
+        "text": "EU-Aufenthaltstitel-Antragsformular\n\nFeld 1: Vollständiger Name — John Smith\nFeld 2: Nationalität — Britisch\nFeld 3: Geburtsdatum — 15. März 1990\nFeld 4: Adresse in Deutschland — Hauptstraße 12, 10115 Berlin\nFeld 5: Aufenthaltszweck — Beschäftigung (IT-Spezialist)\nFeld 6: Genehmigungsdauer — 5 Jahre (2026-2031)"
       }
     ]
   }
