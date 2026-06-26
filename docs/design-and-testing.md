@@ -198,6 +198,12 @@ See: [`docs/testing/multilingual-recall.md`](testing/multilingual-recall.md) and
 
 ---
 
+### 4.8 Security Testing
+
+EvidenceEU implements a three-layer prompt injection defense (input sanitization → context isolation → audit logging) protecting the RAG pipeline against indirect injection via uploaded PDFs. The security suite comprises **33 tests** (28 unit hardening + 5 adversarial scenario tests) covering EN/DE/FR injection patterns, multi-page late injection (PoisonedRAG vector), and mixed-case evasion. Full threat model, defense architecture, EU AI Act Articles 9–17 compliance mapping, and known limitations are documented in [`docs/testing/ai-safety-posture.md`](testing/ai-safety-posture.md).
+
+---
+
 ## 5. Security & GDPR
 
 ### 5.1 Data Protection
