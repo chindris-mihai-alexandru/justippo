@@ -13,10 +13,11 @@ Sprint 3: replace in-memory job store with D1, add SSE progress streaming.
 
 from __future__ import annotations
 
-from typing import Any
+import re
+from typing import Any, Literal
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.db.d1_client import D1Client
 from app.repositories.glossary_repo import GlossaryRepo
@@ -25,17 +26,31 @@ from app.services.translation_service import TranslationService
 router = APIRouter()
 _svc = TranslationService()
 
+# UUID4 format regex (RFC 4122 variant)
+_UUID4_RE = re.compile(
+    r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$",
+    re.IGNORECASE,
+)
+
 
 class TranslationRequest(BaseModel):
     document_id: str
     source_language: str = Field(default="auto", description="ISO 639-1 or 'auto'")
-    target_language: str = Field(description="ISO 639-1: en | de | fr")
+    target_language: Literal["en", "de", "fr"] = Field(description="ISO 639-1: en | de | fr")
     preserve_layout: bool = True
     pages: list[dict[str, Any]] | None = Field(
         default=None,
         description="Pre-extracted OCR pages: [{page: int, text: str}]. "
         "If omitted, translation runs on empty content (stub mode).",
     )
+
+    @field_validator("document_id")
+    @classmethod
+    def validate_document_id(cls, v: str) -> str:
+        """Validate document_id as UUID4 format (GDPR Domain 7 — input validation)."""
+        if not _UUID4_RE.match(v):
+            raise ValueError("document_id must be a valid UUID4")
+        return v
 
 
 class TranslationResponse(BaseModel):

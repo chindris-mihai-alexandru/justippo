@@ -8,11 +8,52 @@ Responsibilities:
 - SentryMiddleware: capture unhandled 500 errors via Pyodide-safe Sentry forwarder
 """
 
+import re
 from datetime import UTC
 
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
 from starlette.responses import Response
+
+# ---------------------------------------------------------------------------
+# PII Log Sanitizer (GDPR Art. 5(1)(c) — data minimisation)
+# ---------------------------------------------------------------------------
+# Redacts query string values while preserving parameter names for debugging.
+# Example: "q=John+Doe&lang=en" → "q=[REDACTED]&lang=[REDACTED]"
+# Health endpoints are exempt (no PII in health probe params).
+
+_REDACT_QS_PATTERN = re.compile(r"=[^&\s]*")
+_HEALTH_PREFIXES = ("/health", "/api/v1/health")
+
+
+def redact_query_string(qs: str) -> str:
+    """Redact all query string values, keeping parameter names.
+
+    Args:
+        qs: Raw query string (e.g. from request.url.query or str(request.query_params)).
+
+    Returns:
+        Sanitized query string with values replaced by [REDACTED].
+    """
+    if not qs:
+        return ""
+    return _REDACT_QS_PATTERN.sub("=[REDACTED]", qs)
+
+
+def sanitize_request_url_for_logging(url_str: str) -> str:
+    """Sanitize a full URL string by redacting its query string portion.
+
+    Args:
+        url_str: Full URL string (e.g. str(request.url)).
+
+    Returns:
+        URL with query values redacted. If no query string, returns unchanged.
+    """
+    if "?" not in url_str:
+        return url_str
+    base, qs = url_str.split("?", 1)
+    return f"{base}?{redact_query_string(qs)}"
+
 
 # Paths that must always be reachable without a consent token.
 # Health probes must work for Cloudflare to detect liveness; API docs are
@@ -202,9 +243,9 @@ class SentryMiddleware(BaseHTTPMiddleware):
 
             request_ctx = {
                 "method": request.method,
-                "url": str(request.url),
+                "url": sanitize_request_url_for_logging(str(request.url)),
                 "headers": dict(request.headers),
-                "query_string": str(request.query_params),
+                "query_string": redact_query_string(str(request.query_params)),
             }
             await ship_to_sentry(exc, request_ctx)
             # Re-raise — let Starlette/FastAPI generate the 500 response.
