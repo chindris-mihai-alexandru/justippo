@@ -29,11 +29,7 @@
     "translated": "EU-Aufenthaltstitel-Antragsformular\n\nFeld 1: Vollständiger Name — John Smith\nFeld 2: Nationalität — Britisch\nFeld 3: Geburtsdatum — 15. März 1990\nFeld 4: Adresse in Deutschland — Hauptstraße 12, 10115 Berlin\nFeld 5: Aufenthaltszweck — Beschäftigung (IT-Spezialist)\nFeld 6: Genehmigungsdauer — 5 Jahre (2026-2031)",
     "source_lang": "en",
     "target_lang": "de",
-    "glossary_terms_applied": [
-      "Aufenthaltstitel",
-      "Aufenthaltszweck",
-      "Genehmigungsdauer"
-    ]
+    "glossary_terms_applied": ["Aufenthaltstitel", "Aufenthaltszweck", "Genehmigungsdauer"]
   },
   "upload": {
     "status": "processed",
