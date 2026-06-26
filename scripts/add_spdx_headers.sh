@@ -29,6 +29,7 @@ add_header_if_missing() {
             */.venv/*) continue ;;
             */.next/*) continue ;;
             *.stories.*|*.test.*|*.spec.*) continue ;;
+            */worker.py) continue ;;
         esac
 
         # Skip if already has SPDX header

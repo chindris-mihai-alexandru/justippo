@@ -67,6 +67,17 @@ See [`CONTRIBUTING.md`](../../CONTRIBUTING.md) for DCO instructions.
 
 ---
 
+## DRY Note: License File Duplication
+
+The following files contain identical license text by design (GitHub license detection requires real files, not symlinks):
+
+- `LICENSE` = `LICENSES/AGPL-3.0-or-later.txt` (AGPL-3.0 full text)
+- `frontend/LICENSE` = `LICENSES/MIT.txt` (MIT full text)
+
+This is intentional per GitHub's [repository licensing guidelines](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository). The `LICENSES/` directory follows the [REUSE 3.0 spec](https://reuse.software/spec/) for tooling; the root/`frontend/` copies ensure GitHub's licensee detector correctly identifies each component's license.
+
+---
+
 ## Distribution Checklist
 
 ### Docker Compose Bundle (includes BabelDOC sidecar)
