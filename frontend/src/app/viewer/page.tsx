@@ -75,7 +75,8 @@ function ViewerContent() {
     if (docId && target) {
       setStatus({
         phase: "error",
-        message: "Direct document loading requires a prior upload session. Please upload a document first.",
+        message:
+          "Direct document loading requires a prior upload session. Please upload a document first.",
         code: null,
       });
     } else {
@@ -95,11 +96,7 @@ function ViewerContent() {
     setStatus({ phase: "translating", data: { ...data, targetLang: newLang } });
 
     try {
-      const job = await translateDocument(
-        data.documentId,
-        newLang,
-        data.sourcePages
-      );
+      const job = await translateDocument(data.documentId, newLang, data.sourcePages);
 
       if (job.status === "failed") {
         throw new Error("Translation failed");
@@ -180,7 +177,8 @@ function ViewerContent() {
         Document Viewer
       </h1>
       <p className="text-gray-600 text-sm mb-6" data-testid="viewer-filename">
-        {data.filename} · {data.pageCount} page(s) · {data.sourceLang.toUpperCase()} → {data.targetLang.toUpperCase()}
+        {data.filename} · {data.pageCount} page(s) · {data.sourceLang.toUpperCase()} →{" "}
+        {data.targetLang.toUpperCase()}
       </p>
 
       {/* Language Selector */}
@@ -231,7 +229,10 @@ function ViewerContent() {
 
       {/* Pagination */}
       {data.pageCount > 1 && (
-        <nav className="flex items-center justify-center gap-4 mt-6" aria-label="Document page navigation">
+        <nav
+          className="flex items-center justify-center gap-4 mt-6"
+          aria-label="Document page navigation"
+        >
           <button
             type="button"
             className="px-4 py-2 border rounded text-sm disabled:opacity-50 disabled:cursor-not-allowed"
@@ -276,4 +277,3 @@ export default function ViewerPage() {
     </Suspense>
   );
 }
-

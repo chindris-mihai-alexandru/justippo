@@ -41,7 +41,11 @@ export function DocumentPanel({
       aria-live="polite"
     >
       {isLoading ? (
-        <div data-testid={`${testId}-skeleton`} className="space-y-3 animate-pulse" aria-hidden="true">
+        <div
+          data-testid={`${testId}-skeleton`}
+          className="space-y-3 animate-pulse"
+          aria-hidden="true"
+        >
           <div className="h-4 bg-gray-200 rounded w-3/4" />
           <div className="h-4 bg-gray-200 rounded w-full" />
           <div className="h-4 bg-gray-200 rounded w-5/6" />
@@ -52,7 +56,10 @@ export function DocumentPanel({
           <div className="h-4 bg-gray-200 rounded w-1/2" />
         </div>
       ) : content ? (
-        <p className="text-gray-800 whitespace-pre-wrap leading-relaxed text-sm" data-testid={`${testId}-text`}>
+        <p
+          className="text-gray-800 whitespace-pre-wrap leading-relaxed text-sm"
+          data-testid={`${testId}-text`}
+        >
           {content}
         </p>
       ) : (

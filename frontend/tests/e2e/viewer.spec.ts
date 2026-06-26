@@ -30,7 +30,10 @@ async function injectSessionData(page: Page) {
         ],
         translatedPages: [
           { page: 1, text: "EU-Aufenthaltstitel-Antragsformular. Name: John Doe." },
-          { page: 2, text: "Anhang A: Erforderliche Dokumente für grenzüberschreitende Anwendung." },
+          {
+            page: 2,
+            text: "Anhang A: Erforderliche Dokumente für grenzüberschreitende Anwendung.",
+          },
         ],
       })
     );
@@ -84,7 +87,9 @@ test.describe("Multilingual Output Viewer", () => {
     await page.getByTestId("viewer-lang").selectOption("fr");
 
     // Wait for translated content to update
-    await expect(page.getByTestId("viewer-panel-translated-text")).toContainText("Formulaire", { timeout: 10000 });
+    await expect(page.getByTestId("viewer-panel-translated-text")).toContainText("Formulaire", {
+      timeout: 10000,
+    });
 
     // Selector should show FR
     await expect(page.getByTestId("viewer-lang-select")).toHaveValue("fr");
