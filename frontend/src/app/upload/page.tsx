@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: MIT
 "use client";
+// SPDX-License-Identifier: MIT
 
 /**
  * Upload Page — Document Upload and Translation Trigger (Sprint 2)

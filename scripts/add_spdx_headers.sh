@@ -35,10 +35,11 @@ add_header_if_missing() {
             continue
         fi
 
-        # Check for shebang or encoding line on first line
+        # Check for shebang, encoding, or Next.js directive on first line
+        # "use client" and "use server" MUST remain the first line in Next.js
         _first_line=$(head -1 "$file")
         case "$_first_line" in
-            '#!'*|' -*-'*|'# -*-'*)
+            '#!'*|' -*-'*|'# -*-'*|'"use client"'|'"use server"')
                 # Insert after first line
                 printf '%s\n%s %s\n' "$_first_line" "$_comment_char" "$_header" > "$file.tmp"
                 tail -n +2 "$file" >> "$file.tmp"

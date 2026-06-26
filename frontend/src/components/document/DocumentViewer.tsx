@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: MIT
 "use client";
+// SPDX-License-Identifier: MIT
 
 /**
  * DocumentViewer — Side-by-Side Bilingual Layout (Sprint 2)

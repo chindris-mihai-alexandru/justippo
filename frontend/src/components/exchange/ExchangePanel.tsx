@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: MIT
 "use client";
+// SPDX-License-Identifier: MIT
 
 /**
  * ExchangePanel — Right-Hand Column (Sprint 2/3)

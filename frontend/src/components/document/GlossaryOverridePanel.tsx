@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: MIT
 "use client";
+// SPDX-License-Identifier: MIT
 
 /**
  * GlossaryOverridePanel — Ethical UX Disclosure Panel (Sprint 2)

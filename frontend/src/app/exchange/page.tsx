@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: MIT
 "use client";
+// SPDX-License-Identifier: MIT
 
 /**
  * Document Viewer Page — Page 2 (Sprint 2)

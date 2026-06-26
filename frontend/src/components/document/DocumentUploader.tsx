@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: MIT
 "use client";
+// SPDX-License-Identifier: MIT
 
 /**
  * DocumentUploader — Client-Side Validated Drag & Drop (Sprint 2)

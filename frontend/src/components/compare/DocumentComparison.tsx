@@ -1,5 +1,5 @@
-// SPDX-License-Identifier: MIT
 "use client";
+// SPDX-License-Identifier: MIT
 
 /**
  * DocumentComparison — Cross-border side-by-side document diff (Sprint 3)
