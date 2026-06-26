@@ -127,7 +127,7 @@ class TestTranslateEndpoints:
 
         fake_job = TranslationJob(
             job_id="job-xyz",
-            document_id="doc-001",
+            document_id="550e8400-e29b-41d4-a716-446655440000",
             source_language="en",
             target_language="de",
             status="done",
@@ -143,7 +143,7 @@ class TestTranslateEndpoints:
             response = client.post(
                 "/api/v1/translate/",
                 json={
-                    "document_id": "doc-001",
+                    "document_id": "550e8400-e29b-41d4-a716-446655440000",
                     "source_language": "en",
                     "target_language": "de",
                 },

@@ -19,7 +19,7 @@ def test_translate_document_wires_glossary_repo() -> None:
     app = _make_app()
     job = TranslationJob(
         job_id="job-1",
-        document_id="doc-1",
+        document_id="550e8400-e29b-41d4-a716-446655440000",
         source_language="de",
         target_language="en",
         status="done",
@@ -32,7 +32,7 @@ def test_translate_document_wires_glossary_repo() -> None:
         response = client.post(
             "/api/v1/translate/",
             json={
-                "document_id": "doc-1",
+                "document_id": "550e8400-e29b-41d4-a716-446655440000",
                 "source_language": "de",
                 "target_language": "en",
                 "pages": [{"page": 1, "text": "Aufenthaltstitel"}],
@@ -43,7 +43,7 @@ def test_translate_document_wires_glossary_repo() -> None:
     payload = response.json()
     assert payload["translated_pages"][0]["text"] == "residence permit"
     _, kwargs = mock_svc.translate.await_args
-    assert kwargs["document_id"] == "doc-1"
+    assert kwargs["document_id"] == "550e8400-e29b-41d4-a716-446655440000"
     assert kwargs["source_language"] == "de"
     assert kwargs["target_language"] == "en"
     assert kwargs["glossary_repo"] is not None
