@@ -15,15 +15,13 @@
  */
 
 import { useState } from "react";
+import type { DiffBlock } from "@/lib/diff";
 import styles from "./DocumentComparison.module.css";
 
-export type DiffMode = "side-by-side" | "inline" | "source-only";
+// Re-export for backward compatibility — canonical definition is in @/lib/diff (DRY)
+export type { DiffBlock };
 
-export interface DiffBlock {
-  type: "unchanged" | "added" | "removed" | "modified";
-  sourceText: string;
-  targetText?: string;
-}
+export type DiffMode = "side-by-side" | "inline" | "source-only";
 
 export interface DocumentComparisonProps {
   sourceTitle: string;
