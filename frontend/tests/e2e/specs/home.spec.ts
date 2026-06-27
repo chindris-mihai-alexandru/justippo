@@ -22,8 +22,12 @@ test.describe("Home page", () => {
     await home.goto();
     const firstQuery = home.exampleQueries.first();
     const queryText = await firstQuery.textContent();
-    await firstQuery.click();
-    await expect(home.searchInput).toHaveValue(queryText ?? "");
+    // Wrap in expect.toPass() to handle WebKit dropping synthetic events during React hydration.
+    // If the click fires before React is ready, it's dropped and the input never gets filled.
+    await expect(async () => {
+      await firstQuery.click();
+      await expect(home.searchInput).toHaveValue(queryText ?? "");
+    }).toPass({ timeout: 10_000 });
     await expect(home.searchSubmit).toBeEnabled();
   });
 });

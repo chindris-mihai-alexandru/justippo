@@ -16,6 +16,7 @@ import type { Page } from "@playwright/test";
 
 /** Set an oversized PDF (16 MB) — triggers client-side size rejection */
 export async function setOversizedFile(page: Page): Promise<void> {
+  await page.waitForTimeout(500); // Wait for React hydration
   await page.locator("#file-input").setInputFiles({
     name: "oversized.pdf",
     mimeType: "application/pdf",
@@ -33,6 +34,7 @@ export async function setOversizedFile(page: Page): Promise<void> {
 
 /** Set an unsupported file type — triggers client-side type rejection */
 export async function setUnsupportedFile(page: Page): Promise<void> {
+  await page.waitForTimeout(500); // Wait for React hydration
   await page.locator("#file-input").setInputFiles({
     name: "document.txt",
     mimeType: "text/plain",
@@ -50,6 +52,7 @@ export async function setUnsupportedFile(page: Page): Promise<void> {
 
 /** Set a valid small PDF — passes client-side validation */
 export async function setValidFile(page: Page, filename = "test.pdf"): Promise<void> {
+  await page.waitForTimeout(500); // Wait for React hydration
   await page.locator("#file-input").setInputFiles({
     name: filename,
     mimeType: "application/pdf",
