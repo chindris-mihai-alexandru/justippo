@@ -105,4 +105,7 @@ assets/media_assets.json
 # Demo artifacts (binary/large — not submitted via git)
 docs/demo/screenshots/
 docs/demo/recordings/
+
+# Test artifacts / dummy files — never committed
+*dummy*
 ci.log
