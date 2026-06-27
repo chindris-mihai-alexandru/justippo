@@ -1,7 +1,7 @@
 # EvidenceEU 🇪🇺
 
 <p align="center">
-  <img src="docs/diagrams/banner.png" alt="EvidenceEU" width="100%" />
+  <img src="assets/banner.png" alt="EvidenceEU" width="100%" />
 </p>
 
 <!-- CI/CD & Quality -->
@@ -64,7 +64,7 @@ EvidenceEU delivers three capabilities in one platform:
 
 ## Architecture
 
-![EvidenceEU Architecture](docs/diagrams/architecture.png)
+![EvidenceEU Architecture](assets/architecture.png)
 
 ---
 
@@ -270,10 +270,10 @@ evidence-eu/
 │   └── adalflow/             # Offline Text-Grad prompt optimization (not production)
 ├── scripts/
 │   └── seed_documents.py     # EU public document indexing (Reducto + multilingual)
-├── assets/                   # Project visuals (tech stack diagram, etc.)
+├── assets/                   # Project visuals (tech stack, architecture, banner, tldraw sources)
+├── assets/                   # already listed above
 ├── docs/
 │   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-013)
-│   ├── diagrams/             # Architecture, tech stack, banner PNGs + tldraw sources
 │   ├── infrastructure/       # Bun migration rollback + benchmark docs
 │   ├── planning/             # Sprint planning + task impact classification
 │   ├── security/             # GDPR compliance report
