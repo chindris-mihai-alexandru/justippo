@@ -511,6 +511,7 @@ jobs:
       - name: Push secrets to backend Worker
         run: |
           echo "$APP_SECRET_KEY"       | wrangler secret put APP_SECRET_KEY       --name evidence-eu-api &
+          echo "$CLOUDFLARE_ACCOUNT_ID"| wrangler secret put CLOUDFLARE_ACCOUNT_ID --name evidence-eu-api &
           echo "$MISTRAL_API_KEY"      | wrangler secret put MISTRAL_API_KEY      --name evidence-eu-api &
           echo "$CF_AIG_AUTHORIZATION" | wrangler secret put CF_AIG_AUTHORIZATION --name evidence-eu-api &
           echo "$FASTAPI_ORIGIN"       | wrangler secret put FASTAPI_ORIGIN       --name evidence-eu-worker &
