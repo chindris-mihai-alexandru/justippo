@@ -69,8 +69,10 @@ class Default(WorkerEntrypoint):  # type: ignore[misc]
             _bridge_env(env)
         if _asgi_app is None:
             import starlette.datastructures
+
             # Now resolves: /session/metadata/main.py → app.main
             from app.main import app as fastapi_app  # noqa: PLC0415
+            
             # Patch Starlette's Spool file size to prevent Pyodide disk I/O crash on >1MB files
             starlette.datastructures.UploadFile.spool_max_size = 100 * 1024 * 1024
 
