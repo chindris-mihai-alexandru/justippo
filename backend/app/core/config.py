@@ -25,7 +25,10 @@ class Settings(BaseSettings):
     )
     APP_DEBUG: bool = False
     APP_LOG_LEVEL: str = "info"
-    ALLOWED_ORIGINS: list[str] = ["http://localhost:3000"]
+    ALLOWED_ORIGINS: list[str] = [
+        "http://localhost:3000",
+        "https://evidence-eu-frontend.pages.dev",
+    ]
 
     # ── Database ──────────────────────────────────────────────────────────
     DATABASE_URL: str = "sqlite+aiosqlite:///./evidence_eu.db"
@@ -38,7 +41,7 @@ class Settings(BaseSettings):
     CF_AIG_AUTHORIZATION: str = ""
     CF_VECTORIZE_INDEX_NAME: str = "evidence-eu-docs"
     CLOUDFLARE_ACCOUNT_ID: str = ""
-    CLOUDFLARE_GATEWAY_ID: str = ""
+    CLOUDFLARE_GATEWAY_ID: str = "evidence-eu-gateway"
     CLOUDFLARE_API_TOKEN: str = ""
 
     # ── RAG / Vector DB ───────────────────────────────────────────────────
