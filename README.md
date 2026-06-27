@@ -42,7 +42,7 @@
 
 *The multilingual document platform for cross-border Europe, built for migrants, legal professionals, and HR teams who need to search, understand, and translate official documents across EN, DE and FR, without losing a single table or signature.*
 
-**[📋 Task Board](https://interesting-crawdad-5e0.notion.site/EvidenceEU-38cbf1cf330680aabda5e32554524599)** — 58 tasks across 4 sprints with full descriptions, assignees, and implementation evidence.
+**[📋 Task Board](https://interesting-crawdad-5e0.notion.site/EvidenceEU-38cbf1cf330680aabda5e32554524599)** — 58 tasks (46 across 3 sprints + 12 in product backlog) with full descriptions, assignees, and implementation evidence.
 
 ---
 
