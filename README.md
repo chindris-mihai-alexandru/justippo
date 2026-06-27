@@ -34,6 +34,7 @@
 
 <!-- Project -->
 [![Task Board](https://img.shields.io/badge/board-ClickUp-7B68EE)](https://app.clickup.com/90121672895/v/s/90127249325)
+[![GitHub Issues](https://img.shields.io/badge/issues-GitHub-181717?logo=github)](https://github.com/chindris-mihai-alexandru/evidence-eu/issues?q=is%3Aissue)
 [![Built with AdaL](https://img.shields.io/badge/Built%20with-AdaL-FF6F61)](https://github.com/adal-cli/)
 [![DeepWiki](https://img.shields.io/badge/DeepWiki-chindris--mihai--alexandru/evidence--eu-blue)](https://deepwiki.com/chindris-mihai-alexandru/evidence-eu)
 
