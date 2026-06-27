@@ -1,15 +1,15 @@
 # Use Case: Multilingual Document Intelligence for Cross-Border Europe
 
-**Date:** 2026-05-10
+**Date:** 2026-06-27
 **Team:** Mihai Chindriș, Karen Mariano, Ahmed Hassan, Akira Dheena
-**Status:** v3.0 — Multilingual document intelligence for cross-border Europe
+**Status:** v3.1 — Sprint 3 complete, v1.0.0 released
 **Capstone Program:** Master of Science in Software Engineering, Quantic School of Business and Technology
 
 ---
 
 ## TL;DR
 
-An AI-powered platform that helps cross-border document users — migrants, legal professionals, compliance officers, and HR departments — search, understand, and translate bureaucratic, legal, and administrative documents across EU languages with formatting preserved. Think "DeepL that doesn't break your tables" combined with a multilingual research assistant for public-sector and regulatory paperwork. 
+An AI-powered platform that helps cross-border document users — migrants, legal professionals, compliance officers, and HR departments — search, understand, and translate bureaucratic, legal, and administrative documents across EU languages with formatting preserved. Think "DeepL that doesn't break your tables" combined with a multilingual research assistant for public-sector and regulatory paperwork.
 
 ---
 
@@ -27,7 +27,7 @@ Europe has 24 official languages and one of the world's most mobile populations 
 
 4. **Document translation destroys structure:** DeepL, Google Translate, and Smartcat handle text well but annihilate document layout. Tables break, columns overflow, signatures disappear, and official stamps lose positioning. For bureaucratic and legal documents where structure carries legal meaning, this is a critical failure. Karen experienced this firsthand with German administrative documents.
 
-5. **No unified cross-border document intelligence:** The market is split between generic translators (DeepL, Google), legal-specific tools (Legora — English-first), and healthcare-specific tools (OpenEvidence — US-only). No platform combines multilingual search, layout-preserving translation, and secure cross-border exchange for the *general* cross-border document user.
+5. **No unified cross-border document intelligence:** The market is split between generic translators (DeepL, Google), legal-specific tools (Legora — English-first), and healthcare-specific tools (OpenEvidence — US-only). No platform combines multilingual search, layout-preserving translation, and secure cross-border exchange for the _general_ cross-border document user.
 
 ### Who Feels This Pain
 
@@ -44,18 +44,23 @@ Europe has 24 official languages and one of the world's most mobile populations 
 An AI-powered platform with three pillars:
 
 #### Pillar 1: Multilingual Document Search & Intelligence (RAG-powered)
+
 - Search across EU public-sector documents, regulatory filings, and administrative guidelines in any EU language
 - AI-generated answers with source citations from official EU publications and national registers
 - Query in your language, get results from documents written in others
 - Powered by Vectorize Hindsight for agent memory and learning across sessions (4-way hybrid search: semantic + BM25 + graph + temporal)
 
 #### Pillar 2: Document Translation with Formatting Preservation
+
 - Upload bureaucratic, legal, or HR documents (PDFs, scans, forms) in any EU language
 - Get translated documents that preserve the original layout, tables, columns, signatures, and formatting
 - OCR support for scanned documents (Mistral OCR + Tesseract fallback)
-- Starting with BabelDOC (current best open-source document translator), with evaluation of emerging alternatives (Doclingo, BelinDoc, Delos Trad) for long-term production use
+- MVP uses Cloudflare Workers AI m2m100-1.2b for text-block translation (EN/DE/FR, Pyodide-safe)
+- BabelDOC sidecar provides layout-preserving PDF translation (AGPL-isolated via HTTP boundary, ADR-012)
+- Side-by-side bilingual viewer (/viewer) and document comparison with diff highlighting (/compare)
 
 #### Pillar 3: Cross-Border Document Exchange & Intelligence
+
 - Securely share and review translated documents across borders
 - Structured data extraction from standardized forms (e.g., EU tax forms, social-security documents)
 - Compliance tooling for cross-border regulatory alignment
@@ -67,14 +72,14 @@ An AI-powered platform with three pillars:
 
 ### Comparable Companies
 
-| Company | Vertical | Valuation | Geography | Our Advantage |
-|---------|----------|-----------|-----------|---------------|
-| DeepL | Translation | ~$2B | Global | We preserve document formatting + domain expertise + RAG intelligence |
-| Smartcat | Translation/LSP | ~$200M | Global | We combine translation + search + secure exchange in one platform |
-| Legora | Legal AI | $5.5B | Global (English-first) | We handle cross-border multilingual legal docs with layout preservation |
-| Harvey | Legal AI | $11B | Global (English-first) | We preserve document formatting across 24 EU languages |
-| OpenEvidence | Medical AI | $12B | US only | Our multilingual architecture addresses a broader EU document intelligence market |
-| Luminance | Legal AI | ~$500M | Global | We combine legal + administrative + translation in one platform |
+| Company      | Vertical        | Valuation | Geography              | Our Advantage                                                                     |
+| ------------ | --------------- | --------- | ---------------------- | --------------------------------------------------------------------------------- |
+| DeepL        | Translation     | ~$2B      | Global                 | We preserve document formatting + domain expertise + RAG intelligence             |
+| Smartcat     | Translation/LSP | ~$200M    | Global                 | We combine translation + search + secure exchange in one platform                 |
+| Legora       | Legal AI        | $5.5B     | Global (English-first) | We handle cross-border multilingual legal docs with layout preservation           |
+| Harvey       | Legal AI        | $11B      | Global (English-first) | We preserve document formatting across 24 EU languages                            |
+| OpenEvidence | Medical AI      | $12B      | US only                | Our multilingual architecture addresses a broader EU document intelligence market |
+| Luminance    | Legal AI        | ~$500M    | Global                 | We combine legal + administrative + translation in one platform                   |
 
 ### Regulatory Tailwinds
 
@@ -94,31 +99,31 @@ An AI-powered platform with three pillars:
 
 The system is built on a layered, edge-native architecture deployed entirely on Cloudflare:
 
-| Layer | Component | Responsibilities |
-|-------|-----------|-----------------|
-| **Frontend** | Next.js 14 · Cloudflare Pages | Document search, upload, bilingual viewer, cross-border exchange UI |
-| **Proxy Worker** | TypeScript · Cloudflare Workers | Routes `/api/v1/*` to backend via Service Binding; D1 metadata binding |
-| **API Gateway** | FastAPI · Python Worker (Pyodide) | GDPR consent middleware, SSE streaming, endpoint routing |
-| **RAG Engine** | Hindsight · LangChain | 4-way hybrid search (vector + BM25 + semantic + keyword); glossary query expansion |
-| **Document Processing** | Mistral OCR · Tesseract · propella-1 0.6B · BAML Glossary | Text extraction, document classification (18 properties, 57 languages), legal term extraction |
-| **Translation Engine** | m2m100-1.2b · Cloudflare Workers AI | EN↔DE↔FR translation with domain terminology management |
-| **Secure Exchange** | Matrix Protocol | E2EE federated cross-border document exchange; TI-Messenger compatible |
-| **Storage** | ChromaDB/Vectorize · SQLite/D1 | Document embeddings, metadata, glossary, translation jobs |
+| Layer                   | Component                                                 | Responsibilities                                                                                                 |
+| ----------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| **Frontend**            | Next.js 14 App Router · Cloudflare Pages                  | Document search, upload, /viewer (side-by-side EN/DE/FR), /compare (diff highlighting), cross-border exchange UI |
+| **Proxy Worker**        | TypeScript · Cloudflare Workers                           | Routes `/api/v1/*` to backend via Service Binding; D1 metadata binding                                           |
+| **API Gateway**         | FastAPI · Python Worker (Pyodide)                         | GDPR consent middleware, SSE streaming, endpoint routing                                                         |
+| **RAG Engine**          | Hindsight · LangChain                                     | 4-way hybrid search (vector + BM25 + semantic + keyword); glossary query expansion                               |
+| **Document Processing** | Mistral OCR · Tesseract · propella-1 0.6B · BAML Glossary | Text extraction, document classification (18 properties, 57 languages), legal term extraction                    |
+| **Translation Engine**  | m2m100-1.2b · Cloudflare Workers AI                       | EN↔DE↔FR translation with domain terminology management                                                          |
+| **Secure Exchange**     | Matrix Protocol                                           | E2EE federated cross-border document exchange; TI-Messenger compatible                                           |
+| **Storage**             | ChromaDB/Vectorize · SQLite/D1                            | Document embeddings, metadata, glossary, translation jobs                                                        |
 
 ### Tech Stack (Shipped)
 
-| Category | Technology | Role |
-|----------|-----------|------|
-| **Backend** | Python 3.12 · FastAPI · Pyodide | API layer, GDPR middleware, SSE streaming |
-| **Frontend** | Next.js 14 · Cloudflare Pages | Web UI — search, upload, bilingual viewer |
-| **RAG** | Hindsight · LangChain | 4-way hybrid retrieval (vector + BM25 + semantic + graph) |
-| **Document Classification** | propella-1 0.6B · OpenEuroLLM | 18 properties · 57 languages · type/quality/language/safety/geo |
-| **OCR** | Mistral AI + Tesseract fallback | PDF and scanned document text extraction |
-| **Translation** | m2m100-1.2b · Cloudflare Workers AI | EN↔DE↔FR layout-preserving translation |
-| **Glossary** | BAML · ExtractGlossaryTerms | Type-safe legal term extraction; feeds RAG expansion |
-| **Secure Exchange** | Matrix Protocol | E2EE federated cross-border document exchange |
-| **Infrastructure** | Cloudflare Workers · D1 · Vectorize · AI Gateway | Edge compute, metadata store, embeddings, LLM proxy |
-| **CI/CD** | GitHub Actions | lint → test → coverage → deploy (~4 min warm cache) |
+| Category                    | Technology                                       | Role                                                            |
+| --------------------------- | ------------------------------------------------ | --------------------------------------------------------------- |
+| **Backend**                 | Python 3.12 · FastAPI · Pyodide                  | API layer, GDPR middleware, SSE streaming                       |
+| **Frontend**                | Next.js 14 App Router · Cloudflare Pages         | Web UI — search, upload, /viewer, /compare, exchange            |
+| **RAG**                     | Hindsight · LangChain                            | 4-way hybrid retrieval (vector + BM25 + semantic + graph)       |
+| **Document Classification** | propella-1 0.6B · OpenEuroLLM                    | 18 properties · 57 languages · type/quality/language/safety/geo |
+| **OCR**                     | Mistral AI + Tesseract fallback                  | PDF and scanned document text extraction                        |
+| **Translation**             | m2m100-1.2b · Cloudflare Workers AI              | EN↔DE↔FR layout-preserving translation                          |
+| **Glossary**                | BAML · ExtractGlossaryTerms                      | Type-safe legal term extraction; feeds RAG expansion            |
+| **Secure Exchange**         | Matrix Protocol                                  | E2EE federated cross-border document exchange                   |
+| **Infrastructure**          | Cloudflare Workers · D1 · Vectorize · AI Gateway | Edge compute, metadata store, embeddings, LLM proxy             |
+| **CI/CD**                   | GitHub Actions (self-hosted Bun + Turborepo)     | lint → test → coverage → deploy (~2.5 min warm cache)           |
 
 ---
 
@@ -126,26 +131,29 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 
 ### Capstone Handbook Requirements Checklist
 
-| Requirement | How We Address It |
-|-------------|-------------------|
-| GitHub repository with documented code | Main project repo, shared with `quantic-grader` |
-| Deployed web application | Cloudflare Pages (frontend) + Workers (API) — free tier via Students program |
-| Agile task board (Trello/Scrum Board) | Trello board with product backlog, sprint backlogs |
-| Design and testing document | Architecture decisions, patterns, deployment options, all testing documented |
-| CI/CD tools | GitHub Actions for automated testing and deployment |
-| At least 3 sprints | Planned: 3 formal sprints (see below) |
-| 15-20 min recorded demo | All 4 members present on camera with government ID, screen share of deployed app |
-| Sprint review recordings | Demo recording at end of each sprint for Product Owner |
+| Requirement                            | How We Address It                                                                |
+| -------------------------------------- | -------------------------------------------------------------------------------- |
+| GitHub repository with documented code | Main project repo, shared with `quantic-grader`                                  |
+| Deployed web application               | Cloudflare Pages (frontend) + Workers (API) — free tier via Students program     |
+| Agile task board (Trello/Scrum Board)  | ClickUp board with product backlog, sprint backlogs, and user stories            |
+| Design and testing document            | Architecture decisions, patterns, deployment options, all testing documented     |
+| CI/CD tools                            | GitHub Actions for automated testing and deployment                              |
+| At least 3 sprints                     | Planned: 3 formal sprints (see below)                                            |
+| 15-20 min recorded demo                | All 4 members present on camera with government ID, screen share of deployed app |
+| Sprint review recordings               | Demo recording at end of each sprint for Product Owner                           |
 
-### What We Will Deliver (MVP)
+### What We Delivered (MVP — Sprint 3 Complete ✅)
 
-1. **Working RAG search engine** over a curated set of EU public documents and regulatory guidelines (at least 3 languages: English, German, French)
-2. **Document translation with formatting preservation** for bureaucratic and legal documents (PDF → translated PDF with preserved layout)
-3. **Basic cross-border document viewer** demonstrating secure document exchange and review
-4. **Web interface** with SSE streaming for real-time search results
-5. **Design and testing document** (architecture decisions, patterns used, testing methodology)
-6. **Deployed application** on Cloudflare Pages + Workers (free via Students program)
-7. **Comprehensive automated test suite**
+1. **Working RAG search engine** over EU public documents in EN/DE/FR with SSE streaming and source citations ✅
+2. **Document translation** (m2m100-1.2b, EN/DE/FR) with glossary enforcement and terminology consistency ✅
+3. **Side-by-side bilingual viewer** (/viewer — DocumentPanel with ARIA, lang attributes, WCAG 2.1 AA) ✅
+4. **Cross-border document comparison** (/compare — LCS diff engine, mode toggle, accessibility) ✅
+5. **Matrix E2EE secure document exchange** (/exchange — federated, TI-Messenger compatible) ✅
+6. **GDPR compliance** (8/8 domains verified — consent middleware, audit log, PII sanitizer) ✅
+7. **3-layer prompt injection defense** (propella-1 + 16 regex patterns + delimiters + audit log, 33 tests) ✅
+8. **Design and testing document** v3.0 — 11 sections, full traceability matrix ✅
+9. **Deployed on Cloudflare Pages + Workers** — v1.0.0 released ✅
+10. **460 backend tests (92% coverage), 43 Vitest, 23 Playwright E2E** ✅
 
 ### What We Will NOT Build in Capstone
 
@@ -155,24 +163,24 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 - Mobile apps
 - Full records migration/interoperability layer
 
-### Sprint Plan (3 Sprints — Aligned with Capstone Requirements)
+### Sprint Plan (3 Sprints — Completed)
 
-| Sprint | Period | Focus | Demo Deliverable |
-|--------|--------|-------|------------------|
-| **Sprint 1** | May 18 – Jun 14 | Cloudflare infrastructure setup, RAG pipeline, data collection, EU public document indexing | Working RAG search with 1 language |
-| **Sprint 2** | Jun 15 – Jun 28 | Document translation pipeline, formatting preservation, web frontend, SSE streaming, Cloudflare integration | End-to-end demo: search + translate + deploy |
-| **Sprint 3** | Jun 29 – Jul 12 | Cross-border document viewer, Matrix protocol integration, testing, documentation, final polish | Complete deployed application |
+| Sprint       | Period          | Focus                                                                     | Outcome                                                               |
+| ------------ | --------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| **Sprint 1** | May 18 – Jun 14 | Cloudflare infrastructure, RAG pipeline, EU document corpus               | ✅ Working RAG search, OCR, SSE streaming, CI/CD                      |
+| **Sprint 2** | Jun 15 – Jun 28 | Translation pipeline, frontend, Storybook, performance testing, licensing | ✅ EN/DE/FR translation, Playwright E2E, AGPL open core, 92% coverage |
+| **Sprint 3** | Jun 29 – Jul 12 | Security hardening, GDPR, viewer/compare, Matrix, production deploy       | ✅ v1.0.0 released, all 8 GDPR domains, 33 security tests, demo ready |
 
 ### Roles & Responsibilities
 
-| Role | Member | Responsibilities |
-|------|--------|-----------------|
-| **Product Owner** | Mihai | Product vision, user stories, sprint priorities, stakeholder communication |
-| **Scrum Master** | Akira | Sprint facilitation, blocker removal, process improvement, QA coordination |
-| **Developer** | Mihai | RAG engine, backend architecture, Cloudflare infrastructure, CI/CD, Vectorize integration |
-| **Developer** | Karen | Document translation pipeline, OCR/formatting preservation, UX design, German language testing |
-| **Developer** | Ahmed | Frontend development (React or Flutter), Cloudflare Pages/Workers, API integration, deployment |
-| **Developer** | Akira | Testing framework, documentation, design & testing document, research support |
+| Role              | Member | Responsibilities                                                                               |
+| ----------------- | ------ | ---------------------------------------------------------------------------------------------- |
+| **Product Owner** | Mihai  | Product vision, user stories, sprint priorities, stakeholder communication                     |
+| **Scrum Master**  | Akira  | Sprint facilitation, blocker removal, process improvement, QA coordination                     |
+| **Developer**     | Mihai  | RAG engine, backend architecture, Cloudflare infrastructure, CI/CD, Vectorize integration      |
+| **Developer**     | Karen  | Document translation pipeline, OCR/formatting preservation, UX design, German language testing |
+| **Developer**     | Ahmed  | Frontend development (React or Flutter), Cloudflare Pages/Workers, API integration, deployment |
+| **Developer**     | Akira  | Testing framework, documentation, design & testing document, research support                  |
 
 ---
 
@@ -191,30 +199,31 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 
 ## 7. Risks & Mitigations
 
-| Risk | Likelihood | Impact | Mitigation |
-|------|-----------|--------|------------|
-| Scope creep (too many features) | High | High | Ruthless MVP scoping — 3 languages, document intelligence only, no healthcare features in capstone |
-| Translation quality for domain-specific terms | Medium | Medium | Start with general bureaucratic/legal language (lower bar than clinical); iterate with user feedback; terminology management via Hindsight memory |
-| GDPR compliance complexity | Medium | Medium | Use synthetic/public data for capstone, local LLM deployment option, Cloudflare's GDPR-compliant edge infrastructure |
-| Limited access to European public documents | Low | Medium | EU publications are openly available; start with EUR-Lex, national registers, and openly published guidelines |
-| Team coordination across time zones | Low | Medium | Weekly sync + async collaboration tools (tldraw, Slack) |
-| BabelDOC limitations long-term | Medium | Low | Evaluate alternatives during Sprint 2; modular architecture allows swapping |
-| Cloudflare Students eligibility (non-US) | Medium | Low | Cloudflare free tier still generous; fallback to Render/Railway if Students program unavailable |
+| Risk                                          | Likelihood | Impact | Mitigation                                                                                                                                        |
+| --------------------------------------------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scope creep (too many features)               | High       | High   | Ruthless MVP scoping — 3 languages, document intelligence only, no healthcare features in capstone                                                |
+| Translation quality for domain-specific terms | Medium     | Medium | Start with general bureaucratic/legal language (lower bar than clinical); iterate with user feedback; terminology management via Hindsight memory |
+| GDPR compliance complexity                    | Medium     | Medium | Use synthetic/public data for capstone, local LLM deployment option, Cloudflare's GDPR-compliant edge infrastructure                              |
+| Limited access to European public documents   | Low        | Medium | EU publications are openly available; start with EUR-Lex, national registers, and openly published guidelines                                     |
+| Team coordination across time zones           | Low        | Medium | Weekly sync + async collaboration tools (tldraw, Slack)                                                                                           |
+| BabelDOC limitations long-term                | Medium     | Low    | Evaluate alternatives during Sprint 2; modular architecture allows swapping                                                                       |
+| Cloudflare Students eligibility (non-US)      | Medium     | Low    | Cloudflare free tier still generous; fallback to Render/Railway if Students program unavailable                                                   |
 
 ---
 
 ## 8. Advisory Network & External Resources
 
-| Contact | Organization | How They Can Help | Relationship |
-|---------|-------------|-------------------|-------------|
-| **Chris Latimer** | Vectorize (Hindsight) | RAG pipeline architecture, agent memory setup, hybrid search implementation | Mihai's 1st-degree LinkedIn connection; previously invited Mihai to contribute to Hindsight repo |
-| **Maria Sukhareva** | AI Realist (independent researcher) | Applied AI research guidance, no-hype technical assessment, NLP expertise, German market insights | Mihai's 1st-degree LinkedIn connection; AI researcher based in Nuremberg, Germany |
-| **Legora team** | Legora ($5.5B legal AI) | Legal AI landscape insights; Legal AI Scholars Program for academic institutions | Potential outreach via their academic program (legora.com/academic) |
-| **Dr. Robert Steele** | Quantic Faculty | Capstone guidance, academic requirements, project scoping | Faculty advisor |
+| Contact               | Organization                        | How They Can Help                                                                                 | Relationship                                                                                     |
+| --------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| **Chris Latimer**     | Vectorize (Hindsight)               | RAG pipeline architecture, agent memory setup, hybrid search implementation                       | Mihai's 1st-degree LinkedIn connection; previously invited Mihai to contribute to Hindsight repo |
+| **Maria Sukhareva**   | AI Realist (independent researcher) | Applied AI research guidance, no-hype technical assessment, NLP expertise, German market insights | Mihai's 1st-degree LinkedIn connection; AI researcher based in Nuremberg, Germany                |
+| **Legora team**       | Legora ($5.5B legal AI)             | Legal AI landscape insights; Legal AI Scholars Program for academic institutions                  | Potential outreach via their academic program (legora.com/academic)                              |
+| **Dr. Robert Steele** | Quantic Faculty                     | Capstone guidance, academic requirements, project scoping                                         | Faculty advisor                                                                                  |
 
 ### Research Component
 
 This project has a genuine research dimension:
+
 - **Multilingual document RAG:** How to build retrieval systems that work across languages with domain-specific terminology
 - **Document layout preservation in translation:** An unsolved problem at the intersection of OCR, NLP, and layout analysis
 - **Cross-border secure document exchange:** Practical implementation of federated, E2EE document sharing via Matrix protocol
@@ -235,28 +244,25 @@ The Odoo concept was evaluated and rejected during Sprint 1 planning — the tea
 
 ---
 
-## 11. Domain & Branding (To Be Decided)
+## 11. Branding
 
-- **Working name:** EvidenceEU
-- **Domain status:** `evidence.eu` is **taken** (confirmed via .eu registrar lookup)
-- **Top contenders:**
-  - `docuflow.eu` — evokes document processing and cross-border flow
-  - `crosslingo.eu` — emphasizes multilingual crossing
-  - `paperbridge.eu` — bureaucratic paperwork + cross-border bridge
-- **Other alternatives:** `evidenceai.eu`, `euevidence.eu`
-- **Note:** A company website is not required for the capstone. Domain decision deferred.
+- **Name:** EvidenceEU (confirmed)
+- **Deployed at:** [https://evidence-eu-frontend.pages.dev](https://evidence-eu-frontend.pages.dev)
+- **Domain:** `evidence.eu` is taken. `EvidenceEU` as the platform name is sufficient for capstone scope. Domain registration deferred to post-graduation commercial launch.
 
 ---
 
 ## 12. Video & Presentation
 
-For the capstone, a **15-20 minute recorded demo** is required with:
-- All team members present and visible on camera
-- Government-issued ID shown to camera
+A **15-20 minute recorded demo** is required for capstone submission with:
+
+- All team members present and visible on camera with government-issued ID
 - Screen share of the deployed, working application
 - Demonstration of all functional capabilities
 
-Additionally, a NotebookLM-generated video overview of this use case document can be created to share with the team asynchronously. For the team decision meeting, the **Explainer** format with **Whiteboard** visual style is recommended.
+Demo preparation: [`docs/demo/recording-plan.md`](docs/demo/recording-plan.md) — minute-by-minute plan with speaker assignments and per-segment fallback actions.
+
+Demo script: [`docs/demo/demo-script.md`](docs/demo/demo-script.md) — 15-step EN→DE pipeline walkthrough.
 
 ---
 
@@ -277,4 +283,4 @@ Additionally, a NotebookLM-generated video overview of this use case document ca
 
 ---
 
-*This document is a living draft. Version 3.0 — cross-border document intelligence platform for EU migrants, legal professionals, and HR departments.*
+_Version 3.1 — Sprint 3 complete. v1.0.0 released 2026-06-27. Cross-border document intelligence platform for EU migrants, legal professionals, and HR departments._
