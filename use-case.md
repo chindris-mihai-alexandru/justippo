@@ -135,7 +135,7 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 | -------------------------------------- | -------------------------------------------------------------------------------- |
 | GitHub repository with documented code | Main project repo, shared with `quantic-grader`                                  |
 | Deployed web application               | Cloudflare Pages (frontend) + Workers (API) — free tier via Students program     |
-| Agile task board (Trello/Scrum Board)  | ClickUp board with product backlog, sprint backlogs, and user stories            |
+| Agile task board (Trello/Scrum Board)  | Notion board (public) + ClickUp (team) — 58 cards, 12 user stories, 4 sprint lists |
 | Design and testing document            | Architecture decisions, patterns, deployment options, all testing documented     |
 | CI/CD tools                            | GitHub Actions for automated testing and deployment                              |
 | At least 3 sprints                     | Planned: 3 formal sprints (see below)                                            |
