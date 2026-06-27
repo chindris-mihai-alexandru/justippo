@@ -174,27 +174,31 @@ export async function uploadDocument(
   });
 
   if (!res.ok) {
-    console.warn("API failed, falling back to static demo data:", res.statusText);
-    const fallbackRes = await fetch("/demo-fallback.json");
-    const fallbackData = await fallbackRes.json();
-    const doc = fallbackData.document;
-    return {
-      documentId: doc.id,
-      pageCount: 1,
-      pages: [
-        {
-          page: 1,
-          text: doc.ocr_text,
-          confidence: doc.confidence,
-        }
-      ],
-      classification: {
-        documentType: "form",
-        languageCode: "en",
-        qualityScore: 1.0,
-        confidence: 0.95,
-      },
-    };
+    if (process.env.NEXT_PUBLIC_DEMO_MODE === "true") {
+      console.warn("API failed, falling back to static demo data:", res.statusText);
+      const fallbackRes = await fetch("/demo-fallback.json");
+      const fallbackData = await fallbackRes.json();
+      const doc = fallbackData.document;
+      return {
+        documentId: doc.id,
+        pageCount: 1,
+        pages: [
+          {
+            page: 1,
+            text: doc.ocr_text,
+            confidence: doc.confidence,
+          },
+        ],
+        classification: {
+          documentType: "form",
+          languageCode: "en",
+          qualityScore: 1.0,
+          confidence: 0.95,
+        },
+      };
+    }
+    const err = (await res.json().catch(() => ({}))) as { detail?: string };
+    throw new Error(err.detail || `Upload failed (${res.status})`);
   }
 
   const data = (await res.json()) as {
@@ -240,16 +244,20 @@ export async function translateDocument(
   });
 
   if (!res.ok) {
-    console.warn("Translation failed, falling back to static demo data:", res.statusText);
-    const fallbackRes = await fetch("/demo-fallback.json");
-    const fallbackData = await fallbackRes.json();
-    const data = fallbackData.translate;
-    return {
-      jobId: data.job_id,
-      status: data.status as TranslationJobType["status"],
-      translatedPages: data.translated_pages,
-      downloadUrl: data.download_url,
-    };
+    if (process.env.NEXT_PUBLIC_DEMO_MODE === "true") {
+      console.warn("Translation failed, falling back to static demo data:", res.statusText);
+      const fallbackRes = await fetch("/demo-fallback.json");
+      const fallbackData = await fallbackRes.json();
+      const data = fallbackData.translate;
+      return {
+        jobId: data.jobId,
+        status: data.status as TranslationJobType["status"],
+        translatedPages: data.translatedPages,
+        downloadUrl: data.downloadUrl,
+      };
+    }
+    const err = (await res.json().catch(() => ({}))) as { detail?: string };
+    throw new Error(err.detail || `Translation failed (${res.status})`);
   }
 
   const data = (await res.json()) as {
