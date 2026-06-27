@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     APP_LOG_LEVEL: str = "info"
     ALLOWED_ORIGINS: list[str] = [
         "http://localhost:3000",
-        "https://evidence-eu-frontend.pages.dev"
+        "https://evidence-eu-frontend.pages.dev",
     ]
 
     # ── Database ──────────────────────────────────────────────────────────
