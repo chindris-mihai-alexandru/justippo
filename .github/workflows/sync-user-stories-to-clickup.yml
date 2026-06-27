@@ -257,6 +257,18 @@ jobs:
           _, issue = gh_request("GET", f"/issues/{ISSUE_NUMBER}")
           task_id = MAPPED_TASK_ID or find_task_id_comment(issue)
 
+          # On label/unlabel events, only sync tags on existing tasks — never create new tasks.
+          # Creating tasks on label events causes duplicate ClickUp tasks when batch-labeling.
+          if EVENT_ACTION in {"labeled", "unlabeled"}:
+              if task_id:
+                  print(f"Label event: syncing tags only for existing task {task_id}.")
+                  sync_tags(task_id, issue)
+                  sync_assignees(task_id, issue)
+                  print(f"ClickUp tag sync complete for issue #{ISSUE_NUMBER}: {task_id}")
+              else:
+                  print(f"Label event: no ClickUp task mapped for issue #{ISSUE_NUMBER}; skipping.")
+              sys.exit(0)
+
           if not task_id and EVENT_ACTION in {"closed", "reopened"}:
               print(f"No ClickUp task mapped for issue #{ISSUE_NUMBER}; skipping status-only sync.")
               sys.exit(0)
