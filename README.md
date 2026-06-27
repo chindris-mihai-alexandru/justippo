@@ -33,7 +33,7 @@
 [![BrowserStack](https://img.shields.io/badge/BrowserStack-cross--browser%20E2E-F86014?logo=browserstack&logoColor=white)](https://www.browserstack.com)
 
 <!-- Project -->
-[![Task Board](https://img.shields.io/badge/board-ClickUp-7B68EE)](https://app.clickup.com/90121672895/v/f/901211405830/90127249325)
+[![Task Board](https://img.shields.io/badge/board-ClickUp-7B68EE)](https://app.clickup.com/90121672895/v/s/90127249325)
 [![Built with AdaL](https://img.shields.io/badge/Built%20with-AdaL-FF6F61)](https://github.com/adal-cli/)
 [![DeepWiki](https://img.shields.io/badge/DeepWiki-chindris--mihai--alexandru/evidence--eu-blue)](https://deepwiki.com/chindris-mihai-alexandru/evidence-eu)
 
@@ -259,7 +259,7 @@ evidence-eu/
 │   └── wrangler.toml
 ├── frontend/                 # Next.js 14 App Router frontend (Bun 1.3 + Turborepo)
 │   ├── src/
-│   │   ├── app/              # Pages: /, /search, /upload, /exchange
+│   │   ├── app/              # Pages: /, /search, /upload, /viewer, /compare, /exchange
 │   │   ├── components/       # UI components with Storybook stories
 │   │   ├── lib/api.ts        # Typed API client
 │   │   └── types/index.ts    # Shared TypeScript types
@@ -295,7 +295,7 @@ evidence-eu/
 |--------|-------|-------------|
 | **Sprint 1** | May 5 – Jun 1 | Cloudflare infra, [Hindsight](https://hindsight.vectorize.io) RAG pipeline, EU public document corpus (55 docs, EN/DE/FR), SSE streaming search, OCR service (Mistral + Tesseract fallback), GDPRConsentMiddleware, health/upload/search endpoints, CI/CD pipeline |
 | **Sprint 2** | Jun 2 – Jun 29 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), [Reducto](https://reducto.ai) public-corpus OCR (ADR-009), [BAML](https://boundaryml.com) glossary extraction (ADR-010), glossary D1 persistence + translation-time injection, Storybook 8.6 + [Chromatic](https://www.chromatic.com) a11y CI (ADR-011), frontend–backend connection ([#19](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/19)), Playwright E2E 54 tests ([#36](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/36)), translation accuracy test suite, performance test suite (k6 + Locust), WCAG 2.1 AA a11y (33/33), 3-way OCR benchmark ([#37](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/37)), Bun 1.3.14 + Turborepo migration (CI/CD 3.8× faster), wrangler 4.x upgrade, SRS v1.4 finalized |
-| **Sprint 3** | Jun 25 – Jul 12 | Matrix protocol E2EE, cross-border document comparison, production deploy, security review, final D&T document, capstone demo, v1.0.0 release |
+| **Sprint 3** | Jun 29 – Jul 12 | Prompt injection hardening (33 tests), GDPR finalization (8/8 domains), AGPL-3.0 open core licensing, multilingual viewer (/viewer), document comparison (/compare, LCS diff), Matrix E2EE, production deploy (v1.0.0), Final D&T document v3.0, capstone demo |
 
 ---
 
@@ -345,6 +345,9 @@ evidence-eu/
 | Translation Test Cases | [docs/testing/translation-test-cases.yaml](docs/testing/translation-test-cases.yaml) | EN↔DE↔FR accuracy test definitions |
 | Bun Migration Rollback | [docs/infrastructure/bun-migration-rollback.md](docs/infrastructure/bun-migration-rollback.md) | Step-by-step rollback to Node.js/npm (~25 min) |
 | Bun Migration Benchmarks | [docs/infrastructure/bun-migration-benchmark.md](docs/infrastructure/bun-migration-benchmark.md) | CI pipeline before/after comparison (3.8× faster) |
+| AI Safety Posture | [docs/testing/ai-safety-posture.md](docs/testing/ai-safety-posture.md) | 3-layer prompt injection defense, EU AI Act Articles 9–17 compliance |
+| Submission Manifest | [docs/submission/manifest.md](docs/submission/manifest.md) | All capstone submission artifacts in one place |
+| Demo Script | [docs/demo/demo-script.md](docs/demo/demo-script.md) | 15-step EN→DE pipeline demo script with fallback plan |
 
 ---
 
