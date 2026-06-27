@@ -33,6 +33,7 @@
 [![BrowserStack](https://img.shields.io/badge/BrowserStack-cross--browser%20E2E-F86014?logo=browserstack&logoColor=white)](https://www.browserstack.com)
 
 <!-- Project -->
+[![Task Board](https://img.shields.io/badge/board-Notion-000000?logo=notion)](https://www.notion.so/38cbf1cf330681b484d0c68d7fc9505c)
 [![Task Board](https://img.shields.io/badge/board-ClickUp-7B68EE)](https://app.clickup.com/90121672895/v/s/90127249325)
 [![GitHub Issues](https://img.shields.io/badge/issues-GitHub-181717?logo=github)](https://github.com/chindris-mihai-alexandru/evidence-eu/issues?q=is%3Aissue)
 [![Built with AdaL](https://img.shields.io/badge/Built%20with-AdaL-FF6F61)](https://github.com/adal-cli/)
