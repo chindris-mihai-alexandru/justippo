@@ -22,7 +22,7 @@ The platform is deployed as an edge-native stack on Cloudflare Workers (Python b
 | ---------------------------- | --------------------------------------------- | ------------- |
 | Backend test coverage        | **92%** (460 passed, 37 skipped)              | ≥70% (NFR-07) |
 | Frontend unit tests (Vitest) | **43/43 passing**                             | —             |
-| Playwright E2E tests         | **23 tests** (5 specs)                        | —             |
+| Playwright E2E tests         | **53 tests** (6 specs)                        | —             |
 | Security tests               | **33 passing** (28 hardening + 5 adversarial) | —             |
 | Storybook component stories  | **12 stories** with axe-core a11y             | —             |
 | GDPR compliance domains      | **8/8 ✅ PASS**                               | All domains   |
@@ -125,6 +125,12 @@ FastAPI Application       (GDPRConsentMiddleware → routers → services → AI
 | `GET`  | `/api/v1/search/`         | ✅ Live (SSE) | FR-05, FR-06, FR-07, NFR-01 |
 | `POST` | `/api/v1/translate/`      | ✅ Live       | FR-03, FR-04                |
 | `GET`  | `/api/v1/exchange/`       | ✅ Live       | FR-11                       |
+
+### 3.4 UI Wireframes
+
+The UI architecture follows a clean, two-column layout for complex interactions, paired with a modern Matrix-federated modal for authentication. The core upload and exchange flow is wireframed below:
+
+![UI Wireframes - Upload and Exchange Flow](wireframes/sprint-1-upload-flow.png)
 
 ---
 

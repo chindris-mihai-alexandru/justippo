@@ -31,6 +31,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { DocumentPanel } from "@/components/viewer/DocumentPanel";
 import { LanguageSelector } from "@/components/viewer/LanguageSelector";
+import { useAuthGuard } from "@/hooks/useAuthGuard";
 import { translateDocument } from "@/lib/api";
 import type { PageContent, SupportedLanguage } from "@/types";
 
@@ -261,6 +262,9 @@ function ViewerContent() {
 }
 
 export default function ViewerPage() {
+  const { authGate } = useAuthGuard("/viewer");
+  if (authGate) return authGate;
+
   return (
     <Suspense
       fallback={

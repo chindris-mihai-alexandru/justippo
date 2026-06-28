@@ -17,6 +17,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { MatrixLoginModal } from "./MatrixLoginModal";
 import styles from "./NavigationBar.module.css";
 
 const NAV_LINKS = [
@@ -33,6 +35,8 @@ export function NavigationBar() {
   const pathname = usePathname();
   const [activeLang, setActiveLang] = useState<(typeof LANGUAGES)[number]>("EN");
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [showLoginModal, setShowLoginModal] = useState(false);
+  const { isAuthenticated, session, logout } = useAuth();
 
   return (
     <nav className={styles["nav-shell"]} aria-label="Primary navigation">
@@ -100,6 +104,31 @@ export function NavigationBar() {
               </button>
             ))}
           </div>
+
+          {/* Auth Button */}
+          {isAuthenticated ? (
+            <button
+              id="nav-btn-logout"
+              type="button"
+              onClick={logout}
+              className={styles["nav-auth-btn"]}
+            >
+              👤 {session!.displayName} · Sign out
+            </button>
+          ) : (
+            <button
+              id="nav-btn-login"
+              type="button"
+              onClick={() => setShowLoginModal(true)}
+              className={styles["nav-auth-btn"]}
+            >
+              Sign in
+            </button>
+          )}
+
+          {showLoginModal && (
+            <MatrixLoginModal redirectTo={pathname} onClose={() => setShowLoginModal(false)} />
+          )}
 
           {/* Mobile hamburger */}
           <button

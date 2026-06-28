@@ -11,6 +11,7 @@
  */
 
 import { test, expect, type Page } from "@playwright/test";
+import { injectAuthSession } from "../fixtures/auth";
 
 async function injectCompareData(page: Page) {
   await page.goto("/upload");
@@ -44,6 +45,10 @@ async function injectCompareData(page: Page) {
 }
 
 test.describe("Cross-Border Document Comparison", () => {
+  test.beforeEach(async ({ page }) => {
+    await injectAuthSession(page);
+  });
+
   test("compare page loads with two panels", async ({ page }) => {
     await injectCompareData(page);
     await page.goto("/compare");

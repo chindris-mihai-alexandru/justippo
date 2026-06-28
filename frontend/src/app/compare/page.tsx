@@ -20,6 +20,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { DocumentComparison, type DiffBlock } from "@/components/compare/DocumentComparison";
+import { useAuthGuard } from "@/hooks/useAuthGuard";
 import { computeDiff } from "@/lib/diff";
 import type { PageContent, SupportedLanguage } from "@/types";
 
@@ -141,6 +142,9 @@ function CompareContent() {
 }
 
 export default function ComparePage() {
+  const { authGate } = useAuthGuard("/compare");
+  if (authGate) return authGate;
+
   return (
     <Suspense
       fallback={

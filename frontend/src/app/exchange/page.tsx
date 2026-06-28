@@ -14,6 +14,7 @@ import styles from "./DocumentViewerPage.module.css";
 import { useState, useEffect } from "react";
 import { DocumentViewer } from "@/components/document/DocumentViewer";
 import { ExchangePanel } from "@/components/exchange/ExchangePanel";
+import { useAuthGuard } from "@/hooks/useAuthGuard";
 import type { PageContent } from "@/types";
 import Link from "next/link";
 
@@ -45,6 +46,9 @@ export default function DocumentViewerPage() {
       // sessionStorage unavailable or corrupt
     }
   }, []);
+
+  const { authGate } = useAuthGuard("/exchange");
+  if (authGate) return authGate;
 
   const filename = docData?.filename ?? "uploaded_document";
   const totalPages = docData?.pageCount ?? 1;

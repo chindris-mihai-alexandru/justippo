@@ -1,0 +1,177 @@
+/* MatrixLoginModal.module.css */
+.modal-backdrop {
+  /* Native dialog backdrop handles most of this, but we can style the dialog element itself */
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.5); /* Fallback */
+  backdrop-filter: blur(4px);
+  padding: 1rem;
+  border: none;
+}
+
+.modal-dialog {
+  border: none;
+  background: transparent;
+  padding: 0;
+  max-width: 480px;
+  width: 100%;
+}
+
+.modal-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+}
+
+.modal-content {
+  background: var(--surface-bg, #ffffff);
+  border-radius: var(--radius-lg, 0.75rem);
+  box-shadow: var(
+    --shadow-xl,
+    0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 10px 10px -5px rgba(0, 0, 0, 0.04)
+  );
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.modal-header {
+  padding: 1.5rem 1.5rem 1rem;
+  border-bottom: 1px solid var(--border-color, #e5e7eb);
+}
+
+.modal-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary, #111827);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.modal-body {
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
+
+.form-label {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary, #374151);
+}
+
+.form-input {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border-color, #d1d5db);
+  border-radius: var(--radius-md, 0.375rem);
+  font-size: 0.875rem;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--primary-color, #2563eb);
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.gdpr-group {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding: 0.75rem;
+  background: var(--surface-hover, #f3f4f6);
+  border-radius: var(--radius-md, 0.375rem);
+}
+
+.gdpr-checkbox {
+  margin-top: 0.125rem;
+}
+
+.gdpr-label {
+  font-size: 0.875rem;
+  color: var(--text-secondary, #374151);
+  line-height: 1.4;
+}
+
+.gdpr-link {
+  color: var(--primary-color, #2563eb);
+  text-decoration: underline;
+}
+
+.modal-actions {
+  padding: 1.25rem 1.5rem;
+  background: var(--surface-alt, #f9fafb);
+  border-top: 1px solid var(--border-color, #e5e7eb);
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+.btn {
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: var(--radius-md, 0.375rem);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-secondary {
+  background: transparent;
+  border: 1px solid var(--border-color, #d1d5db);
+  color: var(--text-primary, #374151);
+}
+
+.btn-secondary:hover {
+  background: var(--surface-hover, #f3f4f6);
+}
+
+.btn-primary {
+  background: var(--primary-color, #2563eb);
+  border: 1px solid transparent;
+  color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-dark, #1d4ed8);
+}
+
+.btn-primary:disabled {
+  background: var(--text-muted, #9ca3af);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.modal-footer {
+  padding: 0.75rem 1.5rem;
+  background: var(--surface-bg, #ffffff);
+  border-top: 1px solid var(--border-color, #e5e7eb);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--text-muted, #6b7280);
+}
+
+.footer-item {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
