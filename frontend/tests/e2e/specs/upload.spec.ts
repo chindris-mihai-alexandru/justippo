@@ -2,8 +2,12 @@ import { test, expect } from "@playwright/test";
 import { UploadPage } from "../pages/upload-page";
 import { mockUploadSuccess, mockUploadError } from "../fixtures/api-mocks";
 import { setOversizedFile, setUnsupportedFile, setValidFile } from "../fixtures/sample-files";
+import { injectAuthSession } from "../fixtures/auth";
 
 test.describe("Upload → OCR → translation flow", () => {
+  test.beforeEach(async ({ page }) => {
+    await injectAuthSession(page);
+  });
   test("rejects oversized files client-side without network call", async ({ page }) => {
     // Ensure no network call is made — unfulfilled route would throw if called
     const upload = new UploadPage(page);

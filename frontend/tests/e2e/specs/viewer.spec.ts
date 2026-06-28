@@ -11,6 +11,7 @@
  */
 
 import { test, expect, type Page } from "@playwright/test";
+import { injectAuthSession } from "../fixtures/auth";
 
 // Helper: inject sessionStorage with mock document data before navigating to /viewer
 async function injectSessionData(page: Page) {
@@ -41,6 +42,10 @@ async function injectSessionData(page: Page) {
 }
 
 test.describe("Multilingual Output Viewer", () => {
+  test.beforeEach(async ({ page }) => {
+    await injectAuthSession(page);
+  });
+
   test("viewer page loads with correct layout", async ({ page }) => {
     await injectSessionData(page);
     await page.goto("/viewer");
