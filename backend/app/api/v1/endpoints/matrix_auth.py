@@ -51,12 +51,12 @@ async def matrix_login(
     redirect_uri: str = "https://evidence-eu-frontend.pages.dev/auth/callback",
 ) -> Response:
     """Initiate Matrix OAuth 2.0 PKCE flow.
-    
+
     Generates:
     - state token (CSRF protection)
     - code_verifier (PKCE)
     - code_challenge (PKCE)
-    
+
     Returns 302 redirect to Matrix homeserver authorization endpoint.
     """
     if not settings.ENABLE_MATRIX_EXCHANGE:
@@ -64,18 +64,21 @@ async def matrix_login(
             status_code=403,
             detail="Matrix authentication is disabled (Sprint 3 feature)",
         )
-    
+
     # Generate PKCE parameters
     state = secrets.token_urlsafe(32)
     code_verifier = secrets.token_urlsafe(64)
-    
+
     # Calculate code_challenge (S256)
     import base64
     import hashlib
-    code_challenge = base64.urlsafe_b64encode(
-        hashlib.sha256(code_verifier.encode()).digest()
-    ).decode().rstrip("=")
-    
+
+    code_challenge = (
+        base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode()).digest())
+        .decode()
+        .rstrip("=")
+    )
+
     # Store state (5 minute expiration)
     expires_at = int(time.time()) + 300
     _oauth_states[state] = {
@@ -83,7 +86,7 @@ async def matrix_login(
         "expires_at": expires_at,
         "redirect_uri": redirect_uri,
     }
-    
+
     # Build Matrix OAuth URL
     auth_url = (
         f"{settings.MATRIX_HOMESERVER_URL}/_matrix/client/v3/login"
@@ -95,7 +98,7 @@ async def matrix_login(
         f"&code_challenge={code_challenge}"
         f"&code_challenge_method=S256"
     )
-    
+
     return Response(
         status_code=302,
         headers={"Location": auth_url},
@@ -111,7 +114,7 @@ async def matrix_callback(
     error: str | None = None,
 ) -> MatrixTokenResponse:
     """Handle Matrix OAuth callback.
-    
+
     Exchanges authorization code for access token.
     Validates state token (CSRF protection).
     Returns JWT for frontend authentication.
@@ -121,28 +124,28 @@ async def matrix_callback(
             status_code=403,
             detail="Matrix authentication is disabled",
         )
-    
+
     # Validate state token
     if state not in _oauth_states:
         raise HTTPException(
             status_code=400,
             detail="Invalid or expired state parameter",
         )
-    
+
     state_data = _oauth_states.pop(state)
     if time.time() > state_data["expires_at"]:
         raise HTTPException(
             status_code=400,
             detail="State token expired",
         )
-    
+
     # Exchange code for token (simplified - actual Matrix OAuth implementation needed)
     # In production, this would call the Matrix token endpoint with:
     # - code
     # - code_verifier
     # - client_id
     # - redirect_uri
-    
+
     # For now, return a mock response (Sprint 2 stub)
     return MatrixTokenResponse(
         access_token="sprint-2-demo-token",
@@ -158,7 +161,7 @@ async def refresh_token(
     refresh_token: str,
 ) -> MatrixTokenResponse:
     """Refresh expired access token.
-    
+
     Note: Matrix OAuth refresh tokens are optional.
     Implement if homeserver supports refresh_token grant.
     """
@@ -167,7 +170,7 @@ async def refresh_token(
             status_code=403,
             detail="Matrix authentication is disabled",
         )
-    
+
     # Stub implementation - actual refresh logic needed
     raise HTTPException(
         status_code=501,
@@ -180,7 +183,7 @@ async def logout(
     request: Request,
 ) -> dict[str, str]:
     """Clear Matrix session.
-    
+
     Invalidates access token and clears session cookies.
     """
     # Stub implementation - actual logout logic needed

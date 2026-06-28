@@ -213,14 +213,10 @@ class TestGetRoomEventsHappyPath:
 
         with patch("app.api.v1.endpoints.exchange.MatrixClient") as MockClient:
             instance = MockClient.return_value
-            instance.get_room_events = AsyncMock(
-                side_effect=MatrixClientError("retrieval failed")
-            )
+            instance.get_room_events = AsyncMock(side_effect=MatrixClientError("retrieval failed"))
             instance.close = AsyncMock()
 
-            response = client_with_matrix.get(
-                "/api/v1/exchange/rooms/!room:matrix.org/events"
-            )
+            response = client_with_matrix.get("/api/v1/exchange/rooms/!room:matrix.org/events")
 
             assert response.status_code == 502
             assert "Matrix event retrieval failed" in response.json()["detail"]
@@ -232,9 +228,7 @@ class TestGetRoomEventsHappyPath:
             instance.get_room_events = AsyncMock(side_effect=RuntimeError("boom"))
             instance.close = AsyncMock()
 
-            response = client_with_matrix.get(
-                "/api/v1/exchange/rooms/!room:matrix.org/events"
-            )
+            response = client_with_matrix.get("/api/v1/exchange/rooms/!room:matrix.org/events")
 
             assert response.status_code == 502
             assert "RuntimeError" in response.json()["detail"]

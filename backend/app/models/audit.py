@@ -54,7 +54,9 @@ class AuditEvent(BaseModel):
     action: AuditAction
     resource_type: str = Field(description="Resource category: 'document' | 'room' | 'session'")
     resource_id: str = Field(description="Room ID, event ID, or session identifier")
-    metadata: dict[str, Any] = Field(default_factory=dict, description="Context: filename, mime_type, participant_count")
+    metadata: dict[str, Any] = Field(
+        default_factory=dict, description="Context: filename, mime_type, participant_count"
+    )
     jurisdiction: str = Field(default="EU", description="Data residency region from config")
 
 
