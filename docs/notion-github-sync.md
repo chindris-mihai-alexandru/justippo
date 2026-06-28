@@ -26,6 +26,7 @@ The database supports multiple Kanban views:
 | Board (default) | — | https://app.notion.com/p/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d |
 | Board by Status | Task Status (To Do / In Progress / Done) | https://app.notion.com/p/38cbf1cf330681b484d0c68d7fc9505c?v=38dbf1cf330681b183fa000c3a30406c |
 | Board by Sprint | Sprint (Sprint 1/2/3/Backlog) | https://app.notion.com/p/38cbf1cf330681b484d0c68d7fc9505c?v=38dbf1cf33068105aba3000cd092ec9e |
+| My Tasks | Table view (filter by Assignees) | https://app.notion.com/p/38cbf1cf330681b484d0c68d7fc9505c?v=38dbf1cf3306810da3c3000cc6011619 |
 
 ## Automated Behavior
 
