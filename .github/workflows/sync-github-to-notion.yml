@@ -32,6 +32,7 @@ jobs:
           import json
           import os
           import re
+          import time
           import urllib.request
           import urllib.error
 
@@ -68,6 +69,38 @@ jobs:
                   raise
 
 
+          def notion_query_all(database_id, filter_obj=None):
+              """Query Notion database with pagination."""
+              body = {}
+              if filter_obj:
+                  body["filter"] = filter_obj
+              all_results = []
+              start_cursor = None
+              while True:
+                  if start_cursor:
+                      body["start_cursor"] = start_cursor
+                  _, page = notion_request("POST", f"/databases/{database_id}/query", body)
+                  all_results.extend(page.get("results", []))
+                  if not page.get("has_more"):
+                      break
+                  start_cursor = page.get("next_cursor")
+                  time.sleep(0.35)  # Notion rate limit: 3 req/s
+              return all_results
+
+
+          def find_page_by_url(issue_url):
+              """Find Notion page by exact GitHub URL match."""
+              pages = notion_query_all(NOTION_DATABASE_ID, {
+                  "property": "GitHub",
+                  "rich_text": {"contains": issue_url}
+              })
+              for page in pages:
+                  rt = page.get("properties", {}).get("GitHub", {}).get("rich_text", [])
+                  if rt and rt[0].get("plain_text", "") == issue_url:
+                      return page["id"]
+              return None
+
+
           def gh_request(method, path, payload=None):
               data = json.dumps(payload).encode() if payload else None
               headers = {
@@ -83,9 +116,14 @@ jobs:
                   method=method,
                   headers=headers,
               )
-              with urllib.request.urlopen(req, timeout=30) as resp:
-                  raw = resp.read().decode("utf-8")
-                  return json.loads(raw) if raw else {}
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as resp:
+                      raw = resp.read().decode("utf-8")
+                      return json.loads(raw) if raw else {}
+              except urllib.error.HTTPError as exc:
+                  raw = exc.read().decode("utf-8", errors="replace")
+                  print(f"GitHub {method} {path} failed HTTP {exc.code}: {raw[:500]}")
+                  raise
 
 
           # Fetch GitHub issue
@@ -99,14 +137,10 @@ jobs:
 
           # For label/unlabel events, only update status on existing pages
           if EVENT_ACTION in ("labeled", "unlabeled"):
-              _, query = notion_request("POST", f"/databases/{NOTION_DATABASE_ID}/query", {
-                  "filter": {"property": "GitHub", "rich_text": {"contains": issue_url}}
-              })
-              results = query.get("results", [])
-              if not results:
+              page_id = find_page_by_url(issue_url)
+              if not page_id:
                   print(f"Label event: no Notion page for issue #{ISSUE_NUMBER}; skipping.")
                   exit(0)
-              page_id = results[0]["id"]
               print(f"Label event: updating status for page {page_id}.")
               notion_request("PATCH", f"/pages/{page_id}", {
                   "properties": {"Status": {"select": {"name": notion_status}}}
@@ -115,14 +149,10 @@ jobs:
 
           # For closed/reopened events without a mapped page, skip
           if EVENT_ACTION in ("closed", "reopened"):
-              _, query = notion_request("POST", f"/databases/{NOTION_DATABASE_ID}/query", {
-                  "filter": {"property": "GitHub", "rich_text": {"contains": issue_url}}
-              })
-              results = query.get("results", [])
-              if not results:
+              page_id = find_page_by_url(issue_url)
+              if not page_id:
                   print(f"No Notion page for issue #{ISSUE_NUMBER}; skipping status-only sync.")
                   exit(0)
-              page_id = results[0]["id"]
               print(f"Updating existing page {page_id} for issue #{ISSUE_NUMBER}.")
               notion_request("PATCH", f"/pages/{page_id}", {
                   "properties": {"Status": {"select": {"name": notion_status}}}
@@ -130,13 +160,9 @@ jobs:
               exit(0)
 
           # For opened/edited: search for existing, create or update
-          _, query = notion_request("POST", f"/databases/{NOTION_DATABASE_ID}/query", {
-              "filter": {"property": "GitHub", "rich_text": {"contains": issue_url}}
-          })
-          results = query.get("results", [])
+          page_id = find_page_by_url(issue_url)
 
-          if results:
-              page_id = results[0]["id"]
+          if page_id:
               print(f"Updating existing page {page_id} for issue #{ISSUE_NUMBER}.")
               notion_request("PATCH", f"/pages/{page_id}", {
                   "properties": {"Status": {"select": {"name": notion_status}}}
