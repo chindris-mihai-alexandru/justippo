@@ -17,15 +17,12 @@ from __future__ import annotations
 
 import secrets
 import time
-from typing import Annotated
-from urllib.parse import urlencode
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.security import HTTPBearer
 from pydantic import BaseModel
 
 from app.core.config import settings
-from app.core.dependencies import require_feature
 
 router = APIRouter(prefix="/auth/matrix", tags=["auth"])
 security = HTTPBearer(auto_error=False)
@@ -73,8 +70,8 @@ async def matrix_login(
     code_verifier = secrets.token_urlsafe(64)
     
     # Calculate code_challenge (S256)
-    import hashlib
     import base64
+    import hashlib
     code_challenge = base64.urlsafe_b64encode(
         hashlib.sha256(code_verifier.encode()).digest()
     ).decode().rstrip("=")
