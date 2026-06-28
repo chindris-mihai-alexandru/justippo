@@ -198,5 +198,4 @@ Legal and operational references:
 - [ADR-006](ADR-006-pdf-extraction-license.md) — PDF extraction license
 - GitHub: [#42](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/42) — Licensing decision
 - GitHub: [#45](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/45) — BabelDOC sidecar runtime
-- ClickUp: [869dpa9u5](https://app.clickup.com/t/869dpa9u5) — BabelDOC sidecar task
 - BabelDOC upstream: [funstory-ai/BabelDOC](https://github.com/funstory-ai/BabelDOC)

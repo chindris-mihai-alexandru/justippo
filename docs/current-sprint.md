@@ -48,12 +48,12 @@
 
 ---
 
-## ClickUp Board
+## Notion Board
 
-| List     | ID             | URL                                                    |
-| -------- | -------------- | ------------------------------------------------------ |
-| Sprint 2 | `901218355210` | https://app.clickup.com/90121672895/v/o/f/901211405830 |
-| Sprint 3 | `901218355212` | https://app.clickup.com/90121672895/v/o/f/901211405830 |
+| View     | URL                                                                                                                               |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Overview | https://interesting-crawdad-5e0.notion.site/EvidenceEU-38cbf1cf330680aabda5e32554524599                                           |
+| Board    | https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d                 |
 
 ---
 

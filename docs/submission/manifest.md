@@ -27,7 +27,6 @@
 ### 3. Agile Task Board
 
 - **Notion (public — no account required):** https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf3306818685b7000cab2cbd53&pvs=74
-- **ClickUp (team working board):** https://app.clickup.com/90121672895/v/s/90127249325
 - **GitHub Issues:** https://github.com/chindris-mihai-alexandru/evidence-eu/issues?q=is%3Aissue+is%3Aclosed
 
 ### 4. Design & Testing Document

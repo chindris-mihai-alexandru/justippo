@@ -1,0 +1,114 @@
+name: Sync GitHub Issues → Notion
+
+on:
+  issues:
+    types: [opened, edited, labeled, unlabeled, reopened, closed]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: "GitHub issue number to sync to Notion"
+        required: true
+        type: string
+
+jobs:
+  sync:
+    runs-on: [self-hosted, macOS, ARM64]
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout (for shared API helpers)
+        uses: actions/checkout@v6
+
+      - name: Sync GitHub issue to Notion
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          EVENT_ACTION: ${{ github.event.action || 'workflow_dispatch' }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+        run: |
+          if [ -z "$NOTION_TOKEN" ]; then
+            echo "NOTION_TOKEN secret is not configured."
+            exit 1
+          fi
+
+          if [ -z "$ISSUE_NUMBER" ]; then
+            echo "No issue number provided."
+            exit 1
+          fi
+
+          source "${{ github.workspace }}/.github/notion-api.sh"
+
+          # Get the GitHub issue
+          ISSUE_JSON=$(gh_request "GET" "/issues/$ISSUE_NUMBER")
+          issue_title=$(echo "$ISSUE_JSON" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('title','Untitled'))")
+          issue_state=$(echo "$ISSUE_JSON" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('state','unknown'))")
+          issue_url=$(echo "$ISSUE_JSON" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('html_url',''))")
+
+          # Query Notion database for existing page by GitHub URL
+          QUERY_RESPONSE=$(query_by_github_url "$NOTION_DATABASE_ID" "$issue_url")
+          NOTION_PAGE_ID=$(echo "$QUERY_RESPONSE" | python3 -c "import json,sys; d=json.load(sys.stdin); results=d.get('results',[]); print(results[0]['id'] if results else '')")
+
+          # Map GitHub state to Notion status
+          if [ "$issue_state" = "closed" ]; then
+            NOTION_STATUS="Done"
+          else
+            NOTION_STATUS="In Progress"
+          fi
+
+          # For label/unlabel events, only update status on existing pages
+          if [ "$EVENT_ACTION" = "labeled" ] || [ "$EVENT_ACTION" = "unlabeled" ]; then
+            if [ -z "$NOTION_PAGE_ID" ]; then
+              echo "Label event: no Notion page mapped for issue #$ISSUE_NUMBER; skipping."
+              exit 0
+            fi
+            echo "Label event: updating status only for existing page $NOTION_PAGE_ID."
+            update_page_status "$NOTION_PAGE_ID" "$NOTION_STATUS"
+            exit 0
+          fi
+
+          # For closed/reopened events without a mapped page, skip
+          if [ -z "$NOTION_PAGE_ID" ] && { [ "$EVENT_ACTION" = "closed" ] || [ "$EVENT_ACTION" = "reopened" ]; }; then
+            echo "No Notion page mapped for issue #$ISSUE_NUMBER; skipping status-only sync."
+            exit 0
+          fi
+
+          if [ -n "$NOTION_PAGE_ID" ]; then
+            echo "Updating existing Notion page $NOTION_PAGE_ID from GitHub issue #$ISSUE_NUMBER."
+            update_page_status "$NOTION_PAGE_ID" "$NOTION_STATUS"
+          else
+            echo "Creating new Notion page for GitHub issue #$ISSUE_NUMBER."
+            # Create new page with basic properties
+            properties=$(cat <<EOF
+{
+  "Name": {
+    "title": [
+      {
+        "text": {
+          "content": "$issue_title"
+        }
+      }
+    ]
+  },
+  "GitHub": {
+    "rich_text": [
+      {
+        "text": {
+          "content": "$issue_url"
+        }
+      }
+    ]
+  },
+  "Status": {
+    "select": {
+      "name": "$NOTION_STATUS"
+    }
+  }
+}
+EOF
+            )
+            create_page "$NOTION_DATABASE_ID" "$issue_title" "$properties"
+          fi
+
+          echo "Notion sync complete for issue #$ISSUE_NUMBER."

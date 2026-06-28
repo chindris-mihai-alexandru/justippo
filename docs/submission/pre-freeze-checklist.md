@@ -51,8 +51,8 @@ The final pass of this checklist runs the week of July 7–12 before tagging `v1
 - [ ] All Sprint 2 issues closed (or explicitly deferred with a reason comment)
 - [ ] All Sprint 3 issues closed (or explicitly deferred with a reason comment)
 - [ ] Any deferred items have a comment explaining why and that they are post-capstone
-- [ ] `sync-clickup.yml` has propagated all closures to ClickUp board
-  - ClickUp board: https://app.clickup.com/90121672895/v/o/f/901211405830
+- [ ] `sync-notion-to-github.yml` has propagated all closures to Notion board
+  - Notion board: https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d
 
 ---
 
@@ -63,8 +63,8 @@ The final pass of this checklist runs the week of July 7–12 before tagging `v1
   - Video link: _(paste here before submission)_
 - [ ] **GitHub repo** shared with `quantic-grader`
   - Settings → Collaborators → Add → `quantic-grader`
-- [ ] **ClickUp board URL** included in submission form:
-  https://app.clickup.com/90121672895/v/o/f/901211405830
+- [ ] **Notion board URL** included in submission form:
+  https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d
 - [ ] **Design & Testing doc** link included in submission form
 - [ ] Submission form filled and submitted before **23:59 July 12, 2026**
 

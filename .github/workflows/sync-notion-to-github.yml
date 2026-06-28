@@ -1,0 +1,112 @@
+name: Sync Notion → GitHub Issues
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: notion-reverse-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: [self-hosted, macOS, ARM64]
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout (for shared API helpers)
+        uses: actions/checkout@v6
+
+      - name: Close GitHub issues for completed Notion tasks
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          source "${{ github.workspace }}/.github/notion-api.sh"
+
+          # Query all Notion pages with Status = "Done"
+          BODY='{"filter":{"property":"Status","select":{"equals":"Done"}}}'
+          NOTION_RESPONSE=$(notion_request "POST" "/databases/$NOTION_DATABASE_ID/query" "$BODY")
+          RESULTS=$(echo "$NOTION_RESPONSE" | tail -n1)
+
+          CLOSED=0
+          SKIPPED=0
+          ERRORS=0
+
+          for PAGE_ID in $(echo "$RESULTS" | python3 -c "
+import json, sys
+d = json.load(sys.stdin)
+for r in d.get('results', []):
+    print(r['id'])
+"); do
+            # Get the GitHub URL from the page
+            PAGE_JSON=$(get_page "$PAGE_ID")
+            ISSUE_URL=$(echo "$PAGE_JSON" | python3 -c "
+import json, sys
+d = json.load(sys.stdin)
+rt = d.get('properties',{}).get('GitHub',{}).get('rich_text',[])
+print(rt[0].get('plain_text','') if rt else '')
+")
+
+            if [ -z "$ISSUE_URL" ]; then
+              echo "Page $PAGE_ID has no GitHub URL — skipping."
+              SKIPPED=$((SKIPPED+1))
+              continue
+            fi
+
+            # Extract issue number from URL
+            ISSUE_NUM=$(echo "$ISSUE_URL" | python3 -c "
+import sys, re
+url = sys.stdin.read().strip()
+m = re.search(r'/issues/(\d+)', url)
+print(m.group(1) if m else '')
+")
+
+            if [ -z "$ISSUE_NUM" ]; then
+              echo "Could not extract issue number from $ISSUE_URL — skipping."
+              SKIPPED=$((SKIPPED+1))
+              continue
+            fi
+
+            # Check if already closed
+            GH_STATE=$(curl -s \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$REPO/issues/$ISSUE_NUM" \
+              | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('state','unknown'))" 2>/dev/null)
+
+            if [ "$GH_STATE" = "closed" ]; then
+              SKIPPED=$((SKIPPED+1))
+              continue
+            fi
+
+            echo "Notion page $PAGE_ID is Done → closing GitHub issue #$ISSUE_NUM"
+
+            curl -s -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$REPO/issues/$ISSUE_NUM/comments" \
+              -d "{\"body\":\"✅ Closed automatically — corresponding Notion page \`$PAGE_ID\` was marked Done. Synced by \`sync-notion-to-github.yml\`.\"}" \
+              > /dev/null
+
+            HTTP=$(curl -s -o /dev/null -w "%{http_code}" \
+              -X PATCH \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/$REPO/issues/$ISSUE_NUM" \
+              -d '{"state":"closed"}')
+
+            if [ "$HTTP" = "200" ]; then
+              echo "  ✅ GitHub issue #$ISSUE_NUM closed"
+              CLOSED=$((CLOSED+1))
+            else
+              echo "  ❌ Failed to close GitHub issue #$ISSUE_NUM (HTTP $HTTP)"
+              ERRORS=$((ERRORS+1))
+            fi
+          done
+
+          echo ""
+          echo "Summary: closed=$CLOSED skipped=$SKIPPED errors=$ERRORS"
