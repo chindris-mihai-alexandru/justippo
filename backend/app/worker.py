@@ -48,10 +48,12 @@ _ENV_BINDINGS = [
     "MISTRAL_API_KEY",
     "CF_WORKERS_AI_API_TOKEN",
     "MATRIX_ACCESS_TOKEN",
+    "MATRIX_HOMESERVER_URL",
+    "MATRIX_DEVICE_ID",
     "HINDSIGHT_API_URL",
     "SENTRY_DSN",
     "DATADOG_API_KEY",
-]
+
 
 
 def _bridge_env(env: Any) -> None:
