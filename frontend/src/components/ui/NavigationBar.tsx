@@ -127,10 +127,7 @@ export function NavigationBar() {
           )}
 
           {showLoginModal && (
-            <MatrixLoginModal
-              redirectTo={pathname}
-              onClose={() => setShowLoginModal(false)}
-            />
+            <MatrixLoginModal redirectTo={pathname} onClose={() => setShowLoginModal(false)} />
           )}
 
           {/* Mobile hamburger */}

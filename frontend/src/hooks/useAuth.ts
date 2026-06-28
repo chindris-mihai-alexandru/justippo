@@ -40,7 +40,7 @@ export function useAuth() {
 
     // Listen for our custom auth event (same window)
     window.addEventListener(AUTH_EVENT_TYPE, syncSession);
-    
+
     // Listen for cross-tab storage events (different window, same origin)
     // Note: sessionStorage is per-tab, but we include this for robustness
     // if future requirements change to localStorage.

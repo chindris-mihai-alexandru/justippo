@@ -15,7 +15,7 @@ export function MatrixLoginModal({ redirectTo, onClose }: MatrixLoginModalProps)
   const dialogRef = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const { login } = useAuth();
-  
+
   const [homeserver, setHomeserver] = useState("matrix.org");
   const [username, setUsername] = useState("");
   const [gdprConsent, setGdprConsent] = useState(false);
@@ -25,7 +25,7 @@ export function MatrixLoginModal({ redirectTo, onClose }: MatrixLoginModalProps)
     if (dialogRef.current && !dialogRef.current.open) {
       dialogRef.current.showModal();
     }
-    
+
     // Prevent scrolling on the body when modal is open
     document.body.style.overflow = "hidden";
     return () => {
@@ -64,8 +64,8 @@ export function MatrixLoginModal({ redirectTo, onClose }: MatrixLoginModalProps)
   };
 
   return (
-    <dialog 
-      ref={dialogRef} 
+    <dialog
+      ref={dialogRef}
       className={styles["modal-dialog"]}
       onCancel={(e) => {
         e.preventDefault();
@@ -124,7 +124,10 @@ export function MatrixLoginModal({ redirectTo, onClose }: MatrixLoginModalProps)
               />
               <label htmlFor="matrix-gdpr-consent" className={styles["gdpr-label"]}>
                 I consent to the processing of my data in accordance with the{" "}
-                <a href="#" className={styles["gdpr-link"]}>Privacy Policy</a> and GDPR Article 5.
+                <a href="#" className={styles["gdpr-link"]}>
+                  Privacy Policy
+                </a>{" "}
+                and GDPR Article 5.
               </label>
             </div>
           </div>
