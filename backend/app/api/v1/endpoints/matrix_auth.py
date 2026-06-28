@@ -28,7 +28,7 @@ router = APIRouter(prefix="/auth/matrix", tags=["auth"])
 security = HTTPBearer(auto_error=False)
 
 # In-memory state store for development (replace with D1 in production)
-_oauth_states: dict[str, dict[str, str | int]] = {}
+_oauth_states: dict[str, dict[str, str | float]] = {}
 
 
 class OAuthState(BaseModel):
@@ -80,7 +80,7 @@ async def matrix_login(
     )
 
     # Store state (5 minute expiration)
-    expires_at = int(time.time()) + 300
+    expires_at = time.time() + 300
     _oauth_states[state] = {
         "code_verifier": code_verifier,
         "expires_at": expires_at,
@@ -133,7 +133,7 @@ async def matrix_callback(
         )
 
     state_data = _oauth_states.pop(state)
-    if time.time() > state_data["expires_at"]:
+    if time.time() > float(state_data["expires_at"]):
         raise HTTPException(
             status_code=400,
             detail="State token expired",
