@@ -10,6 +10,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DocumentUploader } from "@/components/document/DocumentUploader";
+import { useAuthGuard } from "@/hooks/useAuthGuard";
 import { uploadDocument, translateDocument } from "@/lib/api";
 import type { SupportedLanguage } from "@/types";
 
@@ -30,6 +31,9 @@ type UploadPageStatus =
 export default function UploadPage() {
   const router = useRouter();
   const [status, setStatus] = useState<UploadPageStatus>({ phase: "idle", targetLang: "en" });
+  const { authGate } = useAuthGuard("/upload");
+
+  if (authGate) return authGate;
 
   function handleLangChange(lang: SupportedLanguage) {
     setStatus((prev) => ({ ...prev, targetLang: lang }));
