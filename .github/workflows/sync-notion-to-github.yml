@@ -105,9 +105,9 @@ jobs:
                   raise
 
 
-          # Query Notion for all pages with Status = "Done"
+          # Query Notion for all pages with Completed = true
           pages = notion_query_all(NOTION_DATABASE_ID, {
-              "filter": {"property": "Status", "select": {"equals": "Done"}}
+              "property": "Completed", "checkbox": {"equals": True}
           })
 
           closed = 0
