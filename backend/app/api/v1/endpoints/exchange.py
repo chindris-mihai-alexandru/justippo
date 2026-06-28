@@ -19,8 +19,11 @@ from typing import Any
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from pydantic import BaseModel
 
+from app.core.config import settings
 from app.core.dependencies import require_feature
 from app.integrations.matrix.client import MatrixClient, MatrixClientError
+from app.models.audit import AuditAction
+from app.services.audit_service import AuditService
 
 router = APIRouter()
 
@@ -75,12 +78,21 @@ async def send_document(
         raise HTTPException(status_code=422, detail="Uploaded file is empty")
 
     client = MatrixClient()
+    audit = AuditService(d1=None, jurisdiction=settings.DATA_RESIDENCY_REGION)
     try:
         event_id = await client.send_document(
             room_id=room_id,
             doc_bytes=doc_bytes,
             filename=filename,
             mime_type=mime_type,
+        )
+        # GDPR Article 30: log document access event
+        await audit.log_event(
+            actor_id="@system:internal",
+            action=AuditAction.DOCUMENT_SEND,
+            resource_type="document",
+            resource_id=event_id,
+            metadata={"filename": filename, "mime_type": mime_type, "room_id": room_id},
         )
     except MatrixClientError as e:
         raise HTTPException(
@@ -119,8 +131,17 @@ async def create_room(request: RoomCreateRequest) -> dict[str, str]:
     _validate_matrix_user_ids(request.participants)
 
     client = MatrixClient()
+    audit = AuditService(d1=None, jurisdiction=settings.DATA_RESIDENCY_REGION)
     try:
         room_id = await client.create_secure_room(request.participants)
+        # GDPR Article 30: log room creation event
+        await audit.log_event(
+            actor_id="@system:internal",
+            action=AuditAction.ROOM_CREATE,
+            resource_type="room",
+            resource_id=room_id,
+            metadata={"participant_count": len(request.participants)},
+        )
     except MatrixClientError as e:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
@@ -150,8 +171,17 @@ async def get_room_events(room_id: str, limit: int = 20) -> list[dict[str, Any]]
     limit = min(max(limit, 1), 100)
 
     client = MatrixClient()
+    audit = AuditService(d1=None, jurisdiction=settings.DATA_RESIDENCY_REGION)
     try:
         events = await client.get_room_events(room_id=room_id, limit=limit)
+        # GDPR Article 30: log event retrieval for audit trail
+        await audit.log_event(
+            actor_id="@system:internal",
+            action=AuditAction.ROOM_EVENTS_READ,
+            resource_type="room",
+            resource_id=room_id,
+            metadata={"event_count": len(events), "limit": limit},
+        )
     except MatrixClientError as e:
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,

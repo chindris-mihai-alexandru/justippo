@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-27
 **Team:** Mihai Chindriș, Karen Mariano, Ahmed Hassan, Akira Dheena
-**Status:** v3.1 — Sprint 3 complete, v1.0.0 released
+**Status:** v3.2 — Sprint 3 complete, v1.0.0 released + GDPR audit logging
 **Capstone Program:** Master of Science in Software Engineering, Quantic School of Business and Technology
 
 ---
@@ -149,7 +149,7 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 3. **Side-by-side bilingual viewer** (/viewer — DocumentPanel with ARIA, lang attributes, WCAG 2.1 AA) ✅
 4. **Cross-border document comparison** (/compare — LCS diff engine, mode toggle, accessibility) ✅
 5. **Matrix E2EE secure document exchange** (/exchange — federated, TI-Messenger compatible) ✅
-6. **GDPR compliance** (8/8 domains verified — consent middleware, audit log, PII sanitizer) ✅
+6. **GDPR compliance** (8/8 domains verified — consent middleware, Article 30 audit log with pseudonymization, PII sanitizer) ✅
 7. **3-layer prompt injection defense** (propella-1 + 16 regex patterns + delimiters + audit log, 33 tests) ✅
 8. **Design and testing document** v3.0 — 11 sections, full traceability matrix ✅
 9. **Deployed on Cloudflare Pages + Workers** — v1.0.0 released ✅
@@ -283,4 +283,4 @@ Demo script: [`docs/demo/demo-script.md`](docs/demo/demo-script.md) — 15-step 
 
 ---
 
-_Version 3.1 — Sprint 3 complete. v1.0.0 released 2026-06-27. Cross-border document intelligence platform for EU migrants, legal professionals, and HR departments._
+_Version 3.2 — Sprint 3 complete. v1.0.0 released 2026-06-27. GDPR audit logging added 2026-06-29. Cross-border document intelligence platform for EU migrants, legal professionals, and HR departments._

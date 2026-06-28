@@ -1,6 +1,6 @@
 # Current Sprint — Sprint 3 Final
 
-**Last updated:** 2026-06-27 — v1.0.0 tagged, all Sprint 3 issues closed
+**Last updated:** 2026-06-29 — GDPR audit logging added post-v1.0.0
 **Status:** 🎉 Sprint 3 complete — v1.0.0 released, submission in progress
 
 ---
@@ -70,6 +70,21 @@
 - [ ] #29: Record 15–20 min demo video, upload, add link to manifest + GitHub Release
 - [ ] #30: Submit on Quantic dashboard (portal submission)
 - [ ] Archive this file → `docs/planning/sprints/sprint-3-final.md` at project completion
+
+---
+
+## Post-v1.0.0 Enhancements
+
+### GDPR Article 30 Audit Logging (2026-06-29)
+
+Added full GDPR Article 30 compliant audit logging for the Matrix document exchange endpoints:
+
+- **`app/models/audit.py`** — `AuditAction` enum (DOCUMENT_SENT, ROOM_CREATED, EVENTS_ACCESSED, etc.), `AuditEvent` and `AuditLogEntry` Pydantic models
+- **`app/services/audit_service.py`** — `AuditService` with D1 storage, graceful degradation (logs warnings if D1 unavailable), right-to-erasure pseudonymization (Article 17)
+- **`app/api/v1/endpoints/exchange.py`** — Audit logging integrated into all 3 exchange endpoints (send_document, create_room, get_room_events)
+- **`tests/unit/test_audit.py`** — 20 tests for audit model + service
+- **`tests/unit/test_exchange_happy.py`** — 11 tests for exchange happy paths + error handling + audit integration
+- **72 Matrix + audit tests passing**, 100% coverage on exchange.py, audit.py, audit_service.py, matrix_auth.py
 
 ---
 

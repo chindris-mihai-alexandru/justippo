@@ -87,6 +87,9 @@ dev = [
 ]
 
 [dependency-groups]
+matrix = [
+    "matrix-nio>=0.25.2",
+]
 rag = [
     "baml-py==0.222.0",
 ]
