@@ -9,7 +9,7 @@ GitHub Issues are the source of truth for EvidenceEU user stories. Notion mirror
 | Name | title | Issue title |
 | Status | select | Sprint assignment (Sprint 1/2/3, Product Backlog) |
 | Completed | checkbox | Tracks issue completion (synced from GitHub state) |
-| GitHub | rich_text | Link back to the GitHub issue |
+| GitHub | rich_text | Issue ref in `#N` format (e.g. `#38`, `#43, #44, #26`) |
 | Priority | select | Issue priority |
 | Description | rich_text | Issue body |
 | Tags | multi_select | Labels |
@@ -27,7 +27,8 @@ GitHub Issues are the source of truth for EvidenceEU user stories. Notion mirror
 `sync-notion-to-github.yml` handles Notion → GitHub status sync:
 
 - Queries Notion for all pages with `Completed = true`
-- Closes the corresponding GitHub issue via the `GitHub` property URL
+- Extracts issue numbers from `#N` refs in the `GitHub` property
+- Closes each referenced GitHub issue (skips already-closed issues)
 
 No task map file is needed — the database is queried directly via the Notion API.
 
