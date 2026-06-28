@@ -11,11 +11,13 @@ GitHub Issues are the source of truth for EvidenceEU user stories. Notion mirror
 | Sprint | select | Sprint assignment (Sprint 1/2/3, Backlog) |
 | Completed | checkbox | Legacy — kept for backward compatibility |
 | GitHub | rich_text | Issue ref in `#N` format (e.g. `#38`, `#43, #44, #26`) |
-| Status | select | **Deprecated** — use Sprint instead |
-| Priority | select | Issue priority |
+| Status | select | **Deprecated** — delete manually, use Sprint instead |
+| Priority | select | Issue priority (Critical/High/Medium/Low) |
 | Description | rich_text | Issue body |
 | Tags | multi_select | Labels |
 | Assignees | multi_select | Team members |
+| Due Date | date | Task deadline |
+| Story Points | select | Estimate (1/2/3/5/8/13) |
 
 ## Board Views
 
