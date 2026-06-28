@@ -88,15 +88,21 @@ jobs:
               return all_results
 
 
-          def find_page_by_url(issue_url):
-              """Find Notion page by exact GitHub URL match."""
+          def find_page_by_issue_number(issue_number):
+              """Find Notion page by GitHub issue number (#N format)."""
+              ref = f"#{issue_number}"
               pages = notion_query_all(NOTION_DATABASE_ID, {
                   "property": "GitHub",
-                  "rich_text": {"contains": issue_url}
+                  "rich_text": {"contains": ref}
               })
               for page in pages:
                   rt = page.get("properties", {}).get("GitHub", {}).get("rich_text", [])
-                  if rt and rt[0].get("plain_text", "") == issue_url:
+                  if not rt:
+                      continue
+                  text = rt[0].get("plain_text", "")
+                  # Handle multi-issue refs: "#43, #44, #26" or single "#38"
+                  refs = [r.strip() for r in text.split(",")]
+                  if ref in refs:
                       return page["id"]
               return None
 
@@ -143,7 +149,7 @@ jobs:
 
           # For label/unlabel events, only update status on existing pages
           if EVENT_ACTION in ("labeled", "unlabeled"):
-              page_id = find_page_by_url(issue_url)
+              page_id = find_page_by_issue_number(ISSUE_NUMBER)
               if not page_id:
                   print(f"Label event: no Notion page for issue #{ISSUE_NUMBER}; skipping.")
                   exit(0)
@@ -153,7 +159,7 @@ jobs:
 
           # For closed/reopened events without a mapped page, skip
           if EVENT_ACTION in ("closed", "reopened"):
-              page_id = find_page_by_url(issue_url)
+              page_id = find_page_by_issue_number(ISSUE_NUMBER)
               if not page_id:
                   print(f"No Notion page for issue #{ISSUE_NUMBER}; skipping status-only sync.")
                   exit(0)
@@ -162,7 +168,7 @@ jobs:
               exit(0)
 
           # For opened/edited: search for existing, create or update
-          page_id = find_page_by_url(issue_url)
+          page_id = find_page_by_issue_number(ISSUE_NUMBER)
 
           if page_id:
               print(f"Updating existing page {page_id} for issue #{ISSUE_NUMBER}.")
@@ -173,7 +179,7 @@ jobs:
                   "parent": {"database_id": NOTION_DATABASE_ID},
                   "properties": {
                       "Name": {"title": [{"text": {"content": issue_title}}]},
-                      "GitHub": {"rich_text": [{"text": {"content": issue_url}}]},
+                      "GitHub": {"rich_text": [{"text": {"content": f"#{ISSUE_NUMBER}"}}]},
                       "Completed": {"checkbox": completed},
                   },
               })

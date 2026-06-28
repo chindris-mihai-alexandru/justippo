@@ -119,39 +119,39 @@ jobs:
               try:
                   props = page.get("properties", {})
                   rt = props.get("GitHub", {}).get("rich_text", [])
-                  issue_url = rt[0].get("plain_text", "") if rt else ""
+                  gh_text = rt[0].get("plain_text", "") if rt else ""
 
-                  if not issue_url:
-                      print(f"Page {page_id} has no GitHub URL — skipping.")
+                  if not gh_text:
+                      print(f"Page {page_id} has no GitHub ref — skipping.")
                       skipped += 1
                       continue
 
-                  m = re.search(r"/issues/(\d+)", issue_url)
-                  if not m:
-                      print(f"Could not extract issue number from {issue_url} — skipping.")
+                  # Handle #N format (single or comma-separated): "#43, #44, #26"
+                  issue_nums = re.findall(r"#(\d+)", gh_text)
+                  if not issue_nums:
+                      print(f"No issue numbers in '{gh_text}' — skipping.")
                       skipped += 1
                       continue
 
-                  issue_num = m.group(1)
+                  for issue_num in issue_nums:
+                      # Check if already closed
+                      issue = gh_request("GET", f"/issues/{issue_num}")
+                      if issue.get("state") == "closed":
+                          skipped += 1
+                          continue
 
-                  # Check if already closed
-                  issue = gh_request("GET", f"/issues/{issue_num}")
-                  if issue.get("state") == "closed":
-                      skipped += 1
-                      continue
+                      print(f"Notion page {page_id} is Done → closing GitHub issue #{issue_num}")
 
-                  print(f"Notion page {page_id} is Done → closing GitHub issue #{issue_num}")
-
-                  gh_request("POST", f"/issues/{issue_num}/comments", {
-                      "body": (
-                          f"✅ Closed automatically — corresponding Notion page `{page_id}` "
-                          "was marked Done. Synced by `sync-notion-to-github.yml`."
-                      )
-                  })
-                  gh_request("PATCH", f"/issues/{issue_num}", {"state": "closed"})
-                  print(f"  ✅ GitHub issue #{issue_num} closed")
-                  closed += 1
-                  time.sleep(0.5)  # GitHub rate limit: 5000 req/hour
+                      gh_request("POST", f"/issues/{issue_num}/comments", {
+                          "body": (
+                              f"✅ Closed automatically — corresponding Notion page `{page_id}` "
+                              "was marked Done. Synced by `sync-notion-to-github.yml`."
+                          )
+                      })
+                      gh_request("PATCH", f"/issues/{issue_num}", {"state": "closed"})
+                      print(f"  ✅ GitHub issue #{issue_num} closed")
+                      closed += 1
+                      time.sleep(0.5)  # GitHub rate limit: 5000 req/hour
               except Exception as e:
                   print(f"  ❌ Error processing page {page_id}: {e}")
                   errors += 1
