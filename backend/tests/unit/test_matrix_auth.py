@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Matrix OAuth Authentication Tests."""
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
@@ -69,8 +70,9 @@ def test_matrix_callback_state_validation():
     matrix_auth_module.settings.MATRIX_CLIENT_ID = "test-client-id"
     matrix_auth_module.settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
     
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
     from fastapi import FastAPI
+
+    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
     
     test_app = FastAPI()
     test_app.include_router(matrix_auth_router)
@@ -83,8 +85,9 @@ def test_matrix_callback_state_validation():
     assert "Invalid or expired state parameter" in response.json()["detail"]
     
     # Test expired state (manually add expired state)
-    from app.api.v1.endpoints.matrix_auth import _oauth_states
     import time
+
+    from app.api.v1.endpoints.matrix_auth import _oauth_states
     expired_state = "expired-state"
     _oauth_states[expired_state] = {
         "code_verifier": "test",
@@ -104,8 +107,9 @@ def test_matrix_callback_error_handling():
     matrix_auth_module.settings.MATRIX_CLIENT_ID = "test-client-id"
     matrix_auth_module.settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
     
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
     from fastapi import FastAPI
+
+    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
     
     test_app = FastAPI()
     test_app.include_router(matrix_auth_router)
@@ -128,8 +132,9 @@ def test_matrix_refresh_token_not_implemented():
     matrix_auth_module.settings.MATRIX_CLIENT_ID = "test-client-id"
     matrix_auth_module.settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
     
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
     from fastapi import FastAPI
+
+    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
     
     test_app = FastAPI()
     test_app.include_router(matrix_auth_router)
@@ -150,9 +155,12 @@ def test_matrix_oauth_state_generation():
     matrix_auth_module.settings.MATRIX_CLIENT_ID = "test-client-id"
     matrix_auth_module.settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
     
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router, _oauth_states
-    from fastapi import FastAPI
     import re
+
+    from fastapi import FastAPI
+
+    from app.api.v1.endpoints.matrix_auth import _oauth_states
+    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
     
     test_app = FastAPI()
     test_app.include_router(matrix_auth_router)
@@ -197,10 +205,12 @@ def test_matrix_oauth_pkce_parameters():
     matrix_auth_module.settings.MATRIX_CLIENT_ID = "test-client-id"
     matrix_auth_module.settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
     
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
-    from fastapi import FastAPI
-    import re
     import base64
+    import re
+
+    from fastapi import FastAPI
+
+    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
     
     test_app = FastAPI()
     test_app.include_router(matrix_auth_router)
@@ -235,3 +245,90 @@ def test_matrix_oauth_pkce_parameters():
     padding = '=' * (4 - len(code_challenge) % 4) if len(code_challenge) % 4 else ''
     decoded = base64.urlsafe_b64decode(code_challenge + padding)
     assert len(decoded) == 32  # SHA-256 hash length
+
+
+def test_matrix_oauth_imports():
+    """Test that OAuth endpoint imports required modules."""
+    # These imports happen inside the login function
+    import base64
+    import hashlib
+    import secrets
+    
+    # Verify they're available
+    assert hasattr(hashlib, 'sha256')
+    assert hasattr(base64, 'urlsafe_b64encode')
+    assert hasattr(secrets, 'token_urlsafe')
+    
+    # Test that they work as expected
+    test_data = b"test"
+    hash_result = hashlib.sha256(test_data).digest()
+    assert len(hash_result) == 32
+    
+    encoded = base64.urlsafe_b64encode(hash_result)
+    assert isinstance(encoded, bytes)
+    
+    state = secrets.token_urlsafe(32)
+    assert len(state) > 30
+
+
+@pytest.mark.asyncio
+async def test_matrix_callback_client_id_validation():
+    """Test callback endpoint validates client ID when implemented."""
+    import app.api.v1.endpoints.matrix_auth as matrix_auth_module
+    matrix_auth_module.settings.ENABLE_MATRIX_EXCHANGE = True
+    matrix_auth_module.settings.MATRIX_CLIENT_ID = "test-client-id"
+    matrix_auth_module.settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
+    
+    from fastapi import FastAPI
+
+    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
+    
+    test_app = FastAPI()
+    test_app.include_router(matrix_auth_router)
+    
+    from fastapi.testclient import TestClient
+    client = TestClient(test_app)
+    
+    # Add a valid state
+    import time
+
+    from app.api.v1.endpoints.matrix_auth import _oauth_states
+    state = "test-state"
+    _oauth_states[state] = {
+        "code_verifier": "test-verifier",
+        "expires_at": int(time.time()) + 300,
+        "redirect_uri": "https://test.com"
+    }
+    
+    # Callback should work with valid state
+    response = client.get("/auth/matrix/callback", params={"code": "test", "state": state})
+    
+    # Currently returns mock response (Sprint 2)
+    assert response.status_code == 200
+    assert "access_token" in response.json()
+
+
+def test_matrix_logout_endpoint():
+    """Test logout endpoint functionality."""
+    import app.api.v1.endpoints.matrix_auth as matrix_auth_module
+    matrix_auth_module.settings.ENABLE_MATRIX_EXCHANGE = True
+    matrix_auth_module.settings.MATRIX_CLIENT_ID = "test-client-id"
+    matrix_auth_module.settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
+    
+    from fastapi import FastAPI
+
+    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
+    
+    test_app = FastAPI()
+    test_app.include_router(matrix_auth_router)
+    
+    from fastapi.testclient import TestClient
+    client = TestClient(test_app)
+    
+    # Logout should work
+    response = client.post("/auth/matrix/logout")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
+
