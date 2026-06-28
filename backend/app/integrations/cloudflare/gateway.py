@@ -14,7 +14,7 @@ BYOK (Bring Your Own Key):
 - Provider API keys are stored in Cloudflare Secrets Store via the dashboard.
 - When BYOK is configured, the gateway injects the provider key automatically.
 - Local/dev requests need cf-aig-authorization header to authenticate to the gateway.
-- Production Workers use Service Bindings — auth is handled automatically.
+- Production uses provider-native HTTPS gateway URLs, so it also sends this header.
 
 Account ID note:
 - In Pyodide (Cloudflare Python Workers), pywrangler's [vars] are NOT always
@@ -75,8 +75,8 @@ def get_gateway_auth_headers() -> dict[str, str]:
 
     When BYOK is configured in the dashboard, the gateway injects the provider
     key from Secrets Store. We send cf-aig-authorization to authenticate to the
-    gateway itself. In production Workers with Service Bindings, this header is
-    handled automatically by the platform — but it doesn't hurt to include it.
+    gateway itself. Cloudflare Workers are pre-authenticated only when using an
+    AI Gateway binding; this app uses provider-native HTTPS gateway URLs.
 
     Returns an empty dict when CF_AIG_AUTHORIZATION is not set (e.g., in CI).
     """

@@ -446,9 +446,8 @@ class OCRService:
             # of the stored key.
             if settings.MISTRAL_API_KEY:
                 headers["Authorization"] = f"Bearer {settings.MISTRAL_API_KEY}"
-            # Authenticate to the gateway itself (required for local calls).
-            # In production Workers with Service Bindings, this is handled
-            # automatically by the platform — but including it is harmless.
+            # Authenticate to the gateway itself for provider-native URLs.
+            # AI Gateway bindings are pre-authenticated; raw HTTPS calls are not.
             headers.update(get_gateway_auth_headers())
 
             response = await client.post(
