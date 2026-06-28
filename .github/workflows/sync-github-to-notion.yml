@@ -31,80 +31,18 @@ jobs:
           python3 <<'PY'
           import json
           import os
-          import re
-          import time
+          import sys
           import urllib.request
           import urllib.error
 
-          NOTION_TOKEN = os.environ["NOTION_TOKEN"]
+          sys.path.insert(0, "scripts")
+          from notion_helpers import notion_request, find_page_by_issue_number
+
           GH_TOKEN = os.environ["GH_TOKEN"]
           REPO = os.environ["REPO"]
           EVENT_ACTION = os.environ["EVENT_ACTION"]
           ISSUE_NUMBER = os.environ["ISSUE_NUMBER"]
-
-          NOTION_API = "https://api.notion.com/v1"
-          NOTION_VERSION = "2022-06-28"
-          NOTION_DATABASE_ID = "38cbf1cf330681b484d0c68d7fc9505c"
-
-
-          def notion_request(method, path, body=None):
-              data = json.dumps(body).encode() if body else None
-              req = urllib.request.Request(
-                  f"{NOTION_API}{path}",
-                  data=data,
-                  method=method,
-                  headers={
-                      "Authorization": f"Bearer {NOTION_TOKEN}",
-                      "Notion-Version": NOTION_VERSION,
-                      "Content-Type": "application/json",
-                  },
-              )
-              try:
-                  with urllib.request.urlopen(req, timeout=30) as resp:
-                      raw = resp.read().decode("utf-8")
-                      return resp.status, json.loads(raw) if raw else {}
-              except urllib.error.HTTPError as exc:
-                  raw = exc.read().decode("utf-8", errors="replace")
-                  print(f"{method} {path} failed HTTP {exc.code}: {raw[:500]}")
-                  raise
-
-
-          def notion_query_all(database_id, filter_obj=None):
-              """Query Notion database with pagination."""
-              body = {}
-              if filter_obj:
-                  body["filter"] = filter_obj
-              all_results = []
-              start_cursor = None
-              while True:
-                  if start_cursor:
-                      body["start_cursor"] = start_cursor
-                  _, page = notion_request("POST", f"/databases/{database_id}/query", body)
-                  all_results.extend(page.get("results", []))
-                  if not page.get("has_more"):
-                      break
-                  start_cursor = page.get("next_cursor")
-                  time.sleep(0.35)  # Notion rate limit: 3 req/s
-              return all_results
-
-
-          def find_page_by_issue_number(issue_number):
-              """Find Notion page by GitHub issue number (#N format)."""
-              ref = f"#{issue_number}"
-              pages = notion_query_all(NOTION_DATABASE_ID, {
-                  "property": "GitHub",
-                  "rich_text": {"contains": ref}
-              })
-              for page in pages:
-                  rt = page.get("properties", {}).get("GitHub", {}).get("rich_text", [])
-                  if not rt:
-                      continue
-                  text = rt[0].get("plain_text", "")
-                  # Handle multi-issue refs: "#43, #44, #26" or single "#38"
-                  refs = [r.strip() for r in text.split(",")]
-                  if ref in refs:
-                      return page["id"]
-              return None
+          NOTION_DATABASE_ID = os.environ.get("NOTION_DATABASE_ID", "38cbf1cf330681b484d0c68d7fc9505c")
 
 
           def gh_request(method, path, payload=None):
@@ -132,16 +70,6 @@ jobs:
                   raise
 
 
-          # Fetch GitHub issue
-          issue = gh_request("GET", f"/issues/{ISSUE_NUMBER}")
-          issue_title = issue.get("title", "Untitled")
-          issue_state = issue.get("state", "unknown")
-          issue_url = issue.get("html_url", "")
-
-          # Map state to Notion Task Status and Completed checkbox
-          completed = issue_state == "closed"
-          task_status = "Done" if completed else "In Progress"
-
           def update_notion_status(page_id, completed, task_status):
               """Update Task Status and Completed checkbox on a Notion page."""
               notion_request("PATCH", f"/pages/{page_id}", {
@@ -150,6 +78,54 @@ jobs:
                       "Completed": {"checkbox": completed},
                   }
               })
+
+
+          def create_notion_page(issue_number, title, completed, task_status, labels=None, assignees=None):
+              """Create a new Notion page for a GitHub issue."""
+              labels = labels or []
+              assignees = assignees or []
+              is_closed = completed
+
+              # Derive priority from labels
+              priority = "Medium"
+              label_set = {l.lower() for l in labels}
+              if "priority: critical" in label_set or "p0" in label_set:
+                  priority = "Critical"
+              elif "priority: high" in label_set or "p1" in label_set:
+                  priority = "High"
+              elif "priority: medium" in label_set or "p2" in label_set:
+                  priority = "Medium"
+              elif "priority: low" in label_set or "p3" in label_set:
+                  priority = "Low"
+
+              props = {
+                  "Name": {"title": [{"text": {"content": title}}]},
+                  "GitHub": {"rich_text": [{"text": {"content": f"#{issue_number}"}}]},
+                  "Task Status": {"status": {"name": task_status}},
+                  "Completed": {"checkbox": completed},
+                  "Priority": {"select": {"name": priority}},
+                  "Tags": {"multi_select": [{"name": label} for label in labels[:10] if label]},
+              }
+              if assignees:
+                  props["Assignees"] = {"multi_select": [{"name": a} for a in assignees[:10]]}
+
+              _, created = notion_request("POST", f"/databases/{NOTION_DATABASE_ID}/pages", {
+                  "parent": {"database_id": NOTION_DATABASE_ID},
+                  "properties": props,
+              })
+              return created
+
+
+          # Fetch GitHub issue
+          issue = gh_request("GET", f"/issues/{ISSUE_NUMBER}")
+          issue_title = issue.get("title", "Untitled")
+          issue_state = issue.get("state", "unknown")
+          issue_labels = [l.get("name", "") for l in issue.get("labels", [])]
+          issue_assignees = [a.get("login", "") for a in issue.get("assignees", [])]
+
+          # Map state to Notion Task Status and Completed checkbox
+          completed = issue_state == "closed"
+          task_status = "Done" if completed else "To Do"
 
           # For label/unlabel events, only update status on existing pages
           if EVENT_ACTION in ("labeled", "unlabeled"):
@@ -179,15 +155,10 @@ jobs:
               update_notion_status(page_id, completed, task_status)
           else:
               print(f"Creating new Notion page for issue #{ISSUE_NUMBER}.")
-              _, created = notion_request("POST", f"/databases/{NOTION_DATABASE_ID}/pages", {
-                  "parent": {"database_id": NOTION_DATABASE_ID},
-                  "properties": {
-                      "Name": {"title": [{"text": {"content": issue_title}}]},
-                      "GitHub": {"rich_text": [{"text": {"content": f"#{ISSUE_NUMBER}"}}]},
-                      "Task Status": {"status": {"name": task_status}},
-                      "Completed": {"checkbox": completed},
-                  },
-              })
+              created = create_notion_page(
+                  ISSUE_NUMBER, issue_title, completed, task_status,
+                  labels=issue_labels, assignees=issue_assignees,
+              )
               print(f"Created page {created.get('id', '?')}.")
 
           print(f"Notion sync complete for issue #{ISSUE_NUMBER}.")
