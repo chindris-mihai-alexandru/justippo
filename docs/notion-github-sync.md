@@ -21,11 +21,11 @@ GitHub Issues are the source of truth for EvidenceEU user stories. Notion mirror
 
 The database supports multiple Kanban views:
 
-| View | Group By | Purpose |
-|------|----------|---------|
-| Board by Status | Task Status | Kanban: To Do → In Progress → Done |
-| Board by Sprint | Sprint | See tasks per sprint |
-| My Tasks | Assignees | Filter by team member |
+| View | Group By | URL |
+|------|----------|-----|
+| Board (default) | — | https://app.notion.com/p/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d |
+| Board by Status | Task Status (To Do / In Progress / Done) | https://app.notion.com/p/38cbf1cf330681b484d0c68d7fc9505c?v=38dbf1cf330681b183fa000c3a30406c |
+| Board by Sprint | Sprint (Sprint 1/2/3/Backlog) | https://app.notion.com/p/38cbf1cf330681b484d0c68d7fc9505c?v=38dbf1cf33068105aba3000cd092ec9e |
 
 ## Automated Behavior
 
