@@ -53,7 +53,7 @@ _ENV_BINDINGS = [
     "HINDSIGHT_API_URL",
     "SENTRY_DSN",
     "DATADOG_API_KEY",
-
+]
 
 
 def _bridge_env(env: Any) -> None:
