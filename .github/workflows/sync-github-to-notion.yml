@@ -138,13 +138,17 @@ jobs:
           issue_state = issue.get("state", "unknown")
           issue_url = issue.get("html_url", "")
 
-          # Map state to Notion Completed checkbox
+          # Map state to Notion Task Status and Completed checkbox
           completed = issue_state == "closed"
+          task_status = "Done" if completed else "In Progress"
 
-          def update_completed(page_id, completed):
-              """Update the Completed checkbox on a Notion page."""
+          def update_notion_status(page_id, completed, task_status):
+              """Update Task Status and Completed checkbox on a Notion page."""
               notion_request("PATCH", f"/pages/{page_id}", {
-                  "properties": {"Completed": {"checkbox": completed}}
+                  "properties": {
+                      "Task Status": {"status": {"name": task_status}},
+                      "Completed": {"checkbox": completed},
+                  }
               })
 
           # For label/unlabel events, only update status on existing pages
@@ -153,8 +157,8 @@ jobs:
               if not page_id:
                   print(f"Label event: no Notion page for issue #{ISSUE_NUMBER}; skipping.")
                   exit(0)
-              print(f"Label event: updating Completed for page {page_id}.")
-              update_completed(page_id, completed)
+              print(f"Label event: updating Task Status for page {page_id}.")
+              update_notion_status(page_id, completed, task_status)
               exit(0)
 
           # For closed/reopened events without a mapped page, skip
@@ -164,7 +168,7 @@ jobs:
                   print(f"No Notion page for issue #{ISSUE_NUMBER}; skipping status-only sync.")
                   exit(0)
               print(f"Updating existing page {page_id} for issue #{ISSUE_NUMBER}.")
-              update_completed(page_id, completed)
+              update_notion_status(page_id, completed, task_status)
               exit(0)
 
           # For opened/edited: search for existing, create or update
@@ -172,7 +176,7 @@ jobs:
 
           if page_id:
               print(f"Updating existing page {page_id} for issue #{ISSUE_NUMBER}.")
-              update_completed(page_id, completed)
+              update_notion_status(page_id, completed, task_status)
           else:
               print(f"Creating new Notion page for issue #{ISSUE_NUMBER}.")
               _, created = notion_request("POST", f"/databases/{NOTION_DATABASE_ID}/pages", {
@@ -180,6 +184,7 @@ jobs:
                   "properties": {
                       "Name": {"title": [{"text": {"content": issue_title}}]},
                       "GitHub": {"rich_text": [{"text": {"content": f"#{ISSUE_NUMBER}"}}]},
+                      "Task Status": {"status": {"name": task_status}},
                       "Completed": {"checkbox": completed},
                   },
               })

@@ -7,26 +7,38 @@ GitHub Issues are the source of truth for EvidenceEU user stories. Notion mirror
 | Property | Type | Purpose |
 |----------|------|---------|
 | Name | title | Issue title |
-| Status | select | Sprint assignment (Sprint 1/2/3, Product Backlog) |
-| Completed | checkbox | Tracks issue completion (synced from GitHub state) |
+| Task Status | status | To Do / In Progress / Done (synced from GitHub state) |
+| Sprint | select | Sprint assignment (Sprint 1/2/3, Backlog) |
+| Completed | checkbox | Legacy — kept for backward compatibility |
 | GitHub | rich_text | Issue ref in `#N` format (e.g. `#38`, `#43, #44, #26`) |
+| Status | select | **Deprecated** — use Sprint instead |
 | Priority | select | Issue priority |
 | Description | rich_text | Issue body |
 | Tags | multi_select | Labels |
 | Assignees | multi_select | Team members |
 
+## Board Views
+
+The database supports multiple Kanban views:
+
+| View | Group By | Purpose |
+|------|----------|---------|
+| Board by Status | Task Status | Kanban: To Do → In Progress → Done |
+| Board by Sprint | Sprint | See tasks per sprint |
+| My Tasks | Assignees | Filter by team member |
+
 ## Automated Behavior
 
 `sync-github-to-notion.yml` handles GitHub → Notion sync:
 
-- issue opened: creates a Notion page with `Completed = false`
-- issue edited/labeled/unlabeled: updates Notion page `Completed` checkbox
-- issue closed: sets `Completed = true`
-- issue reopened: sets `Completed = false`
+- issue opened: creates a Notion page with `Task Status = In Progress`, `Completed = false`
+- issue edited/labeled/unlabeled: updates `Task Status` and `Completed`
+- issue closed: sets `Task Status = Done`, `Completed = true`
+- issue reopened: sets `Task Status = In Progress`, `Completed = false`
 
 `sync-notion-to-github.yml` handles Notion → GitHub status sync:
 
-- Queries Notion for all pages with `Completed = true`
+- Queries Notion for all pages with `Task Status = Done`
 - Extracts issue numbers from `#N` refs in the `GitHub` property
 - Closes each referenced GitHub issue (skips already-closed issues)
 
@@ -40,7 +52,7 @@ Required:
 
 ## Design Decision
 
-The `Status` property tracks sprint assignment (`Sprint 1/2/3`, `Product Backlog`). The `Completed` checkbox tracks issue completion separately, preserving sprint information.
+The `Status` property (select) stores sprint assignment. The `Task Status` property (Notion native status) tracks completion with To Do / In Progress / Done columns. The `Sprint` property was added to preserve sprint info when Status is eventually removed. The `Completed` checkbox is kept for backward compatibility.
 
 ## Notes
 
