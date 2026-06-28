@@ -11,8 +11,6 @@ Run with: uv run pytest tests/integration/test_matrix_real_server.py --matrix-se
 """
 
 import pytest
-from httpx import AsyncClient
-
 
 pytestmark = pytest.mark.skip(reason="Requires real Matrix server - Sprint 3")
 

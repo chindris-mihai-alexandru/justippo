@@ -19,13 +19,13 @@ from __future__ import annotations
 
 import time
 import uuid
-from enum import Enum
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field
 
 
-class AuditAction(str, Enum):
+class AuditAction(StrEnum):
     """Audit event actions — extensible, DRY naming convention."""
 
     DOCUMENT_SEND = "document.send"

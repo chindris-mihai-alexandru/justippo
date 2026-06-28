@@ -9,7 +9,15 @@ is always registered so tests can exercise the 403 path without import tricks.
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import documents, exchange, glossary, health, matrix_auth, search, translate
+from app.api.v1.endpoints import (
+    documents,
+    exchange,
+    glossary,
+    health,
+    matrix_auth,
+    search,
+    translate,
+)
 from app.core.config import settings
 
 router = APIRouter()
