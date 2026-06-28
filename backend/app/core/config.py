@@ -83,6 +83,8 @@ class Settings(BaseSettings):
     MATRIX_HOMESERVER_URL: str = "https://matrix.org"
     MATRIX_ACCESS_TOKEN: str = ""
     MATRIX_DEVICE_ID: str = ""
+    MATRIX_CLIENT_ID: str = ""
+    MATRIX_CLIENT_SECRET: str = ""
     MATRIX_ROOM_PREFIX: str = "evidence-eu"
 
     # ── Demo ───────────────────────────────────────────────────────────────

@@ -9,7 +9,7 @@ is always registered so tests can exercise the 403 path without import tricks.
 
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import documents, exchange, glossary, health, search, translate
+from app.api.v1.endpoints import documents, exchange, glossary, health, matrix_auth, search, translate
 from app.core.config import settings
 
 router = APIRouter()
@@ -22,6 +22,10 @@ router.include_router(glossary.router, prefix="/glossary", tags=["glossary"])
 
 # Sprint 3 — Matrix cross-border exchange (gated by require_feature dependency)
 router.include_router(exchange.router, prefix="/exchange", tags=["exchange"])
+
+# Sprint 3 — Matrix OAuth authentication
+if settings.ENABLE_MATRIX_EXCHANGE:
+    router.include_router(matrix_auth.router, prefix="/auth", tags=["auth"])
 
 # Phase 2 — Healthcare endpoints (never enabled during capstone)
 if settings.ENABLE_HEALTHCARE_PHASE2:
