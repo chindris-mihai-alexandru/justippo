@@ -66,14 +66,22 @@ def _bridge_env(env: Any) -> None:
     Uses getattr() (official Pyodide pattern for env bindings).
     Bindings not present on the Worker are silently skipped.
     """
+    # Diagnostic: what is env? Set BEFORE loop so it's always available.
+    os.environ["_ENV_TYPE"] = type(env).__name__ if env is not None else "None"
+    os.environ["_ENV_REPR"] = repr(env)[:200] if env is not None else "None"
+
     results: list[str] = []
     for key in _ENV_BINDINGS:
-        val = getattr(env, key, None)
+        try:
+            val = getattr(env, key, None)
+        except Exception as exc:  # noqa: BLE001
+            os.environ.setdefault("_BRIDGE_ERRORS", "")
+            os.environ["_BRIDGE_ERRORS"] += f"{key}:{type(exc).__name__}:{exc};"
+            continue
         if val is not None:
             os.environ[key] = str(val)
             results.append(key)
     os.environ["_BRIDGE_COUNT"] = str(len(results))
-    os.environ["_ENV_TYPE"] = type(env).__name__ if env is not None else "None"
 
 
 class Default(WorkerEntrypoint):  # type: ignore[misc]

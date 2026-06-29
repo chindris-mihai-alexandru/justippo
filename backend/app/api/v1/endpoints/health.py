@@ -137,6 +137,8 @@ async def pipeline_status() -> PipelineStatus:
 class BridgeDebug(BaseModel):
     bridge_count: str
     env_type: str
+    env_repr: str
+    bridge_errors: str
     app_env: str
     mistral_key_empty: bool
     aig_auth_empty: bool
@@ -148,6 +150,8 @@ async def bridge_debug() -> BridgeDebug:
     return BridgeDebug(
         bridge_count=os.environ.get("_BRIDGE_COUNT", "?"),
         env_type=os.environ.get("_ENV_TYPE", "?"),
+        env_repr=os.environ.get("_ENV_REPR", "?"),
+        bridge_errors=os.environ.get("_BRIDGE_ERRORS", "none"),
         app_env=settings.APP_ENV,
         mistral_key_empty=not settings.MISTRAL_API_KEY,
         aig_auth_empty=not settings.CF_AIG_AUTHORIZATION,
