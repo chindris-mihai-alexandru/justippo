@@ -8,7 +8,24 @@ copy each binding into `os.environ` before pydantic-settings is imported.
 from __future__ import annotations
 
 import sys
-from types import ModuleType, SimpleNamespace
+from types import ModuleType
+
+
+class _WorkerEnv:
+    """Mock Cloudflare Worker env object that supports both env[key] and getattr.
+
+    Pyodide's JS-proxied env uses env[key] (bracket access), not getattr.
+    This mock supports both to match the real Worker env API.
+    """
+
+    def __init__(self, **kwargs: str) -> None:
+        self._data = kwargs
+
+    def __getitem__(self, key: str) -> str:
+        return self._data[key]
+
+    def __contains__(self, key: str) -> bool:
+        return key in self._data
 
 
 def test_worker_bridges_ai_gateway_authorization(monkeypatch) -> None:
@@ -24,8 +41,28 @@ def test_worker_bridges_ai_gateway_authorization(monkeypatch) -> None:
 
     monkeypatch.delenv("CF_AIG_AUTHORIZATION", raising=False)
 
-    _bridge_env(SimpleNamespace(CF_AIG_AUTHORIZATION="fresh-aig-token"))
+    _bridge_env(_WorkerEnv(CF_AIG_AUTHORIZATION="fresh-aig-token"))
 
     import os
 
     assert os.environ["CF_AIG_AUTHORIZATION"] == "fresh-aig-token"
+
+
+def test_bridge_skips_missing_keys(monkeypatch) -> None:
+    """Bindings absent from the env object must not be written to os.environ."""
+    asgi_stub = ModuleType("asgi")
+    asgi_stub.fetch = object()
+    workers_stub = ModuleType("workers")
+    workers_stub.WorkerEntrypoint = object
+    monkeypatch.setitem(sys.modules, "asgi", asgi_stub)
+    monkeypatch.setitem(sys.modules, "workers", workers_stub)
+
+    from app.worker import _bridge_env
+
+    monkeypatch.delenv("CF_AIG_AUTHORIZATION", raising=False)
+
+    _bridge_env(_WorkerEnv())  # empty env — no bindings
+
+    import os
+
+    assert "CF_AIG_AUTHORIZATION" not in os.environ
