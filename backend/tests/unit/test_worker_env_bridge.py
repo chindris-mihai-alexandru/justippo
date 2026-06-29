@@ -12,20 +12,22 @@ from types import ModuleType
 
 
 class _WorkerEnv:
-    """Mock Cloudflare Worker env object that supports both env[key] and getattr.
+    """Mock Cloudflare Worker env object.
 
-    Pyodide's JS-proxied env uses env[key] (bracket access), not getattr.
-    This mock supports both to match the real Worker env API.
+    Pyodide's JS-proxied env exposes bindings via getattr().
+    This mock supports that pattern.
     """
 
     def __init__(self, **kwargs: str) -> None:
         self._data = kwargs
 
-    def __getitem__(self, key: str) -> str:
-        return self._data[key]
-
-    def __contains__(self, key: str) -> bool:
-        return key in self._data
+    def __getattr__(self, key: str) -> str:
+        if key.startswith("_"):
+            raise AttributeError(key)
+        try:
+            return self._data[key]
+        except KeyError:
+            raise AttributeError(key) from None
 
 
 def test_worker_bridges_ai_gateway_authorization(monkeypatch) -> None:

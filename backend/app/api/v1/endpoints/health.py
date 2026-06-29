@@ -8,7 +8,6 @@ Responsibilities:
 - Pipeline status (/pipeline) — demo pre-flight check for all components
 """
 
-import os
 import time
 
 from fastapi import APIRouter
@@ -131,50 +130,4 @@ async def pipeline_status() -> PipelineStatus:
         components=components,
         version=settings.APP_VERSION,
         environment=settings.APP_ENV,
-    )
-
-
-class AuthDiagnostics(BaseModel):
-    settings_token_prefix: str
-    os_environ_token_prefix: str
-    settings_token_empty: bool
-    os_environ_token_empty: bool
-    bridged_keys: list[str]
-    bridge_count: str
-    bridge_result_raw: str
-    env_type: str
-    env_repr: str
-    bridge_errors: str
-    mistral_key_prefix: str
-    mistral_key_empty: bool
-    gateway_id: str
-
-
-@router.get("/debug/auth", response_model=AuthDiagnostics)
-async def auth_diagnostics() -> AuthDiagnostics:
-    """Temporary diagnostic: compare settings vs os.environ for CF_AIG_AUTHORIZATION.
-
-    Returns the first 8 chars of each token to verify which source the Worker is
-    reading from. Remove after diagnosing the 401 issue.
-    """
-    settings_token = settings.CF_AIG_AUTHORIZATION
-    os_token = os.environ.get("CF_AIG_AUTHORIZATION", "")
-    bridge_result = os.environ.get("_BRIDGE_RESULT", "")
-    bridge_count = os.environ.get("_BRIDGE_COUNT", "?")
-    bridged = [k for k in bridge_result.split(",") if k] if bridge_result else []
-    mistral_key = settings.MISTRAL_API_KEY
-    return AuthDiagnostics(
-        settings_token_prefix=settings_token[:8] if settings_token else "",
-        os_environ_token_prefix=os_token[:8] if os_token else "",
-        settings_token_empty=not settings_token,
-        os_environ_token_empty=not os_token,
-        bridged_keys=bridged,
-        bridge_count=bridge_count,
-        bridge_result_raw=bridge_result,
-        env_type=os.environ.get("_ENV_TYPE", "?"),
-        env_repr=os.environ.get("_ENV_REPR", "?"),
-        bridge_errors=os.environ.get("_BRIDGE_ERRORS", "?"),
-        mistral_key_prefix=mistral_key[:8] if mistral_key else "",
-        mistral_key_empty=not mistral_key,
-        gateway_id=settings.CLOUDFLARE_GATEWAY_ID,
     )
