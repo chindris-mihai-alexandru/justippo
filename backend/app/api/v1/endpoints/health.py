@@ -8,6 +8,7 @@ Responsibilities:
 - Pipeline status (/pipeline) — demo pre-flight check for all components
 """
 
+import os
 import time
 
 from fastapi import APIRouter
@@ -130,4 +131,24 @@ async def pipeline_status() -> PipelineStatus:
         components=components,
         version=settings.APP_VERSION,
         environment=settings.APP_ENV,
+    )
+
+
+class BridgeDebug(BaseModel):
+    bridge_count: str
+    env_type: str
+    app_env: str
+    mistral_key_empty: bool
+    aig_auth_empty: bool
+
+
+@router.get("/debug/bridge", response_model=BridgeDebug)
+async def bridge_debug() -> BridgeDebug:
+    """Temporary: check env bridge status. Remove after validation."""
+    return BridgeDebug(
+        bridge_count=os.environ.get("_BRIDGE_COUNT", "?"),
+        env_type=os.environ.get("_ENV_TYPE", "?"),
+        app_env=settings.APP_ENV,
+        mistral_key_empty=not settings.MISTRAL_API_KEY,
+        aig_auth_empty=not settings.CF_AIG_AUTHORIZATION,
     )

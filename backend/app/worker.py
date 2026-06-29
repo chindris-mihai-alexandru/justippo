@@ -73,6 +73,7 @@ def _bridge_env(env: Any) -> None:
             os.environ[key] = str(val)
             results.append(key)
     os.environ["_BRIDGE_COUNT"] = str(len(results))
+    os.environ["_ENV_TYPE"] = type(env).__name__ if env is not None else "None"
 
 
 class Default(WorkerEntrypoint):  # type: ignore[misc]
