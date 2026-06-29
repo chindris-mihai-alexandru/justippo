@@ -142,6 +142,9 @@ class AuthDiagnostics(BaseModel):
     bridged_keys: list[str]
     bridge_count: str
     bridge_result_raw: str
+    env_type: str
+    env_repr: str
+    bridge_errors: str
 
 
 @router.get("/debug/auth", response_model=AuthDiagnostics)
@@ -164,4 +167,7 @@ async def auth_diagnostics() -> AuthDiagnostics:
         bridged_keys=bridged,
         bridge_count=bridge_count,
         bridge_result_raw=bridge_result,
+        env_type=os.environ.get("_ENV_TYPE", "?"),
+        env_repr=os.environ.get("_ENV_REPR", "?"),
+        bridge_errors=os.environ.get("_BRIDGE_ERRORS", "?"),
     )

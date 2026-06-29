@@ -10,7 +10,6 @@ at /session/metadata, so Python's import machinery resolves
 `app.api`, `app.core`, etc. against the bundle root.
 """
 
-import contextlib
 import os
 import sys
 import types
@@ -69,26 +68,57 @@ def _bridge_env(env: Any) -> None:
     Sets _BRIDGE_RESULT marker for diagnostic endpoint.
     """
     results: list[str] = []
+    errors: list[str] = []
+
+    # Type diagnostics — what is env in Pyodide?
+    try:
+        os.environ["_ENV_TYPE"] = type(env).__name__
+        os.environ["_ENV_REPR"] = repr(env)[:200]
+    except Exception as exc:  # noqa: BLE001
+        os.environ["_ENV_TYPE"] = f"error:{exc}"
+
     for key in _ENV_BINDINGS:
         val = None
-        with contextlib.suppress(Exception):
+        err_msg = ""
+        # Method 1: env[key] (Pyodide JS proxy bracket access)
+        try:
             val = env[key]
+        except Exception as exc:  # noqa: BLE001
+            err_msg = f"getitem:{type(exc).__name__}:{exc}"
+        # Method 2: getattr(env, key) (Python attribute access)
         if val is None:
-            with contextlib.suppress(Exception):
+            try:
                 val = getattr(env, key, None)
+                if val is None and not hasattr(env, key):
+                    err_msg += "|getattr:missing"
+            except Exception as exc:  # noqa: BLE001
+                err_msg += f"|getattr:{type(exc).__name__}:{exc}"
         if val is not None:
             os.environ[key] = str(val)
             results.append(key)
+        elif err_msg:
+            errors.append(f"{key}:{err_msg}")
+
     os.environ["_BRIDGE_RESULT"] = ",".join(results)
     os.environ["_BRIDGE_COUNT"] = str(len(results))
+    os.environ["_BRIDGE_ERRORS"] = ";".join(errors) if errors else "none"
 
 
 class Default(WorkerEntrypoint):  # type: ignore[misc]
     async def on_fetch(self, request: Any, env: Any = None, ctx: Any = None) -> Any:
         global _asgi_app
         # Bridge bindings first so pydantic-settings sees them on first import
-        if env is not None:
-            _bridge_env(env)
+        # Also try importing env from cloudflare.workers (official Pyodide pattern)
+        effective_env = env
+        if effective_env is None:
+            try:
+                from cloudflare.workers import env as cf_env  # noqa: PLC0415
+
+                effective_env = cf_env
+            except Exception:  # noqa: BLE001
+                pass
+        if effective_env is not None:
+            _bridge_env(effective_env)
         if _asgi_app is None:
             import starlette.datastructures
 
