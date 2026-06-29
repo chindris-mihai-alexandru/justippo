@@ -10,6 +10,7 @@ at /session/metadata, so Python's import machinery resolves
 `app.api`, `app.core`, etc. against the bundle root.
 """
 
+import contextlib
 import os
 import sys
 import types
@@ -64,16 +65,22 @@ def _bridge_env(env: Any) -> None:
     Always overwrites — Worker secrets must win over .env file values that
     pywrangler may have loaded into os.environ before this code runs.
 
-    Uses env[key] instead of getattr(env, key, None) because Pyodide's
-    JS-proxied env object may not support getattr for secret bindings.
+    Tries env[key] first (Pyodide JS proxy), falls back to getattr() (standard Python).
+    Sets _BRIDGE_RESULT marker for diagnostic endpoint.
     """
+    results: list[str] = []
     for key in _ENV_BINDINGS:
-        try:
-            val = env[key]
-        except (KeyError, AttributeError, TypeError):
-            val = None
+        val = None
+        with contextlib.suppress(Exception):
+            val = env[key]  # type: ignore[index]
+        if val is None:
+            with contextlib.suppress(Exception):
+                val = getattr(env, key, None)
         if val is not None:
             os.environ[key] = str(val)
+            results.append(key)
+    os.environ["_BRIDGE_RESULT"] = ",".join(results)
+    os.environ["_BRIDGE_COUNT"] = str(len(results))
 
 
 class Default(WorkerEntrypoint):  # type: ignore[misc]
