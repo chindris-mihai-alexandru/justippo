@@ -72,7 +72,7 @@ def _bridge_env(env: Any) -> None:
     for key in _ENV_BINDINGS:
         val = None
         with contextlib.suppress(Exception):
-            val = env[key]  # type: ignore[index]
+            val = env[key]
         if val is None:
             with contextlib.suppress(Exception):
                 val = getattr(env, key, None)
