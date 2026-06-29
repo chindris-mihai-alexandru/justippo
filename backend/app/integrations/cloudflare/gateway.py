@@ -80,7 +80,7 @@ def get_gateway_auth_headers() -> dict[str, str]:
 
     Returns an empty dict when CF_AIG_AUTHORIZATION is not set (e.g., in CI).
     """
-    token = settings.CF_AIG_AUTHORIZATION or os.environ.get("CF_AIG_AUTHORIZATION")
+    token = (settings.CF_AIG_AUTHORIZATION or os.environ.get("CF_AIG_AUTHORIZATION") or "").strip()
     if token:
         return {"cf-aig-authorization": f"Bearer {token}"}
     return {}

@@ -508,16 +508,17 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       # Push all 4 secrets in parallel (~2s total for all).
+      # Use printf (not echo) to avoid trailing newlines in secret values.
       - name: Push secrets to backend Worker
         run: |
-          echo "$APP_SECRET_KEY"       | wrangler secret put APP_SECRET_KEY       --name evidence-eu-api &
-          echo "$CLOUDFLARE_ACCOUNT_ID"| wrangler secret put CLOUDFLARE_ACCOUNT_ID --name evidence-eu-api &
-          echo "$MISTRAL_API_KEY"      | wrangler secret put MISTRAL_API_KEY      --name evidence-eu-api &
-          echo "$CF_AIG_AUTHORIZATION" | wrangler secret put CF_AIG_AUTHORIZATION --name evidence-eu-api &
-          echo "$FASTAPI_ORIGIN"       | wrangler secret put FASTAPI_ORIGIN       --name evidence-eu-worker &
-          echo "$SENTRY_DSN_BACKEND" | wrangler secret put SENTRY_DSN --name evidence-eu-api &
-          echo "$SENTRY_DSN_WORKER"  | wrangler secret put SENTRY_DSN --name evidence-eu-worker &
-          echo "$DATADOG_API_KEY"     | wrangler secret put DATADOG_API_KEY --name evidence-eu-api &
+          printf '%s' "$APP_SECRET_KEY"       | wrangler secret put APP_SECRET_KEY       --name evidence-eu-api &
+          printf '%s' "$CLOUDFLARE_ACCOUNT_ID"| wrangler secret put CLOUDFLARE_ACCOUNT_ID --name evidence-eu-api &
+          printf '%s' "$MISTRAL_API_KEY"      | wrangler secret put MISTRAL_API_KEY      --name evidence-eu-api &
+          printf '%s' "$CF_AIG_AUTHORIZATION" | wrangler secret put CF_AIG_AUTHORIZATION --name evidence-eu-api &
+          printf '%s' "$FASTAPI_ORIGIN"       | wrangler secret put FASTAPI_ORIGIN       --name evidence-eu-worker &
+          printf '%s' "$SENTRY_DSN_BACKEND" | wrangler secret put SENTRY_DSN --name evidence-eu-api &
+          printf '%s' "$SENTRY_DSN_WORKER"  | wrangler secret put SENTRY_DSN --name evidence-eu-worker &
+          printf '%s' "$DATADOG_API_KEY"     | wrangler secret put DATADOG_API_KEY --name evidence-eu-api &
           wait
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
