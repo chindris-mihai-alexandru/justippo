@@ -139,7 +139,7 @@ class AuthDiagnostics(BaseModel):
     os_environ_token_prefix: str
     settings_token_empty: bool
     os_environ_token_empty: bool
-    sources_differ: bool
+    bridged_keys: list[str]
 
 
 @router.get("/debug/auth", response_model=AuthDiagnostics)
@@ -151,10 +151,18 @@ async def auth_diagnostics() -> AuthDiagnostics:
     """
     settings_token = settings.CF_AIG_AUTHORIZATION
     os_token = os.environ.get("CF_AIG_AUTHORIZATION", "")
+    # List which env bindings were successfully bridged into os.environ
+    _known_keys = [
+        "APP_SECRET_KEY", "APP_ENV", "APP_VERSION",
+        "CF_ACCOUNT_ID", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_GATEWAY_ID",
+        "CF_AIG_AUTHORIZATION", "MISTRAL_API_KEY", "CF_WORKERS_AI_API_TOKEN",
+        "SENTRY_DSN", "DATADOG_API_KEY",
+    ]
+    bridged = [k for k in _known_keys if os.environ.get(k)]
     return AuthDiagnostics(
         settings_token_prefix=settings_token[:8] if settings_token else "",
         os_environ_token_prefix=os_token[:8] if os_token else "",
         settings_token_empty=not settings_token,
         os_environ_token_empty=not os_token,
-        sources_differ=settings_token != os_token,
+        bridged_keys=bridged,
     )

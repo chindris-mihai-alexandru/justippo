@@ -63,9 +63,15 @@ def _bridge_env(env: Any) -> None:
 
     Always overwrites — Worker secrets must win over .env file values that
     pywrangler may have loaded into os.environ before this code runs.
+
+    Uses env[key] instead of getattr(env, key, None) because Pyodide's
+    JS-proxied env object may not support getattr for secret bindings.
     """
     for key in _ENV_BINDINGS:
-        val = getattr(env, key, None)
+        try:
+            val = env[key]
+        except (KeyError, AttributeError, TypeError):
+            val = None
         if val is not None:
             os.environ[key] = str(val)
 
