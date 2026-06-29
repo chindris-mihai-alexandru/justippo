@@ -8,6 +8,7 @@ Responsibilities:
 - Pipeline status (/pipeline) — demo pre-flight check for all components
 """
 
+import os
 import time
 
 from fastapi import APIRouter
@@ -130,4 +131,30 @@ async def pipeline_status() -> PipelineStatus:
         components=components,
         version=settings.APP_VERSION,
         environment=settings.APP_ENV,
+    )
+
+
+class AuthDiagnostics(BaseModel):
+    settings_token_prefix: str
+    os_environ_token_prefix: str
+    settings_token_empty: bool
+    os_environ_token_empty: bool
+    sources_differ: bool
+
+
+@router.get("/debug/auth", response_model=AuthDiagnostics)
+async def auth_diagnostics() -> AuthDiagnostics:
+    """Temporary diagnostic: compare settings vs os.environ for CF_AIG_AUTHORIZATION.
+
+    Returns the first 8 chars of each token to verify which source the Worker is
+    reading from. Remove after diagnosing the 401 issue.
+    """
+    settings_token = settings.CF_AIG_AUTHORIZATION
+    os_token = os.environ.get("CF_AIG_AUTHORIZATION", "")
+    return AuthDiagnostics(
+        settings_token_prefix=settings_token[:8] if settings_token else "",
+        os_environ_token_prefix=os_token[:8] if os_token else "",
+        settings_token_empty=not settings_token,
+        os_environ_token_empty=not os_token,
+        sources_differ=settings_token != os_token,
     )

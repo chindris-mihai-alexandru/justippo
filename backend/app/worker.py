@@ -59,10 +59,14 @@ _ENV_BINDINGS = [
 
 
 def _bridge_env(env: Any) -> None:
-    """Copy Cloudflare Worker env bindings into os.environ for pydantic-settings."""
+    """Copy Cloudflare Worker env bindings into os.environ for pydantic-settings.
+
+    Always overwrites — Worker secrets must win over .env file values that
+    pywrangler may have loaded into os.environ before this code runs.
+    """
     for key in _ENV_BINDINGS:
         val = getattr(env, key, None)
-        if val is not None and key not in os.environ:
+        if val is not None:
             os.environ[key] = str(val)
 
 
