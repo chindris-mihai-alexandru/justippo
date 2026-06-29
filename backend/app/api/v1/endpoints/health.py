@@ -145,6 +145,9 @@ class AuthDiagnostics(BaseModel):
     env_type: str
     env_repr: str
     bridge_errors: str
+    mistral_key_prefix: str
+    mistral_key_empty: bool
+    gateway_id: str
 
 
 @router.get("/debug/auth", response_model=AuthDiagnostics)
@@ -159,6 +162,7 @@ async def auth_diagnostics() -> AuthDiagnostics:
     bridge_result = os.environ.get("_BRIDGE_RESULT", "")
     bridge_count = os.environ.get("_BRIDGE_COUNT", "?")
     bridged = [k for k in bridge_result.split(",") if k] if bridge_result else []
+    mistral_key = settings.MISTRAL_API_KEY
     return AuthDiagnostics(
         settings_token_prefix=settings_token[:8] if settings_token else "",
         os_environ_token_prefix=os_token[:8] if os_token else "",
@@ -170,4 +174,7 @@ async def auth_diagnostics() -> AuthDiagnostics:
         env_type=os.environ.get("_ENV_TYPE", "?"),
         env_repr=os.environ.get("_ENV_REPR", "?"),
         bridge_errors=os.environ.get("_BRIDGE_ERRORS", "?"),
+        mistral_key_prefix=mistral_key[:8] if mistral_key else "",
+        mistral_key_empty=not mistral_key,
+        gateway_id=settings.CLOUDFLARE_GATEWAY_ID,
     )
