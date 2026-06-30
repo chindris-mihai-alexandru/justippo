@@ -17,7 +17,7 @@ import urllib.request
 NOTION_TOKEN = os.environ.get("NOTION_TOKEN", "")
 NOTION_API = "https://api.notion.com/v1"
 NOTION_VERSION = "2022-06-28"
-NOTION_DATABASE_ID = os.environ.get("NOTION_DATABASE_ID", "")
+NOTION_DATABASE_ID = os.environ.get("NOTION_DATABASE_ID", "38cbf1cf330681b484d0c68d7fc9505c")
 
 
 def notion_request(method, path, body=None, timeout=30):
