@@ -87,9 +87,12 @@ def _bridge_env(env: Any) -> None:
 class Default(WorkerEntrypoint):  # type: ignore[misc]
     async def on_fetch(self, request: Any, env: Any = None, ctx: Any = None) -> Any:
         global _asgi_app
-        # Bridge bindings first so pydantic-settings sees them on first import
-        if env is not None:
-            _bridge_env(env)
+        # Bridge bindings first so pydantic-settings sees them on first import.
+        # self.env is the canonical way to access env bindings (Cloudflare docs).
+        # The `env` parameter may be None in Pyodide — always use self.env.
+        bridge_env = getattr(self, "env", None) or env
+        if bridge_env is not None:
+            _bridge_env(bridge_env)
         if _asgi_app is None:
             import starlette.datastructures
 
