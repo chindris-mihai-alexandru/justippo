@@ -8,6 +8,7 @@ Responsibilities:
 - Pipeline status (/pipeline) — demo pre-flight check for all components
 """
 
+import os
 import time
 
 from fastapi import APIRouter
@@ -131,3 +132,17 @@ async def pipeline_status() -> PipelineStatus:
         version=settings.APP_VERSION,
         environment=settings.APP_ENV,
     )
+
+
+class BridgeCount(BaseModel):
+    count: int
+    keys: list[str]
+
+
+@router.get("/debug/bridge-count", response_model=BridgeCount)
+async def bridge_count() -> BridgeCount:
+    """Temporary: count bridged env bindings. Remove after validation."""
+    from app.worker import _ENV_BINDINGS  # noqa: PLC0415
+
+    bridged = [k for k in _ENV_BINDINGS if os.environ.get(k)]
+    return BridgeCount(count=len(bridged), keys=bridged)
