@@ -47,6 +47,7 @@ export interface TranslationJobType {
   status: "queued" | "processing" | "done" | "failed";
   translatedPages?: Array<{ page: number; text: string }>;
   downloadUrl?: string;
+  error?: string;
 }
 
 export interface DocumentUploadResult {
