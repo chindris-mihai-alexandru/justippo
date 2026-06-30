@@ -72,7 +72,8 @@ function CompareContent() {
     } else {
       setStatus({
         phase: "error",
-        message: "Multi-document selection is scheduled for Phase 2. The core comparison engine is implemented, but the UI to select multiple documents is excluded from the MVP scope.",
+        message:
+          "Multi-document selection is scheduled for Phase 2. The core comparison engine is implemented, but the UI to select multiple documents is excluded from the MVP scope.",
       });
     }
   }, [searchParams]);

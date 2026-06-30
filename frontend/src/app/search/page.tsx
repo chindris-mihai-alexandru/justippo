@@ -128,7 +128,8 @@ function SearchPageInner() {
       <div className={styles["sp-stub-notice"]} role="note">
         <span aria-hidden="true">🔧</span>
         <span>
-          <strong>Phase 2:</strong> Real RAG results (Hindsight 4-way hybrid) are scheduled for Phase 2. Search currently calls the graceful fallback stub.
+          <strong>Phase 2:</strong> Real RAG results (Hindsight 4-way hybrid) are scheduled for
+          Phase 2. Search currently calls the graceful fallback stub.
         </span>
       </div>
 

@@ -55,33 +55,33 @@ export function DocumentViewer({
           Page {currentPage} / {totalPages}
         </span>
         <div className={styles["dv-toolbar-actions"]}>
-          <button 
-            id="btn-highlight" 
-            className={styles["dv-tool-btn"]} 
+          <button
+            id="btn-highlight"
+            className={styles["dv-tool-btn"]}
             type="button"
             onClick={() => alert("Highlight feature is scheduled for Phase 2.")}
           >
             Highlight
           </button>
-          <button 
-            id="btn-annotate" 
-            className={styles["dv-tool-btn"]} 
+          <button
+            id="btn-annotate"
+            className={styles["dv-tool-btn"]}
             type="button"
             onClick={() => alert("Annotate feature is scheduled for Phase 2.")}
           >
             Annotate
           </button>
-          <button 
-            id="btn-zoom" 
-            className={styles["dv-tool-btn"]} 
+          <button
+            id="btn-zoom"
+            className={styles["dv-tool-btn"]}
             type="button"
             onClick={() => alert("Zoom feature is scheduled for Phase 2.")}
           >
             Zoom 100%
           </button>
-          <button 
-            id="btn-share" 
-            className={styles["dv-tool-btn"]} 
+          <button
+            id="btn-share"
+            className={styles["dv-tool-btn"]}
             type="button"
             onClick={() => alert("Share feature is scheduled for Phase 2.")}
           >
@@ -105,8 +105,8 @@ export function DocumentViewer({
         aria-label={`Bilingual document: ${sourceLabel} original and ${targetLabel} translation side by side`}
       >
         {/* ── Column Headers ─────────────────────────────────────────────── */}
-        <div 
-          className={styles["dv-col-headers"]} 
+        <div
+          className={styles["dv-col-headers"]}
           aria-hidden="true"
           style={{ gridTemplateColumns: showEnglish && showGerman ? "1fr 1fr" : "1fr" }}
         >
@@ -132,7 +132,7 @@ export function DocumentViewer({
         </div>
 
         {/* ── Dual-column content ──────────────────────────────────── */}
-        <div 
+        <div
           className={styles["dv-columns"]}
           style={{ gridTemplateColumns: showEnglish && showGerman ? "1fr 1fr" : "1fr" }}
         >
