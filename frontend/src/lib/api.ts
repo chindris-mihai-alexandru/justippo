@@ -265,6 +265,7 @@ export async function translateDocument(
     status: string;
     translated_pages?: Array<{ page: number; text: string }>;
     download_url?: string;
+    error?: string;
   };
 
   return {
@@ -272,6 +273,7 @@ export async function translateDocument(
     status: data.status as TranslationJobType["status"],
     translatedPages: data.translated_pages,
     downloadUrl: data.download_url,
+    error: data.error,
   };
 }
 

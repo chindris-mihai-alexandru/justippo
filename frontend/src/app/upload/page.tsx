@@ -54,7 +54,7 @@ export default function UploadPage() {
       );
 
       if (translationJob.status === "failed") {
-        throw new Error("Translation failed");
+        throw new Error(translationJob.error || "Translation failed");
       }
 
       setStatus({ phase: "done", file, targetLang, documentId: uploadResult.documentId });

@@ -34,7 +34,7 @@ from typing import Any
 import httpx
 
 from app.core.config import settings
-from app.integrations.cloudflare.gateway import get_gateway_url
+from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_gateway_url
 from app.models.glossary import parse_mistranslations
 from app.services.glossary_service import extract_terms
 
@@ -450,6 +450,7 @@ class TranslationService:
             "Authorization": f"Bearer {settings.CF_WORKERS_AI_API_TOKEN}",
             "Content-Type": "application/json",
         }
+        headers.update(get_gateway_auth_headers())
         payload = {
             "text": text,
             "source_lang": payload_source,
