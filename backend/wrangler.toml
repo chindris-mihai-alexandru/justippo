@@ -9,6 +9,9 @@ APP_ENV = "production"
 APP_VERSION = "0.1.0"
 CLOUDFLARE_ACCOUNT_ID = "9f26393d5ba4186296b36e2af8714b1c"
 CF_ACCOUNT_ID = "9f26393d5ba4186296b36e2af8714b1c"
+CLOUDFLARE_GATEWAY_ID = "evidence-eu-gateway"
+MATRIX_HOMESERVER_URL = "https://matrix.org"
+HINDSIGHT_API_URL = "http://localhost:8600"
 # APP_SECRET_KEY is injected as a wrangler secret (not a plain var) via CI.
 
 
