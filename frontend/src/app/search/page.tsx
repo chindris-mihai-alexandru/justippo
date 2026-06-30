@@ -2,14 +2,14 @@
 // SPDX-License-Identifier: MIT
 
 /**
- * Search Page — Multilingual Document Search Interface (Sprint 1)
+ * Search Page — Multilingual Document Search Interface
  *
- * Sprint 1 behaviour:
+ * Behavior:
  *  - Reads initial query from `?q=` URL param (set by home page)
- *  - Calls GET /api/v1/search/?query=... (non-streaming, stub response)
+ *  - Calls GET /api/v1/search/stream?query=... (SSE implementation)
  *  - Renders grounded answer + source citations
  *
- * Sprint 2: replace search() with searchStream() SSE implementation.
+ * Note: Full RAG integration is deferred to Phase 2. Search currently uses the graceful fallback stub.
  */
 
 import { useState, useEffect, useRef, Suspense } from "react";
@@ -128,8 +128,7 @@ function SearchPageInner() {
       <div className={styles["sp-stub-notice"]} role="note">
         <span aria-hidden="true">🔧</span>
         <span>
-          <strong>Sprint 1:</strong> Search calls the live backend stub. Real RAG results (Hindsight
-          4-way hybrid) ship in Sprint 2.
+          <strong>Phase 2:</strong> Real RAG results (Hindsight 4-way hybrid) are scheduled for Phase 2. Search currently calls the graceful fallback stub.
         </span>
       </div>
 

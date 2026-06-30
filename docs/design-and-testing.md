@@ -128,9 +128,23 @@ FastAPI Application       (GDPRConsentMiddleware → routers → services → AI
 
 ### 3.4 UI Wireframes
 
-The UI architecture follows a clean, two-column layout for complex interactions, paired with a modern Matrix-federated modal for authentication. The core upload and exchange flow is wireframed below:
+The UI architecture follows a clean, two-column layout for complex interactions, paired with a modern Matrix-federated modal for authentication. The core upload, viewer, search, and exchange flows are wireframed below:
 
-![UI Wireframes - Upload and Exchange Flow](wireframes/sprint-1-upload-flow.png)
+#### Upload Flow
+![UI Wireframes - Upload Flow](wireframes/sprint-1-upload-flow.png)
+**Component Mapping:** `DocumentUploader` (`frontend/src/components/document/DocumentUploader.tsx`) and `ExchangePanel` (`frontend/src/components/exchange/ExchangePanel.tsx`)
+
+#### Translation Viewer
+![UI Wireframes - Translation Viewer](wireframes/viewer-page.png)
+**Component Mapping:** `DocumentViewer` (`frontend/src/components/document/DocumentViewer.tsx`)
+
+#### Search Results
+![UI Wireframes - Search Results](wireframes/search-results.png)
+**Component Mapping:** `SearchResults` and `SearchBar` (`frontend/src/components/search/SearchResults.tsx`)
+
+#### Matrix Federated Login
+![UI Wireframes - Matrix Federated Login](wireframes/matrix-login.png)
+**Component Mapping:** `MatrixLoginModal` (`frontend/src/components/ui/MatrixLoginModal.tsx`)
 
 ---
 

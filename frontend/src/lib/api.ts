@@ -121,7 +121,7 @@ export function searchStream(
             console.error("SSE custom error:", data.message);
             isFatal = true; // Upstream errors are fatal, no reconnect
           }
-        } catch (err) {}
+        } catch (err) { }
       }
 
       eventSource?.close();

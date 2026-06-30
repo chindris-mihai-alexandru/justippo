@@ -74,7 +74,7 @@ export default function UploadPage() {
 
       router.push(
         `/exchange?doc_id=${uploadResult.documentId}&target=${targetLang}` +
-          `&pages=${uploadResult.pageCount}`
+        `&pages=${uploadResult.pageCount}`
       );
     } catch (err) {
       setStatus({
