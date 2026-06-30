@@ -63,25 +63,13 @@ def _bridge_env(env: Any) -> None:
     Always overwrites — Worker secrets must win over .env file values that
     pywrangler may have loaded into os.environ before this code runs.
 
-    Uses getattr() (official Pyodide pattern for env bindings).
-    Bindings not present on the Worker are silently skipped.
+    Uses getattr() on self.env (official Pyodide pattern for env bindings).
+    Bindings not present on the Worker are silently skipped — config.py defaults apply.
     """
-    # Diagnostic: what is env? Set BEFORE loop so it's always available.
-    os.environ["_ENV_TYPE"] = type(env).__name__ if env is not None else "None"
-    os.environ["_ENV_REPR"] = repr(env)[:200] if env is not None else "None"
-
-    results: list[str] = []
     for key in _ENV_BINDINGS:
-        try:
-            val = getattr(env, key, None)
-        except Exception as exc:  # noqa: BLE001
-            os.environ.setdefault("_BRIDGE_ERRORS", "")
-            os.environ["_BRIDGE_ERRORS"] += f"{key}:{type(exc).__name__}:{exc};"
-            continue
+        val = getattr(env, key, None)
         if val is not None:
             os.environ[key] = str(val)
-            results.append(key)
-    os.environ["_BRIDGE_COUNT"] = str(len(results))
 
 
 class Default(WorkerEntrypoint):  # type: ignore[misc]
