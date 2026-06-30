@@ -144,5 +144,5 @@ async def bridge_count() -> BridgeCount:
     """Temporary: count bridged env bindings. Remove after validation."""
     from app.worker import _ENV_BINDINGS  # noqa: PLC0415
 
-    bridged = [k for k in _ENV_BINDINGS if os.environ.get(k)]
+    bridged = [k for k in _ENV_BINDINGS if k in os.environ]
     return BridgeCount(count=len(bridged), keys=bridged)
