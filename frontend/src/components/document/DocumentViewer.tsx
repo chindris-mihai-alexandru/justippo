@@ -55,22 +55,43 @@ export function DocumentViewer({
           Page {currentPage} / {totalPages}
         </span>
         <div className={styles["dv-toolbar-actions"]}>
-          <button id="btn-highlight" className={styles["dv-tool-btn"]} type="button">
+          <button
+            id="btn-highlight"
+            className={styles["dv-tool-btn"]}
+            type="button"
+            onClick={() => alert("Highlight feature is scheduled for Phase 2.")}
+          >
             Highlight
           </button>
-          <button id="btn-annotate" className={styles["dv-tool-btn"]} type="button">
+          <button
+            id="btn-annotate"
+            className={styles["dv-tool-btn"]}
+            type="button"
+            onClick={() => alert("Annotate feature is scheduled for Phase 2.")}
+          >
             Annotate
           </button>
-          <button id="btn-zoom" className={styles["dv-tool-btn"]} type="button">
+          <button
+            id="btn-zoom"
+            className={styles["dv-tool-btn"]}
+            type="button"
+            onClick={() => alert("Zoom feature is scheduled for Phase 2.")}
+          >
             Zoom 100%
           </button>
-          <button id="btn-share" className={styles["dv-tool-btn"]} type="button">
+          <button
+            id="btn-share"
+            className={styles["dv-tool-btn"]}
+            type="button"
+            onClick={() => alert("Share feature is scheduled for Phase 2.")}
+          >
             Share
           </button>
           <button
             id="btn-download"
             className={`${styles["dv-tool-btn"]} ${styles["dv-tool-btn--primary"]}`}
             type="button"
+            onClick={() => alert("Download feature is scheduled for Phase 2.")}
           >
             Download
           </button>
@@ -83,14 +104,26 @@ export function DocumentViewer({
         role="region"
         aria-label={`Bilingual document: ${sourceLabel} original and ${targetLabel} translation side by side`}
       >
-        <div className={styles["dv-col-headers"]} aria-hidden="true">
-          <div className={`${styles["dv-col-header"]} ${styles["dv-col-header--original"]}`}>
+        {/* ── Column Headers ─────────────────────────────────────────────── */}
+        <div
+          className={styles["dv-col-headers"]}
+          aria-hidden="true"
+          style={{ gridTemplateColumns: showEnglish && showGerman ? "1fr 1fr" : "1fr" }}
+        >
+          <div
+            className={`${styles["dv-col-header"]} ${styles["dv-col-header--original"]}`}
+            hidden={!showEnglish}
+          >
             <span className={`${styles["dv-badge"]} ${styles["dv-badge--original"]}`}>
               Original
             </span>
             <span>{sourceLabel}</span>
           </div>
-          <div className={`${styles["dv-col-header"]} ${styles["dv-col-header--translated"]}`}>
+
+          <div
+            className={`${styles["dv-col-header"]} ${styles["dv-col-header--translated"]}`}
+            hidden={!showGerman}
+          >
             <span className={`${styles["dv-badge"]} ${styles["dv-badge--translated"]}`}>
               Translated
             </span>
@@ -99,7 +132,10 @@ export function DocumentViewer({
         </div>
 
         {/* ── Dual-column content ──────────────────────────────────── */}
-        <div className={styles["dv-columns"]}>
+        <div
+          className={styles["dv-columns"]}
+          style={{ gridTemplateColumns: showEnglish && showGerman ? "1fr 1fr" : "1fr" }}
+        >
           {/* Source language column */}
           <div
             className={`${styles["dv-col"]} ${styles["dv-col--en"]}`}
@@ -168,6 +204,7 @@ export function DocumentViewer({
                   type="button"
                   className={`${styles["dv-glossary-btn"]} ${styles["dv-glossary-btn--revert"]}`}
                   aria-label="Revert to literal translation, removing glossary override"
+                  onClick={() => alert("Reverting glossary overrides is scheduled for Phase 2.")}
                 >
                   ↩ Revert to literal
                 </button>

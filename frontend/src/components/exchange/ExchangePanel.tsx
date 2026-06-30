@@ -37,7 +37,13 @@ export function ExchangePanel() {
         <h2 id="ep-upload-heading" className={styles["ep-section-title"]}>
           New Document Exchange
         </h2>
-        <DocumentUploader />
+        <DocumentUploader
+          onSubmit={() =>
+            alert(
+              "Uploading from the Exchange Panel is scheduled for Phase 2. Please use the main Upload tab for now."
+            )
+          }
+        />
       </section>
 
       {/* ── 2. Matrix Exchange (feature-flagged) ────────────────────── */}

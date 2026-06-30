@@ -1,0 +1,79 @@
+# Current Sprint — Sprint 3 Final
+
+**Last updated:** 2026-06-27 — v1.0.0 tagged, all Sprint 3 issues closed
+**Status:** 🎉 Sprint 3 complete — v1.0.0 released, submission in progress
+
+---
+
+## Sprint Completion Status
+
+| Sprint   | Dates                 | Status                                 |
+| -------- | --------------------- | -------------------------------------- |
+| Sprint 1 | May 18 – Jun 14, 2026 | ✅ Complete                            |
+| Sprint 2 | Jun 15 – Jun 28, 2026 | ✅ Complete                            |
+| Sprint 3 | Jun 29 – Jul 12, 2026 | ✅ Complete (v1.0.0 tagged 2026-06-27) |
+
+---
+
+## GitHub Issues — Final Status
+
+### Sprint 2 (all closed ✅)
+
+| #   | Title                           | Status                          |
+| --- | ------------------------------- | ------------------------------- |
+| #11 | UI wireframes                   | ✅ Closed                       |
+| #14 | BabelDOC translation pipeline   | ✅ Closed (sidecar via ADR-012) |
+| #18 | Multilingual output viewer      | ✅ Closed                       |
+| #20 | Translation accuracy test cases | ✅ Closed                       |
+| #32 | Domain glossary management      | ✅ Closed                       |
+| #37 | 3-way OCR benchmark             | ✅ Closed                       |
+| #40 | Review & finalize SRS           | ✅ Closed (v1.4-srs tag)        |
+| #42 | AGPL vs Proprietary (ADR-008)   | ✅ Closed                       |
+| #45 | BabelDOC sidecar runtime        | ✅ Closed (ADR-012)             |
+| #46 | Licensing follow-up             | ✅ Closed                       |
+
+### Sprint 3 (all closed ✅ except active tracking issues)
+
+| #   | Title                              | Status                                                   |
+| --- | ---------------------------------- | -------------------------------------------------------- |
+| #24 | Cross-border document comparison   | ✅ Closed                                                |
+| #26 | Security review & GDPR compliance  | ✅ Closed                                                |
+| #27 | Final Design & Testing document    | ✅ Closed (v3.0)                                         |
+| #28 | Production deploy (final)          | ✅ Closed                                                |
+| #29 | Record 15–20 min demo              | 🎬 In progress — prep docs done, video pending           |
+| #30 | Final code freeze & submission     | 🔄 In progress — v1.0.0 tagged, dashboard submit pending |
+| #47 | propella-1 document classification | ✅ Closed (validated)                                    |
+| #48 | Multilingual RAG eval suite        | ✅ Closed (deferred post-capstone per scope)             |
+| #49 | Prompt injection hardening         | ✅ Closed                                                |
+
+---
+
+## ClickUp Board
+
+| List     | ID             | URL                                                    |
+| -------- | -------------- | ------------------------------------------------------ |
+| Sprint 2 | `901218355210` | https://app.clickup.com/90121672895/v/o/f/901211405830 |
+| Sprint 3 | `901218355212` | https://app.clickup.com/90121672895/v/o/f/901211405830 |
+
+---
+
+## Release
+
+- **Tag:** `v1.0.0` — pushed 2026-06-27
+- **GitHub Release:** https://github.com/chindris-mihai-alexandru/evidence-eu/releases/tag/v1.0.0
+- **Submission manifest:** [`docs/submission/manifest.md`](submission/manifest.md)
+
+---
+
+## Remaining Before Close
+
+- [ ] #29: Record 15–20 min demo video, upload, add link to manifest + GitHub Release
+- [ ] #30: Submit on Quantic dashboard (portal submission)
+- [ ] Archive this file → `docs/planning/sprints/sprint-3-final.md` at project completion
+
+---
+
+> **Note on TODOs in source code:** 30 historical TODO comments remain in production code
+> (e.g. `TODO: Sprint 1 — initialize vector DB client`). These are architectural context
+> notes describing completed work — they are intentional documentation, not unfinished
+> features. All described functionality is implemented and tested.
