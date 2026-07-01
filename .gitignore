@@ -109,3 +109,4 @@ docs/demo/recordings/
 # Test artifacts / dummy files — never committed
 *dummy*
 ci.log
+docs/design-reference-bootcamp.md
