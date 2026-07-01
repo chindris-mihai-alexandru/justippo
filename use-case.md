@@ -78,7 +78,7 @@ An AI-powered platform with three pillars:
 | Smartcat     | Translation/LSP | ~$200M    | Global                 | We combine translation + search + secure exchange in one platform                 |
 | Legora       | Legal AI        | $5.5B     | Global (English-first) | We handle cross-border multilingual legal docs with layout preservation           |
 | Harvey       | Legal AI        | $11B      | Global (English-first) | We preserve document formatting across 24 EU languages                            |
-| OpenEvidence | Medical AI      | $12B      | US only                | Our multilingual architecture addresses a broader EU document intelligence market |
+| OpenEvidence | Medical AI      | $12B      | US only, **blocked in EU** | Our multilingual architecture addresses a broader EU document intelligence market; OpenEvidence explicitly not available in EU/UK due to AI Act regulatory uncertainty |
 | Luminance    | Legal AI        | ~$500M    | Global                 | We combine legal + administrative + translation in one platform                   |
 
 ### Regulatory Tailwinds
@@ -86,6 +86,7 @@ An AI-powered platform with three pillars:
 - **EU Digital Strategy:** The EU is pushing for cross-border digital public services (Single Digital Gateway) — creates forced demand for multilingual document handling
 - **EU AI Act:** Classifies certain AI as "high-risk" — general document translation and search are lower-risk categories, reducing compliance burden
 - **GDPR:** European data sovereignty requirements mean US tools can't easily serve this market. Our local deployment option and Matrix protocol address this from day one.
+- **Competitor EU blockage:** OpenEvidence ($12B US medical AI) explicitly states on their website: "Due to mounting regulatory uncertainty regarding the treatment of AI systems in the European Union and the United Kingdom, including, among other rules, the EU Artificial Intelligence Act, OpenEvidence is not available in the European Union or the United Kingdom." This validates EvidenceEU's market positioning — we are built for the exact gap that blocks US competitors.
 
 ### Market Size
 
@@ -194,6 +195,7 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 6. **Local deployment option:** Addresses GDPR-sensitive markets (especially Germany) with on-premise LLM support
 7. **Agent memory:** Vectorize Hindsight enables the system to learn and improve from interactions over time
 8. **Cloudflare-native infrastructure:** Edge deployment via Cloudflare Pages + Workers means global latency, automatic scaling, and zero server management — plus free tier for students
+9. **EU regulatory moat:** US competitors like OpenEvidence are explicitly blocked from the EU market due to AI Act regulatory uncertainty — EvidenceEU is built for this exact gap
 
 ---
 
@@ -268,7 +270,7 @@ Demo script: [`docs/demo/demo-script.md`](docs/demo/demo-script.md) — 15-step 
 
 ## 13. Resources & References
 
-- [OpenEvidence](https://www.openevidence.com/) — US clinical AI benchmark ($12B valuation)
+- [OpenEvidence](https://www.openevidence.com/) — US clinical AI benchmark ($12B valuation); **explicitly blocked in EU/UK due to AI Act regulatory uncertainty**
 - [Harvey AI](https://www.harvey.ai/) — Legal AI benchmark ($11B valuation)
 - [Legora](https://legora.com/) — Legal AI platform ($5.5B valuation, Swedish/YC-backed)
 - [DeepL](https://www.deepl.com/) — Translation benchmark (~$2B valuation)
