@@ -34,9 +34,9 @@ export function ExchangeSendDocumentMobile({
   onCancel,
   isSending = false,
 }: ExchangeSendDocumentMobileProps) {
-  const [status, setStatus] = useState<
-    "idle" | "dragover" | "selected" | "sending" | "error"
-  >("idle");
+  const [status, setStatus] = useState<"idle" | "dragover" | "selected" | "sending" | "error">(
+    "idle"
+  );
   const [file, setFile] = useState<File | null>(null);
   const [errorMsg, setErrorMsg] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -150,7 +150,9 @@ export function ExchangeSendDocumentMobile({
 
         {isSelected && file && (
           <>
-            <span className="text-2xl" aria-hidden="true">✅</span>
+            <span className="text-2xl" aria-hidden="true">
+              ✅
+            </span>
             <span className="text-sm font-semibold font-mono text-[#0f172a] break-all">
               {file.name}
             </span>
@@ -163,17 +165,13 @@ export function ExchangeSendDocumentMobile({
         {isSendingState && file && (
           <>
             <span className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-[#00703C]/30 border-t-[#00703C]" />
-            <span className="text-sm font-semibold text-[#00703C]">
-              Sending {file.name}…
-            </span>
+            <span className="text-sm font-semibold text-[#00703C]">Sending {file.name}…</span>
           </>
         )}
       </div>
 
       {/* Constraints */}
-      <p className="text-center text-xs text-gray-400">
-        PDF, DOCX, PNG · Max {MAX_LABEL}
-      </p>
+      <p className="text-center text-xs text-gray-400">PDF, DOCX, PNG · Max {MAX_LABEL}</p>
 
       {/* Error */}
       {hasError && (
@@ -182,7 +180,9 @@ export function ExchangeSendDocumentMobile({
           aria-live="assertive"
           className="flex items-start gap-2 rounded-[0.25rem] border border-[#D4351C]/30 bg-[#D4351C]/5 px-3 py-2"
         >
-          <span className="text-sm" aria-hidden="true">⚠️</span>
+          <span className="text-sm" aria-hidden="true">
+            ⚠️
+          </span>
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-[#D4351C]">{errorMsg}</p>
             <p className="mt-0.5 text-xs text-[#D4351C]/80">

@@ -31,7 +31,9 @@ export function UploadErrorMobile({
         aria-live="assertive"
         className="flex items-start gap-3 rounded-[0.5rem] border border-[#D4351C]/30 bg-[#D4351C]/5 px-4 py-3"
       >
-        <span className="mt-0.5 text-sm" aria-hidden="true">⚠️</span>
+        <span className="mt-0.5 text-sm" aria-hidden="true">
+          ⚠️
+        </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-[#D4351C]">{message}</p>
           <p className="mt-0.5 text-xs text-[#D4351C]/80">{hint}</p>
@@ -43,12 +45,8 @@ export function UploadErrorMobile({
         <span className="text-3xl opacity-60" aria-hidden="true">
           ❌
         </span>
-        <span className="text-sm font-semibold text-[#D4351C]">
-          Upload failed
-        </span>
-        <span className="max-w-[28ch] text-xs text-[#D4351C]/70">
-          {hint}
-        </span>
+        <span className="text-sm font-semibold text-[#D4351C]">Upload failed</span>
+        <span className="max-w-[28ch] text-xs text-[#D4351C]/70">{hint}</span>
       </div>
 
       {/* Retry button */}
@@ -62,9 +60,7 @@ export function UploadErrorMobile({
         </button>
       )}
 
-      <p className="text-center text-xs text-gray-400">
-        PDF, DOCX, PNG · Max 15 MB
-      </p>
+      <p className="text-center text-xs text-gray-400">PDF, DOCX, PNG · Max 15 MB</p>
     </div>
   );
 }

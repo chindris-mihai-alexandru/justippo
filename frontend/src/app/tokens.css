@@ -57,16 +57,16 @@
   --stitch-tertiary-fixed-dim: #ffb77b;
 
   /* Error */
-  --stitch-error: #D4351C;
+  --stitch-error: #d4351c;
   --stitch-error-container: #ffdad6;
   --stitch-on-error: #ffffff;
   --stitch-on-error-container: #93000a;
 
   /* Warning */
-  --stitch-warning: #F47738;
+  --stitch-warning: #f47738;
 
   /* Success */
-  --stitch-success: #00703C;
+  --stitch-success: #00703c;
 
   /* Surface */
   --stitch-surface: #faf9f8;
@@ -87,10 +87,10 @@
   /* Outline */
   --stitch-outline: #717782;
   --stitch-outline-variant: #c1c7d2;
-  --stitch-border-subtle: #B1B4B6;
+  --stitch-border-subtle: #b1b4b6;
 
   /* Focus */
-  --stitch-focus: #FFDD00;
+  --stitch-focus: #ffdd00;
 
   /* ── Semantic (original) ──────────────────────────────────────── */
   --color-surface: #ffffff;
@@ -117,15 +117,15 @@
   --color-maintenance-border: #7dd3fc;
 
   /* ── Spacing (original + Stitch unit) ─────────────────────────── */
-  --space-1: 0.25rem;   /* 4px — matches Stitch unit */
-  --space-2: 0.5rem;    /* 8px — matches Stitch sm */
-  --space-3: 0.75rem;   /* 12px */
-  --space-4: 1rem;      /* 16px — matches Stitch md */
-  --space-5: 1.25rem;   /* 20px */
-  --space-6: 1.5rem;    /* 24px — matches Stitch lg/gutter */
-  --space-8: 2rem;      /* 32px — matches Stitch xl */
-  --space-10: 2.5rem;   /* 40px */
-  --stitch-unit: 4px;   /* Base unit */
+  --space-1: 0.25rem; /* 4px — matches Stitch unit */
+  --space-2: 0.5rem; /* 8px — matches Stitch sm */
+  --space-3: 0.75rem; /* 12px */
+  --space-4: 1rem; /* 16px — matches Stitch md */
+  --space-5: 1.25rem; /* 20px */
+  --space-6: 1.5rem; /* 24px — matches Stitch lg/gutter */
+  --space-8: 2rem; /* 32px — matches Stitch xl */
+  --space-10: 2.5rem; /* 40px */
+  --stitch-unit: 4px; /* Base unit */
   --stitch-container-max: 1280px;
 
   /* ── Typography (original + Stitch scale) ─────────────────────── */

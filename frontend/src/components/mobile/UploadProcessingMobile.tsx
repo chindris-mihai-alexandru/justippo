@@ -42,9 +42,7 @@ export function UploadProcessingMobile({
             <p className="truncate text-sm font-semibold text-[#0f172a]">
               {status === "uploading" ? "Uploading" : "Processing"} {filename}
             </p>
-            {sizeMB && (
-              <p className="text-xs text-gray-500">{sizeMB} MB</p>
-            )}
+            {sizeMB && <p className="text-xs text-gray-500">{sizeMB} MB</p>}
           </div>
         </div>
 

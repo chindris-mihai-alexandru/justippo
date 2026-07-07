@@ -86,12 +86,8 @@ export function SearchLoadingMobile({
         className="flex flex-col items-center rounded-[0.5rem] border border-gray-200 bg-white px-6 py-8 text-center"
       >
         <span className="mb-2 inline-block h-6 w-6 animate-spin rounded-full border-2 border-[#1D70B8]/30 border-t-[#1D70B8]" />
-        <p className="text-sm font-semibold text-[#0f172a]">
-          Searching for &ldquo;{query}&rdquo;
-        </p>
-        <p className="mt-1 text-xs text-gray-500">
-          Analyzing documents across EU languages…
-        </p>
+        <p className="text-sm font-semibold text-[#0f172a]">Searching for &ldquo;{query}&rdquo;</p>
+        <p className="mt-1 text-xs text-gray-500">Analyzing documents across EU languages…</p>
         {onCancel && (
           <button
             type="button"

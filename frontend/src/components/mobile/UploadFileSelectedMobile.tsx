@@ -38,23 +38,21 @@ export function UploadFileSelectedMobile({
           {ext}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-[#0f172a]">
-            {file.name}
-          </p>
+          <p className="truncate text-sm font-semibold text-[#0f172a]">{file.name}</p>
           <p className="text-xs text-gray-500">{sizeMB} MB · Ready to upload</p>
         </div>
-        <span className="text-lg" aria-hidden="true">✅</span>
+        <span className="text-lg" aria-hidden="true">
+          ✅
+        </span>
       </div>
 
       {/* Drop zone — selected state (non-interactive) */}
       <div className="flex flex-col items-center justify-center gap-1 rounded-[0.5rem] border-2 border-solid border-[#00703C]/30 bg-[#00703C]/5 p-6 text-center">
-        <span className="text-2xl" aria-hidden="true">✅</span>
-        <span className="text-sm font-semibold text-[#00703C]">
-          File selected
+        <span className="text-2xl" aria-hidden="true">
+          ✅
         </span>
-        <span className="text-xs text-[#00703C]/70">
-          {file.name}
-        </span>
+        <span className="text-sm font-semibold text-[#00703C]">File selected</span>
+        <span className="text-xs text-[#00703C]/70">{file.name}</span>
       </div>
 
       {/* Actions */}
@@ -76,9 +74,7 @@ export function UploadFileSelectedMobile({
         </button>
       </div>
 
-      <p className="text-center text-xs text-gray-400">
-        PDF, DOCX, PNG · Max 15 MB
-      </p>
+      <p className="text-center text-xs text-gray-400">PDF, DOCX, PNG · Max 15 MB</p>
     </div>
   );
 }

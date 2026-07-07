@@ -26,10 +26,7 @@ const LANGUAGES = [
   { code: "fr", label: "FR" },
 ] as const;
 
-export function SearchEmptyMobile({
-  onSearch,
-  isSearching = false,
-}: SearchEmptyMobileProps) {
+export function SearchEmptyMobile({ onSearch, isSearching = false }: SearchEmptyMobileProps) {
   const [query, setQuery] = useState("");
   const [language, setLanguage] = useState("auto");
 

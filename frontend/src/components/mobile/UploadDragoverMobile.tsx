@@ -86,17 +86,11 @@ export function UploadDragoverMobile({ onFileSelected }: UploadDragoverMobilePro
         <span className="text-3xl" aria-hidden="true">
           📂
         </span>
-        <span className="text-sm font-bold text-[#1D70B8]">
-          Release to upload
-        </span>
-        <span className="text-xs text-[#1D70B8]/70">
-          Drop your PDF, DOCX, or PNG file
-        </span>
+        <span className="text-sm font-bold text-[#1D70B8]">Release to upload</span>
+        <span className="text-xs text-[#1D70B8]/70">Drop your PDF, DOCX, or PNG file</span>
       </div>
 
-      <p className="text-center text-xs text-gray-400">
-        PDF, DOCX, PNG · Max {MAX_LABEL}
-      </p>
+      <p className="text-center text-xs text-gray-400">PDF, DOCX, PNG · Max {MAX_LABEL}</p>
     </div>
   );
 }

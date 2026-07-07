@@ -91,11 +91,11 @@ export function SearchErrorMobile({
         aria-live="assertive"
         className="flex items-start gap-3 rounded-[0.5rem] border border-[#D4351C]/30 bg-[#D4351C]/5 px-4 py-3"
       >
-        <span className="mt-0.5 text-sm" aria-hidden="true">⚠️</span>
+        <span className="mt-0.5 text-sm" aria-hidden="true">
+          ⚠️
+        </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-[#D4351C]">
-            Something went wrong
-          </p>
+          <p className="text-sm font-semibold text-[#D4351C]">Something went wrong</p>
           <p className="mt-0.5 text-xs text-[#D4351C]/80">{errorMessage}</p>
         </div>
       </div>
@@ -105,9 +105,7 @@ export function SearchErrorMobile({
         <span className="mb-2 text-3xl opacity-50" aria-hidden="true">
           🔄
         </span>
-        <h2 className="mb-1 text-sm font-semibold text-[#0f172a]">
-          Search could not complete
-        </h2>
+        <h2 className="mb-1 text-sm font-semibold text-[#0f172a]">Search could not complete</h2>
         <p className="mb-4 max-w-[28ch] text-xs text-gray-500">
           Try searching again or adjust your query.
         </p>

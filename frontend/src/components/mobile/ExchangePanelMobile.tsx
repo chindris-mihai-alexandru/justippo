@@ -65,9 +65,7 @@ export function ExchangePanelMobile({
           <span className="text-base" aria-hidden="true">
             🔒
           </span>
-          <span className="text-sm font-semibold text-[#0f172a]">
-            Secure Exchange
-          </span>
+          <span className="text-sm font-semibold text-[#0f172a]">Secure Exchange</span>
         </div>
         <svg
           className={`h-4 w-4 text-gray-500 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
@@ -83,10 +81,7 @@ export function ExchangePanelMobile({
 
       {/* Expandable content */}
       {isExpanded && (
-        <div
-          id="exchange-panel-content"
-          className="border-t border-gray-100 px-4 pb-4"
-        >
+        <div id="exchange-panel-content" className="border-t border-gray-100 px-4 pb-4">
           {/* Error banner */}
           {error && (
             <div

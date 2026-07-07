@@ -100,9 +100,7 @@ export function SearchNoResultsMobile({
         <span className="mb-3 text-4xl opacity-40" aria-hidden="true">
           📭
         </span>
-        <h2 className="mb-1 text-base font-semibold text-[#0f172a]">
-          No results found
-        </h2>
+        <h2 className="mb-1 text-base font-semibold text-[#0f172a]">No results found</h2>
         <p className="mb-4 max-w-[30ch] text-sm text-gray-500">
           No documents matched &ldquo;{query}&rdquo;. Try the suggestions below.
         </p>
