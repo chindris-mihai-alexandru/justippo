@@ -275,7 +275,7 @@ evidence-eu/
 ├── assets/                   # Project visuals (tech stack, architecture, banner, tldraw sources)
 ├── assets/                   # already listed above
 ├── docs/
-│   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-013)
+│   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-014)
 │   ├── infrastructure/       # Bun migration rollback + benchmark docs
 │   ├── planning/             # Sprint planning + task impact classification
 │   ├── security/             # GDPR compliance report
@@ -332,6 +332,7 @@ evidence-eu/
 | [ADR-011](docs/adr/ADR-011-ui-testing.md) | UI testing strategy — Storybook 8.6 + Chromatic TurboSnap + Vitest boundary (Playwright deferred) |
 | [ADR-012](docs/adr/ADR-012-babeldoc-sidecar-runtime.md) | BabelDOC sidecar runtime — AGPL isolation via HTTP boundary, Docker container |
 | [ADR-013](docs/adr/ADR-013-release-tagging-strategy.md) | Release tagging strategy — pre-1.0 semver per sprint, SRS tags, GitHub Releases |
+| [ADR-014](docs/adr/ADR-014-defer-adal-sdk-cloud-agents.md) | Defer AdaL SDK & Cloud Agents to post-capstone — in-house RAG + translation backend sufficient |
 
 ---
 
