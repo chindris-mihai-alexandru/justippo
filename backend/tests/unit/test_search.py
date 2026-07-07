@@ -34,6 +34,23 @@ from app.core.sse import sse_frame as _sse_frame
 # ---------------------------------------------------------------------------
 
 
+@pytest.fixture(autouse=True)
+def _disable_apertus():
+    """Disable Apertus answer generation for all tests in this module.
+
+    The search endpoint's answer-generation step calls the real HuggingFace
+    API when HF_API_TOKEN is set in .env. Existing tests assert exact frame
+    counts (e.g. 2 results + 1 done = 3 frames) and must not be affected
+    by the answer feature. Tests that exercise the answer path explicitly
+    re-patch ``apertus_enabled`` / ``apertus_generate`` themselves.
+    """
+    with (
+        patch("app.api.v1.endpoints.search.apertus_enabled", return_value=False),
+        patch("app.api.v1.endpoints.search.apertus_generate", new_callable=AsyncMock),
+    ):
+        yield
+
+
 def _fake_request(*, disconnected_after: int = 999) -> MagicMock:
     """
     Build a mock fastapi.Request whose is_disconnected() returns True
@@ -413,3 +430,115 @@ class TestSearchStreamEndpoint:
             top_k=5,
             lang="de",
         )
+
+
+# ---------------------------------------------------------------------------
+# Apertus answer generation (Sprint 3 — ADR-014 candidate)
+# ---------------------------------------------------------------------------
+
+
+class TestApertusAnswerGeneration:
+    """Tests for the grounded-answer SSE event from Apertus 8B."""
+
+    @pytest.mark.asyncio
+    async def test_answer_event_emitted_when_enabled(self) -> None:
+        """When Apertus is enabled, an 'answer' event follows result events."""
+        from app.integrations.llm.apertus_adapter import ApertusResponse
+
+        results = [{"id": "1", "text": "Residence permit info", "rank": 1}]
+        rag = _fake_rag(results)
+        request = _fake_request()
+
+        mock_response = ApertusResponse(
+            answer="This document explains EU residence permits.",
+            model="swiss-ai/Apertus-8B-Instruct-2509",
+            processing_time_ms=850.0,
+        )
+
+        with (
+            patch("app.api.v1.endpoints.search.settings") as mock_settings,
+            patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+            patch(
+                "app.api.v1.endpoints.search.apertus_generate",
+                new_callable=AsyncMock,
+                return_value=mock_response,
+            ) as mock_gen,
+        ):
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            frames = await _collect(_sse_generator(q="permit", top_k=5, rag=rag, request=request))
+
+        # 1 result + 1 answer + 1 done = 3 frames
+        assert len(frames) == 3
+        assert frames[0].startswith("event: result\n")
+        assert frames[1].startswith("event: answer\n")
+        assert frames[2] == "event: done\ndata: [DONE]\n\n"
+
+        # Verify build_rag_prompt was used (prompt passed to generate)
+        mock_gen.assert_awaited_once()
+        prompt_arg = mock_gen.call_args.args[0]
+        assert "permit" in prompt_arg
+        assert "[RETRIEVED_CONTEXT_START]" in prompt_arg
+
+    @pytest.mark.asyncio
+    async def test_answer_error_event_on_failure(self) -> None:
+        """When Apertus raises, an 'answer_error' event is emitted (non-fatal)."""
+        results = [{"id": "1", "text": "Some text", "rank": 1}]
+        rag = _fake_rag(results)
+        request = _fake_request()
+
+        with (
+            patch("app.api.v1.endpoints.search.settings") as mock_settings,
+            patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+            patch(
+                "app.api.v1.endpoints.search.apertus_generate",
+                new_callable=AsyncMock,
+                side_effect=RuntimeError("Apertus timed out"),
+            ),
+        ):
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
+
+        # result + answer_error + done
+        event_types = [f.split("\n")[0] for f in frames]
+        assert "event: result" in event_types
+        assert "event: answer_error" in event_types
+        assert frames[-1] == "event: done\ndata: [DONE]\n\n"
+
+    @pytest.mark.asyncio
+    async def test_answer_skipped_when_disabled(self) -> None:
+        """When Apertus is disabled, no answer event is emitted (no-op contract)."""
+        results = [{"id": "1", "text": "text", "rank": 1}]
+        rag = _fake_rag(results)
+        request = _fake_request()
+
+        with (
+            patch("app.api.v1.endpoints.search.settings") as mock_settings,
+            patch("app.api.v1.endpoints.search.apertus_enabled", return_value=False),
+        ):
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
+
+        # 1 result + 1 done = 2 frames (no answer event)
+        assert len(frames) == 2
+        assert frames[0].startswith("event: result\n")
+        assert frames[1] == "event: done\ndata: [DONE]\n\n"
+
+    @pytest.mark.asyncio
+    async def test_answer_skipped_on_empty_results(self) -> None:
+        """No answer generation when no chunks were retrieved."""
+        rag = _fake_rag([])
+        request = _fake_request()
+
+        with (
+            patch("app.api.v1.endpoints.search.settings") as mock_settings,
+            patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+            patch(
+                "app.api.v1.endpoints.search.apertus_generate",
+                new_callable=AsyncMock,
+            ) as mock_gen,
+        ):
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
+
+        # generate_answer should not be called when results is empty
+        mock_gen.assert_not_called()

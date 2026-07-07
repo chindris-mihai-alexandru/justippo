@@ -26,8 +26,10 @@ from pydantic import BaseModel
 from app.core.config import settings
 from app.core.sse import sse_frame
 from app.db.d1_client import D1Client
+from app.integrations.llm.apertus_adapter import generate_answer as apertus_generate
+from app.integrations.llm.apertus_adapter import is_enabled as apertus_enabled
 from app.repositories.glossary_repo import GlossaryRepo
-from app.services.rag_service import HindsightRAGService
+from app.services.rag_service import HindsightRAGService, build_rag_prompt
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -122,6 +124,27 @@ async def _sse_generator(
 
             if settings.SSE_CHUNK_DELAY_MS > 0:
                 await asyncio.sleep(settings.SSE_CHUNK_DELAY_MS / 1000)
+
+        # ── Generate grounded answer via Apertus (if configured) ───────
+        # After all retrieved chunks are streamed, generate a single grounded
+        # answer using the Swiss sovereign LLM. No-op if HF_API_TOKEN unset.
+        # Layer 2 injection defense: build_rag_prompt() wraps chunks in
+        # structural delimiters before sending to the LLM.
+        if apertus_enabled() and results and not await request.is_disconnected():
+            try:
+                prompt = build_rag_prompt(q, results)
+                apertus_resp = await apertus_generate(prompt)
+                if apertus_resp is not None:
+                    yield sse_frame("answer", {
+                        "answer": apertus_resp.answer,
+                        "model": apertus_resp.model,
+                        "processing_time_ms": round(apertus_resp.processing_time_ms),
+                    })
+            except RuntimeError as exc:
+                # Apertus failure is non-fatal — log and continue to done event.
+                # Frontend already has the raw chunks; answer is an enhancement.
+                logger.warning("Apertus answer generation failed (non-fatal): %s", exc)
+                yield sse_frame("answer_error", {"message": str(exc)})
 
     except TimeoutError:
         logger.error("RAG query timed out after 90 seconds")

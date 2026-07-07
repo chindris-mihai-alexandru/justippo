@@ -50,6 +50,16 @@ class Settings(BaseSettings):
     HINDSIGHT_API_URL: str = "http://localhost:8600"
     EMBEDDING_MODEL: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
+    # ── RAG Answer Generation (Apertus 8B via HuggingFace Serverless API) ──
+    # Swiss sovereign LLM for grounded answer generation (ADR-014 candidate).
+    # Routed through Cloudflare AI Gateway (huggingface provider) — no direct URLs.
+    # No-op contract: if HF_API_TOKEN is empty, answer generation is skipped
+    # and search returns chunks only (graceful degradation, same as Sentry/Datadog).
+    HF_API_TOKEN: str = ""
+    RAG_LLM_MODEL: str = "swiss-ai/Apertus-8B-Instruct-2509"
+    RAG_LLM_MAX_TOKENS: int = 512
+    RAG_LLM_TIMEOUT_S: int = 30
+
     # ── SSE Streaming ────────────────────────────────────────────────────
     SSE_CHUNK_DELAY_MS: int = Field(
         default=0,
