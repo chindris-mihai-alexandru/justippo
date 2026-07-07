@@ -138,16 +138,25 @@ def test_build_headers_includes_cf_gateway_auth_when_configured(mock_settings_wi
 
 
 def test_apply_chat_template_wraps_prompt():
-    """Chat template must wrap prompt in im_start/im_end delimiters."""
+    """Chat template must wrap prompt in Apertus role tokens.
+
+    Apertus uses custom tokens (<|user_start|>, <|assistant_start|>, etc.),
+    NOT Qwen-style <|im_start|>. See apertus-omni-tokenizer repo.
+    """
     prompt = "What is this document?"
     result = _apply_chat_template(prompt)
 
-    assert "<|im_start|>user" in result
-    assert "<|im_end|>" in result
-    assert "<|im_start|>assistant" in result
+    assert "<|user_start|>" in result
+    assert "<|user_end|>" in result
+    assert "<|assistant_start|>" in result
+    assert "<|system_start|>" in result
+    assert "<|developer_start|>" in result
     assert prompt in result
-    # Assistant turn must come after user turn
-    assert result.index("<|im_start|>assistant") > result.index("<|im_end|>")
+    # Assistant generation prompt must come after user turn
+    assert result.index("<|assistant_start|>") > result.index("<|user_end|>")
+    # Must NOT use Qwen-style tokens
+    assert "<|im_start|>" not in result
+    assert "<|im_end|>" not in result
 
 
 # ---------------------------------------------------------------------------

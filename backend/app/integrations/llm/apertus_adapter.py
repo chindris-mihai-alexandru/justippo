@@ -98,15 +98,39 @@ def _build_headers(hf_token: str) -> dict[str, str]:
 def _apply_chat_template(prompt: str) -> str:
     """Wrap a RAG prompt in Apertus's chat template.
 
-    Apertus-8B-Instruct uses a standard instruction-tuned format. The prompt
-    arriving here already contains the full ``build_rag_prompt()`` output
-    (SYSTEM instruction + retrieved context + user query), so we wrap it as
-    a single user turn. The model's instruct training handles the rest.
+    Apertus-8B-Instruct uses custom role tokens (NOT Qwen-style <|im_start|>).
+    The canonical template is defined in the apertus-omni-tokenizer repo:
+      https://github.com/swiss-ai/apertus-omni-tokenizer
 
-    We use the <|im_start|>/<|im_end|> format which Apertus supports and
-    which provides clear role delimiters for the injection guard.
+    Token reference (from chat_template.jinja):
+      <|system_start|>...<|system_end|>
+      <|developer_start|>...<|developer_end|>
+      <|user_start|>...<|user_end|>
+      <|assistant_start|>  (generation prompt — no closing token)
+
+    The prompt arriving here already contains the full ``build_rag_prompt()``
+    output (SYSTEM instruction + retrieved context + user query), so we wrap
+    it as a single user turn. We include the default system + developer
+    messages that the template always injects, since the model was trained
+    with them present.
+
+    Note: BOS token is omitted — HF Serverless Inference API (TGI) prepends
+    it automatically when processing raw ``inputs``.
     """
-    return f"<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+    # Default system message (matches template's fallback when no system role)
+    system_msg = (
+        "You are Apertus, a helpful assistant created by the SwissAI initiative.\n"
+        "Knowledge cutoff: 2024-04"
+    )
+    # Developer message — deliberation disabled, no tools
+    developer_msg = "Deliberation: disabled\nTool Capabilities: disabled"
+
+    return (
+        f"<|system_start|>{system_msg}<|system_end|>"
+        f"<|developer_start|>{developer_msg}<|developer_end|>"
+        f"<|user_start|>{prompt}<|user_end|>"
+        f"<|assistant_start|>"
+    )
 
 
 # ---------------------------------------------------------------------------
