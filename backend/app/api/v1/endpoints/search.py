@@ -135,11 +135,14 @@ async def _sse_generator(
                 prompt = build_rag_prompt(q, results)
                 apertus_resp = await apertus_generate(prompt)
                 if apertus_resp is not None:
-                    yield sse_frame("answer", {
-                        "answer": apertus_resp.answer,
-                        "model": apertus_resp.model,
-                        "processing_time_ms": round(apertus_resp.processing_time_ms),
-                    })
+                    yield sse_frame(
+                        "answer",
+                        {
+                            "answer": apertus_resp.answer,
+                            "model": apertus_resp.model,
+                            "processing_time_ms": round(apertus_resp.processing_time_ms),
+                        },
+                    )
             except RuntimeError as exc:
                 # Apertus failure is non-fatal — log and continue to done event.
                 # Frontend already has the raw chunks; answer is an enhancement.

@@ -45,7 +45,7 @@ jobs:
   # ── Change detection (<5s) ───────────────────────────────────────────────────
   changes:
     name: Detect changes
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions:
       contents: read
@@ -78,7 +78,7 @@ jobs:
     name: BabelDOC Sidecar
     needs: changes
     if: needs.changes.outputs.sidecar == 'true'
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
       contents: read
@@ -108,7 +108,7 @@ jobs:
     if: |
       needs.changes.outputs.backend == 'true' ||
       (github.ref == 'refs/heads/main' && github.event_name == 'push')
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
@@ -121,10 +121,6 @@ jobs:
       - uses: actions/checkout@v6
 
       # setup-uv caches uv's wheel download cache (not the .venv itself).
-      # We intentionally do NOT cache backend/.venv: uv console-script wrappers
-      # store absolute paths that break when a cached venv is restored on a
-      # self-hosted runner with a different checkout path (astral-sh/uv#11454).
-      # A fresh uv sync from the wheel cache is reliable and still fast.
       - name: Set up uv + Python 3.12
         uses: astral-sh/setup-uv@v4
         with:
@@ -191,7 +187,7 @@ jobs:
     if: |
       needs.changes.outputs.frontend == 'true' ||
       (github.ref == 'refs/heads/main' && github.event_name == 'push')
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
@@ -359,7 +355,7 @@ jobs:
   # Matrix: success/skipped → pass. failure/cancelled → fail.
   ci-ok:
     name: CI OK
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
     timeout-minutes: 1
     needs: [backend, frontend, babeldoc_sidecar]
     if: always()
@@ -385,7 +381,7 @@ jobs:
   # ── Deploy ───────────────────────────────────────────────────────────────────
   deploy:
     name: Deploy to Cloudflare
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
     timeout-minutes: 12
     permissions:
       contents: read
@@ -465,11 +461,7 @@ jobs:
           enable-cache: true
           cache-dependency-glob: "backend/pyproject.toml"
 
-      # Install backend deps — always fresh (no .venv cache).
-      # We intentionally do NOT cache backend/.venv: uv console-script wrappers
-      # store absolute paths that break when restored on a different self-hosted
-      # runner (astral-sh/uv#11454). A fresh uv sync from the wheel cache is
-      # reliable and still fast. Same pattern as the backend CI job (lines 118-122).
+      # Install backend deps — always fresh (no .venv cache, avoids stale venv across OS/runner changes).
       - name: Install backend deps (deploy)
         working-directory: backend
         run: uv sync --group workers
@@ -492,11 +484,8 @@ jobs:
       # Each has its own working-directory; use subshells to switch.
       # Serial: 25s (backend) + 7s (proxy) = 32s. Parallel: max(25, 7) = ~25s.
       #
-      # CRITICAL: Clean stale pywrangler artifacts before deploy.
-      # Self-hosted runners persist .venv-workers/ and python_modules/ across runs.
-      # The .synced marker file causes pywrangler to skip re-packaging, resulting
-      # in a 215KB upload (app code only) instead of ~20MB (app + all packages).
-      # This causes ModuleNotFoundError: No module named 'fastapi' at runtime.
+      # CRITICAL: Clean stale pywrangler artifacts before deploy to avoid
+      # stale .synced marker causing incomplete uploads.
       - name: Deploy backend + proxy Workers in parallel
         run: |
           rm -rf backend/.venv-workers backend/python_modules
@@ -523,6 +512,7 @@ jobs:
           printf '%s' "$SENTRY_DSN_BACKEND" | wrangler secret put SENTRY_DSN --name evidence-eu-api &
           printf '%s' "$SENTRY_DSN_WORKER"  | wrangler secret put SENTRY_DSN --name evidence-eu-worker &
           printf '%s' "$DATADOG_API_KEY"     | wrangler secret put DATADOG_API_KEY --name evidence-eu-api &
+          printf '%s' "$HF_API_TOKEN"       | wrangler secret put HF_API_TOKEN --name evidence-eu-api &
           wait
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -538,6 +528,7 @@ jobs:
           SENTRY_DSN_BACKEND: ${{ secrets.SENTRY_DSN_BACKEND || '' }}
           SENTRY_DSN_WORKER: ${{ secrets.SENTRY_DSN_WORKER || '' }}
           DATADOG_API_KEY: ${{ secrets.DATADOG_API_KEY || '' }}
+          HF_API_TOKEN: ${{ secrets.HF_API_TOKEN || '' }}
 
       - name: Download frontend artifact
         uses: actions/download-artifact@v4
@@ -567,7 +558,7 @@ jobs:
   # No BROWSERSTACK_LOCAL tunnel needed — we test the public deployed URL.
   e2e-browserstack:
     name: BrowserStack E2E (Firefox + WebKit)
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     needs: [deploy]
     if: |
@@ -644,7 +635,7 @@ jobs:
   # Runs weekly or on workflow_dispatch — NOT on every push (slow ~3 min).
   eval-multilingual:
     name: Multilingual RAG Eval (EN/DE/FR)
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read

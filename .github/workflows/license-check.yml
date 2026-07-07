@@ -11,7 +11,7 @@ on:
 jobs:
   check-licenses:
     name: Dependency License Audit
-    runs-on: [self-hosted, macOS, ARM64]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read

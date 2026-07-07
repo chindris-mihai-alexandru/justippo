@@ -83,20 +83,26 @@ def mock_hf_success_response():
 @pytest.mark.asyncio
 async def test_generate_answer_noop_when_token_empty(mock_settings_no_token):
     """generate_answer returns None when HF_API_TOKEN is not set."""
-    with patch("app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_no_token):
+    with patch(
+        "app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_no_token
+    ):
         result = await generate_answer("test prompt")
     assert result is None
 
 
 def test_is_enabled_false_when_token_empty(mock_settings_no_token):
     """is_enabled returns False when HF_API_TOKEN is empty."""
-    with patch("app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_no_token):
+    with patch(
+        "app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_no_token
+    ):
         assert is_enabled() is False
 
 
 def test_is_enabled_true_when_token_set(mock_settings_with_token):
     """is_enabled returns True when HF_API_TOKEN is set."""
-    with patch("app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_with_token):
+    with patch(
+        "app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_with_token
+    ):
         assert is_enabled() is True
 
 
@@ -107,7 +113,9 @@ def test_is_enabled_true_when_token_set(mock_settings_with_token):
 
 def test_build_gateway_url_routes_through_cf_gateway(mock_settings_with_token):
     """Gateway URL must go through Cloudflare AI Gateway, not direct HF URL."""
-    with patch("app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_with_token):
+    with patch(
+        "app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_with_token
+    ):
         url = _build_gateway_url("swiss-ai/Apertus-8B-Instruct-2509")
 
     assert "gateway.ai.cloudflare.com" in url
@@ -126,8 +134,10 @@ def test_build_headers_includes_hf_bearer_token(mock_settings_with_token):
 
 def test_build_headers_includes_cf_gateway_auth_when_configured(mock_settings_with_token):
     """Headers include CF gateway auth header when CF_AIG_AUTHORIZATION is set."""
-    with patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers",
-               return_value={"cf-aig-authorization": "Bearer cf_token"}):
+    with patch(
+        "app.integrations.llm.apertus_adapter.get_gateway_auth_headers",
+        return_value={"cf-aig-authorization": "Bearer cf_token"},
+    ):
         headers = _build_headers("hf_test_token_123")
     assert headers["cf-aig-authorization"] == "Bearer cf_token"
 
@@ -179,7 +189,10 @@ async def test_generate_answer_success_list_response(
     mock_client.post = AsyncMock(return_value=mock_resp)
 
     with (
-        patch("app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_with_token),
+        patch(
+            "app.integrations.llm.apertus_adapter._get_settings",
+            return_value=mock_settings_with_token,
+        ),
         patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
         patch("httpx.AsyncClient", return_value=mock_client),
     ):
@@ -193,9 +206,7 @@ async def test_generate_answer_success_list_response(
 
 
 @pytest.mark.asyncio
-async def test_generate_answer_success_dict_response(
-    mock_settings_with_token, sample_prompt
-):
+async def test_generate_answer_success_dict_response(mock_settings_with_token, sample_prompt):
     """generate_answer handles dict-format response (alternative HF shape)."""
     mock_resp = MagicMock()
     mock_resp.status_code = 200
@@ -207,7 +218,10 @@ async def test_generate_answer_success_dict_response(
     mock_client.post = AsyncMock(return_value=mock_resp)
 
     with (
-        patch("app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_with_token),
+        patch(
+            "app.integrations.llm.apertus_adapter._get_settings",
+            return_value=mock_settings_with_token,
+        ),
         patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
         patch("httpx.AsyncClient", return_value=mock_client),
     ):
@@ -232,7 +246,10 @@ async def test_generate_answer_empty_answer_on_unexpected_shape(
     mock_client.post = AsyncMock(return_value=mock_resp)
 
     with (
-        patch("app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_with_token),
+        patch(
+            "app.integrations.llm.apertus_adapter._get_settings",
+            return_value=mock_settings_with_token,
+        ),
         patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
         patch("httpx.AsyncClient", return_value=mock_client),
     ):
@@ -260,7 +277,10 @@ async def test_generate_answer_raises_on_non200(mock_settings_with_token, sample
     mock_client.post = AsyncMock(return_value=mock_resp)
 
     with (
-        patch("app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_with_token),
+        patch(
+            "app.integrations.llm.apertus_adapter._get_settings",
+            return_value=mock_settings_with_token,
+        ),
         patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
         patch("httpx.AsyncClient", return_value=mock_client),
         pytest.raises(RuntimeError, match="HTTP 503"),
@@ -279,7 +299,10 @@ async def test_generate_answer_raises_on_timeout(mock_settings_with_token, sampl
     mock_client.post = AsyncMock(side_effect=httpx.TimeoutException("timed out"))
 
     with (
-        patch("app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_with_token),
+        patch(
+            "app.integrations.llm.apertus_adapter._get_settings",
+            return_value=mock_settings_with_token,
+        ),
         patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
         patch("httpx.AsyncClient", return_value=mock_client),
         pytest.raises(RuntimeError, match="timed out"),
@@ -298,7 +321,10 @@ async def test_generate_answer_raises_on_connection_error(mock_settings_with_tok
     mock_client.post = AsyncMock(side_effect=httpx.ConnectError("connection refused"))
 
     with (
-        patch("app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_with_token),
+        patch(
+            "app.integrations.llm.apertus_adapter._get_settings",
+            return_value=mock_settings_with_token,
+        ),
         patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
         patch("httpx.AsyncClient", return_value=mock_client),
         pytest.raises(RuntimeError, match="Cannot connect"),
@@ -317,7 +343,9 @@ def test_no_direct_huggingface_urls_in_adapter():
     All HF requests must route through the CF AI Gateway via gateway.py.
     This mirrors the REM-8 CI check for other LLM providers.
     """
-    adapter_path = Path(__file__).resolve().parents[2] / "app" / "integrations" / "llm" / "apertus_adapter.py"
+    adapter_path = (
+        Path(__file__).resolve().parents[2] / "app" / "integrations" / "llm" / "apertus_adapter.py"
+    )
     source = adapter_path.read_text()
 
     # The adapter source code must not contain direct HF inference URLs.
@@ -335,7 +363,9 @@ def test_adapter_uses_httpx_not_hf_sdk():
     Same isolation principle as BabelDOC adapter (ADR-012) —
     no SDK imports that could pull in incompatible dependencies.
     """
-    adapter_path = Path(__file__).resolve().parents[2] / "app" / "integrations" / "llm" / "apertus_adapter.py"
+    adapter_path = (
+        Path(__file__).resolve().parents[2] / "app" / "integrations" / "llm" / "apertus_adapter.py"
+    )
     source = adapter_path.read_text()
 
     # Forbidden imports — HF SDK would pull in heavy deps incompatible with Pyodide
@@ -348,3 +378,44 @@ def test_adapter_uses_httpx_not_hf_sdk():
     ]
     for imp in forbidden_imports:
         assert imp not in source, f"Forbidden import found in adapter: {imp}"
+
+
+# ---------------------------------------------------------------------------
+# Special token stripping tests
+# ---------------------------------------------------------------------------
+
+
+def test_strip_special_tokens_removes_role_delimiters():
+    """Generated text with echoed special tokens is cleaned."""
+    from app.integrations.llm.apertus_adapter import _strip_special_tokens
+
+    raw = "<|assistant_start|>This is a answer.<|assistant_end|>"
+    assert _strip_special_tokens(raw) == "This is a answer."
+
+
+def test_strip_special_tokens_removes_all_known_tokens():
+    """All Apertus special tokens are stripped."""
+    from app.integrations.llm.apertus_adapter import _strip_special_tokens
+
+    tokens = [
+        "<|system_start|>",
+        "<|system_end|>",
+        "<|developer_start|>",
+        "<|developer_end|>",
+        "<|user_start|>",
+        "<|user_end|>",
+        "<|assistant_start|>",
+        "<|assistant_end|>",
+        "<|begin_of_text|>",
+        "<|end_of_text|>",
+    ]
+    raw = " ".join(tokens) + " clean text"
+    assert _strip_special_tokens(raw) == "clean text"
+
+
+def test_strip_special_tokens_preserves_normal_text():
+    """Normal text without special tokens is unchanged."""
+    from app.integrations.llm.apertus_adapter import _strip_special_tokens
+
+    text = "This document explains EU residence permits in German."
+    assert _strip_special_tokens(text) == text

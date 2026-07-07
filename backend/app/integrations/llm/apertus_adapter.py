@@ -134,6 +134,40 @@ def _apply_chat_template(prompt: str) -> str:
     )
 
 
+# Special tokens that Apertus may echo in generated output. Stripped so the
+# frontend never sees raw control tokens. Sourced from chat_template.jinja.
+_APERTUS_SPECIAL_TOKENS: tuple[str, ...] = (
+    "<|system_start|>",
+    "<|system_end|>",
+    "<|developer_start|>",
+    "<|developer_end|>",
+    "<|user_start|>",
+    "<|user_end|>",
+    "<|assistant_start|>",
+    "<|assistant_end|>",
+    "<|inner_prefix|>",
+    "<|inner_suffix|>",
+    "<|tools_prefix|>",
+    "<|tools_suffix|>",
+    "<|image|>",
+    "<|begin_of_text|>",
+    "<|end_of_text|>",
+)
+
+
+def _strip_special_tokens(text: str) -> str:
+    """Remove Apertus special tokens from generated text.
+
+    With ``return_full_text=False``, TGI omits the input prompt, but the model
+    may still emit its own role delimiters (e.g. ``<|assistant_end|>`` at the
+    end of its response). Strip all known special tokens and collapse whitespace.
+    """
+    cleaned = text
+    for token in _APERTUS_SPECIAL_TOKENS:
+        cleaned = cleaned.replace(token, "")
+    return cleaned.strip()
+
+
 # ---------------------------------------------------------------------------
 # Main generation function
 # ---------------------------------------------------------------------------
@@ -215,6 +249,12 @@ async def generate_answer(prompt: str) -> ApertusResponse | None:
         else:
             logger.warning("Apertus returned unexpected response shape: %s", str(data)[:200])
             answer_text = ""
+
+        # Strip Apertus special tokens if the model echoes its own delimiters.
+        # With return_full_text=False, TGI should omit the prompt, but the model
+        # may still generate <|assistant_end|> or <|user_start|> tokens in its
+        # output. Clean them so the frontend never sees raw control tokens.
+        answer_text = _strip_special_tokens(answer_text)
 
         if not answer_text:
             logger.warning("Apertus returned empty generated_text — model=%s", model)
