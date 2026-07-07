@@ -4,9 +4,18 @@
     "figma": {
       "type": "local",
       "command": ["npx", "-y", "figma-developer-mcp", "--stdio"],
-      "enabled": true,
+      "enabled": false,
       "env": {
         "FIGMA_API_KEY": "${FIGMA_API_TOKEN}"
+      }
+    },
+    "stitch": {
+      "type": "remote",
+      "url": "https://stitch.googleapis.com/mcp",
+      "enabled": true,
+      "oauth": false,
+      "headers": {
+        "X-Goog-Api-Key": "{file:~/.secrets/stitch-api-key}"
       }
     }
   }
