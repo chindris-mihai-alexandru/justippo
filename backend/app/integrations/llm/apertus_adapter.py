@@ -212,6 +212,7 @@ async def generate_answer(prompt: str) -> ApertusResponse | None:
         "parameters": {
             "max_new_tokens": max_tokens,
             "temperature": 0.3,  # Low temp for factual grounded answers
+            "top_p": 0.9,  # Nucleus sampling — model card recommends 0.9
             "do_sample": True,
             "return_full_text": False,  # Only return the generated answer
         },
@@ -239,7 +240,18 @@ async def generate_answer(prompt: str) -> ApertusResponse | None:
                 f"Apertus generation failed (HTTP {resp.status_code}): {resp.text[:200]}"
             )
 
-        data = resp.json()
+        try:
+            data = resp.json()
+        except ValueError as exc:
+            # Non-JSON response (e.g., HTML error page from Cloudflare edge)
+            logger.error(
+                "Apertus returned non-JSON response — status=%d body=%s",
+                resp.status_code,
+                resp.text[:200],
+            )
+            raise RuntimeError(
+                f"Apertus returned non-JSON response (HTTP {resp.status_code})"
+            ) from exc
 
         # HF Serverless text-generation returns [{"generated_text": "..."}]
         if isinstance(data, list) and data:
@@ -278,3 +290,7 @@ async def generate_answer(prompt: str) -> ApertusResponse | None:
     except httpx.ConnectError as exc:
         logger.error("Cannot connect to CF AI Gateway for Apertus — url=%s", gateway_url)
         raise RuntimeError(f"Cannot connect to AI Gateway: {exc}") from exc
+    except httpx.HTTPError as exc:
+        # Catch-all for other httpx errors (ReadError, ProtocolError, etc.)
+        logger.error("Apertus HTTP error — model=%s: %s", model, exc)
+        raise RuntimeError(f"Apertus HTTP error: {exc}") from exc

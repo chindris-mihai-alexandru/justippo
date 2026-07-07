@@ -64,9 +64,9 @@ done
 
 _check_backend_health() {
   local out
-  out="$(_with_retry "health" 3 3 \
-    sh -c 'curl -sf --max-time 12 "$1/api/v1/health/" 2>/dev/null' _ "$API_URL")" || {
-    echo "  [✗] Backend /api/v1/health/ — empty response after 3 attempts (cold-start timeout)"
+  out="$(_with_retry "health" 5 3 \
+    sh -c 'curl -sf --max-time 15 -H "X-GDPR-Consent: smoke-test" "$1/api/v1/health/" 2>/dev/null' _ "$API_URL")" || {
+    echo "  [✗] Backend /api/v1/health/ — empty response after 5 attempts (cold-start timeout)"
     exit 1
   }
   if echo "$out" | python3 -c "import sys,json; d=json.load(sys.stdin); assert d.get('status')=='ok'" 2>/dev/null; then
@@ -109,9 +109,9 @@ _check_api_404() {
 
 _check_readiness() {
   local out
-  out="$(_with_retry "readiness" 3 3 \
-    sh -c 'curl -sf --max-time 12 "$1/api/v1/health/ready" 2>/dev/null' _ "$API_URL")" || {
-    echo "  [✗] Readiness probe — empty response after 3 attempts (cold-start timeout)"
+  out="$(_with_retry "readiness" 5 3 \
+    sh -c 'curl -sf --max-time 15 -H "X-GDPR-Consent: smoke-test" "$1/api/v1/health/ready" 2>/dev/null' _ "$API_URL")" || {
+    echo "  [✗] Readiness probe — empty response after 5 attempts (cold-start timeout)"
     exit 1
   }
   if echo "$out" | python3 -c "import sys,json; d=json.load(sys.stdin); assert 'dependencies' in d" 2>/dev/null; then

@@ -419,3 +419,88 @@ def test_strip_special_tokens_preserves_normal_text():
 
     text = "This document explains EU residence permits in German."
     assert _strip_special_tokens(text) == text
+
+
+# ---------------------------------------------------------------------------
+# Additional edge-case tests (final validation round)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_generate_answer_raises_on_non_json_response(mock_settings_with_token, sample_prompt):
+    """generate_answer raises RuntimeError when response is not JSON (e.g. HTML error page)."""
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.text = "<html>Cloudflare error page</html>"
+    mock_resp.json.side_effect = ValueError("not JSON")
+
+    mock_client = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=None)
+    mock_client.post = AsyncMock(return_value=mock_resp)
+
+    with (
+        patch(
+            "app.integrations.llm.apertus_adapter._get_settings",
+            return_value=mock_settings_with_token,
+        ),
+        patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
+        patch("httpx.AsyncClient", return_value=mock_client),
+        pytest.raises(RuntimeError, match="non-JSON"),
+    ):
+        await generate_answer(sample_prompt)
+
+
+@pytest.mark.asyncio
+async def test_generate_answer_raises_on_generic_http_error(
+    mock_settings_with_token, sample_prompt
+):
+    """generate_answer raises RuntimeError on generic httpx HTTPError (not just timeout/connect)."""
+    import httpx
+
+    mock_client = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=None)
+    mock_client.post = AsyncMock(side_effect=httpx.ReadError("read error"))
+
+    with (
+        patch(
+            "app.integrations.llm.apertus_adapter._get_settings",
+            return_value=mock_settings_with_token,
+        ),
+        patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
+        patch("httpx.AsyncClient", return_value=mock_client),
+        pytest.raises(RuntimeError, match="HTTP error"),
+    ):
+        await generate_answer(sample_prompt)
+
+
+@pytest.mark.asyncio
+async def test_generate_answer_strips_special_tokens_from_output(
+    mock_settings_with_token, sample_prompt
+):
+    """Generated answer has special tokens stripped before returning."""
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = [
+        {"generated_text": "<|assistant_end|>Answer here.<|user_start|>"}
+    ]
+
+    mock_client = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=None)
+    mock_client.post = AsyncMock(return_value=mock_resp)
+
+    with (
+        patch(
+            "app.integrations.llm.apertus_adapter._get_settings",
+            return_value=mock_settings_with_token,
+        ),
+        patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
+        patch("httpx.AsyncClient", return_value=mock_client),
+    ):
+        result = await generate_answer(sample_prompt)
+
+    assert result is not None
+    assert result.answer == "Answer here."
+    assert "<|" not in result.answer
