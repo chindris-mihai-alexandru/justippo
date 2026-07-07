@@ -27,6 +27,7 @@ References:
 from __future__ import annotations
 
 import logging
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -186,8 +187,6 @@ async def generate_answer(prompt: str) -> ApertusResponse | None:
         import httpx
     except ImportError as exc:
         raise RuntimeError("httpx is required for Apertus adapter") from exc
-
-    import time
 
     try:
         async with httpx.AsyncClient(timeout=timeout_s) as client:
