@@ -13,10 +13,7 @@ import type { ReactNode } from "react";
 
 export function TolgeeClientProvider({ children }: { children: ReactNode }) {
   return (
-    <TolgeeProvider
-      tolgee={createTolgeeInstance()}
-      fallback="Loading\u2026"
-    >
+    <TolgeeProvider tolgee={createTolgeeInstance()} fallback="Loading\u2026">
       {children}
     </TolgeeProvider>
   );

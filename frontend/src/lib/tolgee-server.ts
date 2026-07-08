@@ -18,10 +18,9 @@ import fr from "@/locales/fr.json";
 const staticData: Record<string, Record<string, string>> = { en, de, fr };
 
 export function getTranslate(locale: string = "en") {
-  const safeLocale =
-    tolgeeConfig.availableLanguages.includes(locale)
-      ? locale
-      : tolgeeConfig.fallbackLanguage;
+  const safeLocale = tolgeeConfig.availableLanguages.includes(locale)
+    ? locale
+    : tolgeeConfig.fallbackLanguage;
 
   const instance = Tolgee()
     .use(FormatSimple())

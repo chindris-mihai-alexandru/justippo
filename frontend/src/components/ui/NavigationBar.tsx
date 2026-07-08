@@ -101,9 +101,7 @@ export function NavigationBar() {
                 id={`nav-lang-${lang}`}
                 type="button"
                 aria-label={t(LANG_LABELS[lang] ?? "nav.lang.to_en")}
-                className={`${styles["nav-lang-btn"]} ${
-                  styles["nav-lang-btn--active"]
-                }`}
+                className={`${styles["nav-lang-btn"]} ${styles["nav-lang-btn--active"]}`}
               >
                 {lang.toUpperCase()}
               </button>
