@@ -128,6 +128,16 @@ class Settings(BaseSettings):
     # SERVER-ONLY — never expose to browser. Used for custom metrics via httpx.
     DATADOG_API_KEY: str = ""  # If unset, Datadog is a no-op (graceful degradation)
 
+    # ── Laminar ──────────────────────────────────────────────────────────
+    # Custom OTLP/HTTP/json forwarder (no lmnr SDK — Pyodide-incompatible).
+    # No-op unless LMNR_ENABLED=True AND LMNR_PROJECT_API_KEY is set.
+    LMNR_PROJECT_API_KEY: str = ""
+    LMNR_ENABLED: bool = False
+    LMNR_ENDPOINT: str = "https://api.lmnr.ai:443/v1/traces"
+    LMNR_SEND_PROMPT_CONTENT: bool = False  # GDPR: keep False in production
+    LMNR_SAMPLE_RATE: float = 0.1
+    LMNR_SERVICE_NAME: str = "evidence-eu-backend"
+
     # ── GDPR ──────────────────────────────────────────────────────────────
     DATA_RESIDENCY_REGION: str = "EU"
     GDPR_CONSENT_REQUIRED: bool = True

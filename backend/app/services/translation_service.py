@@ -35,6 +35,7 @@ import httpx
 
 from app.core.config import settings
 from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_gateway_url
+from app.integrations.laminar import observe
 from app.models.glossary import parse_mistranslations
 from app.services.glossary_service import extract_terms
 
@@ -131,6 +132,9 @@ class TranslationService:
             return "long"
         return "huge"
 
+    # ADD: trace model, language pair, char count (no source/translated text — GDPR)
+    @observe(name="translate.llm", span_type="LLM")
+    # END ADD
     async def translate(
         self,
         document_id: str,

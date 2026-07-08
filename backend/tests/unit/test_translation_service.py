@@ -67,7 +67,15 @@ def _mock_m2m100_response(payload: dict[str, Any]) -> MagicMock:
 
 
 @pytest.mark.asyncio
-async def test_translate_happy_path() -> None:
+async def test_translate_happy_path(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Isolation: force Not Diamond + glossary extraction off regardless of any
+    # local .env overrides, so this unit test never depends on live network
+    # credentials/credits (mirrors the pattern already used by sibling tests
+    # that patch app.services.translation_service.extract_terms below).
+    import app.core.config as config_module
+
+    monkeypatch.setattr(config_module.settings, "NOT_DIAMOND_ENABLED", False)
+
     svc = TranslationService()
     call_count = 0
 
@@ -81,7 +89,10 @@ async def test_translate_happy_path() -> None:
     mock_client.__aexit__ = AsyncMock(return_value=False)
     mock_client.post = fake_post
 
-    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
+    with (
+        patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client),
+        patch("app.services.translation_service.extract_terms", return_value=[]),
+    ):
         job = await svc.translate(
             document_id="doc-001",
             source_language="en",
@@ -338,7 +349,14 @@ async def test_supported_language_pairs_no_self_pairs() -> None:
 
 
 @pytest.mark.asyncio
-async def test_call_m2m100_auto_source_defaults_to_en() -> None:
+async def test_call_m2m100_auto_source_defaults_to_en(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Isolation: force Not Diamond off regardless of any local .env overrides —
+    # this unit test must never make a real routing API call. See
+    # test_translate_happy_path above for the same rationale.
+    import app.core.config as config_module
+
+    monkeypatch.setattr(config_module.settings, "NOT_DIAMOND_ENABLED", False)
+
     svc = TranslationService()
     captured: list[dict[str, object]] = []
 

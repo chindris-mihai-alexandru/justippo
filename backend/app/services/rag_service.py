@@ -31,6 +31,8 @@ import re
 from dataclasses import dataclass
 from typing import Any
 
+from app.integrations.laminar import observe
+
 logger = logging.getLogger(__name__)
 
 
@@ -535,6 +537,9 @@ class HindsightRAGService:
         )
         logger.info("Ingested %d chunks for doc_id=%s", len(items), doc_id)
 
+    # ADD: trace query language, result count, latency (no raw query text - GDPR)
+    @observe(name="search.rag", span_type="EXECUTOR")
+    # END ADD
     async def query(
         self,
         q: str,

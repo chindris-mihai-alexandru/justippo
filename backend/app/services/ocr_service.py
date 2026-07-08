@@ -34,6 +34,7 @@ import httpx
 
 from app.core.config import settings
 from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_gateway_url
+from app.integrations.laminar import observe
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -343,6 +344,9 @@ class OCRService:
     # Public Sprint-2 API
     # ------------------------------------------------------------------
 
+    # ADD: trace engine used (Mistral/Tesseract), page count, confidence score
+    @observe(name="document.ocr", span_type="TOOL")
+    # END ADD
     async def process(self, file_bytes: bytes, mime_type: str) -> list[OCRPage]:
         """Extract text from document bytes, returning per-page structured results.
 

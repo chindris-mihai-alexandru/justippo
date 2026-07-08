@@ -38,6 +38,19 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     configure_datadog(settings.DATADOG_API_KEY)
 
+    # ADD: Configure Laminar OTLP/HTTP/json forwarder (graceful no-op if disabled)
+    from app.integrations.laminar import configure as configure_laminar
+
+    configure_laminar(
+        settings.LMNR_PROJECT_API_KEY,
+        settings.LMNR_ENDPOINT,
+        enabled=settings.LMNR_ENABLED,
+        service_name=settings.LMNR_SERVICE_NAME,
+        send_prompt_content=settings.LMNR_SEND_PROMPT_CONTENT,
+        sample_rate=settings.LMNR_SAMPLE_RATE,
+    )
+    # END ADD
+
     # TODO: Sprint 1 — initialize SQLite/D1 database tables via SQLModel
     # TODO: Sprint 1 — warm up ChromaDB / Cloudflare Vectorize connection
     # TODO: Sprint 1 — load multilingual embedding model into memory
@@ -88,6 +101,14 @@ app.add_middleware(DatadogMetricsMiddleware)
 
 # Demo warmup middleware — annotates cold-start responses (no-op unless DEMO_MODE=true)
 app.add_middleware(DemoWarmupMiddleware)
+
+# ADD: Laminar middleware — creates a root SERVER span per request (no-op unless LMNR_ENABLED=true)
+# Registered LAST → outermost in the ASGI stack → runs after GDPRConsentMiddleware
+# and AuditLogMiddleware, so spans are only created for consent-gated requests.
+from app.integrations.laminar import LaminarMiddleware  # noqa: E402
+
+app.add_middleware(LaminarMiddleware)
+# END ADD
 
 # ── Routers ───────────────────────────────────────────────────────────────────
 app.include_router(api_v1_router, prefix="/api/v1")
