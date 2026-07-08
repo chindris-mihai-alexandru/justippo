@@ -404,14 +404,8 @@ async def test_custom_default_model_used_on_timeout(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_frontier_translation_maps_to_m2m100(mock_settings_enabled):
-    """When ND picks mistral-large-latest (frontier), router returns m2m100.
-
-    BabelDOC is a document-level translator (expects base64 documents, not
-    text blocks), so it can't drop into the per-text-block _call_m2m100 path.
-    All translation picks map to m2m100 until a frontier text-translation
-    model is available on CF Workers AI. The routing decision is still
-    logged for audit/analytics."""
+async def test_frontier_translation_maps_to_mistral_large(mock_settings_enabled):
+    """When ND picks mistral-large-latest (frontier), router returns mistral-large-translation sentinel."""
     router = NotDiamondRouter()
     metadata = {"language_pair": "de-fr", "doc_type": "legal_contract", "complexity_score": 0.95}
 
@@ -422,7 +416,7 @@ async def test_frontier_translation_maps_to_m2m100(mock_settings_enabled):
     with patch("app.integrations.routing.not_diamond.httpx.AsyncClient", return_value=mock_client):
         result = await router.route(TaskType.TRANSLATION, metadata)
 
-    assert result == "@cf/meta/m2m100-1.2b"
+    assert result == "mistral-large-translation"
 
 
 @pytest.mark.asyncio

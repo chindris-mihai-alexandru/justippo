@@ -86,6 +86,8 @@ class TaskType(StrEnum):
 # a cheap proxy, mistral-large as a frontier proxy). The selected model is
 # then mapped to EvidenceEU's internal model id via MODEL_MAP — so ND's
 # decision ("cheap" vs "frontier") drives the actual provider call.
+# Pre-trained candidates (used when NOT_DIAMOND_PREFERENCE_ID is empty).
+# These are recognized ND providers that act as proxies for our internal models.
 _TRANSLATION_CANDIDATES: list[dict[str, str]] = [
     {"provider": "mistral", "model": "mistral-small-latest"},  # cheap proxy → m2m100
     {
@@ -93,6 +95,14 @@ _TRANSLATION_CANDIDATES: list[dict[str, str]] = [
         "model": "mistral-large-latest",
     },  # frontier proxy → frontier translation
     {"provider": "openai", "model": "gpt-4o-mini"},  # frontier fallback
+]
+
+# Custom candidates (used when NOT_DIAMOND_PREFERENCE_ID is set — trained on
+# EvidenceEU's 30 translation test cases via trainCustomRouter).
+_CUSTOM_TRANSLATION_CANDIDATES: list[dict[str, object]] = [
+    {"provider": "evidence-eu", "model": "m2m100-1.2b", "is_custom": True},
+    {"provider": "evidence-eu", "model": "apertus-8b", "is_custom": True},
+    {"provider": "evidence-eu", "model": "mistral-large", "is_custom": True},
 ]
 
 _RAG_CANDIDATES: list[dict[str, str]] = [
@@ -119,12 +129,14 @@ CANDIDATES_BY_TASK: dict[TaskType, list[dict[str, str]]] = {
 # The routing decision is still logged for audit/analytics — it records
 # what ND recommended even when the actual model stays the same.
 MODEL_MAP: dict[str, str] = {
-    # Translation: all picks → m2m100 (only CF Workers AI translation model)
+    # Pre-trained router picks (proxy models)
     "mistral-small-latest": "@cf/meta/m2m100-1.2b",
-    "mistral-large-latest": "@cf/meta/m2m100-1.2b",  # frontier intent recorded, model unchanged
-    "gpt-4o-mini": "@cf/meta/m2m100-1.2b",  # frontier fallback intent recorded
-    # RAG: simple → Apertus, frontier → frontier
-    # (Apertus maps from mistral-small, gpt-4o-mini stays as-is for RAG)
+    "mistral-large-latest": "mistral-large-translation",
+    "gpt-4o-mini": "mistral-large-translation",
+    # Custom router picks (trained on EvidenceEU data via trainCustomRouter)
+    "m2m100-1.2b": "@cf/meta/m2m100-1.2b",
+    "apertus-8b": "mistral-large-translation",  # Apertus for translation routes to Mistral Large (text-block path)
+    "mistral-large": "mistral-large-translation",
 }
 
 
@@ -211,7 +223,13 @@ class NotDiamondRouter:
 
         # 4. Build payload + call API. Any exception → fallback.
         try:
-            candidates = CANDIDATES_BY_TASK[task_type]
+            # Use custom candidates if a preference_id is configured (trained on
+            # EvidenceEU data), otherwise use pre-trained ND proxy models.
+            pref_id = getattr(settings, "NOT_DIAMOND_PREFERENCE_ID", "")
+            if pref_id and task_type == TaskType.TRANSLATION:
+                candidates = _CUSTOM_TRANSLATION_CANDIDATES
+            else:
+                candidates = CANDIDATES_BY_TASK[task_type]
             payload = self._build_payload(task_type, metadata, candidates)
             response_body = await self._call_api(payload)
             nd_model = self._parse_model_id(response_body)
@@ -278,7 +296,7 @@ class NotDiamondRouter:
         never raw text. ``hash_content=True`` is set so even the synthesized
         description is hashed at the API layer (defense in depth)."""
         task_description = self._synthesize_task_description(task_type, metadata)
-        return {
+        payload: dict[str, object] = {
             "messages": [{"role": "user", "content": task_description}],
             "llm_providers": candidates,
             "tradeoff": "cost",
@@ -286,6 +304,11 @@ class NotDiamondRouter:
             "hash_content": True,
             "metric": "accuracy",
         }
+        # Use custom router if a preference_id is configured (from trainCustomRouter)
+        pref_id = getattr(settings, "NOT_DIAMOND_PREFERENCE_ID", "")
+        if pref_id:
+            payload["preference_id"] = pref_id
+        return payload
 
     def _synthesize_task_description(self, task_type: TaskType, metadata: dict[str, object]) -> str:
         """Build a short task description from metadata. Stays under ~300

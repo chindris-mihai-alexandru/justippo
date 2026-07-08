@@ -479,17 +479,21 @@ class TranslationService:
             "text_length_bucket": self._length_bucket(len(text)),
         }
         selected_model = await NotDiamondRouter().route(TaskType.TRANSLATION, _signals)
-        # Guard: _call_m2m100 only supports CF Workers AI models (must start
-        # with @cf/). If the router returns a non-CF model (e.g., babeldoc-sidecar),
-        # fall back to m2m100 — BabelDOC is a document-level translator that
-        # can't handle per-text-block calls (it expects base64 documents).
+
+        # Branch on the routed model: m2m100 (cheap) vs Mistral Large (frontier).
+        # The sentinel "mistral-large-translation" triggers the LLM chat-completion
+        # path; any @cf/ model uses the m2m100 REST path; anything else falls back
+        # to m2m100 (defensive — BabelDOC is document-level, can't do text blocks).
+        if selected_model == "mistral-large-translation":
+            return await self._call_mistral_large(text, payload_source, target_lang, timeout)
+
         if not selected_model.startswith("@cf/"):
             logger.warning(
-                "Not Diamond returned non-CF model %s for translation; "
-                "falling back to m2m100 (BabelDOC is document-level only)",
+                "Not Diamond returned unsupported model %s for translation; falling back to m2m100",
                 selected_model,
             )
             selected_model = "@cf/meta/m2m100-1.2b"
+
         url = get_gateway_url("workers-ai", selected_model)
         headers = {
             "Authorization": f"Bearer {settings.CF_WORKERS_AI_API_TOKEN}",
@@ -520,6 +524,74 @@ class TranslationService:
             raise TranslationError(f"Unexpected CF Workers AI response shape: {str(data)[:200]}")
 
         translated = result.get("translated_text", "")
+        return str(translated)
+
+    async def _call_mistral_large(
+        self,
+        text: str,
+        source_lang: str,
+        target_lang: str,
+        timeout: int,
+    ) -> str:
+        """Translate a text block via Mistral Large (European frontier LLM).
+
+        Mistral Large is natively fluent in EN/FR/DE/ES/IT and outperforms
+        m2m100 on complex legal/bureaucratic text. Routed through the CF AI
+        Gateway (mistral provider) — no direct URLs (CI-enforced by REM-8).
+
+        Uses a chat-completion call with a translation system prompt. The
+        source/target language codes are expanded to full names for clarity.
+        """
+        _LANG_NAMES = {"en": "English", "de": "German", "fr": "French"}
+        src_name = _LANG_NAMES.get(source_lang, source_lang)
+        tgt_name = _LANG_NAMES.get(target_lang, target_lang)
+
+        url = get_gateway_url("mistral", "v1/chat/completions")
+        headers = {
+            "Authorization": f"Bearer {settings.MISTRAL_API_KEY}",
+            "Content-Type": "application/json",
+        }
+        headers.update(get_gateway_auth_headers())
+        payload = {
+            "model": "mistral-large-latest",
+            "messages": [
+                {
+                    "role": "system",
+                    "content": (
+                        f"You are a professional legal translator. "
+                        f"Translate the following text from {src_name} to {tgt_name}. "
+                        f"Preserve legal terminology, formatting, and structure. "
+                        f"Output only the translation, no explanations."
+                    ),
+                },
+                {"role": "user", "content": text},
+            ],
+            "temperature": 0.1,
+            "max_tokens": 4096,
+        }
+
+        async with httpx.AsyncClient(timeout=timeout) as client:
+            response = await client.post(url, json=payload, headers=headers)
+
+        if response.status_code >= 400:
+            raise TranslationError(
+                f"Mistral Large returned HTTP {response.status_code}: {response.text[:200]}"
+            )
+
+        data: dict[str, object] = response.json()
+        choices = data.get("choices", [])
+        if not isinstance(choices, list) or not choices:
+            raise TranslationError(f"Unexpected Mistral Large response shape: {str(data)[:200]}")
+
+        first_choice = choices[0]
+        if not isinstance(first_choice, dict):
+            raise TranslationError(f"Unexpected Mistral choice shape: {str(first_choice)[:200]}")
+
+        message = first_choice.get("message", {})
+        if not isinstance(message, dict):
+            raise TranslationError(f"Unexpected Mistral message shape: {str(message)[:200]}")
+
+        translated = message.get("content", "")
         return str(translated)
 
 

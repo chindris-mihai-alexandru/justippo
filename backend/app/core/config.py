@@ -100,6 +100,9 @@ class Settings(BaseSettings):
     NOT_DIAMOND_BASE_URL: str = "https://api.notdiamond.ai/v2"
     NOT_DIAMOND_DEFAULT_MODEL: str = "@cf/meta/m2m100-1.2b"
     NOT_DIAMOND_TIMEOUT_MS: int = 800  # 800ms — fast enough for edge routing
+    NOT_DIAMOND_PREFERENCE_ID: str = (
+        ""  # Custom router ID from trainCustomRouter (empty = use pre-trained)
+    )
 
     # ── Matrix Protocol ───────────────────────────────────────────────────
     MATRIX_HOMESERVER_URL: str = "https://matrix.org"
