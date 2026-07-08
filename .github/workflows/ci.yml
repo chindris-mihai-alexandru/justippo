@@ -615,6 +615,7 @@ jobs:
           printf '%s' "$HF_API_TOKEN"       | wrangler secret put HF_API_TOKEN --name evidence-eu-api &
           printf '%s' "${NOT_DIAMOND_API_KEY:-}" | wrangler secret put NOT_DIAMOND_API_KEY --name evidence-eu-api &
           printf '%s' "${NOT_DIAMOND_PREFERENCE_ID:-}" | wrangler secret put NOT_DIAMOND_PREFERENCE_ID --name evidence-eu-api &
+          printf '%s' "${NOT_DIAMOND_ENABLED:-}" | wrangler secret put NOT_DIAMOND_ENABLED --name evidence-eu-api &
           wait
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -633,6 +634,7 @@ jobs:
           HF_API_TOKEN: ${{ secrets.HF_API_TOKEN || '' }}
           NOT_DIAMOND_API_KEY: ${{ secrets.NOT_DIAMOND_API_KEY || '' }}
           NOT_DIAMOND_PREFERENCE_ID: ${{ secrets.NOT_DIAMOND_PREFERENCE_ID || '' }}
+          NOT_DIAMOND_ENABLED: ${{ secrets.NOT_DIAMOND_ENABLED || 'false' }}
 
       - name: Download frontend artifact
         uses: actions/download-artifact@v4
