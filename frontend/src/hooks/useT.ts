@@ -19,6 +19,6 @@ export function useT() {
   return {
     t,
     changeLanguage: (lang: string) => tolgee.changeLanguage(lang),
-    language: tolgee.getLanguage(),
+    language: tolgee.getLanguage() ?? "en",
   };
 }
