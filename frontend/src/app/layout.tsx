@@ -16,6 +16,7 @@ import "./tokens.css";
 import { NavigationBar } from "@/components/ui/NavigationBar";
 import { DatadogInit } from "@/components/DatadogInit";
 import { NEW_RELIC_AGENT_URL, getNewRelicScript, isNewRelicEnabled } from "@/lib/newrelic-config";
+import { TolgeeClientProvider } from "@/components/TolgeeClientProvider";
 
 export const metadata: Metadata = {
   title: "EvidenceEU — Multilingual Document Intelligence",
@@ -46,10 +47,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         )}
       </head>
       <body className="min-h-screen bg-gray-50 font-sans antialiased">
-        <NavigationBar />
-        <div className="max-w-6xl mx-auto">{children}</div>
-        <DatadogInit />
-        {/* TODO: Sprint 2 — GDPR consent banner component */}
+        <TolgeeClientProvider>
+          <NavigationBar />
+          <div className="max-w-6xl mx-auto">{children}</div>
+          <DatadogInit />
+          {/* TODO: Sprint 2 — GDPR consent banner component */}
+        </TolgeeClientProvider>
       </body>
     </html>
   );

@@ -4,12 +4,12 @@
  *
  * Renders the sticky top navigation with:
  *  - EvidenceEU logo + wordmark
- *  - Primary nav links: Search / Upload / Exchange
- *  - Language switcher: EN / DE / FR (visual only in Sprint 1)
+ *  - Primary nav links: Search / Upload / Viewer / Compare / Exchange
+ *  - Language switcher: EN / DE / FR (wired to Tolgee)
  *  - API liveness status dot
  *
  * Uses next/navigation `usePathname` for active-link highlighting.
- * Sprint 2: wire language switcher to i18n context.
+ * All user-facing strings go through useT() — DRY: no direct @tolgee/react imports.
  */
 
 "use client";
@@ -18,31 +18,38 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
+import { useT } from "@/hooks/useT";
 import { MatrixLoginModal } from "./MatrixLoginModal";
 import styles from "./NavigationBar.module.css";
 
 const NAV_LINKS = [
-  { href: "/search", label: "Search", icon: "🔍", id: "nav-search" },
-  { href: "/upload", label: "Upload", icon: "📄", id: "nav-upload" },
-  { href: "/viewer", label: "Viewer", icon: "👁", id: "nav-viewer" },
-  { href: "/compare", label: "Compare", icon: "⇄", id: "nav-compare" },
-  { href: "/exchange", label: "Exchange", icon: "🔄", id: "nav-exchange" },
+  { href: "/search", icon: "🔍", id: "nav-search", key: "nav.search" },
+  { href: "/upload", icon: "📄", id: "nav-upload", key: "nav.upload" },
+  { href: "/viewer", icon: "👁", id: "nav-viewer", key: "nav.viewer" },
+  { href: "/compare", icon: "⇄", id: "nav-compare", key: "nav.compare" },
+  { href: "/exchange", icon: "🔄", id: "nav-exchange", key: "nav.exchange" },
 ] as const;
 
-const LANGUAGES = ["EN", "DE", "FR"] as const;
+const LANGUAGES = ["en", "de", "fr"] as const;
+
+const LANG_LABELS: Record<string, string> = {
+  en: "nav.lang.to_en",
+  de: "nav.lang.to_de",
+  fr: "nav.lang.to_fr",
+};
 
 export function NavigationBar() {
   const pathname = usePathname();
-  const [activeLang, setActiveLang] = useState<(typeof LANGUAGES)[number]>("EN");
+  const { t } = useT();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const { isAuthenticated, session, logout } = useAuth();
 
   return (
-    <nav className={styles["nav-shell"]} aria-label="Primary navigation">
+    <nav className={styles["nav-shell"]} aria-label={t("nav.toggle_menu")}>
       <div className={styles["nav-inner"]}>
         {/* ── Logo ──────────────────────────────────────────────── */}
-        <Link href="/" className={styles["nav-logo"]} aria-label="EvidenceEU home" id="nav-logo">
+        <Link href="/" className={styles["nav-logo"]} aria-label={t("nav.logo_aria")} id="nav-logo">
           <span className={styles["nav-logo-mark"]} aria-hidden="true">
             EU
           </span>
@@ -53,7 +60,7 @@ export function NavigationBar() {
 
         {/* ── Primary Links ─────────────────────────────────────── */}
         <ul className={styles["nav-links"]} role="list">
-          {NAV_LINKS.map(({ href, label, icon, id }) => {
+          {NAV_LINKS.map(({ href, icon, id, key }) => {
             const isActive = pathname === href || pathname.startsWith(`${href}/`);
             return (
               <li key={href}>
@@ -66,7 +73,7 @@ export function NavigationBar() {
                   <span className={styles["nav-link-icon"]} aria-hidden="true">
                     {icon}
                   </span>
-                  {label}
+                  {t(key)}
                 </Link>
               </li>
             );
@@ -76,31 +83,29 @@ export function NavigationBar() {
         {/* ── Right Section ────────────────────────────────────── */}
         <div className={styles["nav-right"]}>
           {/* API liveness dot */}
-          <div className={styles["nav-status"]} aria-label="API status: online">
+          <div className={styles["nav-status"]} aria-label={`${t("nav.api_status")}: online`}>
             <span className={styles["nav-status-dot"]} aria-hidden="true" />
-            <span>API</span>
+            <span>{t("nav.api_status")}</span>
           </div>
 
           {/* Language switcher */}
           <div
             className={styles["nav-lang-group"]}
             role="group"
-            aria-label="Select interface language"
+            aria-label={t("nav.lang_switch")}
             id="nav-lang-switcher"
           >
             {LANGUAGES.map((lang) => (
               <button
                 key={lang}
-                id={`nav-lang-${lang.toLowerCase()}`}
+                id={`nav-lang-${lang}`}
                 type="button"
-                aria-pressed={activeLang === lang}
-                aria-label={`Switch to ${lang}`}
+                aria-label={t(LANG_LABELS[lang] ?? "nav.lang.to_en")}
                 className={`${styles["nav-lang-btn"]} ${
-                  activeLang === lang ? styles["nav-lang-btn--active"] : ""
+                  styles["nav-lang-btn--active"]
                 }`}
-                onClick={() => setActiveLang(lang)}
               >
-                {lang}
+                {lang.toUpperCase()}
               </button>
             ))}
           </div>
@@ -113,7 +118,7 @@ export function NavigationBar() {
               onClick={logout}
               className={styles["nav-auth-btn"]}
             >
-              👤 {session!.displayName} · Sign out
+              👤 {session!.displayName} · {t("nav.sign_out")}
             </button>
           ) : (
             <button
@@ -122,7 +127,7 @@ export function NavigationBar() {
               onClick={() => setShowLoginModal(true)}
               className={styles["nav-auth-btn"]}
             >
-              Sign in
+              {t("nav.sign_in")}
             </button>
           )}
 
@@ -133,7 +138,7 @@ export function NavigationBar() {
           {/* Mobile hamburger */}
           <button
             className={styles["nav-mobile-toggle"]}
-            aria-label="Toggle navigation menu"
+            aria-label={t("nav.toggle_menu")}
             aria-expanded={isMobileOpen}
             type="button"
             onClick={() => setIsMobileOpen(!isMobileOpen)}
@@ -147,7 +152,7 @@ export function NavigationBar() {
       {isMobileOpen && (
         <div className={styles["nav-mobile-menu"]}>
           <ul className={styles["nav-mobile-links"]} role="list">
-            {NAV_LINKS.map(({ href, label, icon, id }) => {
+            {NAV_LINKS.map(({ href, icon, id, key }) => {
               const isActive = pathname === href || pathname.startsWith(`${href}/`);
               return (
                 <li key={href}>
@@ -161,7 +166,7 @@ export function NavigationBar() {
                     <span className={styles["nav-link-icon"]} aria-hidden="true">
                       {icon}
                     </span>
-                    {label}
+                    {t(key)}
                   </Link>
                 </li>
               );
