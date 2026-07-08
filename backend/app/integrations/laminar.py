@@ -46,14 +46,20 @@ import functools
 import logging
 import secrets
 import time
+from collections.abc import Awaitable, Callable
 from contextvars import ContextVar
-from typing import Any, TypeVar
+from typing import Any, ParamSpec, TypeVar
 
 from app.integrations.http_forwarder import fire_and_forget
 
 logger = logging.getLogger(__name__)
 
-F = TypeVar("F", bound=Any)
+# ParamSpec + TypeVar (not a bare Any-bound TypeVar) so mypy preserves the
+# wrapped function's exact signature instead of collapsing it to Any —
+# fixes the "Untyped decorator makes function untyped" [untyped-decorator]
+# error that was previously raised on every @observe(...) call site.
+_P = ParamSpec("_P")
+_R = TypeVar("_R")
 
 # OTLP span kind constants
 SPAN_KIND_INTERNAL = 1
@@ -263,7 +269,9 @@ async def _send_spans(spans: list[dict[str, Any]]) -> None:
         logger.debug("Failed to build or ship Laminar spans", exc_info=True)
 
 
-def observe(name: str | None = None, span_type: str = "DEFAULT") -> Any:
+def observe(
+    name: str | None = None, span_type: str = "DEFAULT"
+) -> Callable[[Callable[_P, Awaitable[_R]]], Callable[_P, Awaitable[_R]]]:
     """Decorator that wraps an async function in a Laminar span.
 
     Captures duration and exception status. Service functions may
@@ -280,14 +288,14 @@ def observe(name: str | None = None, span_type: str = "DEFAULT") -> Any:
         async def translate(self, ...): ...
     """
 
-    def decorator(func: F) -> F:
+    def decorator(func: Callable[_P, Awaitable[_R]]) -> Callable[_P, Awaitable[_R]]:
         if not _enabled:
             return func
 
         span_name = name or func.__qualname__
 
         @functools.wraps(func)
-        async def wrapper(*args: Any, **kwargs: Any) -> Any:
+        async def wrapper(*args: _P.args, **kwargs: _P.kwargs) -> _R:
             if not _enabled:
                 return await func(*args, **kwargs)
 
@@ -327,7 +335,7 @@ def observe(name: str | None = None, span_type: str = "DEFAULT") -> Any:
                 _current_trace_id.reset(trace_token)
                 _current_span_id.reset(span_token)
 
-        return wrapper  # type: ignore[return-value]
+        return wrapper
 
     return decorator
 
