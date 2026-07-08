@@ -4,16 +4,21 @@
  *
  * Wraps the entire app ONCE in layout.tsx. This is the only place
  * TolgeeProvider is mounted — DRY: no per-component providers.
+ *
+ * useMemo: prevents creating a new Tolgee instance on every render.
  */
 "use client";
 
 import { TolgeeProvider } from "@tolgee/react";
 import { createTolgeeInstance } from "@/lib/tolgee";
 import type { ReactNode } from "react";
+import { useMemo } from "react";
 
 export function TolgeeClientProvider({ children }: { children: ReactNode }) {
+  const tolgee = useMemo(() => createTolgeeInstance(), []);
+
   return (
-    <TolgeeProvider tolgee={createTolgeeInstance()} fallback="Loading\u2026">
+    <TolgeeProvider tolgee={tolgee} fallback="Loading\u2026">
       {children}
     </TolgeeProvider>
   );
