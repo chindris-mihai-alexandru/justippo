@@ -114,21 +114,22 @@ async def translate_m2m100(client: httpx.AsyncClient, text: str, src: str, tgt: 
 
 
 async def translate_apertus(client: httpx.AsyncClient, text: str, src: str, tgt: str) -> str:
-    """Translate via Apertus 8B (HuggingFace Router — OpenAI-compatible API).
+    """Translate via Apertus 8B running locally on Ollama (free, no API credits).
 
-    Uses router.huggingface.co/v1/chat/completions (the new HF inference endpoint,
-    replacing the deprecated api-inference.huggingface.co)."""
+    Uses the local Ollama OpenAI-compatible endpoint at localhost:11434.
+    Model: MichelRosselli/apertus:latest (Q4_K_M quantization of
+    swiss-ai/Apertus-8B-Instruct-2509). Runs on Apple Silicon (M1 Max 32GB).
+
+    This replaces the paid HuggingFace Router API which returned HTTP 402
+    (monthly free credits depleted). Local inference is free and unlimited."""
     _LANG_NAMES = {"en": "English", "de": "German", "fr": "French"}
     src_name = _LANG_NAMES.get(src, src)
     tgt_name = _LANG_NAMES.get(tgt, tgt)
 
-    url = "https://router.huggingface.co/v1/chat/completions"
-    headers = {
-        "Authorization": f"Bearer {os.environ.get('HF_API_TOKEN', '')}",
-        "Content-Type": "application/json",
-    }
+    url = "http://localhost:11434/v1/chat/completions"
+    headers = {"Content-Type": "application/json"}
     payload = {
-        "model": "swiss-ai/Apertus-8B-Instruct-2509",
+        "model": "MichelRosselli/apertus:latest",
         "messages": [
             {
                 "role": "system",
@@ -243,10 +244,13 @@ async def generate_training_data() -> list[dict[str, str]]:
 
             print(f"  [{i}/{len(test_cases)}] {tc_id} ({src}→{tgt})...", end=" ", flush=True)
 
-            # Run all 3 models
+            # Run all 3 models (Mistral has rate limits — add delay after)
             m2m_result = await translate_m2m100(client, text, src, tgt)
             apertus_result = await translate_apertus(client, text, src, tgt)
             mistral_result = await translate_mistral_large(client, text, src, tgt)
+            # Rate-limit delay: Mistral free tier allows ~1 req/s.
+            # Without this, 17/30 calls hit HTTP 429 in the previous run.
+            await asyncio.sleep(1.5)
 
             # Score each
             m2m_score = score_translation(m2m_result, expected, forbidden)
