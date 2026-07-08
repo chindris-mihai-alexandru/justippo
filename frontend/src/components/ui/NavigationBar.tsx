@@ -40,7 +40,7 @@ const LANG_LABELS: Record<string, string> = {
 
 export function NavigationBar() {
   const pathname = usePathname();
-  const { t } = useT();
+  const { t, changeLanguage, language } = useT();
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const { isAuthenticated, session, logout } = useAuth();
@@ -100,8 +100,12 @@ export function NavigationBar() {
                 key={lang}
                 id={`nav-lang-${lang}`}
                 type="button"
+                aria-pressed={language === lang}
                 aria-label={t(LANG_LABELS[lang] ?? "nav.lang.to_en")}
-                className={`${styles["nav-lang-btn"]} ${styles["nav-lang-btn--active"]}`}
+                className={`${styles["nav-lang-btn"]} ${
+                  language === lang ? styles["nav-lang-btn--active"] : ""
+                }`}
+                onClick={() => changeLanguage(lang)}
               >
                 {lang.toUpperCase()}
               </button>
