@@ -472,7 +472,7 @@ class TranslationService:
             TaskType,
         )
 
-        _signals = {
+        _signals: dict[str, object] = {
             "language_pair": f"{payload_source}-{target_lang}",
             "source_language": payload_source,
             "target_language": target_lang,
