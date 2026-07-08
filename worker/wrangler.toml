@@ -58,6 +58,19 @@ database_id = "a06f6d9a-280f-45f7-b679-e5dc6c002001"
 enabled = true
 head_sampling_rate = 1
 
+# ADD: Laminar OTel export — sends Worker traces to Laminar via OTLP/HTTP.
+# Cloudflare native OTel export (open beta) — no npm package needed in worker/.
+# Requires a dashboard destination named "laminar-traces" to be created first
+# (see docs/adal/laminar-instrumentation-research.md §5.2 for setup steps).
+# The Authorization header carries the Laminar project API key (Bearer token).
+# head_sampling_rate = 0.1 keeps trace volume within Laminar's 1GB free tier.
+[observability.traces]
+enabled = true
+destinations = ["laminar-traces"]
+head_sampling_rate = 0.1
+persist = false
+# END ADD
+
 # ── Routes ────────────────────────────────────────────────────────────────────
 # Uncomment and set your zone after custom domain is confirmed:
 # [[routes]]

@@ -15,6 +15,9 @@ import "./globals.css";
 import "./tokens.css";
 import { NavigationBar } from "@/components/ui/NavigationBar";
 import { DatadogInit } from "@/components/DatadogInit";
+// ADD: Laminar tracing initialization (client-only, no-op if disabled)
+import { LaminarInit } from "@/components/LaminarInit";
+// END ADD
 import { NEW_RELIC_AGENT_URL, getNewRelicScript, isNewRelicEnabled } from "@/lib/newrelic-config";
 import { TolgeeClientProvider } from "@/components/TolgeeClientProvider";
 
@@ -51,6 +54,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <NavigationBar />
           <div className="max-w-6xl mx-auto">{children}</div>
           <DatadogInit />
+          {/* ADD: Laminar — placed after DatadogInit, before main content */}
+          <LaminarInit />
+          {/* END ADD */}
           {/* TODO: Sprint 2 — GDPR consent banner component */}
         </TolgeeClientProvider>
       </body>
