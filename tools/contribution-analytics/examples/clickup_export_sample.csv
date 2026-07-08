@@ -1,0 +1,6 @@
+Task Name,Status,Assignees,Tags,List Name,Date Created,Date Closed,Actual Contributors
+Design Cloudflare infrastructure diagram,Complete,mihai,architecture,Sprint 1,2026-05-06,2026-05-14,"Mihai: 100%, architecture"
+Write SRS documentation v1.0,Complete,akira,documentation,Sprint 1,2026-05-08,2026-05-28,"Akira: 60%, docs; Mihai: 40%, review"
+Build OCR benchmark harness,Complete,karen,qa,Sprint 2,2026-06-03,2026-06-20,
+Polish upload UI components,in progress,ahmed,ux,Sprint 3,2026-07-01,,"Ahmed: 100%, UX"
+Plan Sprint 3 backlog,Complete,mihai,planning,Sprint 3,2026-06-30,2026-07-02,
