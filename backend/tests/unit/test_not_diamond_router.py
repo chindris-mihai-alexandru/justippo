@@ -15,6 +15,7 @@ Tests verify:
 - Unrecognized response shape returns default
 - All httpx contact goes through _call_api (DRY: single private method)
 """
+
 from __future__ import annotations
 
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -24,7 +25,6 @@ import pytest
 
 from app.integrations.routing import not_diamond as nd_module
 from app.integrations.routing.not_diamond import NotDiamondRouter, TaskType
-
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -276,6 +276,7 @@ async def test_gdpr_guard_rejects_long_string(monkeypatch):
 def test_single_httpx_contact_point():
     """All HTTP calls in the module go through _call_api — DRY."""
     import inspect
+
     source = inspect.getsource(NotDiamondRouter)
     # Only _call_api should reference AsyncClient or .post — verify by grepping
     # for "AsyncClient" / ".post" outside _call_api.
@@ -286,7 +287,11 @@ def test_single_httpx_contact_point():
         if "async def _call_api" in line:
             in_call_api = True
             continue
-        if in_call_api and line.strip().startswith(("def ", "async def ", "@")) and "_call_api" not in line:
+        if (
+            in_call_api
+            and line.strip().startswith(("def ", "async def ", "@"))
+            and "_call_api" not in line
+        ):
             # Next method boundary — leave _call_api
             in_call_api = False
         if not in_call_api and ("AsyncClient" in line or ".post(" in line):

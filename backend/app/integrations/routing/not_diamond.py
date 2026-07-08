@@ -44,10 +44,8 @@ No-op contract:
 
 from __future__ import annotations
 
-import asyncio
-import json
 import logging
-from enum import Enum
+from enum import StrEnum
 
 import httpx
 
@@ -62,7 +60,7 @@ logger = logging.getLogger(__name__)
 # ---------------------------------------------------------------------------
 
 
-class TaskType(str, Enum):
+class TaskType(StrEnum):
     """Routable task types. Values are sent as the 'task' metadata field."""
 
     TRANSLATION = "translation"
@@ -195,18 +193,14 @@ class NotDiamondRouter:
         """Feature flag + token presence. Both must be true to route."""
         if not getattr(settings, "NOT_DIAMOND_ENABLED", False):
             return False
-        if not getattr(settings, "NOT_DIAMOND_API_KEY", ""):
-            return False
-        return True
+        return bool(getattr(settings, "NOT_DIAMOND_API_KEY", ""))
 
     def _enforce_no_content(self, metadata: dict[str, object]) -> None:
         """Defense-in-depth GDPR check. metadata must contain only routing
         signals — no document content, no raw text, no translations."""
         leaked = _FORBIDDEN_METADATA_KEYS.intersection(metadata.keys())
         if leaked:
-            raise ValueError(
-                f"metadata contains forbidden content keys: {sorted(leaked)}"
-            )
+            raise ValueError(f"metadata contains forbidden content keys: {sorted(leaked)}")
         # Also reject nested dicts that carry content under arbitrary names.
         for key, value in metadata.items():
             if isinstance(value, str) and len(value) > 5000:
@@ -236,9 +230,7 @@ class NotDiamondRouter:
             "metric": "accuracy",
         }
 
-    def _synthesize_task_description(
-        self, task_type: TaskType, metadata: dict[str, object]
-    ) -> str:
+    def _synthesize_task_description(self, task_type: TaskType, metadata: dict[str, object]) -> str:
         """Build a short task description from metadata. Stays under ~300
         chars so it can never accidentally leak large content."""
         parts: list[str] = [f"Task: {task_type.value}"]
@@ -270,9 +262,7 @@ class NotDiamondRouter:
         async with httpx.AsyncClient(timeout=timeout_s) as client:
             response = await client.post(self._endpoint, json=payload, headers=headers)
         if response.status_code >= 400:
-            raise RuntimeError(
-                f"Not Diamond API returned HTTP {response.status_code}"
-            )
+            raise RuntimeError(f"Not Diamond API returned HTTP {response.status_code}")
         return dict(response.json())
 
     def _parse_model_id(self, body: dict[str, object]) -> str:
