@@ -479,9 +479,17 @@ class TranslationService:
             "text_length_bucket": self._length_bucket(len(text)),
         }
         selected_model = await NotDiamondRouter().route(TaskType.TRANSLATION, _signals)
-        # Translate Cloudflare Workers AI model id → the provider segment used
-        # by get_gateway_url. Non-CF models (BabelDOC sidecar, frontier) get a
-        # no-op sentinel; downstream code branches on the model id itself.
+        # Guard: _call_m2m100 only supports CF Workers AI models (must start
+        # with @cf/). If the router returns a non-CF model (e.g., babeldoc-sidecar),
+        # fall back to m2m100 — BabelDOC is a document-level translator that
+        # can't handle per-text-block calls (it expects base64 documents).
+        if not selected_model.startswith("@cf/"):
+            logger.warning(
+                "Not Diamond returned non-CF model %s for translation; "
+                "falling back to m2m100 (BabelDOC is document-level only)",
+                selected_model,
+            )
+            selected_model = "@cf/meta/m2m100-1.2b"
         url = get_gateway_url("workers-ai", selected_model)
         headers = {
             "Authorization": f"Bearer {settings.CF_WORKERS_AI_API_TOKEN}",

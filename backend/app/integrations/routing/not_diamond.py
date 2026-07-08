@@ -110,11 +110,19 @@ CANDIDATES_BY_TASK: dict[TaskType, list[dict[str, str]]] = {
 # This is the bridge between ND's routing decision and EvidenceEU's
 # provider-specific dispatch (CF Workers AI, BabelDOC, HF, etc.).
 # If a model isn't in this map, the DEFAULT_MODEL is used.
+#
+# IMPORTANT: the translation path (_call_m2m100) only supports CF Workers AI
+# models (must start with @cf/). BabelDOC is a document-level translator
+# (expects base64-encoded documents, not text blocks), so it can't drop into
+# the per-text-block translation path. Until a frontier text-translation
+# model is available on CF Workers AI, all translation picks map to m2m100.
+# The routing decision is still logged for audit/analytics — it records
+# what ND recommended even when the actual model stays the same.
 MODEL_MAP: dict[str, str] = {
-    # Translation: cheap → m2m100, frontier → BabelDOC sidecar
+    # Translation: all picks → m2m100 (only CF Workers AI translation model)
     "mistral-small-latest": "@cf/meta/m2m100-1.2b",
-    "mistral-large-latest": "babeldoc-sidecar",
-    "gpt-4o-mini": "babeldoc-sidecar",
+    "mistral-large-latest": "@cf/meta/m2m100-1.2b",  # frontier intent recorded, model unchanged
+    "gpt-4o-mini": "@cf/meta/m2m100-1.2b",  # frontier fallback intent recorded
     # RAG: simple → Apertus, frontier → frontier
     # (Apertus maps from mistral-small, gpt-4o-mini stays as-is for RAG)
 }
