@@ -96,9 +96,7 @@ function buildOtlpPayload(span: {
     resourceSpans: [
       {
         resource: {
-          attributes: span.attributes.filter(
-            (a) => a.key === "service.name",
-          ),
+          attributes: span.attributes.filter((a) => a.key === "service.name"),
         },
         scopeSpans: [
           {
@@ -111,9 +109,7 @@ function buildOtlpPayload(span: {
                 kind: span.kind,
                 startTimeUnixNano: span.startNs,
                 endTimeUnixNano: span.endNs,
-                attributes: span.attributes.filter(
-                  (a) => a.key !== "service.name",
-                ),
+                attributes: span.attributes.filter((a) => a.key !== "service.name"),
                 status: span.status,
               },
             ],
@@ -124,11 +120,7 @@ function buildOtlpPayload(span: {
   };
 }
 
-async function shipTraces(
-  endpoint: string,
-  apiKey: string,
-  payload: unknown,
-): Promise<void> {
+async function shipTraces(endpoint: string, apiKey: string, payload: unknown): Promise<void> {
   const body = JSON.stringify(payload);
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
