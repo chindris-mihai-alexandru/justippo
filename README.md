@@ -275,7 +275,7 @@ evidence-eu/
 ├── assets/                   # Project visuals (tech stack, architecture, banner, tldraw sources)
 ├── assets/                   # already listed above
 ├── docs/
-│   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-014)
+│   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-015)
 │   ├── infrastructure/       # Bun migration rollback + benchmark docs
 │   ├── planning/             # Sprint planning + task impact classification
 │   ├── security/             # GDPR compliance report
@@ -333,6 +333,7 @@ evidence-eu/
 | [ADR-012](docs/adr/ADR-012-babeldoc-sidecar-runtime.md) | BabelDOC sidecar runtime — AGPL isolation via HTTP boundary, Docker container |
 | [ADR-013](docs/adr/ADR-013-release-tagging-strategy.md) | Release tagging strategy — pre-1.0 semver per sprint, SRS tags, GitHub Releases |
 | [ADR-014](docs/adr/ADR-014-defer-adal-sdk-cloud-agents.md) | Defer AdaL SDK & Cloud Agents to post-capstone — in-house RAG + translation backend sufficient |
+| [ADR-015](docs/adr/ADR-015-translation-model-replacement-strategy.md) | Translation model replacement — Apertus 8B (Apache 2.0, Swiss) replaces m2m100 post-capstone; EuroLLM-22B as Phase 2 |
 
 ---
 
