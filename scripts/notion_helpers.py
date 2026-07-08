@@ -21,7 +21,10 @@ NOTION_DATABASE_ID = os.environ.get("NOTION_DATABASE_ID", "38cbf1cf330681b484d0c
 
 
 def notion_request(method, path, body=None, timeout=30):
-    """Make authenticated Notion API request."""
+    """Make authenticated Notion API request.
+
+    Surfaces Notion's error body on HTTP errors so callers can diagnose
+    400/404/500 responses instead of seeing only the status code."""
     data = json.dumps(body).encode() if body else None
     req = urllib.request.Request(
         f"{NOTION_API}{path}",
@@ -33,8 +36,13 @@ def notion_request(method, path, body=None, timeout=30):
             "Content-Type": "application/json",
         },
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return resp.status, json.loads(resp.read().decode("utf-8"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return resp.status, json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        raw = exc.read().decode("utf-8", errors="replace")
+        print(f"Notion {method} {path} failed HTTP {exc.code}: {raw[:500]}")
+        raise
 
 
 def notion_query_all(database_id=None, filter_obj=None):
