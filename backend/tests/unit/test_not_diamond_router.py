@@ -122,7 +122,7 @@ async def test_timeout_triggers_fallback_no_exception(mock_settings_enabled, cap
     with patch("app.integrations.routing.not_diamond.httpx.AsyncClient", return_value=mock_client):
         result = await router.route(TaskType.TRANSLATION, metadata)
 
-    assert result == NotDiamondRouter.DEFAULT_MODEL
+    assert result == router.DEFAULT_MODEL
     # The fallback was logged (without leaking payload contents).
     assert any("Not Diamond routing failed" in r.message for r in caplog.records)
 
@@ -141,7 +141,7 @@ async def test_5xx_triggers_fallback(mock_settings_enabled):
     with patch("app.integrations.routing.not_diamond.httpx.AsyncClient", return_value=mock_client):
         result = await router.route(TaskType.TRANSLATION, metadata)
 
-    assert result == NotDiamondRouter.DEFAULT_MODEL
+    assert result == router.DEFAULT_MODEL
 
 
 @pytest.mark.asyncio
@@ -159,7 +159,7 @@ async def test_malformed_response_returns_default(mock_settings_enabled):
     with patch("app.integrations.routing.not_diamond.httpx.AsyncClient", return_value=mock_client):
         result = await router.route(TaskType.TRANSLATION, metadata)
 
-    assert result == NotDiamondRouter.DEFAULT_MODEL
+    assert result == router.DEFAULT_MODEL
 
 
 # ---------------------------------------------------------------------------
@@ -184,7 +184,7 @@ async def test_disabled_flag_bypasses_routing(mock_settings_disabled):
     with patch("app.integrations.routing.not_diamond.httpx.AsyncClient", return_value=sentinel):
         result = await router.route(TaskType.TRANSLATION, metadata)
 
-    assert result == NotDiamondRouter.DEFAULT_MODEL
+    assert result == router.DEFAULT_MODEL
 
 
 @pytest.mark.asyncio
@@ -197,7 +197,7 @@ async def test_empty_api_token_bypasses_routing(monkeypatch):
 
     router = NotDiamondRouter()
     result = await router.route(TaskType.TRANSLATION, {"language_pair": "en-de"})
-    assert result == NotDiamondRouter.DEFAULT_MODEL
+    assert result == router.DEFAULT_MODEL
 
 
 @pytest.mark.asyncio
@@ -212,7 +212,7 @@ async def test_ocr_post_never_routes(mock_settings_enabled):
     with patch("app.integrations.routing.not_diamond.httpx.AsyncClient", return_value=sentinel):
         result = await router.route(TaskType.OCR_POST, {})
 
-    assert result == NotDiamondRouter.DEFAULT_MODEL
+    assert result == router.DEFAULT_MODEL
 
 
 # ---------------------------------------------------------------------------
@@ -250,7 +250,7 @@ async def test_gdpr_guard_skips_in_prod_on_forbidden_key(monkeypatch, caplog):
 
     result = await router.route(TaskType.TRANSLATION, bad_metadata)
 
-    assert result == NotDiamondRouter.DEFAULT_MODEL
+    assert result == router.DEFAULT_MODEL
     assert any("GDPR guard rejected" in r.message for r in caplog.records)
 
 
@@ -304,3 +304,93 @@ def test_get_router_returns_singleton():
     r1 = nd_module.get_router()
     r2 = nd_module.get_router()
     assert r1 is r2
+
+
+# ---------------------------------------------------------------------------
+# Config-driven DEFAULT_MODEL (bug fix: was hardcoded, ignoring config)
+# ---------------------------------------------------------------------------
+
+
+def test_default_model_reads_from_settings(monkeypatch):
+    """DEFAULT_MODEL must read from settings.NOT_DIAMOND_DEFAULT_MODEL, not
+    a hardcoded class constant. This was a real bug — config was dead."""
+    ms = nd_module.settings
+    monkeypatch.setattr(ms, "NOT_DIAMOND_DEFAULT_MODEL", "custom/fallback-model")
+
+    router = NotDiamondRouter()
+    assert router.DEFAULT_MODEL == "custom/fallback-model"
+
+
+def test_default_model_falls_back_to_hardcoded_when_settings_empty(monkeypatch):
+    """When NOT_DIAMOND_DEFAULT_MODEL is empty, use the hardcoded fallback."""
+    ms = nd_module.settings
+    monkeypatch.setattr(ms, "NOT_DIAMOND_DEFAULT_MODEL", "")
+
+    router = NotDiamondRouter()
+    assert router.DEFAULT_MODEL == NotDiamondRouter._HARDCODED_FALLBACK
+
+
+# ---------------------------------------------------------------------------
+# _parse_model_id defensive branches (lines 280, 283 — previously uncovered)
+# ---------------------------------------------------------------------------
+
+
+def test_parse_model_id_providers_not_list():
+    """providers is not a list → default."""
+    router = NotDiamondRouter()
+    assert router._parse_model_id({"providers": "not-a-list"}) == router.DEFAULT_MODEL
+
+
+def test_parse_model_id_providers_empty_list():
+    """providers is empty list → default."""
+    router = NotDiamondRouter()
+    assert router._parse_model_id({"providers": []}) == router.DEFAULT_MODEL
+
+
+def test_parse_model_id_first_provider_not_dict():
+    """first provider is not a dict → default."""
+    router = NotDiamondRouter()
+    assert router._parse_model_id({"providers": ["not-a-dict"]}) == router.DEFAULT_MODEL
+
+
+def test_parse_model_id_model_not_string():
+    """model field is not a string → default."""
+    router = NotDiamondRouter()
+    assert router._parse_model_id({"providers": [{"model": 123}]}) == router.DEFAULT_MODEL
+
+
+def test_parse_model_id_model_empty_string():
+    """model field is empty string → default."""
+    router = NotDiamondRouter()
+    assert router._parse_model_id({"providers": [{"model": ""}]}) == router.DEFAULT_MODEL
+
+
+def test_parse_model_id_providers_missing():
+    """providers key entirely missing → default."""
+    router = NotDiamondRouter()
+    assert router._parse_model_id({"session_id": "abc"}) == router.DEFAULT_MODEL
+
+
+# ---------------------------------------------------------------------------
+# Config-driven default model used in fallback paths
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_custom_default_model_used_on_timeout(monkeypatch):
+    """When routing fails, the fallback uses the config-driven default, not
+    a hardcoded value."""
+    ms = nd_module.settings
+    monkeypatch.setattr(ms, "NOT_DIAMOND_ENABLED", True)
+    monkeypatch.setattr(ms, "NOT_DIAMOND_API_KEY", "test-key")
+    monkeypatch.setattr(ms, "NOT_DIAMOND_DEFAULT_MODEL", "custom/fallback-model")
+    monkeypatch.setattr(ms, "NOT_DIAMOND_TIMEOUT_MS", 800)
+
+    router = NotDiamondRouter()
+    mock_client = AsyncMock()
+    mock_client.__aenter__.return_value.post.side_effect = httpx.TimeoutException("simulated")
+
+    with patch("app.integrations.routing.not_diamond.httpx.AsyncClient", return_value=mock_client):
+        result = await router.route(TaskType.TRANSLATION, {"language_pair": "en-de"})
+
+    assert result == "custom/fallback-model"  # NOT the hardcoded fallback

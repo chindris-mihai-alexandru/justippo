@@ -126,10 +126,9 @@ class NotDiamondRouter:
     lazy-init in gateway.py). All API calls flow through _call_api() — that
     is the only place httpx is touched, in keeping with the DRY rule."""
 
-    # Single fallback constant — the default model when routing is disabled,
-    # times out, or fails. Per-task defaults are picked from this same value
-    # via settings.NOT_DIAMOND_DEFAULT_MODEL.
-    DEFAULT_MODEL: str = "@cf/meta/m2m100-1.2b"
+    # Hardcoded fallback ONLY for when settings is not yet loaded (e.g., during
+    # import-time errors). At runtime, _default_model() reads from settings.
+    _HARDCODED_FALLBACK: str = "@cf/meta/m2m100-1.2b"
 
     def __init__(self) -> None:
         # Lazy: read settings at call time so test fixtures can swap them.
@@ -137,6 +136,14 @@ class NotDiamondRouter:
             settings, "NOT_DIAMOND_BASE_URL", "https://api.notdiamond.ai/v2"
         )
         self._endpoint: str = f"{self._base_url}/modelRouter/modelSelect"
+
+    @property
+    def DEFAULT_MODEL(self) -> str:
+        """Runtime default model — read from settings, not a hardcoded constant.
+
+        DRY: single source of truth is NOT_DIAMOND_DEFAULT_MODEL in config.py.
+        The class-level _HARDCODED_FALLBACK is only for settings-not-loaded edge cases."""
+        return getattr(settings, "NOT_DIAMOND_DEFAULT_MODEL", "") or self._HARDCODED_FALLBACK
 
     # ------------------------------------------------------------------
     # Public API
