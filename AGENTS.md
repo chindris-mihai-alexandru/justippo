@@ -383,6 +383,57 @@ These constraints affect NFRs and are documented in `docs/requirements.md §6` a
 | No `sentry-sdk` | NFR-01 (observability) | Custom Sentry envelope forwarder (`integrations/sentry.py`) |
 | No `ddtrace` | NFR-01 (observability) | Custom Datadog metrics forwarder (`integrations/datadog.py`) |
 
+## AI Model Routing (Not Diamond)
+
+### Architecture
+
+Translation and RAG queries pass through a Not Diamond routing layer (`app/integrations/routing/not_diamond.py`) before reaching the CF AI Gateway. The router selects the best model per task based on metadata signals only — **never document content** (GDPR).
+
+```
+User → CF Worker → NotDiamondRouter.route(task_type, metadata)
+                → Not Diamond API (POST /v2/modelRouter/modelSelect)
+                → selected model → CF AI Gateway → model inference
+```
+
+### Models and Roles
+
+| Model | Task | Role | Avg Quality | Origin |
+|-------|------|------|-------------|--------|
+| Mistral Large | Translation | Frontier (complex legal/bureaucratic) | 0.811 | France 🇫🇷 |
+| Apertus 8B | RAG + Translation | Sovereign (Swiss, Apache 2.0) | 0.611 | Switzerland 🇨🇭 |
+| m2m100-1.2b | Translation | Cheap baseline (free on CF Workers AI) | 0.542 | Open-source |
+
+### Custom Router
+
+A custom Not Diamond router (`preference_id` in `NOT_DIAMOND_PREFERENCE_ID`) was trained on EvidenceEU's 30 translation test cases (`docs/testing/not_diamond_training_data.csv`). Training script: `backend/scripts/train_not_diamond_router.py`.
+
+### Feature Flag
+
+`NOT_DIAMOND_ENABLED` (default `false`). When `false`, the router is a no-op — returns `NOT_DIAMOND_DEFAULT_MODEL` immediately, no HTTP call. When `true`, routes via the Not Diamond API with an 800ms timeout. Any failure falls back to the default model silently.
+
+### GDPR Guard
+
+Three layers of defense:
+1. Application-level: `_enforce_no_content()` rejects forbidden metadata keys (`content`, `text`, `document`, etc.) and strings >5000 chars
+2. Only a synthesized ≤300-char task description is sent to Not Diamond
+3. `hash_content=True` at the Not Diamond API layer
+
+### Config Keys
+
+All defined in `app/core/config.py`:
+- `NOT_DIAMOND_ENABLED` — feature flag (bool, default `false`)
+- `NOT_DIAMOND_API_KEY` — Bearer token (empty = no-op)
+- `NOT_DIAMOND_PREFERENCE_ID` — custom router ID (empty = use pre-trained)
+- `NOT_DIAMOND_DEFAULT_MODEL` — fallback model (default `@cf/meta/m2m100-1.2b`)
+- `NOT_DIAMOND_TIMEOUT_MS` — API timeout (default 800ms)
+- `NOT_DIAMOND_BASE_URL` — API endpoint (default `https://api.notdiamond.ai/v2`)
+
+### Post-Capstone Plan
+
+See [ADR-015](docs/adr/ADR-015-translation-model-replacement-strategy.md): replace m2m100 (CC-BY-NC) with Apertus 8B (Apache 2.0) as the cheap translation tier. Apertus already outperforms m2m100 (0.611 vs 0.542) on real translation quality data.
+
+---
+
 ## Demo Pipeline (Sprint 2)
 
 ### Pipeline Path & Expected Latencies

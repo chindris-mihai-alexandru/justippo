@@ -68,6 +68,18 @@ EvidenceEU delivers three capabilities in one platform:
 
 ![EvidenceEU Architecture](assets/architecture.png)
 
+### AI Model Routing (Not Diamond)
+
+Translation and RAG queries are routed through [Not Diamond](https://www.notdiamond.ai) — an intelligent model router that selects the best LLM per task based on complexity, cost, and latency signals. A custom router (trained on EvidenceEU's 30 translation test cases) routes between three European models:
+
+| Model | Role | Avg Quality | Origin |
+|-------|------|-------------|--------|
+| Mistral Large | Frontier translation | 0.811 | France 🇫🇷 |
+| Apertus 8B | Sovereign RAG + translation | 0.611 | Switzerland 🇨🇭 |
+| m2m100-1.2b | Cheap text translation | 0.542 | Open-source |
+
+**GDPR guarantee:** only metadata signals (language pair, document type, complexity score) are sent to Not Diamond — never document content. See [ADR-015](docs/adr/ADR-015-translation-model-replacement-strategy.md) for the post-capstone model replacement strategy.
+
 ---
 
 ## Tech Stack

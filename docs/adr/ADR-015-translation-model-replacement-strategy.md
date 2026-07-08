@@ -2,6 +2,7 @@
 
 **Date:** 2026-07-08
 **Status:** Proposed (post-capstone implementation)
+**Updated:** 2026-07-08 — local Ollama inference resolves the cost concern (see Update below)
 **Decider:** Mihai Chindriș (PO/Dev)
 **Supersedes:** None (extends ADR-005 glossary terminology, ADR-012 BabelDOC sidecar)
 
@@ -122,6 +123,33 @@ Replace m2m100 in **two phases**, both using LLMs (not dedicated MT models):
 7. [ ] Update ADR-005 and config.py comments to reflect the new translation
       architecture
 8. [ ] Monitor EuroLLM-22B API availability for Phase 2 evaluation
+
+## Update (2026-07-08): Local Ollama Resolves Cost Concern
+
+During implementation of the Not Diamond routing layer (Issue #71), we
+discovered that HuggingFace Router API returns HTTP 402 (free credits
+depleted) for Apertus 8B inference. The $0.10/month free tier is
+insufficient for any real workload.
+
+**Resolution:** Apertus 8B runs locally via Ollama on Apple Silicon
+(M1 Max, 32GB RAM) using the Q4_K_M quantization (5.1GB, community GGUF
+from `MichelRosselli/apertus`). This is free, unlimited, and produces
+real translation quality scores.
+
+**Training results (30 test cases, all real scores, zero errors):**
+- m2m100: avg=0.542 (19/30 nonzero, best on 15/30)
+- Apertus: avg=0.611 (22/30 nonzero, best on 19/30)
+- Mistral Large: avg=0.811 (27/30 nonzero, best on 27/30)
+
+This changes the "Negative consequences" section above:
+- ~~Cost:~~ Apertus via local Ollama is **free** (no per-token pricing).
+  The cost concern is resolved for local dev/CI. Production deployment
+  would still need a hosted Apertus endpoint (HF Pro, self-hosted GPU,
+  or Apertus.ai trial) — but that's a deployment concern, not a blocker.
+
+The core decision (replace m2m100 with Apertus post-capstone) is
+**strengthened** — Apertus outperforms m2m100 (0.611 vs 0.542) on
+real translation quality data from EvidenceEU's own test cases.
 
 ## References
 
