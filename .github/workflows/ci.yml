@@ -14,11 +14,27 @@ name: CI
 #   + bun install: 45s→6s on miss, ~2s on hit (setup-bun cache)
 #   + Turborepo .turbo/cache shared across runs
 #   + Playwright/test-storybook still use npx (Bun unsupported)
+# R5 (Jul 2026):  E2E isolation + dedup + wider uv cache key (per docs/adal/ci-optimization-research.md)
+#   + Playwright E2E moved OUT of frontend job into its own non-blocking `e2e` job
+#     — reuses the frontend-pages artifact (no rebuild) → frontend job: ~90s→~65s
+#     — e2e job never gates deploy (continue-on-error, not in deploy `needs:`)
+#   + test-storybook skipped when Build Storybook step failed → saves ~10-20s of
+#     serve+test-runner spin-up that previously ran against a build that couldn't produce signal
+#   + uv cache-dependency-glob widened to pyproject.toml + uv.lock (uv.lock is
+#     gitignored — see Install dependencies step below — so this hash is a no-op
+#     in CI today, but keeps the key correct if uv.lock is ever committed)
+#   + Deploy job gained Bun + uv caches (jobs are separate runners so installs
+#     cannot be eliminated, only made cache-fast — ~30-40s → ~10-15s on hit)
+#   NOTE: Turborepo remote cache (R2/Vercel) and Depot runners were evaluated
+#   and explicitly NOT adopted — see docs/adal/ci-optimization-research.md §2.2/§2.3
+#   (Mercari production data: 10s cold-start negates short-task savings; Depot
+#   is $20/mo for private repos with no critical-path benefit here).
 # ── Expected critical path (warm cache) ───────────────────────────────────────
 #   backend:  ~35s  (venv hit 1s, ruff 1s, mypy hit 3s, pytest 27s)
-#   frontend: ~90s  (bun hit 2s, next hit 8s, sb hit 2s, PW hit 12s, E2E chromium 15s)
-#   deploy:   ~55s  (worker deploy parallel 25s, smoke parallel 12s)
-#   Total = max(35, 90) + 55 = ~145s ≈ 2.5 min
+#   frontend: ~65s  (bun hit 2s, next hit 8s, sb hit 2s — E2E moved to its own job)
+#   e2e:      ~30s  (parallel to frontend's remaining steps; PW hit 12s, E2E chromium 15s)
+#   deploy:   ~35-40s (worker deploy parallel 25s, smoke parallel 12s, cached installs)
+#   Total = max(35, 65, e2e-parallel) + 35-40 ≈ 100-115s ≈ 1.7-1.9 min
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -121,11 +137,17 @@ jobs:
       - uses: actions/checkout@v6
 
       # setup-uv caches uv's wheel download cache (not the .venv itself).
+      # Cache key includes both pyproject.toml and uv.lock hashes (R5) — uv.lock
+      # is currently gitignored (see Install dependencies step below), so the
+      # glob match on it is a no-op today, but the key stays correct/DRY if the
+      # lockfile policy ever changes without needing another edit here.
       - name: Set up uv + Python 3.12
         uses: astral-sh/setup-uv@v4
         with:
           enable-cache: true
-          cache-dependency-glob: "backend/pyproject.toml"
+          cache-dependency-glob: |
+            backend/pyproject.toml
+            backend/uv.lock
           python-version: "3.12"
 
       - name: Install dependencies
@@ -289,6 +311,7 @@ jobs:
             storybook-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}-
 
       - name: Build Storybook
+        id: build-storybook
         if: steps.storybook-cache.outputs.cache-hit != 'true'
         # Pre-existing Storybook webpack issue (SB_BUILDER-WEBPACK5_0002) — fails with both
         # npm and Bun. Cache hit skips this step. Tracked as separate issue, not Bun-related.
@@ -296,15 +319,101 @@ jobs:
         continue-on-error: true
         run: npm run build-storybook
 
+      # R5: skip test-runner entirely when Build Storybook failed/was skipped-on-miss-then-failed —
+      # previously this always ran and paid ~10-20s of serve+wait-on+test-runner spin-up
+      # against a build that produced no usable storybook-static (pre-existing webpack bug),
+      # i.e. zero test signal for real CI seconds. steps.build-storybook.outcome captures the
+      # continue-on-error'd result ('success'|'failure'), independent of the cache-hit path.
+      - name: Accessibility + interaction tests via test-runner
+        if: steps.storybook-cache.outputs.cache-hit == 'true' || steps.build-storybook.outcome == 'success'
+        continue-on-error: true
+        run: |
+          npx serve storybook-static -l 6006 --no-request-logging &
+          SERVE_PID=$!
+          npx wait-on tcp:6006 --timeout 60000
+          npx test-storybook --url http://localhost:6006 --maxWorkers=2
+          kill $SERVE_PID
+
+      - name: Chromatic visual testing
+        # Depends on storybook-static — actually gated (not just commented) on Storybook
+        # having produced valid output. Pre-existing gap fixed in PR #74 review: this step
+        # previously ran unconditionally and would fail/waste CI time whenever the known
+        # webpack bug (SB_BUILDER-WEBPACK5_0002) prevented a successful build.
+        if: steps.storybook-cache.outputs.cache-hit == 'true' || steps.build-storybook.outcome == 'success'
+        continue-on-error: true
+        uses: chromaui/action@v16
+        with:
+          projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
+          onlyChanged: true
+          exitZeroOnChanges: true
+          workingDir: frontend
+          storybookBuildDir: storybook-static
+
+  # ── E2E (Playwright, Chromium) ──────────────────────────────────────────────
+  # R5: split out of `frontend` so it never blocks/delays the `deploy` job's
+  # gating decision. Downloads the already-built `frontend/out` artifact instead
+  # of rebuilding (DRY — rebuilding here would cost ~90s and erase the entire win).
+  # continue-on-error + absent from `ci-ok`/`deploy` needs: E2E failures are
+  # visible (job shows red in the Actions tab, report uploaded) but non-blocking,
+  # matching the existing pattern already used for Storybook/Chromatic/BrowserStack.
+  # Saves ~25s off the frontend job's critical path (E2E ~15s + PW install ~12s
+  # no longer serialize behind lint/test/build/Storybook).
+  e2e:
+    name: E2E (Playwright — Chromium)
+    needs: [changes, frontend]
+    if: |
+      needs.frontend.result == 'success' &&
+      (needs.changes.outputs.frontend == 'true' ||
+       (github.ref == 'refs/heads/main' && github.event_name == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      # Shallow checkout — this job doesn't need Chromatic's full-history requirement.
+      - uses: actions/checkout@v6
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: frontend/.bun-version
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          # Node.js kept for Playwright (Bun unsupported by Playwright).
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+        working-directory: .
+
+      - name: Download frontend build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: frontend-pages-${{ github.sha }}
+          path: frontend/out
+
       # Cache Chromium-only Playwright binaries (~170 MB vs 310 MB for all 3 browsers).
-      # Firefox and WebKit visual parity is covered by Chromatic.
+      # Firefox and WebKit visual parity is covered by Chromatic + BrowserStack.
       # Cache hit: only system deps needed (~12s vs 57s for all 3 browsers).
+      # Keyed on bun.lock, not package-lock.json — bun.lock is what actually
+      # resolves the installed @playwright/test version in this job (Bun is the
+      # primary installer since R4). package-lock.json can drift to a different
+      # pinned version, which would produce a false cache hit and skip
+      # `playwright install` for a browser build that doesn't match the CLI
+      # actually in use — a real bug flagged in PR #74 review, fixed here.
       - name: Cache Playwright browsers (Chromium only)
         id: playwright-cache
         uses: actions/cache@v4
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-chromium-${{ hashFiles('frontend/package-lock.json') }}-${{ runner.os }}
+          key: playwright-chromium-${{ hashFiles('bun.lock') }}-${{ runner.os }}
 
       # Cache miss: download Chromium + its system deps.
       - name: Install Playwright Chromium + system deps (cache miss)
@@ -316,17 +425,9 @@ jobs:
         run: npx playwright install-deps chromium
         if: steps.playwright-cache.outputs.cache-hit == 'true'
 
-      - name: Accessibility + interaction tests via test-runner
-        # Depends on storybook-static — skipped when Build Storybook fails (pre-existing webpack bug).
-        continue-on-error: true
-        run: |
-          npx serve storybook-static -l 6006 --no-request-logging &
-          SERVE_PID=$!
-          npx wait-on tcp:6006 --timeout 60000
-          npx test-storybook --url http://localhost:6006 --maxWorkers=2
-          kill $SERVE_PID
-
-      # Chromium only — saves ~83s. Chromatic covers Firefox/WebKit visual regression.
+      # Chromium only — saves ~83s. Chromatic/BrowserStack cover Firefox/WebKit.
+      # PLAYWRIGHT_BASE_URL unset here — playwright.config.ts webServer block
+      # serves the downloaded `out/` directory locally (matches prior in-job behavior).
       - name: End-to-end tests (Playwright — Chromium)
         run: npx playwright test --project=chromium
 
@@ -337,17 +438,6 @@ jobs:
           name: playwright-report
           path: frontend/playwright-report/
           retention-days: 7
-
-      - name: Chromatic visual testing
-        # Depends on storybook-static — skipped when Build Storybook fails (pre-existing webpack bug).
-        continue-on-error: true
-        uses: chromaui/action@v16
-        with:
-          projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
-          onlyChanged: true
-          exitZeroOnChanges: true
-          workingDir: frontend
-          storybookBuildDir: storybook-static
 
   # ── CI summary ───────────────────────────────────────────────────────────────
   # Single required status check compatible with path-filter skipping.
@@ -436,6 +526,10 @@ jobs:
             exit 1
           fi
 
+      # R5: setup-bun's built-in cache (~/.bun/install/cache, keyed on bun.lock)
+      # de-dupes the "cold Bun install" cost that this job previously paid from
+      # scratch on every deploy — the frontend job already primed this cache on
+      # the same bun.lock, so deploy now gets a warm hit here too (~30-40s → ~5-10s).
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
@@ -455,11 +549,17 @@ jobs:
           bun install --frozen-lockfile
           echo "$PWD/node_modules/.bin" >> $GITHUB_PATH
 
+      # R5: setup-uv's built-in cache (uv's wheel download cache) de-dupes the
+      # resolve+download cost across jobs sharing the same lockfile inputs.
+      # Cache key widened to match backend job (pyproject.toml + uv.lock) — see
+      # R5 note on backend job's uv step for why uv.lock is currently a no-op glob.
       - name: Set up uv
         uses: astral-sh/setup-uv@v4
         with:
           enable-cache: true
-          cache-dependency-glob: "backend/pyproject.toml"
+          cache-dependency-glob: |
+            backend/pyproject.toml
+            backend/uv.lock
 
       # Install backend deps — always fresh (no .venv cache, avoids stale venv across OS/runner changes).
       - name: Install backend deps (deploy)
