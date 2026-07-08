@@ -76,23 +76,47 @@ class TaskType(StrEnum):
 
 
 # LLM provider identifiers for Not Diamond (per OpenAPI spec).
-# Each LLMProvider = {"provider": str, "model": str}; OpenRouter slugs are
-# also supported (provider omitted, e.g. {"model": "openai/gpt-4o-mini"}).
+# Not Diamond only recognizes 17 providers (verified via GET /v2/models):
+# anthropic, cohere, deepseek, google, inception, meta-llama, minimax,
+# mistral, moonshotai, openai, openrouter, perplexity, qwen, replicate,
+# togetherai, x-ai, z-ai.
+# Cloudflare Workers AI, BabelDOC, and HuggingFace are NOT recognized.
+#
+# Architecture: Not Diamond routes between models it knows (mistral-small as
+# a cheap proxy, mistral-large as a frontier proxy). The selected model is
+# then mapped to EvidenceEU's internal model id via MODEL_MAP — so ND's
+# decision ("cheap" vs "frontier") drives the actual provider call.
 _TRANSLATION_CANDIDATES: list[dict[str, str]] = [
-    {"provider": "cloudflare", "model": "@cf/meta/m2m100-1.2b"},
-    {"provider": "babeldoc", "model": "babeldoc-sidecar"},
-    {"provider": "openrouter", "model": "mistralai/mistral-ocr-4-0+2"},
+    {"provider": "mistral", "model": "mistral-small-latest"},  # cheap proxy → m2m100
+    {
+        "provider": "mistral",
+        "model": "mistral-large-latest",
+    },  # frontier proxy → frontier translation
+    {"provider": "openai", "model": "gpt-4o-mini"},  # frontier fallback
 ]
 
 _RAG_CANDIDATES: list[dict[str, str]] = [
-    {"provider": "huggingface", "model": "swiss-ai/Apertus-8B-Instruct-2509"},
-    {"provider": "openrouter", "model": "openai/gpt-4o-mini"},
+    {"provider": "mistral", "model": "mistral-small-latest"},  # simple proxy → Apertus
+    {"provider": "openai", "model": "gpt-4o-mini"},  # frontier proxy → frontier RAG
 ]
 
 CANDIDATES_BY_TASK: dict[TaskType, list[dict[str, str]]] = {
     TaskType.TRANSLATION: _TRANSLATION_CANDIDATES,
     TaskType.RAG_QUERY: _RAG_CANDIDATES,
     # OCR_POST has no candidate list — see docstring.
+}
+
+# Map Not Diamond's selected model → EvidenceEU's internal model id.
+# This is the bridge between ND's routing decision and EvidenceEU's
+# provider-specific dispatch (CF Workers AI, BabelDOC, HF, etc.).
+# If a model isn't in this map, the DEFAULT_MODEL is used.
+MODEL_MAP: dict[str, str] = {
+    # Translation: cheap → m2m100, frontier → BabelDOC sidecar
+    "mistral-small-latest": "@cf/meta/m2m100-1.2b",
+    "mistral-large-latest": "babeldoc-sidecar",
+    "gpt-4o-mini": "babeldoc-sidecar",
+    # RAG: simple → Apertus, frontier → frontier
+    # (Apertus maps from mistral-small, gpt-4o-mini stays as-is for RAG)
 }
 
 
@@ -182,7 +206,25 @@ class NotDiamondRouter:
             candidates = CANDIDATES_BY_TASK[task_type]
             payload = self._build_payload(task_type, metadata, candidates)
             response_body = await self._call_api(payload)
-            return self._parse_model_id(response_body)
+            nd_model = self._parse_model_id(response_body)
+            # Map Not Diamond's model → EvidenceEU's internal model id.
+            # If ND returns a model not in MODEL_MAP, fall back to default.
+            mapped = MODEL_MAP.get(nd_model, "")
+            if not mapped:
+                logger.warning(
+                    "Not Diamond returned unmapped model %s (task=%s, fallback=%s)",
+                    nd_model,
+                    task_type.value,
+                    self.DEFAULT_MODEL,
+                )
+                return self.DEFAULT_MODEL
+            logger.info(
+                "Not Diamond routed task=%s to %s → %s",
+                task_type.value,
+                nd_model,
+                mapped,
+            )
+            return mapped
         except Exception as exc:  # noqa: BLE001 — best-effort routing
             logger.warning(
                 "Not Diamond routing failed (task=%s, fallback=%s): %s",

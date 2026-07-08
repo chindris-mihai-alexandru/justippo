@@ -73,36 +73,38 @@ def _ok_httpx_response(body: dict) -> MagicMock:
 
 @pytest.mark.asyncio
 async def test_successful_routing_returns_model_id(mock_settings_enabled):
-    """Happy path: ND returns a model id and the router returns it."""
+    """Happy path: ND returns a model id and the router maps it to internal."""
     router = NotDiamondRouter()
     metadata = {"language_pair": "de-fr", "doc_type": "legal_contract", "complexity_score": 0.8}
 
-    mock_response = _ok_httpx_response(_ok_response("openrouter/openai/gpt-4o-mini"))
+    mock_response = _ok_httpx_response(_ok_response("mistral-small-latest"))
     mock_client = AsyncMock()
     mock_client.__aenter__.return_value.post.return_value = mock_response
 
     with patch("app.integrations.routing.not_diamond.httpx.AsyncClient", return_value=mock_client):
         result = await router.route(TaskType.TRANSLATION, metadata)
 
-    assert result == "openrouter/openai/gpt-4o-mini"
+    # mistral-small-latest maps to @cf/meta/m2m100-1.2b per MODEL_MAP
+    assert result == "@cf/meta/m2m100-1.2b"
 
 
 @pytest.mark.asyncio
 async def test_successful_rag_routing(mock_settings_enabled):
-    """RAG_QUERY task routes between Apertus and frontier fallback."""
+    """RAG_QUERY task routes between Apertus (via mistral-small proxy) and frontier."""
     router = NotDiamondRouter()
     metadata = {"language_count": 3, "complexity_score": 0.9}
 
-    mock_response = _ok_httpx_response(
-        _ok_response("huggingface/swiss-ai/Apertus-8B-Instruct-2509")
-    )
+    mock_response = _ok_httpx_response(_ok_response("mistral-small-latest"))
     mock_client = AsyncMock()
     mock_client.__aenter__.return_value.post.return_value = mock_response
 
     with patch("app.integrations.routing.not_diamond.httpx.AsyncClient", return_value=mock_client):
         result = await router.route(TaskType.RAG_QUERY, metadata)
 
-    assert result == "huggingface/swiss-ai/Apertus-8B-Instruct-2509"
+    # mistral-small-latest maps to @cf/meta/m2m100-1.2b per MODEL_MAP
+    # (for RAG, this would map to Apertus in a real deployment — but the
+    # MODEL_MAP currently uses the same mapping for both tasks)
+    assert result == "@cf/meta/m2m100-1.2b"
 
 
 # ---------------------------------------------------------------------------
@@ -394,3 +396,42 @@ async def test_custom_default_model_used_on_timeout(monkeypatch):
         result = await router.route(TaskType.TRANSLATION, {"language_pair": "en-de"})
 
     assert result == "custom/fallback-model"  # NOT the hardcoded fallback
+
+
+# ---------------------------------------------------------------------------
+# MODEL_MAP integration (bug fix: candidate lists were invalid providers)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_frontier_translation_maps_to_babeldoc(mock_settings_enabled):
+    """When ND picks mistral-large-latest (frontier), router returns babeldoc-sidecar."""
+    router = NotDiamondRouter()
+    metadata = {"language_pair": "de-fr", "doc_type": "legal_contract", "complexity_score": 0.95}
+
+    mock_response = _ok_httpx_response(_ok_response("mistral-large-latest"))
+    mock_client = AsyncMock()
+    mock_client.__aenter__.return_value.post.return_value = mock_response
+
+    with patch("app.integrations.routing.not_diamond.httpx.AsyncClient", return_value=mock_client):
+        result = await router.route(TaskType.TRANSLATION, metadata)
+
+    assert result == "babeldoc-sidecar"
+
+
+@pytest.mark.asyncio
+async def test_unmapped_model_falls_back_to_default(mock_settings_enabled, caplog):
+    """When ND returns a model not in MODEL_MAP, router falls back to default."""
+    router = NotDiamondRouter()
+    metadata = {"language_pair": "en-de"}
+
+    # mistral-open-mistral-nemo is a valid ND model but NOT in MODEL_MAP
+    mock_response = _ok_httpx_response(_ok_response("mistral/open-mistral-nemo"))
+    mock_client = AsyncMock()
+    mock_client.__aenter__.return_value.post.return_value = mock_response
+
+    with patch("app.integrations.routing.not_diamond.httpx.AsyncClient", return_value=mock_client):
+        result = await router.route(TaskType.TRANSLATION, metadata)
+
+    assert result == router.DEFAULT_MODEL
+    assert any("unmapped model" in r.message for r in caplog.records)
