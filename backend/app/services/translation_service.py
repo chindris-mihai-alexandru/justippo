@@ -114,6 +114,23 @@ class TranslationService:
     def __init__(self, glossary_repo: Any | None = None) -> None:
         self._glossary_repo = glossary_repo
 
+    @staticmethod
+    def _length_bucket(n_chars: int) -> str:
+        """Bucket character count for the Not Diamond routing signal.
+
+        Routing signal only — Not Diamond uses this to bias toward cheaper
+        or stronger models. Keep buckets coarse (5 levels) so we never leak
+        exact document size."""
+        if n_chars < 200:
+            return "tiny"
+        if n_chars < 1000:
+            return "short"
+        if n_chars < 5000:
+            return "medium"
+        if n_chars < 20000:
+            return "long"
+        return "huge"
+
     async def translate(
         self,
         document_id: str,
@@ -445,7 +462,27 @@ class TranslationService:
         # "auto" defaults to English for the common EU document source case.
         payload_source = source_lang if source_lang != "auto" else "en"
 
-        url = get_gateway_url("workers-ai", "@cf/meta/m2m100-1.2b")
+        # ── BEFORE: hardcoded model in URL, no routing layer ─────────────────
+        # url = get_gateway_url("workers-ai", "@cf/meta/m2m100-1.2b")
+        # ── AFTER: routing picks the model; URL is built from it ─────────────
+        # Opt-in via NOT_DIAMOND_ENABLED. Falls back to m2m100 silently on
+        # any error — never raises, never blocks the request path.
+        from app.integrations.routing.not_diamond import (
+            NotDiamondRouter,
+            TaskType,
+        )
+
+        _signals = {
+            "language_pair": f"{payload_source}-{target_lang}",
+            "source_language": payload_source,
+            "target_language": target_lang,
+            "text_length_bucket": self._length_bucket(len(text)),
+        }
+        selected_model = await NotDiamondRouter().route(TaskType.TRANSLATION, _signals)
+        # Translate Cloudflare Workers AI model id → the provider segment used
+        # by get_gateway_url. Non-CF models (BabelDOC sidecar, frontier) get a
+        # no-op sentinel; downstream code branches on the model id itself.
+        url = get_gateway_url("workers-ai", selected_model)
         headers = {
             "Authorization": f"Bearer {settings.CF_WORKERS_AI_API_TOKEN}",
             "Content-Type": "application/json",

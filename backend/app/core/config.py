@@ -89,6 +89,18 @@ class Settings(BaseSettings):
     CF_WORKERS_AI_API_TOKEN: str = ""  # Set via Cloudflare Worker secret or .env
     CF_WORKERS_AI_TRANSLATION_MODEL: str = "@cf/meta/m2m100-1.2b"
 
+    # ── Not Diamond Model Routing (Sprint 3, opt-in) ─────────────────────────
+    # Layered on top of the CF AI Gateway + BAML: picks the best LLM per task
+    # (translation, RAG query). NO document content is sent — only metadata.
+    # No-op contract: when NOT_DIAMOND_ENABLED is False OR the API key is empty,
+    # the router falls back to NOT_DIAMOND_DEFAULT_MODEL without any HTTP call.
+    # Default False so existing CI passes without the key being set.
+    NOT_DIAMOND_ENABLED: bool = False
+    NOT_DIAMOND_API_KEY: str = ""  # Bearer token. Empty = no-op.
+    NOT_DIAMOND_BASE_URL: str = "https://api.notdiamond.ai/v2"
+    NOT_DIAMOND_DEFAULT_MODEL: str = "@cf/meta/m2m100-1.2b"
+    NOT_DIAMOND_TIMEOUT_MS: int = 800  # 800ms — fast enough for edge routing
+
     # ── Matrix Protocol ───────────────────────────────────────────────────
     MATRIX_HOMESERVER_URL: str = "https://matrix.org"
     MATRIX_ACCESS_TOKEN: str = ""

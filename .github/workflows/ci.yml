@@ -613,6 +613,7 @@ jobs:
           printf '%s' "$SENTRY_DSN_WORKER"  | wrangler secret put SENTRY_DSN --name evidence-eu-worker &
           printf '%s' "$DATADOG_API_KEY"     | wrangler secret put DATADOG_API_KEY --name evidence-eu-api &
           printf '%s' "$HF_API_TOKEN"       | wrangler secret put HF_API_TOKEN --name evidence-eu-api &
+          printf '%s' "${NOT_DIAMOND_API_KEY:-}" | wrangler secret put NOT_DIAMOND_API_KEY --name evidence-eu-api &
           wait
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -629,6 +630,7 @@ jobs:
           SENTRY_DSN_WORKER: ${{ secrets.SENTRY_DSN_WORKER || '' }}
           DATADOG_API_KEY: ${{ secrets.DATADOG_API_KEY || '' }}
           HF_API_TOKEN: ${{ secrets.HF_API_TOKEN || '' }}
+          NOT_DIAMOND_API_KEY: ${{ secrets.NOT_DIAMOND_API_KEY || '' }}
 
       - name: Download frontend artifact
         uses: actions/download-artifact@v4
