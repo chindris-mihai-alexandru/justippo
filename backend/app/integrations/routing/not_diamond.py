@@ -88,7 +88,7 @@ class TaskType(StrEnum):
 # decision ("cheap" vs "frontier") drives the actual provider call.
 # Pre-trained candidates (used when NOT_DIAMOND_PREFERENCE_ID is empty).
 # These are recognized ND providers that act as proxies for our internal models.
-_TRANSLATION_CANDIDATES: list[dict[str, str]] = [
+_TRANSLATION_CANDIDATES: list[dict[str, object]] = [
     {"provider": "mistral", "model": "mistral-small-latest"},  # cheap proxy → m2m100
     {
         "provider": "mistral",
@@ -105,12 +105,12 @@ _CUSTOM_TRANSLATION_CANDIDATES: list[dict[str, object]] = [
     {"provider": "evidence-eu", "model": "mistral-large", "is_custom": True},
 ]
 
-_RAG_CANDIDATES: list[dict[str, str]] = [
+_RAG_CANDIDATES: list[dict[str, object]] = [
     {"provider": "mistral", "model": "mistral-small-latest"},  # simple proxy → Apertus
     {"provider": "openai", "model": "gpt-4o-mini"},  # frontier proxy → frontier RAG
 ]
 
-CANDIDATES_BY_TASK: dict[TaskType, list[dict[str, str]]] = {
+CANDIDATES_BY_TASK: dict[TaskType, list[dict[str, object]]] = {
     TaskType.TRANSLATION: _TRANSLATION_CANDIDATES,
     TaskType.RAG_QUERY: _RAG_CANDIDATES,
     # OCR_POST has no candidate list — see docstring.
@@ -288,7 +288,7 @@ class NotDiamondRouter:
         self,
         task_type: TaskType,
         metadata: dict[str, object],
-        candidates: list[dict[str, str]],
+        candidates: list[dict[str, object]],
     ) -> dict[str, object]:
         """Construct the Not Diamond modelSelect request body.
 
