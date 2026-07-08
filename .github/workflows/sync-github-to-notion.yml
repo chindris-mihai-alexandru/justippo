@@ -109,7 +109,7 @@ jobs:
               if assignees:
                   props["Assignees"] = {"multi_select": [{"name": a} for a in assignees[:10]]}
 
-              _, created = notion_request("POST", f"/databases/{NOTION_DATABASE_ID}/pages", {
+              _, created = notion_request("POST", "/pages", {
                   "parent": {"database_id": NOTION_DATABASE_ID},
                   "properties": props,
               })
