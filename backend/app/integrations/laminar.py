@@ -77,22 +77,24 @@ _current_span_id: ContextVar[str | None] = ContextVar("_current_span_id", defaul
 # Keys that may carry document, query, or translation content. Always
 # stripped unless LMNR_SEND_PROMPT_CONTENT is True. Mirrors the PII
 # stripping rationale already documented in datadog.py normalize_route().
-_CONTENT_KEYS: frozenset[str] = frozenset([
-    "content",
-    "text",
-    "document",
-    "document_content",
-    "prompt",
-    "query",
-    "source_text",
-    "translated_text",
-    "input_text",
-    "output_text",
-    "ocr_text",
-    "raw_text",
-    "answer",
-    "chunk_text",
-])
+_CONTENT_KEYS: frozenset[str] = frozenset(
+    [
+        "content",
+        "text",
+        "document",
+        "document_content",
+        "prompt",
+        "query",
+        "source_text",
+        "translated_text",
+        "input_text",
+        "output_text",
+        "ocr_text",
+        "raw_text",
+        "answer",
+        "chunk_text",
+    ]
+)
 
 # Also strip any gen_ai.prompt.{i}.content style keys containing ".content".
 _CONTENT_KEY_SUBSTRING = ".content"
