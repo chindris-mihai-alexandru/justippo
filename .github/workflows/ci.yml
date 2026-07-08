@@ -286,6 +286,8 @@ jobs:
           NEXT_PUBLIC_NEW_RELIC_LICENSE_KEY: ${{ secrets.NEXT_PUBLIC_NEW_RELIC_LICENSE_KEY || '' }}
           NEXT_PUBLIC_NEW_RELIC_AGENT_ID: ${{ secrets.NEXT_PUBLIC_NEW_RELIC_AGENT_ID || '' }}
           NEXT_PUBLIC_NEW_RELIC_TRUST_KEY: ${{ secrets.NEXT_PUBLIC_NEW_RELIC_TRUST_KEY || '' }}
+          NEXT_PUBLIC_TOLGEE_API_KEY: ${{ secrets.NEXT_PUBLIC_TOLGEE_API_KEY || '' }}
+          NEXT_PUBLIC_TOLGEE_API_URL: https://app.tolgee.io
 
       - name: Upload frontend artifact for deploy
         uses: actions/upload-artifact@v4
@@ -699,6 +701,8 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: ${{ env.LIVE_API_URL }}
           NEXT_PUBLIC_SUPPORTED_LANGUAGES: en,de,fr
+          NEXT_PUBLIC_TOLGEE_API_KEY: ${{ secrets.NEXT_PUBLIC_TOLGEE_API_KEY || '' }}
+          NEXT_PUBLIC_TOLGEE_API_URL: https://app.tolgee.io
 
       - name: Install Playwright Firefox + WebKit
         working-directory: frontend
