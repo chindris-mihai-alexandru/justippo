@@ -12,7 +12,7 @@ from contribution_analytics.sprints import (
 
 WINDOWS = [
     ("Sprint 1", date(2026, 5, 5), date(2026, 6, 1)),
-    ("Sprint 2", date(2026, 6, 2), date(2026, 6, 29)),
+    ("Sprint 2", date(2026, 6, 2), date(2026, 6, 28)),
     ("Sprint 3", date(2026, 6, 29), date(2026, 7, 12)),
 ]
 NAMES = [w[0] for w in WINDOWS]

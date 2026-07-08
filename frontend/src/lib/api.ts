@@ -70,7 +70,8 @@ export function searchStream(
   language: string,
   onToken: (token: string) => void,
   onDone: (sources: SearchResult["sources"]) => void,
-  onError?: (error: Error) => void
+  onError?: (error: Error) => void,
+  onAnswer?: (answer: string, model: string, processingTimeMs: number) => void
 ): () => void {
   const url = new URL(`${API_BASE}/api/v1/search/`);
   url.searchParams.set("q", query);
@@ -104,6 +105,26 @@ export function searchStream(
         sources.push(data);
       } catch (err) {
         console.error("Failed to parse SSE source", err);
+      }
+    });
+
+    eventSource.addEventListener("answer", (e: any) => {
+      try {
+        const data = JSON.parse(e.data);
+        if (onAnswer && data.answer) {
+          onAnswer(data.answer, data.model || "", data.processing_time_ms || 0);
+        }
+      } catch (err) {
+        console.error("Failed to parse SSE answer", err);
+      }
+    });
+
+    eventSource.addEventListener("answer_error", (e: any) => {
+      try {
+        const data = JSON.parse(e.data);
+        console.warn("Answer generation failed:", data.message);
+      } catch (err) {
+        console.warn("Answer generation failed (unparseable event)");
       }
     });
 

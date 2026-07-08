@@ -91,6 +91,7 @@ def parse_manual_contributors(
             share_match = re.search(r"(\d+(?:\.\d+)?)\s*%", name)
             if share_match:
                 share = float(share_match.group(1))
+                ctype = name[share_match.end() :].strip().strip(",").strip()
                 name = name[: share_match.start()].strip()
         if not name:
             continue
@@ -122,9 +123,14 @@ def manual_to_evidence(
     shares = [m.share for m in manual]
     have_shares = any(s is not None for s in shares)
     if have_shares:
-        filled = [s if s is not None else 0.0 for s in shares]
+        # Clamp negative shares to 0 — they are invalid input.
+        filled = [max(0.0, s if s is not None else 0.0) for s in shares]
         total = sum(filled)
-        weights = [(s / total) if total > 0 else 0.0 for s in filled]
+        # If total is 0 (all shares were 0 or negative), split equally.
+        if total > 0:
+            weights = [s / total for s in filled]
+        else:
+            weights = [1.0 / len(manual)] * len(manual)
     else:
         weights = [1.0 / len(manual)] * len(manual)
 

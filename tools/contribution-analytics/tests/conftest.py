@@ -25,7 +25,7 @@ def settings() -> Settings:
         },
         sprints=[
             ("Sprint 1", date(2026, 5, 5), date(2026, 6, 1)),
-            ("Sprint 2", date(2026, 6, 2), date(2026, 6, 29)),
+            ("Sprint 2", date(2026, 6, 2), date(2026, 6, 28)),
             ("Sprint 3", date(2026, 6, 29), date(2026, 7, 12)),
         ],
     )

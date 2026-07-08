@@ -18,7 +18,7 @@ from .models import ManualContribution
 # ── Sprint windows ────────────────────────────────────────────────────────────
 DEFAULT_SPRINTS: list[tuple[str, date, date]] = [
     ("Sprint 1", date(2026, 5, 5), date(2026, 6, 1)),
-    ("Sprint 2", date(2026, 6, 2), date(2026, 6, 29)),
+    ("Sprint 2", date(2026, 6, 2), date(2026, 6, 28)),
     ("Sprint 3", date(2026, 6, 29), date(2026, 7, 12)),
 ]
 
@@ -92,6 +92,10 @@ class Settings:
 
     @classmethod
     def from_env(cls) -> Settings:
+        try:
+            port = int(os.environ.get("CONTRIB_PORT", "8777"))
+        except (ValueError, TypeError):
+            port = 8777
         settings = cls(
             github_token=os.environ.get("GITHUB_TOKEN", ""),
             github_owner=os.environ.get("GITHUB_OWNER", "chindris-mihai-alexandru"),
@@ -103,7 +107,7 @@ class Settings:
             clickup_export_path=os.environ.get("CLICKUP_EXPORT_PATH", ""),
             manual_overrides_path=os.environ.get("CONTRIB_MANUAL_OVERRIDES", ""),
             host=os.environ.get("CONTRIB_HOST", "127.0.0.1"),
-            port=int(os.environ.get("CONTRIB_PORT", "8777")),
+            port=port,
         )
 
         override = _load_json_env("CONTRIB_MEMBER_ALIASES")
@@ -155,10 +159,14 @@ def load_manual_overrides(
                 parsed.append(ManualContribution(name=canonical_member(entry, aliases)))
             elif isinstance(entry, dict) and entry.get("name"):
                 share = entry.get("share")
+                try:
+                    share_val = float(share) if share is not None else None
+                except (ValueError, TypeError):
+                    share_val = None
                 parsed.append(
                     ManualContribution(
                         name=canonical_member(str(entry["name"]), aliases),
-                        share=float(share) if share is not None else None,
+                        share=share_val,
                         contribution_type=str(entry.get("type", "")),
                     )
                 )

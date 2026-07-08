@@ -93,9 +93,9 @@ def make_handler(cache: ReportCache) -> type[BaseHTTPRequestHandler]:
                     self._send_text(404, json.dumps({"error": "not found"}), "application/json")
             except BrokenPipeError:  # pragma: no cover - client disconnect
                 pass
-            except Exception as exc:  # pragma: no cover - defensive
+            except Exception:  # pragma: no cover - defensive
                 self._send_text(
-                    500, json.dumps({"error": str(exc)}), "application/json; charset=utf-8"
+                    500, json.dumps({"error": "internal server error"}), "application/json; charset=utf-8"
                 )
 
         def _serve_static(self, name: str, content_type: str):
