@@ -288,6 +288,10 @@ jobs:
           NEXT_PUBLIC_NEW_RELIC_TRUST_KEY: ${{ secrets.NEXT_PUBLIC_NEW_RELIC_TRUST_KEY || '' }}
           NEXT_PUBLIC_TOLGEE_API_KEY: ${{ secrets.NEXT_PUBLIC_TOLGEE_API_KEY || '' }}
           NEXT_PUBLIC_TOLGEE_API_URL: https://app.tolgee.io
+          # ADD: Laminar — browser-safe project API key for frontend tracing
+          NEXT_PUBLIC_LMNR_PROJECT_API_KEY: ${{ secrets.NEXT_PUBLIC_LMNR_PROJECT_API_KEY || '' }}
+          NEXT_PUBLIC_LMNR_ENABLED: ${{ secrets.NEXT_PUBLIC_LMNR_PROJECT_API_KEY && 'true' || 'false' }}
+          # END ADD
 
       - name: Upload frontend artifact for deploy
         uses: actions/upload-artifact@v4
@@ -618,6 +622,10 @@ jobs:
           printf '%s' "${NOT_DIAMOND_API_KEY:-}" | wrangler secret put NOT_DIAMOND_API_KEY --name evidence-eu-api &
           printf '%s' "${NOT_DIAMOND_PREFERENCE_ID:-}" | wrangler secret put NOT_DIAMOND_PREFERENCE_ID --name evidence-eu-api &
           printf '%s' "${NOT_DIAMOND_ENABLED:-}" | wrangler secret put NOT_DIAMOND_ENABLED --name evidence-eu-api &
+          # ADD: Laminar — project API key for backend OTLP/HTTP/json forwarder
+          printf '%s' "$LMNR_PROJECT_API_KEY" | wrangler secret put LMNR_PROJECT_API_KEY --name evidence-eu-api &
+          printf '%s' 'true' | wrangler secret put LMNR_ENABLED --name evidence-eu-api &
+          # END ADD
           wait
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -637,6 +645,8 @@ jobs:
           NOT_DIAMOND_API_KEY: ${{ secrets.NOT_DIAMOND_API_KEY || '' }}
           NOT_DIAMOND_PREFERENCE_ID: ${{ secrets.NOT_DIAMOND_PREFERENCE_ID || '' }}
           NOT_DIAMOND_ENABLED: ${{ secrets.NOT_DIAMOND_ENABLED || 'false' }}
+          # ADD: Laminar
+          LMNR_PROJECT_API_KEY: ${{ secrets.LMNR_PROJECT_API_KEY || '' }}
 
       - name: Download frontend artifact
         uses: actions/download-artifact@v4
@@ -703,6 +713,10 @@ jobs:
           NEXT_PUBLIC_SUPPORTED_LANGUAGES: en,de,fr
           NEXT_PUBLIC_TOLGEE_API_KEY: ${{ secrets.NEXT_PUBLIC_TOLGEE_API_KEY || '' }}
           NEXT_PUBLIC_TOLGEE_API_URL: https://app.tolgee.io
+          # ADD: Laminar — browser-safe project API key for BrowserStack build
+          NEXT_PUBLIC_LMNR_PROJECT_API_KEY: ${{ secrets.NEXT_PUBLIC_LMNR_PROJECT_API_KEY || '' }}
+          NEXT_PUBLIC_LMNR_ENABLED: ${{ secrets.NEXT_PUBLIC_LMNR_PROJECT_API_KEY && 'true' || 'false' }}
+          # END ADD
 
       - name: Install Playwright Firefox + WebKit
         working-directory: frontend
