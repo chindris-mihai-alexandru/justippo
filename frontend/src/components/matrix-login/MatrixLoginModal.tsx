@@ -17,19 +17,19 @@ export function MatrixLoginModal({ isOpen, onClose }: Readonly<MatrixLoginModalP
   if (!isOpen) return null;
 
   return (
-    <div className={styles.overlay} onClick={onClose} aria-modal="true" role="dialog" aria-label="Sign in to EvidenceEU">
+    <div className={styles.overlay} onClick={onClose} aria-modal="true" role="dialog" aria-label="Sign in to EvidenceEU" data-testid="matrix-login-overlay">
       <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
         <h2 className={styles.heading}>Sign in to EvidenceEU</h2>
 
         {status === "loading" && (
-          <div className={styles.loadingState} role="status">
+          <div className={styles.loadingState} role="status" data-testid="matrix-login-loading">
             <Spinner size="md" aria-label="Authenticating" />
             <p className={styles.loadingText}>Authenticating…</p>
           </div>
         )}
 
         {status === "error" && (
-          <div className={styles.errorBanner} role="alert">
+          <div className={styles.errorBanner} role="alert" data-testid="matrix-login-error">
             <p className={styles.errorText}>{error}</p>
           </div>
         )}
@@ -41,10 +41,11 @@ export function MatrixLoginModal({ isOpen, onClose }: Readonly<MatrixLoginModalP
               e.preventDefault();
               submit();
             }}
+            data-testid="matrix-login-form"
           >
-            <Input id="matrix-email" type="email" placeholder="Email" aria-label="Email" />
-            <Input id="matrix-password" type="password" placeholder="Password" aria-label="Password" />
-            <Button type="submit" variant="primary">Sign in</Button>
+            <Input id="matrix-email" type="email" placeholder="Email" aria-label="Email" data-testid="matrix-login-email" />
+            <Input id="matrix-password" type="password" placeholder="Password" aria-label="Password" data-testid="matrix-login-password" />
+            <Button type="submit" variant="primary" data-testid="matrix-login-submit">Sign in</Button>
           </form>
         )}
 

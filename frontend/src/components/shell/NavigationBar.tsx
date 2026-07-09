@@ -53,11 +53,11 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
         </nav>
         <div className={styles.right}>
           {isAuthenticated ? (
-            <Button variant="ghost" size="sm" onClick={logout}>
+            <Button variant="ghost" size="sm" onClick={logout} data-testid="nav-btn-logout">
               Sign out
             </Button>
           ) : (
-            <Button variant="primary" size="sm" onClick={() => setLoginOpen(true)}>
+            <Button variant="primary" size="sm" onClick={() => setLoginOpen(true)} data-testid="nav-btn-login">
               Sign in
             </Button>
           )}

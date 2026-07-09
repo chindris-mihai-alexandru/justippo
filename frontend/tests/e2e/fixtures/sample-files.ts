@@ -17,15 +17,15 @@ import type { Page } from "@playwright/test";
 /** Set an oversized PDF (16 MB) — triggers client-side size rejection */
 export async function setOversizedFile(page: Page): Promise<void> {
   await page.waitForTimeout(500); // Wait for React hydration
-  await page.locator("#file-input").setInputFiles({
+  await page.locator('input[type="file"]').setInputFiles({
     name: "oversized.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.alloc(16 * 1024 * 1024),
   });
-  // Wait for the error region to contain visible text (React state committed).
+  // Wait for the error text to appear
   await page.waitForFunction(
     () => {
-      const el = document.getElementById("upload-error-region");
+      const el = document.querySelector(".errorText");
       return el && el.textContent && el.textContent.trim().length > 0;
     },
     { timeout: 10_000 }
@@ -35,15 +35,15 @@ export async function setOversizedFile(page: Page): Promise<void> {
 /** Set an unsupported file type — triggers client-side type rejection */
 export async function setUnsupportedFile(page: Page): Promise<void> {
   await page.waitForTimeout(500); // Wait for React hydration
-  await page.locator("#file-input").setInputFiles({
+  await page.locator('input[type="file"]').setInputFiles({
     name: "document.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("plain text content"),
   });
-  // Wait for the error region to contain visible text (React state committed).
+  // Wait for the error text to appear
   await page.waitForFunction(
     () => {
-      const el = document.getElementById("upload-error-region");
+      const el = document.querySelector(".errorText");
       return el && el.textContent && el.textContent.trim().length > 0;
     },
     { timeout: 10_000 }
@@ -53,7 +53,7 @@ export async function setUnsupportedFile(page: Page): Promise<void> {
 /** Set a valid small PDF — passes client-side validation */
 export async function setValidFile(page: Page, filename = "test.pdf"): Promise<void> {
   await page.waitForTimeout(500); // Wait for React hydration
-  await page.locator("#file-input").setInputFiles({
+  await page.locator('input[type="file"]').setInputFiles({
     name: filename,
     mimeType: "application/pdf",
     buffer: Buffer.from("%PDF-1.4 minimal test fixture"),
@@ -61,9 +61,8 @@ export async function setValidFile(page: Page, filename = "test.pdf"): Promise<v
   // Wait for the cancel button to appear (React state=selected committed).
   // WebKit fires the change event in the next microtask; without this wait
   // the cancelBtn assertion races the React re-render and intermittently fails.
-  await page.waitForSelector('[data-testid="btn-upload-cancel"]', {
+  await page.waitForSelector('button:has-text("Cancel")', {
     state: "visible",
     timeout: 10_000,
   });
 }
-

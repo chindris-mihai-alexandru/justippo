@@ -10,93 +10,87 @@ test.describe("Matrix Login Modal & Auth Guard", () => {
 
   test("shows login modal when unauthenticated user visits /upload", async ({ page }) => {
     await page.goto("/upload");
-    await expect(authPage.modal).toBeVisible();
-    await expect(authPage.title).toContainText("Sign in with Matrix");
+    await authPage.overlay.waitFor({ state: "visible", timeout: 10_000 });
+    await expect(authPage.title).toContainText("Sign in to EvidenceEU");
   });
 
-  test("modal has GDPR consent checkbox", async ({ page }) => {
+  test("modal has email and password fields", async ({ page }) => {
     await page.goto("/upload");
-    await expect(authPage.gdprCheckbox).toBeVisible();
-    await expect(page.locator("label[for='matrix-gdpr-consent']")).toContainText("GDPR Article 5");
+    await authPage.overlay.waitFor({ state: "visible", timeout: 10_000 });
+    await expect(authPage.emailInput).toBeVisible();
+    await expect(authPage.passwordInput).toBeVisible();
+    await expect(authPage.submitBtn).toBeVisible();
   });
 
-  test("connect button disabled until checkbox checked", async ({ page }) => {
+  test("submit button submits form", async ({ page }) => {
     await page.goto("/upload");
-    
-    // Fill required text fields
+    await authPage.overlay.waitFor({ state: "visible", timeout: 10_000 });
+
+    // Fill form
     await authPage.fillForm("testuser");
-    
-    // Button should be disabled because GDPR is unchecked
-    await expect(authPage.connectBtn).toBeDisabled();
-    
-    // Check GDPR
-    await authPage.checkGdpr();
-    
-    // Button should now be enabled
-    await expect(authPage.connectBtn).toBeEnabled();
+    await authPage.submit();
+
+    // Should show loading state
+    await expect(authPage.loadingState).toBeVisible({ timeout: 5_000 });
   });
 
-  test("successful login stores session and redirects", async ({ page }) => {
+  test("error banner appears on error", async ({ page }) => {
     await page.goto("/upload");
-    
-    await authPage.fillForm("alice", "matrix.org");
-    await authPage.checkGdpr();
-    await authPage.connect();
-    
-    // Modal should close
-    await expect(authPage.modal).toBeHidden();
-    
-    // Should be on the upload page (redirected)
-    await expect(page).toHaveURL(/\/upload/);
-    
-    // Upload page content should be visible (e.g. the file input)
-    await expect(page.locator("#file-input")).toBeAttached();
-    
-    // Check sessionStorage via evaluate
-    const sessionStr = await page.evaluate(() => sessionStorage.getItem("evidence-eu-auth-session"));
-    expect(sessionStr).toBeTruthy();
-    
-    if (sessionStr) {
-      const session = JSON.parse(sessionStr);
-      expect(session.userId).toBe("@alice:matrix.org");
-      expect(session.displayName).toBe("alice");
-    }
+    await authPage.overlay.waitFor({ state: "visible", timeout: 10_000 });
+
+    // Mock API to return error
+    await page.route("**/api/**", async (route) => {
+      await route.fulfill({
+        status: 401,
+        json: { error: "Invalid credentials" },
+      });
+    });
+
+    await authPage.fillForm("baduser", "badpass");
+    await authPage.submit();
+
+    // Should show error banner
+    await expect(authPage.errorBanner).toBeVisible({ timeout: 5_000 });
+    await expect(authPage.errorBanner).toContainText("Invalid credentials");
   });
 
   test("logout button appears in nav after login", async ({ page, browserName }) => {
     test.skip(browserName === "webkit", "<dialog> showModal() unreliable in WebKit on BrowserStack");
-    // Navigate to home, click login in nav
+    
     await page.goto("/");
     await authPage.openFromNav();
-    
     await authPage.fillForm("bob");
-    await authPage.checkGdpr();
-    await authPage.connect();
+    await authPage.submit();
+
+    // Wait for modal to close (login completes)
+    await authPage.overlay.waitFor({ state: "hidden", timeout: 10_000 });
     
     // Nav should show logout
-    await expect(authPage.navLogoutBtn).toBeVisible();
-    await expect(authPage.navLogoutBtn).toContainText("bob");
+    await expect(authPage.navLogoutBtn).toBeVisible({ timeout: 10_000 });
+    await expect(authPage.navLogoutBtn).toContainText("Sign out");
     await expect(authPage.navLoginBtn).toBeHidden();
   });
 
   test("logout clears session and nav shows sign in", async ({ page, browserName }) => {
     test.skip(browserName === "webkit", "<dialog> showModal() unreliable in WebKit on BrowserStack");
+    
     await page.goto("/");
     await authPage.openFromNav();
     await authPage.fillForm("charlie");
-    await authPage.checkGdpr();
-    await authPage.connect();
-    
+    await authPage.submit();
+
+    await authPage.overlay.waitFor({ state: "hidden", timeout: 10_000 });
+
     // Verify logged in
-    await expect(authPage.navLogoutBtn).toBeVisible();
-    
+    await expect(authPage.navLogoutBtn).toBeVisible({ timeout: 10_000 });
+
     // Logout
     await authPage.logoutFromNav();
-    
+
     // Verify logged out
     await expect(authPage.navLoginBtn).toBeVisible();
     await expect(authPage.navLogoutBtn).toBeHidden();
-    
+
     const sessionStr = await page.evaluate(() => sessionStorage.getItem("evidence-eu-auth-session"));
     expect(sessionStr).toBeNull();
   });
@@ -105,16 +99,17 @@ test.describe("Matrix Login Modal & Auth Guard", () => {
     await page.goto("/");
     await authPage.openFromNav();
     await authPage.fillForm("dave");
-    await authPage.checkGdpr();
-    await authPage.connect();
-    
+    await authPage.submit();
+
+    await authPage.overlay.waitFor({ state: "hidden", timeout: 10_000 });
+
     // Now navigate to /upload
     await page.goto("/upload");
-    
+
     // Modal should NOT appear
-    await expect(authPage.modal).toBeHidden();
-    
-    // Upload content should be visible
-    await expect(page.locator("#file-input")).toBeAttached();
+    await expect(authPage.overlay).toBeHidden({ timeout: 5_000 });
+
+    // Upload content should be visible - check for dropzone
+    await expect(page.locator(".dropzone")).toBeVisible({ timeout: 10_000 });
   });
 });

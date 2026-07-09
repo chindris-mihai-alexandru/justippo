@@ -13,6 +13,9 @@
 import { test, expect, type Page } from "@playwright/test";
 import { injectAuthSession } from "../fixtures/auth";
 
+const VIEWER_ROUTE = "/viewer";
+const TRANSLATE_ROUTE = "/api/v1/translate/";
+
 // Helper: inject sessionStorage with mock document data before navigating to /viewer
 async function injectSessionData(page: Page) {
   await page.goto("/upload");
@@ -48,7 +51,7 @@ test.describe("Multilingual Output Viewer", () => {
 
   test("viewer page loads with correct layout", async ({ page }) => {
     await injectSessionData(page);
-    await page.goto("/viewer");
+    await page.goto(VIEWER_ROUTE);
 
     // Title visible
     await expect(page.getByTestId("viewer-title")).toBeVisible();
@@ -61,14 +64,14 @@ test.describe("Multilingual Output Viewer", () => {
     await expect(page.getByTestId("viewer-panel-original")).toBeVisible();
     await expect(page.getByTestId("viewer-panel-translated")).toBeVisible();
 
-    // Side-by-side layout (flex)
+    // Side-by-side layout
     const panels = page.getByTestId("viewer-panels");
     await expect(panels).toBeVisible();
   });
 
   test("language selector switches translation", async ({ page }) => {
     await injectSessionData(page);
-    await page.goto("/viewer");
+    await page.goto(VIEWER_ROUTE);
 
     // Initial state: DE translation
     await expect(page.getByTestId("viewer-lang")).toHaveValue("de");
@@ -92,7 +95,7 @@ test.describe("Multilingual Output Viewer", () => {
     await page.getByTestId("viewer-lang").selectOption("fr");
 
     // Wait for translated content to update
-    await expect(page.getByTestId("viewer-panel-translated-text")).toContainText("Formulaire", {
+    await expect(page.getByTestId("viewer-panel-translated-text-1")).toContainText("Formulaire", {
       timeout: 10000,
     });
 
@@ -102,7 +105,7 @@ test.describe("Multilingual Output Viewer", () => {
 
   test("GDPR header is sent with every API request", async ({ page }) => {
     await injectSessionData(page);
-    await page.goto("/viewer");
+    await page.goto(VIEWER_ROUTE);
 
     let gdprHeaderFound = false;
 
@@ -126,7 +129,7 @@ test.describe("Multilingual Output Viewer", () => {
 
   test("keyboard navigation works (Tab through panels)", async ({ page }) => {
     await injectSessionData(page);
-    await page.goto("/viewer");
+    await page.goto(VIEWER_ROUTE);
 
     // Start from the language selector
     const selector = page.getByTestId("viewer-lang");
@@ -137,14 +140,13 @@ test.describe("Multilingual Output Viewer", () => {
     await page.keyboard.press("Tab");
 
     // The viewer should have focusable elements in logical order
-    // (buttons in pagination are the next tabbable elements)
     const focusedElement = await page.evaluate(() => document.activeElement?.tagName);
     expect(["SELECT", "BUTTON", "A", "INPUT"]).toContain(focusedElement);
   });
 
   test("truncated banner appears when translation is partial", async ({ page }) => {
     await injectSessionData(page);
-    await page.goto("/viewer");
+    await page.goto(VIEWER_ROUTE);
 
     // Mock API to return fewer pages than source (truncated)
     await page.route("**/api/v1/translate/", async (route) => {
