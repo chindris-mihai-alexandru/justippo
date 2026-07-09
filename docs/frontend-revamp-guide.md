@@ -89,10 +89,17 @@ persona, and proposes a **unique EvidenceEU brand — inspired, not copied**. Th
 - Then (AI's discretion): `https://sunoh.ai/`, `https://alphafold.com/`, `https://www.abridge.com/`,
   `https://www.verahealth.ai/home`, `https://glass.health/`
 
+### Material & typography direction (Apple-inspired — final call by the AI)
+Two Apple-style directions to evaluate and tune for the brand (the Engineer/AI decides what fits best; this is Mihai's preference, not a hard rule):
+
+- **Glass / "Liquid Glass" surfaces.** Apply Apple's translucent, refractive material (WWDC25 / iOS 26 / macOS 26) where it elevates hierarchy without hurting legibility — e.g. floating top nav, sticky headers, modal sheets, command palettes, hero overlays, and card stacks on the landing page. Web equivalent: `backdrop-filter: blur()` + a semi-transparent fill + subtle 1px border + inner top highlight. **Accessibility guardrails (non-negotiable):** glass must still meet WCAG 2.1 AA contrast (4.5:1 body / 3:1 large text) — add a solid/scrim fallback or sufficient underlying contrast behind blurred regions; honor `prefers-reduced-transparency` (and `prefers-reduced-motion`) by degrading to a solid surface. Don't put body text directly on busy imagery through glass.
+- **Font: San Francisco–inspired.** Mihai's preference is an Apple-feel typeface with **San Francisco (SF Pro)** as the north star. SF Pro is Apple's licensed system font and is **not** freely embeddable on the web, so the practical stack is: `-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif` — Apple devices render true SF, everyone else gets **Inter** (the closest open-source SF substitute). The AI may keep the existing **Public Sans** from the Stitch design system if the clone study shows it better fits the institutional/legal persona, or swap to the SF/Inter stack for the sharper Apple vibe. Either way: one consistent type scale (the Stitch scale — Headline XL 36/44 700 … Body MD 16/24 400), token-mapped in `tokens.css`, no hardcoded font families in components.
+
 ### Brand target
 Institutional credibility (Harvey/Legora/Curia) **+** the cracked, cool, exciting, smart energy of an Apple
-product-launch page. Professional, but unmistakably a sharp startup. Tune the Stitch tokens (#005796 primary,
-Public Sans, etc.) per the clone study — keep theme-mapped Tailwind (no hardcoded hex).
+product-launch page — including the Apple glass material and SF-inspired typography where they suit the brand.
+Professional, but unmistakably a sharp startup. Tune the Stitch tokens (#005796 primary, etc.) per the clone study
+— keep theme-mapped Tailwind (no hardcoded hex).
 
 ---
 
