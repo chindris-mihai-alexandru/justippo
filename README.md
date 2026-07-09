@@ -4,29 +4,34 @@
   <img src="assets/banner.png" alt="EvidenceEU" width="100%" />
 </p>
 
-<!-- CI/CD & Quality -->
+**CI/CD & Quality**
+
 [![CI](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml/badge.svg)](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml)
 [![codecov](https://img.shields.io/codecov/c/github/chindris-mihai-alexandru/evidence-eu?token=ARKYS5YM5K&label=coverage)](https://codecov.io/github/chindris-mihai-alexandru/evidence-eu)
 [![Deploy](https://img.shields.io/badge/deploy-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![Frontend: MIT](https://img.shields.io/badge/frontend-MIT-green)](frontend/LICENSE)
 
-<!-- Backend -->
+**Backend**
+
 [![Python](https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.111-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 
-<!-- Frontend -->
+**Frontend**
+
 [![Next.js](https://img.shields.io/badge/Next.js-14-black?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![Bun](https://img.shields.io/badge/Bun-1.3.14-000000?logo=bun&logoColor=white)](https://bun.sh)
 [![Turborepo](https://img.shields.io/badge/Turborepo-2.10-EF4444?logo=turborepo&logoColor=white)](https://turbo.build)
 [![Storybook](https://img.shields.io/badge/Storybook-8.6-FF4785?logo=storybook&logoColor=white)](https://storybook.js.org)
 [![Playwright](https://img.shields.io/badge/Playwright-E2E-45ba4b?logo=playwright&logoColor=white)](https://playwright.dev)
 
-<!-- AI & Infrastructure -->
+**AI & Infrastructure**
+
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-edge-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
 [![BAML](https://img.shields.io/badge/BAML-type--safe%20LLM-6E3FF3)](https://boundaryml.com)
 
-<!-- Observability -->
+**Observability**
+
 [![Sentry](https://img.shields.io/badge/Sentry-error%20monitoring-362D59?logo=sentry&logoColor=white)](https://sentry.io)
 [![Datadog](https://img.shields.io/badge/Datadog-metrics%20%26%20RUM-632CA6?logo=datadog&logoColor=white)](https://www.datadoghq.com)
 [![New Relic](https://img.shields.io/badge/New%20Relic-browser%20APM-1CE783?logo=newrelic&logoColor=white)](https://newrelic.com)
@@ -34,10 +39,12 @@
 [![Laminar](https://img.shields.io/badge/Laminar-OTLP%20pipeline%20tracing-FF6F61)](https://laminar.sh)
 [![Langfuse](https://img.shields.io/badge/Langfuse-LLM%20quality%20tracing-000000)](https://langfuse.com)
 
-<!-- Localization -->
+**Localization**
+
 [![Tolgee](https://img.shields.io/badge/Tolgee-i18n%20EN%2FDE%2FFR-7B68EE)](https://tolgee.io)
 
-<!-- Project -->
+**Project**
+
 [![Task Board](https://img.shields.io/badge/board-Notion-000000?logo=notion)](https://interesting-crawdad-5e0.notion.site/EvidenceEU-38cbf1cf330680aabda5e32554524599)
 [![GitHub Issues](https://img.shields.io/badge/issues-GitHub-181717?logo=github)](https://github.com/chindris-mihai-alexandru/evidence-eu/issues?q=is%3Aissue)
 [![Built with AdaL](https://img.shields.io/badge/Built%20with-AdaL-FF6F61)](https://github.com/adal-cli/)
