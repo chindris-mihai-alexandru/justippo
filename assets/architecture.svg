@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 700" width="1600" height="700">
+<rect width="1600" height="700" fill="#0d1b2a"/>
+<g>
+  <rect x="80" y="40" width="169.98" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="164.99" y="62.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">Browser</text>
+  <text x="164.99" y="78.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">Next.js 15 · React 19</text>
+</g>
+<g>
+  <rect x="265.98" y="40" width="182.73999999999998" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="357.35" y="62.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">Proxy Worker</text>
+  <text x="357.35" y="78.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">TypeScript · Cloudflare</text>
+</g>
+<g>
+  <rect x="464.72" y="40" width="169.98" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="549.71" y="62.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">API Worker</text>
+  <text x="549.71" y="78.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">Python · Pyodide/WASM</text>
+</g>
+<g>
+  <rect x="650.7" y="40" width="176.35999999999999" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="738.88" y="62.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">FastAPI</text>
+  <text x="738.88" y="78.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">Python 3.12 · REST API</text>
+</g>
+<line x1="249.98" y1="66.0" x2="258.98" y2="66.0" stroke="#ffffff" stroke-width="2"/>
+<polygon points="265.98,66.0 258.98,68.8 258.98,63.2" fill="#ffffff"/>
+<line x1="448.72" y1="66.0" x2="457.72" y2="66.0" stroke="#ffffff" stroke-width="2"/>
+<polygon points="464.72,66.0 457.72,68.8 457.72,63.2" fill="#ffffff"/>
+<line x1="634.7" y1="66.0" x2="643.7" y2="66.0" stroke="#ffffff" stroke-width="2"/>
+<polygon points="650.7,66.0 643.7,68.8 643.7,63.2" fill="#ffffff"/>
+<g>
+  <rect x="70" y="138" width="131.7" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="135.85" y="160.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">Tolgee</text>
+  <text x="135.85" y="176.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">i18n · EN/DE/FR</text>
+</g>
+<line x1="164.99" y1="92" x2="139.59597621044097" y2="132.08665388880286" stroke="#ffffff" stroke-width="2"/>
+<polygon points="135.85,138 137.23063776596211,130.58826340462647 141.96131465491982,133.58504437297924" fill="#ffffff"/>
+<g>
+  <rect x="279.98" y="138" width="157.8" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="358.88" y="160.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">Matrix Protocol</text>
+  <text x="358.88" y="176.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">E2EE · Federated</text>
+</g>
+<line x1="204.99" y1="92" x2="352.17321617062805" y2="135.99524299076543" stroke="#ffffff" stroke-width="2"/>
+<polygon points="358.88,138 351.3713133669342,138.6779565225142 352.9751189743219,133.31252945901667" fill="#ffffff"/>
+<g>
+  <rect x="337.34000000000003" y="238" width="125.32" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="400.0" y="260.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">Not Diamond</text>
+  <text x="400.0" y="276.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">Model Router</text>
+</g>
+<line x1="738.88" y1="92" x2="406.4287440817549" y2="235.23029793456027" stroke="#ffffff" stroke-width="2"/>
+<polygon points="400,238 405.320863255579,232.6588003018583 407.53662490793084,237.80179556726225" fill="#ffffff"/>
+<g>
+  <rect x="296.74" y="308" width="206.51999999999998" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="400.0" y="330.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">Cloudflare AI Gateway</text>
+  <text x="400.0" y="346.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">CI-enforced routing</text>
+</g>
+<line x1="400" y1="290" x2="400.0" y2="301.0" stroke="#ffffff" stroke-width="2"/>
+<polygon points="400,308 397.2,301.0 402.8,301.0" fill="#ffffff"/>
+<g>
+  <rect x="58.85000000000002" y="378" width="163.6" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="140.65000000000003" y="400.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">Mistral Large</text>
+  <text x="140.65000000000003" y="416.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">Translation · France</text>
+</g>
+<g>
+  <rect x="238.45000000000002" y="378" width="233.77999999999997" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="355.34000000000003" y="400.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">Apertus 8B</text>
+  <text x="355.34000000000003" y="416.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">RAG + Translation · Switzerland</text>
+</g>
+<g>
+  <rect x="488.23" y="378" width="252.92" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="614.69" y="400.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">m2m100-1.2b</text>
+  <text x="614.69" y="416.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">Baseline Translation · Open-source</text>
+</g>
+<line x1="400" y1="360" x2="400.0" y2="371.0" stroke="#ffffff" stroke-width="2"/>
+<polygon points="400.0,378 397.2,371.0 402.8,371.0" fill="#ffffff"/>
+<g>
+  <rect x="699.06" y="238" width="201.88" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="800.0" y="260.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">Cloudflare D1</text>
+  <text x="800.0" y="276.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">SQLite · EU Data Residency</text>
+</g>
+<line x1="738.88" y1="92" x2="797.2968933577968" y2="231.54297169892553" stroke="#ffffff" stroke-width="2"/>
+<polygon points="800,238 794.714082037367,232.62421435580683 799.8797046782265,230.46172904204423" fill="#ffffff"/>
+<g>
+  <rect x="689.49" y="308" width="221.01999999999998" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="800.0" y="330.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">Hindsight RAG</text>
+  <text x="800.0" y="346.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">Vector Search · SSE Streaming</text>
+</g>
+<line x1="800" y1="290" x2="800.0" y2="301.0" stroke="#ffffff" stroke-width="2"/>
+<polygon points="800,308 797.2,301.0 802.8,301.0" fill="#ffffff"/>
+<g>
+  <rect x="700.8" y="378" width="198.39999999999998" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="800.0" y="400.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">Cloudflare Turnstile</text>
+  <text x="800.0" y="416.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">Bot Protection</text>
+</g>
+<line x1="800" y1="360" x2="800.0" y2="371.0" stroke="#ffffff" stroke-width="2"/>
+<polygon points="800,378 797.2,371.0 802.8,371.0" fill="#ffffff"/>
+<g>
+  <rect x="1297.64" y="238" width="84.72" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="1340.0" y="260.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">Sentry</text>
+  <text x="1340.0" y="276.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">Errors</text>
+</g>
+<g>
+  <rect x="1280.53" y="308" width="118.94" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="1340.0" y="330.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">Datadog</text>
+  <text x="1340.0" y="346.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">Metrics + RUM</text>
+</g>
+<g>
+  <rect x="1285.46" y="378" width="109.08" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="1340.0" y="400.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">New Relic</text>
+  <text x="1340.0" y="416.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">Browser APM</text>
+</g>
+<g>
+  <rect x="1270.96" y="448" width="138.07999999999998" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="1340.0" y="470.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">Laminar</text>
+  <text x="1340.0" y="486.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">Pipeline Tracing</text>
+</g>
+<g>
+  <rect x="1286.91" y="518" width="106.17999999999999" height="52" rx="10" fill="#1b3a5c" stroke="#ffffff" stroke-width="1.2"/>
+  <text x="1340.0" y="540.0" text-anchor="middle" fill="#ffffff" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="13" font-weight="600">Langfuse</text>
+  <text x="1340.0" y="556.0" text-anchor="middle" fill="#8899aa" font-family="Inter, Segoe UI, Helvetica Neue, Arial, sans-serif" font-size="10">LLM Quality</text>
+</g>
+<line x1="738.88" y1="92" x2="1333.1977596639108" y2="236.34787215685884" stroke="#ffffff" stroke-width="2"/>
+<polygon points="1340,238 1332.5369085266543,239.06876829129448 1333.8586108011673,233.6269760224232" fill="#ffffff"/>
+<line x1="1340.0" y1="290" x2="1340.0" y2="301.0" stroke="#ffffff" stroke-width="2"/>
+<polygon points="1340.0,308 1337.2,301.0 1342.8,301.0" fill="#ffffff"/>
+<line x1="1340.0" y1="360" x2="1340.0" y2="371.0" stroke="#ffffff" stroke-width="2"/>
+<polygon points="1340.0,378 1337.2,371.0 1342.8,371.0" fill="#ffffff"/>
+<line x1="1340.0" y1="430" x2="1340.0" y2="441.0" stroke="#ffffff" stroke-width="2"/>
+<polygon points="1340.0,448 1337.2,441.0 1342.8,441.0" fill="#ffffff"/>
+<line x1="1340.0" y1="500" x2="1340.0" y2="511.0" stroke="#ffffff" stroke-width="2"/>
+<polygon points="1340.0,518 1337.2,511.0 1342.8,511.0" fill="#ffffff"/>
+</svg>
