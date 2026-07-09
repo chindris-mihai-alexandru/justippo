@@ -6,7 +6,7 @@
 
 <!-- CI/CD & Quality -->
 [![CI](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml/badge.svg)](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml)
-[![codecov](https://codecov.io/github/chindris-mihai-alexandru/evidence-eu/graph/badge.svg?token=ARKYS5YM5K)](https://codecov.io/github/chindris-mihai-alexandru/evidence-eu)
+[![codecov](https://img.shields.io/codecov/c/github/chindris-mihai-alexandru/evidence-eu?token=ARKYS5YM5K&label=coverage)](https://codecov.io/github/chindris-mihai-alexandru/evidence-eu)
 [![Deploy](https://img.shields.io/badge/deploy-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![Frontend: MIT](https://img.shields.io/badge/frontend-MIT-green)](frontend/LICENSE)
@@ -31,6 +31,11 @@
 [![Datadog](https://img.shields.io/badge/Datadog-metrics%20%26%20RUM-632CA6?logo=datadog&logoColor=white)](https://www.datadoghq.com)
 [![New Relic](https://img.shields.io/badge/New%20Relic-browser%20APM-1CE783?logo=newrelic&logoColor=white)](https://newrelic.com)
 [![BrowserStack](https://img.shields.io/badge/BrowserStack-cross--browser%20E2E-F86014?logo=browserstack&logoColor=white)](https://www.browserstack.com)
+[![Laminar](https://img.shields.io/badge/Laminar-OTLP%20pipeline%20tracing-FF6F61)](https://laminar.sh)
+[![Langfuse](https://img.shields.io/badge/Langfuse-LLM%20quality%20tracing-000000)](https://langfuse.com)
+
+<!-- Localization -->
+[![Tolgee](https://img.shields.io/badge/Tolgee-i18n%20EN%2FDE%2FFR-7B68EE)](https://tolgee.io)
 
 <!-- Project -->
 [![Task Board](https://img.shields.io/badge/board-Notion-000000?logo=notion)](https://interesting-crawdad-5e0.notion.site/EvidenceEU-38cbf1cf330680aabda5e32554524599)
@@ -266,7 +271,7 @@ evidence-eu/
 │   │   ├── api/v1/
 │   │   │   └── endpoints/    # health, search, documents, translate, exchange
 │   │   ├── services/         # rag_service, translation_service, ocr_service, glossary_service
-│   │   └── integrations/     # cloudflare/, ocr/, translation/, rag/, matrix/
+│   │   └── integrations/     # cloudflare/, ocr/, translation/, rag/, matrix/, observability (sentry, datadog, laminar, langfuse — all custom Pyodide-safe forwarders via shared otlp_builder.py + http_forwarder.py)
 │   ├── baml_src/             # BAML type-safe LLM generation (glossary extraction)
 │   └── tests/                # pytest unit + integration tests
 ├── worker/                   # TypeScript Proxy Worker (routes /api/v1/* via Service Binding)
