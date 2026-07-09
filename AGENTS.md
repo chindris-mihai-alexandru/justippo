@@ -35,6 +35,11 @@ Runtime instruction set for AI coding agents. Every line prevents a mistake or t
 - Add `sentry-sdk` to backend `pyproject.toml` — uses threading.Lock/socket/ssl, all non-functional in Pyodide/WASM (use `app/integrations/sentry.py` custom forwarder instead)
 - Add `ddtrace` to backend `pyproject.toml` — uses socket/threading/C extensions, all non-functional in Pyodide/WASM (use `app/integrations/datadog.py` custom forwarder instead)
 - Add `newrelic` (Python agent) to backend `pyproject.toml` — uses socket/threading/C extensions, all non-functional in Pyodide/WASM (use browser agent only — frontend)
+- Add `lmnr` to backend `pyproject.toml` — depends on grpcio/opentelemetry-sdk/opentelemetry-instrumentation-threading/blake3, all non-functional in Pyodide/WASM (use `app/integrations/laminar.py` custom OTLP/HTTP/json forwarder instead — see `docs/adal/laminar-instrumentation-research.md`)
+- Add `grpcio` to backend `pyproject.toml` — C extension using socket/ssl/threading, non-functional in Pyodide/WASM (transitive dep of lmnr, opentelemetry-exporter-otlp-proto-grpc)
+- Add `opentelemetry-sdk` to backend `pyproject.toml` — BatchSpanProcessor uses threading.Thread for background export loops, non-functional in Pyodide/WASM (transitive dep of lmnr)
+- Add `opentelemetry-instrumentation-threading` to backend `pyproject.toml` — monkey-patches the threading module (does not exist in Pyodide), non-functional in Pyodide/WASM (explicit dep of lmnr)
+- Add `blake3` to backend `pyproject.toml` — C/Rust extension requiring native compilation, non-functional in Pyodide/WASM (transitive dep of lmnr)
 
 ---
 
@@ -146,6 +151,7 @@ If `DATADOG_API_KEY` is unset or empty, ALL Datadog code must be a transparent n
 - **New Relic Browser** → "What's the Apdex score?" / "Show me transaction traces"
 - **BrowserStack** → "Are there cross-browser issues?" (CI job logs)
 - **Datadog Logs** → "What's the Worker CPU time?" / "Is D1 slow?" (via Logpush)
+- **Laminar** → "What did the LLM call actually do?" (model, tokens, cost, latency per pipeline stage) / "Why did the translation come out wrong?" (trace the full request flow through OCR → translate → RAG search)
 
 **Full reference:** `docs/observability/monitoring-overview.md` — single source of truth for all monitoring tools, env vars, and NFR mapping.
 
@@ -382,6 +388,7 @@ These constraints affect NFRs and are documented in `docs/requirements.md §6` a
 | Limited stdlib | NFR-08 (deploy complexity) | `worker.py` sys.modules injection |
 | No `sentry-sdk` | NFR-01 (observability) | Custom Sentry envelope forwarder (`integrations/sentry.py`) |
 | No `ddtrace` | NFR-01 (observability) | Custom Datadog metrics forwarder (`integrations/datadog.py`) |
+| No `lmnr` | NFR-01 (observability) | Custom OTLP/HTTP/json forwarder (`integrations/laminar.py`) — follows sentry.py/datadog.py pattern; grpcio/opentelemetry-sdk/opentelemetry-instrumentation-threading/blake3 all non-functional in Pyodide |
 
 ## AI Model Routing (Not Diamond)
 
