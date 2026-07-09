@@ -3,6 +3,7 @@
 <p align="center">
   <img src="assets/banner.png" alt="EvidenceEU" width="100%" />
 </p>
+<p align="center"><sub>Generated with <a href="https://docs.sylph.ai/features/image-generation">AdaL</a></sub></p>
 
 **CI/CD & Quality**
 
@@ -78,7 +79,10 @@ EvidenceEU delivers three capabilities in one platform:
 
 ## Architecture
 
-![EvidenceEU Architecture](assets/architecture.png)
+<p align="center">
+  <img src="assets/architecture.png" alt="EvidenceEU Architecture" width="100%" />
+</p>
+<p align="center"><sub>Made with <a href="https://www.overviz.com">OverViz</a></sub></p>
 
 ### AI Model Routing (Not Diamond)
 
@@ -96,7 +100,10 @@ Translation and RAG queries are routed through [Not Diamond](https://www.notdiam
 
 ## Tech Stack
 
-![EvidenceEU Tech Stack](assets/tech-stack.png)
+<p align="center">
+  <img src="assets/tech-stack.png" alt="EvidenceEU Tech Stack" width="100%" />
+</p>
+<p align="center"><sub>Made with <a href="https://www.overviz.com">OverViz</a></sub></p>
 
 ---
 
