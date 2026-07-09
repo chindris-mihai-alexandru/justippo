@@ -38,8 +38,8 @@ export function LaminarInit() {
     const spanId = generateSpanId();
     const startNs = Date.now() * 1_000_000;
 
-    // Use sendBeacon for fire-and-forget — never blocks the page.
-    // Falls back to fetch if sendBeacon is unavailable.
+    // Ship the page-load span to Laminar via OTLP/HTTP/json.
+    // Uses fetch with keepalive (non-blocking, survives page unload).
     const payload = buildOtlpPayload({
       traceId,
       spanId,
@@ -122,22 +122,19 @@ function buildOtlpPayload(span: {
 
 async function shipTraces(endpoint: string, apiKey: string, payload: unknown): Promise<void> {
   const body = JSON.stringify(payload);
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${apiKey}`,
-  };
 
-  // Prefer sendBeacon (non-blocking, survives page unload)
-  if (typeof navigator !== "undefined" && navigator.sendBeacon) {
-    const blob = new Blob([body], { type: "application/json" });
-    navigator.sendBeacon(endpoint, blob);
-    return;
-  }
-
-  // Fallback: fetch with keepalive (also non-blocking)
+  // fetch + keepalive is the correct choice here (NOT sendBeacon):
+  // sendBeacon cannot set custom Authorization headers, so the Laminar
+  // API key would never be sent. fetch with keepalive: true is
+  // non-blocking, survives page unload (same as sendBeacon), AND
+  // supports custom headers. See MDN: keepalive "can be used to make
+  // the request outlive the page."
   await fetch(endpoint, {
     method: "POST",
-    headers,
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
     body,
     keepalive: true,
   });

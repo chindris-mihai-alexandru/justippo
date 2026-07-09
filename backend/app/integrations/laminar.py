@@ -44,6 +44,7 @@ from __future__ import annotations
 
 import functools
 import logging
+import random
 import secrets
 import time
 from collections.abc import Awaitable, Callable
@@ -260,10 +261,14 @@ async def _send_spans(spans: list[dict[str, Any]]) -> None:
     if not _enabled or not spans:
         return
 
+    # Head-based sampling: drop spans probabilistically to stay within
+    # Laminar's 1GB free tier. _sample_rate defaults to 1.0 (100%).
+    if _sample_rate < 1.0 and random.random() > _sample_rate:
+        return
+
     try:
         payload = _build_resource_spans(spans)
-        content_type = "application/" + "json"
-        headers = {"Content-Type": content_type, "Authorization": "Bearer " + str(_api_key)}
+        headers = {"Content-Type": "application/json", "Authorization": f"Bearer {_api_key}"}
         await fire_and_forget(_endpoint or "", headers, payload, timeout=5.0)
     except Exception:  # noqa: BLE001 - best effort, never raise
         logger.debug("Failed to build or ship Laminar spans", exc_info=True)
@@ -289,9 +294,12 @@ def observe(
     """
 
     def decorator(func: Callable[_P, Awaitable[_R]]) -> Callable[_P, Awaitable[_R]]:
-        if not _enabled:
-            return func
-
+        # NOTE: Do NOT check _enabled here at decoration time. _enabled is False
+        # at import time (before lifespan calls configure()) and only becomes
+        # True at app startup. If we returned func unchanged when _enabled is
+        # False, the decorator would NEVER wrap any function — because import
+        # time always precedes lifespan. Instead, always return the wrapper and
+        # check _enabled at call time (one boolean check, negligible overhead).
         span_name = name or func.__qualname__
 
         @functools.wraps(func)
@@ -364,13 +372,18 @@ class LaminarMiddleware:
             await self.app(scope, receive, send)
             return
 
+        # Skip health endpoints — they fire constantly and add noise.
+        path = scope.get("path", "")
+        if path.startswith("/health") or path.startswith("/api/v1/health"):
+            await self.app(scope, receive, send)
+            return
+
         trace_id = _new_trace_id()
         span_id = _new_span_id()
         trace_token = _current_trace_id.set(trace_id)
         span_token = _current_span_id.set(span_id)
 
         method = scope.get("method", "GET")
-        path = scope.get("path", "")
         start_ns = time.time_ns()
         status_holder: dict[str, int] = {"status": 200}
 
