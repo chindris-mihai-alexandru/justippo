@@ -35,6 +35,7 @@ import httpx
 from app.core.config import settings
 from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_gateway_url
 from app.integrations.laminar import observe
+from app.integrations.langfuse import observe_generation
 
 if TYPE_CHECKING:
     from collections.abc import Generator
@@ -404,6 +405,9 @@ class OCRService:
     # Mistral OCR path
     # ------------------------------------------------------------------
 
+    # ADD: Langfuse GENERATION span — traces Mistral OCR model/tokens/latency
+    @observe_generation(name="ocr.mistral", model="mistral-ocr")
+    # END ADD
     async def _process_mistral(self, file_bytes: bytes, mime_type: str) -> list[OCRPage]:
         """Call Mistral OCR via Cloudflare AI Gateway and parse results.
 

@@ -32,6 +32,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.integrations.laminar import observe
+from app.integrations.langfuse import observe_generation
 
 logger = logging.getLogger(__name__)
 
@@ -539,6 +540,8 @@ class HindsightRAGService:
 
     # ADD: trace query language, result count, latency (no raw query text - GDPR)
     @observe(name="search.rag", span_type="EXECUTOR")
+    # ADD: Langfuse GENERATION span — traces RAG generation tokens/latency
+    @observe_generation(name="search.generate", model="apertus-8b")
     # END ADD
     async def query(
         self,

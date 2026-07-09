@@ -36,6 +36,7 @@ import httpx
 from app.core.config import settings
 from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_gateway_url
 from app.integrations.laminar import observe
+from app.integrations.langfuse import observe_generation
 from app.models.glossary import parse_mistranslations
 from app.services.glossary_service import extract_terms
 
@@ -437,6 +438,9 @@ class TranslationService:
     # CF Workers AI m2m100-1.2b call
     # ------------------------------------------------------------------
 
+    # ADD: Langfuse GENERATION span — traces model, tokens, latency per LLM call
+    @observe_generation(name="translate.llm", model="m2m100-1.2b")
+    # END ADD
     async def _call_m2m100(
         self,
         text: str,
