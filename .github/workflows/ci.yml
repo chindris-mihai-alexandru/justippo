@@ -291,6 +291,9 @@ jobs:
           # ADD: Laminar — browser-safe project API key for frontend tracing
           NEXT_PUBLIC_LMNR_PROJECT_API_KEY: ${{ secrets.NEXT_PUBLIC_LMNR_PROJECT_API_KEY || '' }}
           NEXT_PUBLIC_LMNR_ENABLED: ${{ secrets.NEXT_PUBLIC_LMNR_PROJECT_API_KEY && 'true' || 'false' }}
+          # ADD: Langfuse — browser-safe project public key for frontend tracing
+          NEXT_PUBLIC_LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY || '' }}
+          NEXT_PUBLIC_LANGFUSE_ENABLED: ${{ secrets.LANGFUSE_PUBLIC_KEY && 'true' || 'false' }}
           # END ADD
 
       - name: Upload frontend artifact for deploy
@@ -625,6 +628,10 @@ jobs:
           # ADD: Laminar — project API key for backend OTLP/HTTP/json forwarder
           printf '%s' "$LMNR_PROJECT_API_KEY" | wrangler secret put LMNR_PROJECT_API_KEY --name evidence-eu-api &
           printf '%s' 'true' | wrangler secret put LMNR_ENABLED --name evidence-eu-api &
+          # ADD: Langfuse — Basic Auth keys for LLM call quality tracing
+          printf '%s' "$LANGFUSE_PUBLIC_KEY" | wrangler secret put LANGFUSE_PUBLIC_KEY --name evidence-eu-api &
+          printf '%s' "$LANGFUSE_SECRET_KEY" | wrangler secret put LANGFUSE_SECRET_KEY --name evidence-eu-api &
+          printf '%s' 'true' | wrangler secret put LANGFUSE_ENABLED --name evidence-eu-api &
           # END ADD
           wait
         env:
@@ -647,6 +654,9 @@ jobs:
           NOT_DIAMOND_ENABLED: ${{ secrets.NOT_DIAMOND_ENABLED || 'false' }}
           # ADD: Laminar
           LMNR_PROJECT_API_KEY: ${{ secrets.LMNR_PROJECT_API_KEY || '' }}
+          # ADD: Langfuse
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY || '' }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY || '' }}
 
       - name: Download frontend artifact
         uses: actions/download-artifact@v4
@@ -716,6 +726,9 @@ jobs:
           # ADD: Laminar — browser-safe project API key for BrowserStack build
           NEXT_PUBLIC_LMNR_PROJECT_API_KEY: ${{ secrets.NEXT_PUBLIC_LMNR_PROJECT_API_KEY || '' }}
           NEXT_PUBLIC_LMNR_ENABLED: ${{ secrets.NEXT_PUBLIC_LMNR_PROJECT_API_KEY && 'true' || 'false' }}
+          # ADD: Langfuse — browser-safe project public key for BrowserStack build
+          NEXT_PUBLIC_LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY || '' }}
+          NEXT_PUBLIC_LANGFUSE_ENABLED: ${{ secrets.LANGFUSE_PUBLIC_KEY && 'true' || 'false' }}
           # END ADD
 
       - name: Install Playwright Firefox + WebKit

@@ -51,6 +51,20 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     )
     # END ADD
 
+    # ADD: Configure Langfuse Basic Auth OTLP dispatch (graceful no-op if disabled)
+    from app.integrations.langfuse import configure as configure_langfuse
+
+    configure_langfuse(
+        settings.LANGFUSE_PUBLIC_KEY,
+        settings.LANGFUSE_SECRET_KEY,
+        settings.LANGFUSE_ENDPOINT,
+        enabled=settings.LANGFUSE_ENABLED,
+        service_name=settings.LANGFUSE_SERVICE_NAME,
+        send_prompt_content=settings.LANGFUSE_SEND_PROMPT_CONTENT,
+        sample_rate=settings.LANGFUSE_SAMPLE_RATE,
+    )
+    # END ADD
+
     # TODO: Sprint 1 — initialize SQLite/D1 database tables via SQLModel
     # TODO: Sprint 1 — warm up ChromaDB / Cloudflare Vectorize connection
     # TODO: Sprint 1 — load multilingual embedding model into memory

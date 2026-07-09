@@ -138,6 +138,19 @@ class Settings(BaseSettings):
     LMNR_SAMPLE_RATE: float = 0.1
     LMNR_SERVICE_NAME: str = "evidence-eu-backend"
 
+    # ── Langfuse ─────────────────────────────────────────────────────────
+    # Custom Basic Auth OTLP dispatch (no langfuse SDK — opentelemetry-sdk
+    # uses threading, non-functional in Pyodide/WASM).
+    # No-op unless LANGFUSE_ENABLED=True AND both keys are set.
+    # See app/integrations/langfuse.py for the custom forwarder.
+    LANGFUSE_PUBLIC_KEY: str = ""
+    LANGFUSE_SECRET_KEY: str = ""
+    LANGFUSE_ENABLED: bool = False
+    LANGFUSE_ENDPOINT: str = "https://cloud.langfuse.com/api/public/otel/v1/traces"
+    LANGFUSE_SEND_PROMPT_CONTENT: bool = False  # GDPR: keep False in production
+    LANGFUSE_SAMPLE_RATE: float = 0.1
+    LANGFUSE_SERVICE_NAME: str = "evidence-eu-backend"
+
     # ── GDPR ──────────────────────────────────────────────────────────────
     DATA_RESIDENCY_REGION: str = "EU"
     GDPR_CONSENT_REQUIRED: bool = True

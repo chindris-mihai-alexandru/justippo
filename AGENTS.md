@@ -40,6 +40,8 @@ Runtime instruction set for AI coding agents. Every line prevents a mistake or t
 - Add `opentelemetry-sdk` to backend `pyproject.toml` — BatchSpanProcessor uses threading.Thread for background export loops, non-functional in Pyodide/WASM (transitive dep of lmnr)
 - Add `opentelemetry-instrumentation-threading` to backend `pyproject.toml` — monkey-patches the threading module (does not exist in Pyodide), non-functional in Pyodide/WASM (explicit dep of lmnr)
 - Add `blake3` to backend `pyproject.toml` — C/Rust extension requiring native compilation, non-functional in Pyodide/WASM (transitive dep of lmnr)
+- Add `langfuse` to backend `pyproject.toml` — depends on opentelemetry-sdk which uses threading.Thread in BatchSpanProcessor, non-functional in Pyodide/WASM (use `app/integrations/langfuse.py` custom Basic Auth OTLP dispatch instead — see `docs/adal/laminar-instrumentation-research.md`)
+- Add `opentelemetry-sdk` to backend `pyproject.toml` — BatchSpanProcessor uses threading.Thread for background export loops, non-functional in Pyodide/WASM (already documented above as transitive dep of lmnr; also blocks langfuse SDK)
 
 ---
 
@@ -389,6 +391,7 @@ These constraints affect NFRs and are documented in `docs/requirements.md §6` a
 | No `sentry-sdk` | NFR-01 (observability) | Custom Sentry envelope forwarder (`integrations/sentry.py`) |
 | No `ddtrace` | NFR-01 (observability) | Custom Datadog metrics forwarder (`integrations/datadog.py`) |
 | No `lmnr` | NFR-01 (observability) | Custom OTLP/HTTP/json forwarder (`integrations/laminar.py`) — follows sentry.py/datadog.py pattern; grpcio/opentelemetry-sdk/opentelemetry-instrumentation-threading/blake3 all non-functional in Pyodide |
+| No `langfuse` | NFR-01 (observability) | Custom Basic Auth OTLP dispatch (`integrations/langfuse.py`) — shares otlp_builder.py with laminar.py; opentelemetry-sdk thread pool non-functional in Pyodide |
 
 ## AI Model Routing (Not Diamond)
 
