@@ -420,16 +420,21 @@ def main() -> None:
     ts_path.write_text(generate_tech_stack(), encoding="utf-8")
     print(f"✓ {ts_path.relative_to(repo)}")
 
-    # Also generate PNGs if Pillow is available
-    try:
-        from PIL import Image
-        import io
-
-        for svg_path in [arch_path, ts_path]:
-            # Use rsvg-convert or cairosvg if available, otherwise skip
-            pass
-    except ImportError:
-        print("  (Pillow not available — SVGs only. Use browser or rsvg-convert for PNG.)")
+    # Generate PNGs via Playwright Chromium (pixel-perfect font rendering)
+    import subprocess
+    script = Path(__file__).parent / "svg-to-png.js"
+    if script.exists():
+        result = subprocess.run(
+            ["node", str(script), str(arch_path), str(ts_path)],
+            capture_output=True, text=True, timeout=60,
+        )
+        if result.returncode == 0:
+            print(result.stdout.strip())
+        else:
+            print(f"  PNG conversion failed: {result.stderr.strip()}")
+            print("  Run manually: node scripts/svg-to-png.js assets/*.svg")
+    else:
+        print("  (svg-to-png.js not found — run: node scripts/svg-to-png.js assets/*.svg)")
 
     print("\nOpen in browser: file:///" + str(arch_path.resolve()))
 
