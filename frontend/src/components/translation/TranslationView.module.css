@@ -1,0 +1,111 @@
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+.centerState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--stitch-spacing-md);
+  padding: var(--stitch-spacing-xl);
+  text-align: center;
+}
+
+.heading {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--stitch-on-surface);
+  margin: 0;
+}
+
+.stateText {
+  color: var(--stitch-on-surface-variant);
+}
+
+.errorText {
+  color: var(--stitch-error);
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--stitch-spacing-md);
+  padding: var(--stitch-spacing-md) 0;
+  border-bottom: 1px solid var(--stitch-outline-variant);
+  margin-bottom: var(--stitch-spacing-lg);
+}
+
+.title {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--stitch-on-surface);
+  margin: 0;
+}
+
+.filename {
+  font-size: 0.875rem;
+  color: var(--stitch-on-surface-variant);
+  background: var(--stitch-surface-container);
+  padding: var(--stitch-spacing-xs) var(--stitch-spacing-sm);
+  border-radius: var(--stitch-radius-md);
+}
+
+.toolbar select {
+  padding: var(--stitch-spacing-xs) var(--stitch-spacing-sm);
+  border: 1px solid var(--stitch-outline);
+  border-radius: var(--stitch-radius-md);
+  background: var(--stitch-surface);
+  color: var(--stitch-on-surface);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.toolbar select:focus {
+  outline: 2px solid var(--stitch-primary);
+  outline-offset: 2px;
+}
+
+.truncationBanner {
+  padding: var(--stitch-spacing-sm) var(--stitch-spacing-md);
+  background-color: var(--stitch-warning);
+  color: var(--stitch-on-surface);
+  border-radius: var(--stitch-radius-xl);
+  font-size: 0.875rem;
+  margin-bottom: var(--stitch-spacing-lg);
+}
+
+.sideBySide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stitch-spacing-lg);
+}
+
+.pageRow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--stitch-spacing-md);
+}
+
+@media (max-width: 767px) {
+  .pageRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  padding: var(--stitch-spacing-md);
+  background-color: var(--stitch-surface-container-lowest);
+  border: 1px solid var(--stitch-outline-variant);
+  border-radius: var(--stitch-radius-xl);
+}
+
+.pageText {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--stitch-on-surface);
+  margin: var(--stitch-spacing-sm) 0 0;
+  white-space: pre-wrap;
+}

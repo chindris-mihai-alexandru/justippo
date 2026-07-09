@@ -1,0 +1,47 @@
+import { renderHook, act, waitFor } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { useAuthState } from "./useAuthState";
+
+const localStorageMock = (() => {
+  let store: Record<string, string> = {};
+  return {
+    getItem: vi.fn((key: string) => store[key] ?? null),
+    setItem: vi.fn((key: string, value: string) => { store[key] = value; }),
+    removeItem: vi.fn((key: string) => { delete store[key]; }),
+    clear: vi.fn(() => { store = {}; }),
+  };
+})();
+Object.defineProperty(window, "localStorage", { value: localStorageMock });
+
+describe("useAuthState", () => {
+  beforeEach(() => { localStorageMock.clear(); vi.clearAllMocks(); });
+
+  it("starts unauthenticated and loading", () => {
+    const { result } = renderHook(() => useAuthState());
+    expect(result.current.isAuthenticated).toBe(false);
+  });
+
+  it("reads auth from localStorage", async () => {
+    localStorageMock.getItem.mockReturnValueOnce("true");
+    const { result } = renderHook(() => useAuthState());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.isAuthenticated).toBe(true);
+  });
+
+  it("login sets authenticated and persists", async () => {
+    const { result } = renderHook(() => useAuthState());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    act(() => { result.current.login(); });
+    expect(result.current.isAuthenticated).toBe(true);
+    expect(localStorageMock.setItem).toHaveBeenCalledWith("evidenceeu_auth", "true");
+  });
+
+  it("logout clears authentication", async () => {
+    localStorageMock.getItem.mockReturnValueOnce("true");
+    const { result } = renderHook(() => useAuthState());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    act(() => { result.current.logout(); });
+    expect(result.current.isAuthenticated).toBe(false);
+    expect(localStorageMock.removeItem).toHaveBeenCalledWith("evidenceeu_auth");
+  });
+});

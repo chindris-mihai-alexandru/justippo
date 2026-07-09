@@ -1,9 +1,14 @@
 const { withSentryConfig } = require("@sentry/nextjs");
 
 /** @type {import('next').NextConfig} */
+const isExport = process.env.NEXT_EXPORT === "true";
+
 const nextConfig = {
   reactStrictMode: true,
-  output: 'export',
+  ...(isExport ? { output: 'export' } : {}),
+  images: {
+    unoptimized: isExport,
+  },
 };
 
 module.exports = withSentryConfig(nextConfig, {

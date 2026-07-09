@@ -1,0 +1,100 @@
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.heading {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--stitch-on-surface);
+  margin: 0 0 var(--stitch-spacing-lg);
+}
+
+.demoBanner {
+  padding: var(--stitch-spacing-sm) var(--stitch-spacing-md);
+  background-color: var(--stitch-warning);
+  color: var(--stitch-on-surface);
+  border-radius: var(--stitch-radius-xl);
+  font-size: 0.875rem;
+  font-weight: 500;
+  margin-bottom: var(--stitch-spacing-lg);
+}
+
+.loadingState {
+  display: flex;
+  justify-content: center;
+  padding: var(--stitch-spacing-xl);
+}
+
+.statusSection,
+.activitySection {
+  margin-bottom: var(--stitch-spacing-xl);
+}
+
+.sectionTitle {
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--stitch-on-surface);
+  margin: 0 0 var(--stitch-spacing-md);
+}
+
+.statusGrid {
+  display: flex;
+  gap: var(--stitch-spacing-md);
+}
+
+.statusCard {
+  display: flex;
+  align-items: center;
+  gap: var(--stitch-spacing-sm);
+  padding: var(--stitch-spacing-md);
+  background-color: var(--stitch-surface-container-lowest);
+  border: 1px solid var(--stitch-outline-variant);
+  border-radius: var(--stitch-radius-xl);
+}
+
+.statusLabel {
+  font-size: 0.875rem;
+  color: var(--stitch-on-surface-variant);
+}
+
+.emptyText {
+  color: var(--stitch-on-surface-variant);
+  font-size: 0.875rem;
+}
+
+.activityList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--stitch-spacing-sm);
+}
+
+.activityItem {
+  display: flex;
+  align-items: center;
+  gap: var(--stitch-spacing-md);
+  padding: var(--stitch-spacing-sm) var(--stitch-spacing-md);
+  background-color: var(--stitch-surface-container-lowest);
+  border: 1px solid var(--stitch-outline-variant);
+  border-radius: var(--stitch-radius-xl);
+}
+
+.action {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--stitch-primary);
+}
+
+.document {
+  flex: 1;
+  font-size: 0.875rem;
+  color: var(--stitch-on-surface);
+}
+
+.time {
+  font-size: 0.75rem;
+  color: var(--stitch-on-surface-variant);
+}

@@ -1,25 +1,12 @@
-// SPDX-License-Identifier: MIT
-/**
- * Root Layout — App Shell (Sprint 1)
- *
- * Purpose: Provides the persistent navigation header and base HTML structure
- * across all pages. Uses Next.js App Router layout convention.
- *
- * Sprint 1: NavigationBar with Search / Upload / Exchange links + lang switcher
- * Sprint 2: GDPR consent banner
- */
-
 import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
-import "./tokens.css";
-import { NavigationBar } from "@/components/ui/NavigationBar";
 import { DatadogInit } from "@/components/DatadogInit";
-// ADD: Laminar tracing initialization (client-only, no-op if disabled)
 import { LaminarInit } from "@/components/LaminarInit";
-// END ADD
 import { NEW_RELIC_AGENT_URL, getNewRelicScript, isNewRelicEnabled } from "@/lib/newrelic-config";
 import { TolgeeClientProvider } from "@/components/TolgeeClientProvider";
+import { AuthProvider } from "@/context/AuthContext";
+import { AppShell } from "@/components/shell";
 
 export const metadata: Metadata = {
   title: "EvidenceEU — Multilingual Document Intelligence",
@@ -34,7 +21,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
       <head>
@@ -49,15 +36,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           </>
         )}
       </head>
-      <body className="min-h-screen bg-gray-50 font-sans antialiased">
+      <body className="min-h-screen bg-surface font-sans antialiased">
         <TolgeeClientProvider>
-          <NavigationBar />
-          <div className="max-w-6xl mx-auto">{children}</div>
+          <AuthProvider>
+            <AppShell>{children}</AppShell>
+          </AuthProvider>
           <DatadogInit />
-          {/* ADD: Laminar — placed after DatadogInit, before main content */}
           <LaminarInit />
-          {/* END ADD */}
-          {/* TODO: Sprint 2 — GDPR consent banner component */}
         </TolgeeClientProvider>
       </body>
     </html>

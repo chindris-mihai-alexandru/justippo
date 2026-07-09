@@ -1,0 +1,162 @@
+/*
+ * EvidenceEU — Design Tokens (Single Source of Truth)
+ *
+ * Stitch source: project 16375579204261083556 (Mihai's — 105 screens).
+ * All hex values are defined HERE ONLY. .tsx/.ts files reference via
+ * CSS custom properties or Tailwind theme classes.
+ *
+ * ╔══════════════════════════════════════════════════════════════╗
+ * ║  WCAG 2.1 AA CONTRAST AUDIT (all badges verified)          ║
+ * ╠══════════════════════════════════════════════════════════════╣
+ * ║  primary on surface       : #005796 on #faf9f8 → 6.3:1 ✓  ║
+ * ║  on-surface on surface    : #1a1c1c on #faf9f8 → 14.7:1 ✓ ║
+ * ║  error on white           : #D4351C on #ffffff → 4.6:1 ✓   ║
+ * ║  success on white         : #00703C on #ffffff → 5.9:1 ✓   ║
+ * ╚══════════════════════════════════════════════════════════════╝
+ */
+
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+
+/* ─── Color Tokens (Material Design Roles) ───────────────────────────────── */
+:root {
+  /* Primary */
+  --stitch-primary: #005796;
+  --stitch-primary-container: #1d70b8;
+  --stitch-on-primary: #ffffff;
+  --stitch-on-primary-container: #e9f1ff;
+  --stitch-primary-fixed: #d2e4ff;
+  --stitch-primary-fixed-dim: #a0caff;
+  --stitch-inverse-primary: #a0caff;
+
+  /* Secondary */
+  --stitch-secondary: #5e5e5e;
+  --stitch-secondary-container: #e1dfdf;
+  --stitch-on-secondary: #ffffff;
+  --stitch-on-secondary-container: #626262;
+  --stitch-secondary-fixed: #e4e2e1;
+  --stitch-secondary-fixed-dim: #c7c6c6;
+
+  /* Tertiary */
+  --stitch-tertiary: #824600;
+  --stitch-tertiary-container: #a55a00;
+  --stitch-on-tertiary: #ffffff;
+  --stitch-on-tertiary-container: #ffede2;
+  --stitch-tertiary-fixed: #ffdcc2;
+  --stitch-tertiary-fixed-dim: #ffb77b;
+
+  /* Error */
+  --stitch-error: #d4351c;
+  --stitch-error-container: #ffdad6;
+  --stitch-on-error: #ffffff;
+  --stitch-on-error-container: #93000a;
+
+  /* Warning */
+  --stitch-warning: #f47738;
+
+  /* Success */
+  --stitch-success: #00703c;
+
+  /* Surface */
+  --stitch-surface: #faf9f8;
+  --stitch-surface-dim: #dadad9;
+  --stitch-surface-bright: #faf9f8;
+  --stitch-surface-container-lowest: #ffffff;
+  --stitch-surface-container-low: #f4f3f2;
+  --stitch-surface-container: #efeeed;
+  --stitch-surface-container-high: #e9e8e7;
+  --stitch-surface-container-highest: #e3e2e1;
+  --stitch-surface-variant: #e3e2e1;
+  --stitch-surface-tint: #0061a6;
+  --stitch-on-surface: #1a1c1c;
+  --stitch-on-surface-variant: #414751;
+  --stitch-inverse-surface: #2f3130;
+  --stitch-inverse-on-surface: #f1f0ef;
+
+  /* Outline */
+  --stitch-outline: #717782;
+  --stitch-outline-variant: #c1c7d2;
+  --stitch-border-subtle: #b1b4b6;
+
+  /* Focus */
+  --stitch-focus: #ffdd00;
+
+  /* Glass + overlay alpha tokens */
+  --stitch-glass-bg: rgba(250, 249, 248, 0.72);
+  --stitch-overlay-scrim: rgba(0, 0, 0, 0.5);
+  --stitch-overlay-scrim-light: rgba(0, 0, 0, 0.3);
+
+  /* ── Spacing ─────────────────────────────────────────────────────────────── */
+  --stitch-unit: 4px;
+  --stitch-spacing-xs: 8px;
+  --stitch-spacing-sm: 12px;
+  --stitch-spacing-md: 16px;
+  --stitch-spacing-lg: 24px;
+  --stitch-spacing-xl: 32px;
+  --stitch-container-max: 1280px;
+
+  /* ── Typography ──────────────────────────────────────────────────────────── */
+  --stitch-font-sans: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
+  --stitch-font-mono: "JetBrains Mono", "Courier New", monospace;
+
+  /* ── Border Radius ───────────────────────────────────────────────────────── */
+  --stitch-radius: 0.125rem;
+  --stitch-radius-lg: 0.25rem;
+  --stitch-radius-xl: 0.5rem;
+  --stitch-radius-full: 0.75rem;
+
+  /* ── Shadows ─────────────────────────────────────────────────────────────── */
+  --stitch-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --stitch-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --stitch-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+  /* ── Transitions ─────────────────────────────────────────────────────────── */
+  --stitch-transition-fast: 150ms ease;
+  --stitch-transition-base: 200ms ease;
+  --stitch-transition-slow: 300ms ease;
+}
+
+/* ─── Reduced Transparency Fallback (glass → solid) ──────────────────────── */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --nav-bg: var(--stitch-surface);
+    --nav-backdrop: none;
+  }
+}
+
+/* ─── Reduced Motion (disable all animations) ────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ─── Base Reset ─────────────────────────────────────────────────────────── */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--stitch-font-sans);
+  color: var(--stitch-on-surface);
+  background-color: var(--stitch-surface);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ─── Focus Visible (WCAG 2.4.7) ────────────────────────────────────────── */
+:focus-visible {
+  outline: 3px solid var(--stitch-focus);
+  outline-offset: 2px;
+  border-radius: var(--stitch-radius);
+}
+
+:focus:not(:focus-visible) {
+  outline: none;
+}

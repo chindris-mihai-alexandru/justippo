@@ -1,5 +1,5 @@
-// Runs on Bun runtime for speed, Vitest for features (2.1× faster cold starts than Bun test).
-// Invoked as: bun run test (→ vitest run). No config changes needed for Bun compatibility.
+// Runs on Bun runtime for speed, Vitest for features.
+// Invoked as: bun run test (→ vitest run).
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { resolve } from "path";
@@ -11,6 +11,17 @@ export default defineConfig({
     globals: true,
     setupFiles: ["./src/test-setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "text-summary", "lcov"],
+      include: ["src/hooks/**/*.{ts,tsx}"],
+      thresholds: {
+        lines: 80,
+        functions: 80,
+        statements: 80,
+        branches: 70,
+      },
+    },
   },
   resolve: {
     alias: {

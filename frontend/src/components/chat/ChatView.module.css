@@ -1,0 +1,94 @@
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--stitch-spacing-lg) 0;
+}
+
+.heading {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--stitch-on-surface);
+  margin: 0 0 var(--stitch-spacing-xs);
+}
+
+.subtitle {
+  font-size: 0.875rem;
+  color: var(--stitch-on-surface-variant);
+  margin: 0 0 var(--stitch-spacing-lg);
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stitch-spacing-md);
+  margin-bottom: var(--stitch-spacing-lg);
+}
+
+.message {
+  display: flex;
+}
+
+.user {
+  justify-content: flex-end;
+}
+
+.assistant {
+  justify-content: flex-start;
+}
+
+.bubble {
+  max-width: 80%;
+  padding: var(--stitch-spacing-sm) var(--stitch-spacing-md);
+  border-radius: var(--stitch-radius-xl);
+}
+
+.user .bubble {
+  background-color: var(--stitch-primary);
+  color: var(--stitch-on-primary);
+}
+
+.assistant .bubble {
+  background-color: var(--stitch-surface-container-low);
+  color: var(--stitch-on-surface);
+}
+
+.content {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stitch-spacing-xs);
+  margin-top: var(--stitch-spacing-xs);
+}
+
+.sourceLink {
+  text-decoration: none;
+}
+
+.inputArea {
+  padding: var(--stitch-spacing-md);
+  background-color: var(--stitch-surface-container-lowest);
+  border: 1px solid var(--stitch-outline-variant);
+  border-radius: var(--stitch-radius-xl);
+  text-align: center;
+}
+
+.loginPrompt {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--stitch-on-surface-variant);
+}
+
+.loginLink {
+  color: var(--stitch-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.loginLink:hover {
+  text-decoration: underline;
+}

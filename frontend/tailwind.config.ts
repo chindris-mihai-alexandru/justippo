@@ -66,16 +66,16 @@ const config: Config = {
         "eu-blue-900": "var(--eu-blue-900)",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["-apple-system", "BlinkMacSystemFont", "Inter", "system-ui", "sans-serif"],
         mono: ["JetBrains Mono", "Courier New", "monospace"],
       },
       spacing: {
         "stitch-unit": "var(--stitch-unit)",
-        "stitch-xs": "8px",
-        "stitch-sm": "12px",
-        "stitch-md": "16px",
-        "stitch-lg": "24px",
-        "stitch-xl": "32px",
+        "stitch-xs": "var(--stitch-spacing-xs)",
+        "stitch-sm": "var(--stitch-spacing-sm)",
+        "stitch-md": "var(--stitch-spacing-md)",
+        "stitch-lg": "var(--stitch-spacing-lg)",
+        "stitch-xl": "var(--stitch-spacing-xl)",
       },
       maxWidth: {
         "container-max": "var(--stitch-container-max)",

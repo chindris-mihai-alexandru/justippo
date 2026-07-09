@@ -1,0 +1,68 @@
+.container {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--stitch-spacing-lg) 0;
+}
+
+.searchForm {
+  display: flex;
+  gap: var(--stitch-spacing-sm);
+  margin-bottom: var(--stitch-spacing-lg);
+}
+
+.emptyState,
+.loadingState,
+.errorState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--stitch-spacing-md);
+  padding: var(--stitch-spacing-xl);
+  text-align: center;
+}
+
+.emptyText,
+.loadingText {
+  color: var(--stitch-on-surface-variant);
+  font-size: 1rem;
+}
+
+.errorText {
+  color: var(--stitch-error);
+  font-size: 1rem;
+}
+
+.resultsList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--stitch-spacing-md);
+}
+
+.resultCard {
+  padding: var(--stitch-spacing-md);
+  background-color: var(--stitch-surface-container-lowest);
+  border: 1px solid var(--stitch-outline-variant);
+  border-radius: var(--stitch-radius-xl);
+}
+
+.resultHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--stitch-spacing-sm);
+  margin-bottom: var(--stitch-spacing-xs);
+}
+
+.rank {
+  font-size: 0.75rem;
+  color: var(--stitch-on-surface-variant);
+}
+
+.resultText {
+  font-size: 1rem;
+  line-height: 1.5rem;
+  color: var(--stitch-on-surface);
+  margin: 0;
+}

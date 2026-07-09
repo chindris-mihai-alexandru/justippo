@@ -1,7 +1,6 @@
 import type { Preview } from "@storybook/react";
 
-import "../src/app/globals.css";
-import "../src/app/tokens.css";
+import '../src/styles/tokens.css';
 
 const preview: Preview = {
   parameters: {

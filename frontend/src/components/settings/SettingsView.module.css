@@ -1,0 +1,50 @@
+.container {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.heading {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--stitch-on-surface);
+  margin: 0 0 var(--stitch-spacing-lg);
+}
+
+.centerState {
+  display: flex;
+  justify-content: center;
+  padding: var(--stitch-spacing-xl);
+}
+
+.toast {
+  padding: var(--stitch-spacing-sm) var(--stitch-spacing-md);
+  background-color: var(--stitch-success);
+  color: var(--stitch-on-primary);
+  border-radius: var(--stitch-radius-xl);
+  font-size: 0.875rem;
+  margin-bottom: var(--stitch-spacing-lg);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stitch-spacing-lg);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stitch-spacing-xs);
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--stitch-on-surface);
+}
+
+.select {
+  padding: var(--stitch-spacing-xs) var(--stitch-spacing-sm);
+  border: 1px solid var(--stitch-outline-variant);
+  border-radius: var(--stitch-radius-xl);
+  font-size: 0.875rem;
+  background-color: var(--stitch-surface-container-lowest);
+  color: var(--stitch-on-surface);
+}
