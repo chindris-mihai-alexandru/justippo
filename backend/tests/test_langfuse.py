@@ -116,14 +116,26 @@ class TestObserveGeneration:
 
     @pytest.mark.asyncio
     async def test_send_to_langfuse_failure_does_not_raise(self) -> None:
-        langfuse.configure("pk", "sk", enabled=True)
+        """Transport failure must never propagate — fire_and_forget + try/except."""
+        langfuse.configure("pk", "sk", enabled=True, sample_rate=1.0)
+
+        # Build a real span so _send_to_langfuse doesn't short-circuit on empty list
+        test_span = langfuse.build_span(
+            name="test.span",
+            kind=1,
+            start_ns=1,
+            end_ns=2,
+            attributes={},
+            trace_id=langfuse._new_trace_id(),
+            span_id=langfuse._new_span_id(),
+        )
 
         with patch(
             "app.integrations.langfuse.fire_and_forget",
             new=AsyncMock(side_effect=RuntimeError("network down")),
         ):
             # Must not raise despite transport failure
-            await langfuse._send_to_langfuse([])
+            await langfuse._send_to_langfuse([test_span])
 
 
 class TestTraceContextManager:

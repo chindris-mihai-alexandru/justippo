@@ -9,10 +9,11 @@ using the exact same shared builder (otlp_builder.py) as laminar.py.
 
 Architecture:
     app/main.py lifespan calls langfuse.configure(public_key, secret_key, ...)
-    LangfuseGenerationMiddleware reads the _current_trace_id contextvar
-    (set by LaminarMiddleware) so Langfuse and Laminar traces share IDs.
+    The trace() context manager and observe_generation decorator both read
+    the _current_trace_id contextvar (set by LaminarMiddleware in
+    otlp_builder.py) so Langfuse and Laminar traces share IDs.
     The observe_generation decorator wraps LLM call functions and creates
-    GENERATION-type spans with gen_ai.usage.attributes.
+    GENERATION-type spans with gen_ai.usage attributes.
 
 No-op contract:
     If LANGFUSE_ENABLED is False OR either LANGFUSE_PUBLIC_KEY or
