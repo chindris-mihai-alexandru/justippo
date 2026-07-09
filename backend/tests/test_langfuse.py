@@ -124,3 +124,123 @@ class TestObserveGeneration:
         ):
             # Must not raise despite transport failure
             await langfuse._send_to_langfuse([])
+
+
+class TestTraceContextManager:
+    @pytest.mark.asyncio
+    async def test_trace_noop_when_disabled(self) -> None:
+        langfuse.configure(None, None, enabled=False)
+
+        async with langfuse.trace("test.trace") as trace_id:
+            assert trace_id == ""
+
+    @pytest.mark.asyncio
+    async def test_trace_creates_span_and_yields_trace_id(self) -> None:
+        langfuse.configure("pk", "sk", enabled=True, send_prompt_content=False)
+
+        with patch("app.integrations.langfuse.fire_and_forget", new=AsyncMock()) as post:
+            async with langfuse.trace("test.trace") as trace_id:
+                assert len(trace_id) == 32
+
+        post.assert_awaited_once()
+        payload = post.await_args.args[2]
+        span = payload["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+        assert span["name"] == "test.trace"
+        attrs = {a["key"]: a["value"] for a in span["attributes"]}
+        assert attrs["langfuse.observation.type"]["stringValue"] == "span"
+
+    @pytest.mark.asyncio
+    async def test_trace_marks_error_on_exception(self) -> None:
+        langfuse.configure("pk", "sk", enabled=True)
+
+        with (
+            patch("app.integrations.langfuse.fire_and_forget", new=AsyncMock()) as post,
+            pytest.raises(ValueError, match="boom"),
+        ):
+            async with langfuse.trace("failing.trace"):
+                raise ValueError("boom")
+
+        post.assert_awaited_once()
+        payload = post.await_args.args[2]
+        span = payload["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+        assert span["status"]["code"] == 2  # ERROR
+
+
+class TestLogGeneration:
+    @pytest.mark.asyncio
+    async def test_log_generation_noop_when_disabled(self) -> None:
+        langfuse.configure(None, None, enabled=False)
+
+        with patch("app.integrations.langfuse.fire_and_forget", new=AsyncMock()) as post:
+            await langfuse.log_generation("trace-id", model="m2m100")
+
+        post.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_log_generation_sends_generation_span(self) -> None:
+        langfuse.configure("pk", "sk", enabled=True, send_prompt_content=False)
+
+        with patch("app.integrations.langfuse.fire_and_forget", new=AsyncMock()) as post:
+            await langfuse.log_generation(
+                "a" * 32,
+                model="m2m100-1.2b",
+                input_meta={"source_lang": "en", "char_count": 11},
+                output_meta={"target_lang": "de"},
+                latency_ms=150.0,
+                usage={"input_tokens": 5, "output_tokens": 3},
+            )
+
+        post.assert_awaited_once()
+        payload = post.await_args.args[2]
+        span = payload["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+        assert span["name"] == "generation.m2m100-1.2b"
+        attrs = {a["key"]: a["value"] for a in span["attributes"]}
+        assert attrs["langfuse.observation.type"]["stringValue"] == "generation"
+        assert attrs["gen_ai.request.model"]["stringValue"] == "m2m100-1.2b"
+        assert attrs["gen_ai.usage.input_tokens"]["intValue"] == "5"
+        assert attrs["gen_ai.usage.output_tokens"]["intValue"] == "3"
+        assert attrs["latency_ms"]["doubleValue"] == 150.0
+
+    @pytest.mark.asyncio
+    async def test_log_generation_strips_prompt_content_when_disabled(self) -> None:
+        langfuse.configure("pk", "sk", enabled=True, send_prompt_content=False)
+
+        with patch("app.integrations.langfuse.fire_and_forget", new=AsyncMock()) as post:
+            await langfuse.log_generation(
+                "a" * 32,
+                model="m2m100",
+                input_meta={"prompt": "sensitive text"},
+            )
+
+        payload = post.await_args.args[2]
+        span = payload["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+        attrs = {a["key"] for a in span["attributes"]}
+        # "gen_ai.input.prompt" should be stripped (contains "prompt" key)
+        assert "gen_ai.input.prompt" not in attrs
+
+
+class TestLogScore:
+    @pytest.mark.asyncio
+    async def test_log_score_noop_when_disabled(self) -> None:
+        langfuse.configure(None, None, enabled=False)
+
+        with patch("app.integrations.langfuse.fire_and_forget", new=AsyncMock()) as post:
+            await langfuse.log_score("trace-id", "accuracy", 0.95)
+
+        post.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_log_score_sends_score_span(self) -> None:
+        langfuse.configure("pk", "sk", enabled=True)
+
+        with patch("app.integrations.langfuse.fire_and_forget", new=AsyncMock()) as post:
+            await langfuse.log_score("a" * 32, "translation_accuracy", 0.92, comment="good")
+
+        post.assert_awaited_once()
+        payload = post.await_args.args[2]
+        span = payload["resourceSpans"][0]["scopeSpans"][0]["spans"][0]
+        assert span["name"] == "score.translation_accuracy"
+        attrs = {a["key"]: a["value"] for a in span["attributes"]}
+        assert attrs["langfuse.score.name"]["stringValue"] == "translation_accuracy"
+        assert attrs["langfuse.score.value"]["doubleValue"] == 0.92
+        assert attrs["langfuse.score.comment"]["stringValue"] == "good"

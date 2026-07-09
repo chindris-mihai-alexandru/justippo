@@ -69,7 +69,7 @@ _LANGFUSE_CONTENT_KEYS: frozenset[str] = frozenset(
         "langfuse.observation.output",
     ]
 )
-_CONTENT_KEY_SUBSTRING = ".content"
+_CONTENT_KEY_SUBSTRINGS: tuple[str, ...] = (".content", ".prompt", ".completion")
 
 
 def configure(
@@ -133,7 +133,7 @@ def _strip_pii_langfuse(attrs: dict[str, Any]) -> dict[str, Any]:
         lowered = key.lower()
         if lowered in _LANGFUSE_CONTENT_KEYS:
             continue
-        if _CONTENT_KEY_SUBSTRING in lowered:
+        if any(sub in lowered for sub in _CONTENT_KEY_SUBSTRINGS):
             continue
         stripped[key] = value
     return stripped
@@ -225,3 +225,157 @@ def observe_generation(
         return wrapper
 
     return decorator
+
+
+class trace:
+    """Async context manager that creates a parent Langfuse trace span.
+
+    Yields the trace_id so callers can pass it to log_generation() or
+    log_score() for child events. Reads the shared _current_trace_id
+    contextvar from otlp_builder if set by LaminarMiddleware, so both
+    dashboards show the same trace ID.
+
+    Usage:
+        async with trace("translate.request") as trace_id:
+            await log_generation(trace_id, model="m2m100-1.2b", ...)
+    """
+
+    def __init__(self, name: str, metadata: dict[str, Any] | None = None) -> None:
+        self._name = name
+        self._metadata = metadata or {}
+        self._trace_id: str | None = None
+        self._span_id: str | None = None
+        self._start_ns: int = 0
+        self._trace_token: Any = None
+        self._span_token: Any = None
+
+    async def __aenter__(self) -> str:
+        if not _enabled:
+            return ""
+
+        self._trace_id = _current_trace_id.get() or _new_trace_id()
+        self._span_id = _new_span_id()
+        self._trace_token = _current_trace_id.set(self._trace_id)
+        self._span_token = _current_span_id.set(self._span_id)
+        self._start_ns = time.time_ns()
+        return self._trace_id
+
+    async def __aexit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+        if not _enabled or not self._trace_id:
+            return
+
+        end_ns = time.time_ns()
+        status_code = 2 if exc_type else 1
+        attrs: dict[str, Any] = {
+            "langfuse.observation.type": "span",
+        }
+        attrs.update(self._metadata)
+        span = build_span(
+            name=self._name,
+            kind=SPAN_KIND_INTERNAL,
+            start_ns=self._start_ns,
+            end_ns=end_ns,
+            attributes=_strip_pii_langfuse(attrs),
+            trace_id=self._trace_id,
+            span_id=self._span_id or _new_span_id(),
+            status_code=status_code,
+        )
+        await _send_to_langfuse([span])
+        if self._trace_token is not None:
+            _current_trace_id.reset(self._trace_token)
+        if self._span_token is not None:
+            _current_span_id.reset(self._span_token)
+
+
+async def log_generation(
+    trace_id: str,
+    model: str,
+    input_meta: dict[str, Any] | None = None,
+    output_meta: dict[str, Any] | None = None,
+    latency_ms: float | None = None,
+    usage: dict[str, int] | None = None,
+) -> None:
+    """Log a generation event under a parent trace.
+
+    Creates a GENERATION-type span with gen_ai.usage attributes so
+    Langfuse auto-classifies it as an LLM call with token tracking.
+
+    Args:
+        trace_id: Parent trace ID (from trace() context manager).
+        model: Model name (e.g. "m2m100-1.2b").
+        input_meta: Metadata about the input (language, char_count).
+        output_meta: Metadata about the output (language, char_count).
+        latency_ms: Call latency in milliseconds.
+        usage: Token usage dict with input_tokens, output_tokens keys.
+    """
+    if not _enabled or not trace_id:
+        return
+
+    attrs: dict[str, Any] = {
+        "langfuse.observation.type": "generation",
+        "gen_ai.request.model": model,
+    }
+    if input_meta:
+        attrs.update({f"gen_ai.input.{k}": v for k, v in input_meta.items()})
+    if output_meta:
+        attrs.update({f"gen_ai.output.{k}": v for k, v in output_meta.items()})
+    if latency_ms is not None:
+        attrs["latency_ms"] = latency_ms
+    if usage:
+        if "input_tokens" in usage:
+            attrs["gen_ai.usage.input_tokens"] = usage["input_tokens"]
+        if "output_tokens" in usage:
+            attrs["gen_ai.usage.output_tokens"] = usage["output_tokens"]
+
+    parent_span_id = _current_span_id.get()
+    span = build_span(
+        name=f"generation.{model}",
+        kind=SPAN_KIND_INTERNAL,
+        start_ns=time.time_ns(),
+        end_ns=time.time_ns(),
+        attributes=_strip_pii_langfuse(attrs),
+        trace_id=trace_id,
+        span_id=_new_span_id(),
+        parent_span_id=parent_span_id,
+    )
+    await _send_to_langfuse([span])
+
+
+async def log_score(
+    trace_id: str,
+    name: str,
+    value: float,
+    comment: str | None = None,
+) -> None:
+    """Attach a numeric score to a trace for evaluation pipelines.
+
+    Creates a span with langfuse.score attributes so Langfuse renders
+    it as a score in the evaluation UI.
+
+    Args:
+        trace_id: Trace ID to attach the score to.
+        name: Score name (e.g. "translation_accuracy").
+        value: Numeric score value.
+        comment: Optional comment.
+    """
+    if not _enabled or not trace_id:
+        return
+
+    attrs: dict[str, Any] = {
+        "langfuse.score.name": name,
+        "langfuse.score.value": value,
+        "langfuse.score.datatype": "numeric",
+    }
+    if comment:
+        attrs["langfuse.score.comment"] = comment
+
+    span = build_span(
+        name=f"score.{name}",
+        kind=SPAN_KIND_INTERNAL,
+        start_ns=time.time_ns(),
+        end_ns=time.time_ns(),
+        attributes=_strip_pii_langfuse(attrs),
+        trace_id=trace_id,
+        span_id=_new_span_id(),
+    )
+    await _send_to_langfuse([span])
