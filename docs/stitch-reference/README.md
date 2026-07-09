@@ -1,11 +1,9 @@
 # Stitch Reference — EvidenceEU Design System
 
-**Source:** Karen's Stitch project `14853395309297419919`
-**Converted:** 2026-07-02 via HolyStitch (zero AI tokens)
-**Screens:** 88 (77 desktop + 12 mobile + 1 design tokens)
+> **Source of Truth (revamp):** EvidenceEU Enterprise Design System Stitch project **`16375579204261083556`** (Mihai's project, 105 screens). Use this for the UI/UX revamp — see `docs/frontend-revamp-guide.md`.
+> **Legacy/Archived:** Karen's Stitch project `14853395309297419919` (88 screens, converted 2026-07-02 via HolyStitch). Kept only as a historical visual reference; **do NOT use this ID as the source for new work** — the revamp builds from `16375579204261083556`.
 
-**Additional Reference:** EvidenceEU Enterprise Design System Stitch project `16375579204261083556`
-**Screenshots:** `generated/` directory (105 PNG files)
+**Screenshots (canonical):** `generated/` directory (105 PNG files from `16375579204261083556`)
 
 ---
 
@@ -13,8 +11,8 @@
 
 This directory contains two sets of design references:
 
-1. **HolyStitch conversion** of Karen's Stitch project → React/Next.js (`stitch-source/`, `screenshots/`)
-2. **Screenshots** from the EvidenceEU Enterprise Design System Stitch project (`generated/`)
+1. **HolyStitch conversion** of Karen's legacy Stitch project `14853395309297419919` → React/Next.js (`stitch-source/`, `screenshots/`). *Archived historical reference only.*
+2. **Screenshots** from the canonical EvidenceEU Enterprise Design System Stitch project `16375579204261083556` (`generated/`) — **use this for new work.**
 
 ### Files
 
