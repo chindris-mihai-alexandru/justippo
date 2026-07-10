@@ -3,13 +3,37 @@
 import styles from "./CompareView.module.css";
 import { useCompareState } from "@/hooks/useCompareState";
 import { Badge } from "@/components/atoms";
+import { useEffect, useState } from "react";
 
 interface CompareViewProps {
   readonly className?: string;
 }
 
 export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
-  const { status, blocks } = useCompareState();
+  const { status, blocks, compare } = useCompareState();
+  const [isClient, setIsClient] = useState(false);
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    if (isClient && status === "empty") {
+      try {
+        const raw = sessionStorage.getItem("evidence-eu-compare-data");
+        if (raw) {
+          const data = JSON.parse(raw);
+          if (data.blocks && data.blocks.length > 0) {
+            const source = data.blocks.map((b: { sourceText: string }) => b.sourceText).join("\n\n");
+            const target = data.blocks.map((b: { targetText: string }) => b.targetText).join("\n\n");
+            compare(source, target);
+          }
+        }
+      } catch {
+        // ignore parse errors
+      }
+    }
+  }, [isClient, status, compare]);
 
   if (status === "loading") {
     return (
@@ -25,8 +49,8 @@ export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
         <h1 className={styles.heading}>Document Comparison</h1>
         <div className={styles.diffList}>
           {blocks.map((block, i) => (
-            <div key={i} className={`${styles.block} ${styles[block.type]}`}>
-              <Badge variant={block.type === "unchanged" ? "default" : block.type === "added" ? "success" : block.type === "removed" ? "error" : "warning"}>
+            <div key={i} className={`${styles.block} ${styles[block.type]}`} data-testid="compare-block" tabIndex={0}>
+              <Badge variant={block.type === "unchanged" ? "default" : block.type === "added" ? "success" : block.type === "removed" ? "error" : "warning"} data-testid={`compare-badge-${block.type}`}>
                 {block.type}
               </Badge>
               <p className={styles.blockText}>{block.sourceText}</p>
@@ -40,7 +64,6 @@ export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
     );
   }
 
-  // Empty state
   return (
     <div className={`${styles.container} ${className}`}>
       <div className={styles.centerState}>

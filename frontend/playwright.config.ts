@@ -12,7 +12,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: CI,
   retries: CI ? 2 : 0,
-  workers: CI ? 4 : undefined,
+  workers: CI ? 4 : 2,
   reporter: [["list"], ["html", { outputFolder: "playwright-report" }]],
   use: {
     baseURL: BASE_URL,

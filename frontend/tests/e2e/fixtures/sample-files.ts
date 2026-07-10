@@ -16,16 +16,15 @@ import type { Page } from "@playwright/test";
 
 /** Set an oversized PDF (16 MB) — triggers client-side size rejection */
 export async function setOversizedFile(page: Page): Promise<void> {
-  await page.waitForTimeout(500); // Wait for React hydration
+  await page.waitForTimeout(500);
   await page.locator('input[type="file"]').setInputFiles({
     name: "oversized.pdf",
     mimeType: "application/pdf",
     buffer: Buffer.alloc(16 * 1024 * 1024),
   });
-  // Wait for the error text to appear
   await page.waitForFunction(
     () => {
-      const el = document.querySelector(".errorText");
+      const el = document.querySelector('[data-testid="upload-error"]');
       return el && el.textContent && el.textContent.trim().length > 0;
     },
     { timeout: 10_000 }
@@ -34,16 +33,15 @@ export async function setOversizedFile(page: Page): Promise<void> {
 
 /** Set an unsupported file type — triggers client-side type rejection */
 export async function setUnsupportedFile(page: Page): Promise<void> {
-  await page.waitForTimeout(500); // Wait for React hydration
+  await page.waitForTimeout(500);
   await page.locator('input[type="file"]').setInputFiles({
     name: "document.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("plain text content"),
   });
-  // Wait for the error text to appear
   await page.waitForFunction(
     () => {
-      const el = document.querySelector(".errorText");
+      const el = document.querySelector('[data-testid="upload-error"]');
       return el && el.textContent && el.textContent.trim().length > 0;
     },
     { timeout: 10_000 }

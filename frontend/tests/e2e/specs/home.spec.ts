@@ -1,31 +1,29 @@
 import { test, expect } from "@playwright/test";
-import { HomePage } from "../pages/home-page";
 
 test.describe("Home page", () => {
-  test("renders headline and search bar", async ({ page }) => {
-    const home = new HomePage(page);
-    await home.goto();
-    await expect(home.headline).toBeVisible();
-    await expect(home.searchInput).toBeVisible();
-    await expect(home.searchSubmit).toBeDisabled();
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/api/v1/health/**", (route) =>
+      route.fulfill({ status: 200, json: { status: "healthy" } })
+    );
   });
 
-  test("search navigates to search page with query", async ({ page }) => {
-    const home = new HomePage(page);
-    await home.goto();
-    await home.search("EU patient rights directive");
-    await expect(page).toHaveURL(/\/search\?q=/);
+  test("renders headline and CTA links", async ({ page }) => {
+    await page.goto("/");
+    const headline = page.locator("h1");
+    await expect(headline).toBeVisible();
+    await expect(page.getByRole("link", { name: "Upload a Document" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Search Corpus" })).toBeVisible();
   });
 
-  test("example query buttons populate the search input", async ({ page }) => {
-    const home = new HomePage(page);
-    await home.goto();
-    const firstQuery = home.exampleQueries.first();
-    const queryText = await firstQuery.textContent();
-    await expect(async () => {
-      await firstQuery.click();
-      await expect(home.searchInput).toHaveValue(queryText ?? "");
-    }).toPass({ timeout: 10_000 });
-    await expect(home.searchSubmit).toBeEnabled();
+  test("Upload CTA navigates to /upload", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Upload a Document" }).click();
+    await expect(page).toHaveURL(/\/upload/);
+  });
+
+  test("Search CTA navigates to /search", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("link", { name: "Search Corpus" }).click();
+    await expect(page).toHaveURL(/\/search/);
   });
 });

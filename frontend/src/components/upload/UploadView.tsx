@@ -4,7 +4,15 @@ import styles from "./UploadView.module.css";
 import { useUploadState } from "@/hooks/useUploadState";
 import { useDragAndDrop } from "@/hooks/useDragAndDrop";
 import { Button, Spinner, Badge } from "@/components/atoms";
-import { useRef } from "react";
+import { useRef, useState, useCallback } from "react";
+
+const MAX_SIZE_BYTES = 15 * 1024 * 1024;
+const ALLOWED_TYPES = [
+  "application/pdf",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "image/png",
+  "image/jpeg",
+];
 
 interface UploadViewProps {
   readonly className?: string;
@@ -15,6 +23,25 @@ export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
   const { isDragging, file, onDragEnter, onDragLeave, onDragOver, onDrop, onFileSelect, clearFile } = useDragAndDrop();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const langRef = useRef<HTMLSelectElement>(null);
+  const [fileError, setFileError] = useState<string | null>(null);
+
+  const validateFile = useCallback((f: File): string | null => {
+    if (f.size > MAX_SIZE_BYTES) {
+      return `File size is ${Math.round(f.size / 1024 / 1024)} MB, which is above the 15 MB limit.`;
+    }
+    if (!ALLOWED_TYPES.includes(f.type)) {
+      return `"${f.name}" is not a supported file type. Please upload PDF, DOCX, PNG, or JPEG.`;
+    }
+    return null;
+  }, []);
+
+  const handleFileSelect = useCallback((f: File) => {
+    const err = validateFile(f);
+    setFileError(err);
+    if (!err) {
+      onFileSelect(f);
+    }
+  }, [validateFile, onFileSelect]);
 
   const handleUpload = () => {
     if (file) {
@@ -24,7 +51,13 @@ export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const selected = e.target.files?.[0];
-    if (selected) onFileSelect(selected);
+    if (selected) handleFileSelect(selected);
+  };
+
+  const handleDrop = (e: React.DragEvent) => {
+    onDrop(e);
+    const dropped = e.dataTransfer.files[0];
+    if (dropped) handleFileSelect(dropped);
   };
 
   if (status === "loading") {
@@ -42,7 +75,7 @@ export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
     return (
       <div className={`${styles.container} ${className}`}>
         <div className={styles.centerState} role="alert">
-          <p className={styles.errorText}>{error}</p>
+          <p className={styles.errorText} data-testid="upload-error">{error}</p>
           <Button variant="primary" onClick={reset}>Try Again</Button>
         </div>
       </div>
@@ -87,15 +120,15 @@ export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
     );
   }
 
-  // Empty state — dropzone
   return (
     <div className={`${styles.container} ${className}`}>
       <div
         className={`${styles.dropzone} ${isDragging ? styles.dragging : ""}`}
+        data-testid="upload-dropzone"
         onDragEnter={onDragEnter}
         onDragLeave={onDragLeave}
         onDragOver={onDragOver}
-        onDrop={onDrop}
+        onDrop={handleDrop}
       >
         <p className={styles.dropText}>
           {file ? file.name : "Drag & drop your document here"}
@@ -113,11 +146,14 @@ export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
         </Button>
         <p className={styles.hint}>PDF, DOCX, PNG · Max 15 MB</p>
       </div>
-      {file && (
+      {fileError && (
+        <p className={styles.errorText} data-testid="upload-error">{fileError}</p>
+      )}
+      {file && !fileError && (
         <div className={styles.fileActions}>
           <label className={styles.langLabel}>
             Target language:
-            <select ref={langRef} className={styles.langSelect} defaultValue="de">
+            <select ref={langRef} className={styles.langSelect} data-testid="upload-lang-select" defaultValue="de">
               <option value="en">English</option>
               <option value="de">German</option>
               <option value="fr">French</option>

@@ -3,6 +3,8 @@
 import styles from "./SearchView.module.css";
 import { useSearchSSE } from "@/hooks/useSearchSSE";
 import { Input, Button, Spinner, Badge } from "@/components/atoms";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 
 interface SearchViewProps {
   readonly className?: string;
@@ -10,12 +12,29 @@ interface SearchViewProps {
 
 export function SearchView({ className = "" }: Readonly<SearchViewProps>) {
   const { results, status, error, retry, search, reset } = useSearchSSE();
+  const searchParams = useSearchParams();
+  const [isClient, setIsClient] = useState(false);
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    setIsClient(true);
+  }, []);
+
+  useEffect(() => {
+    if (isClient) {
+      const q = searchParams.get("q");
+      if (q) {
+        setQuery(q);
+        search(q);
+      }
+    }
+  }, [isClient, searchParams, search]);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const formData = new FormData(e.currentTarget);
-    const query = (formData.get("q") as string) ?? "";
-    search(query);
+    if (query.trim()) {
+      search(query);
+    }
   };
 
   return (
@@ -28,6 +47,8 @@ export function SearchView({ className = "" }: Readonly<SearchViewProps>) {
           placeholder="Search your documents..."
           aria-label="Search query"
           className={styles.searchInput}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
         />
         <Button type="submit" variant="primary">
           Search
@@ -50,11 +71,13 @@ export function SearchView({ className = "" }: Readonly<SearchViewProps>) {
       )}
 
       {status === "error" && (
-        <div className={styles.errorState} role="alert">
+        <div className={styles.errorState} role="alert" data-testid="search-error-box">
           <p className={styles.errorText}>{error}</p>
-          <Button variant="primary" size="sm" onClick={retry}>
-            Retry
-          </Button>
+          <span data-testid="search-retry">
+            <Button variant="primary" size="sm" onClick={retry}>
+              Retry
+            </Button>
+          </span>
         </div>
       )}
 
@@ -65,17 +88,19 @@ export function SearchView({ className = "" }: Readonly<SearchViewProps>) {
       )}
 
       {status === "success" && results.length > 0 && (
-        <ul className={styles.resultsList} aria-label="Search results">
-          {results.map((result) => (
-            <li key={result.id} className={styles.resultCard}>
-              <div className={styles.resultHeader}>
-                <Badge variant="info">{result.type}</Badge>
-                <span className={styles.rank}>Rank {result.rank}</span>
-              </div>
-              <p className={styles.resultText}>{result.text}</p>
-            </li>
-          ))}
-        </ul>
+        <div data-testid="search-answer">
+          <ul className={styles.resultsList} aria-label="Search results" data-testid="search-source-list">
+            {results.map((result) => (
+              <li key={result.id} className={styles.resultCard} data-testid="search-source-card">
+                <div className={styles.resultHeader}>
+                  <Badge variant="info">{result.type}</Badge>
+                  <span className={styles.rank}>Rank {result.rank}</span>
+                </div>
+                <p className={styles.resultText}>{result.text}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

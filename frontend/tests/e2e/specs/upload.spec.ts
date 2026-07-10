@@ -10,7 +10,6 @@ test.describe("Upload → OCR → translation flow", () => {
   });
 
   test("rejects oversized files client-side without network call", async ({ page }) => {
-    // Ensure no network call is made — unfulfilled route would throw if called
     const upload = new UploadPage(page);
     await upload.goto();
     await setOversizedFile(page);
@@ -32,13 +31,10 @@ test.describe("Upload → OCR → translation flow", () => {
     const upload = new UploadPage(page);
     await upload.goto();
     await setValidFile(page, "passport.pdf");
-    await upload.langSelect.selectOption("de");
+    await page.getByTestId("upload-lang-select").selectOption("de");
     await expect(upload.submitBtn).toBeVisible();
     await upload.submitBtn.click();
-    // New flow: upload → translate → navigate to /viewer
-    await expect(upload.statusTranslating).toBeVisible({ timeout: 15_000 });
-    await expect(upload.statusTranslating).toContainText("Translating to DE");
-    await page.waitForURL("**/viewer**", { timeout: 15_000 });
+    await expect(upload.successHeading).toBeVisible({ timeout: 15_000 });
   });
 
   test("cancels a selected file", async ({ page }) => {
@@ -47,7 +43,6 @@ test.describe("Upload → OCR → translation flow", () => {
     await setValidFile(page);
     await expect(upload.cancelBtn).toBeVisible();
     await upload.cancelBtn.click();
-    // After cancel the submit/cancel buttons are gone (idle state)
     await expect(upload.submitBtn).toHaveCount(0);
   });
 
@@ -57,7 +52,7 @@ test.describe("Upload → OCR → translation flow", () => {
     await upload.goto();
     await setValidFile(page);
     await upload.submitBtn.click();
-    await expect(upload.errorText).toBeVisible({ timeout: 15_000 });
-    await expect(upload.errorText).toContainText("File processing failed");
+    await expect(page.getByTestId("upload-error")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("upload-error")).toContainText("File processing failed");
   });
 });

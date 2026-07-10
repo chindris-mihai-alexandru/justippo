@@ -1,9 +1,6 @@
 import type { Page, Locator } from "@playwright/test";
 import { expect } from "@playwright/test";
 
-/**
- * Page Object: Upload page (/upload)
- */
 export class UploadPage {
   readonly page: Page;
   readonly dropZone: Locator;
@@ -20,16 +17,16 @@ export class UploadPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.dropZone = page.locator(".dropzone");
+    this.dropZone = page.getByTestId("upload-dropzone");
     this.fileInput = page.locator('input[type="file"]');
-    this.langSelect = page.locator("select[defaultvalue='de']");
+    this.langSelect = page.getByTestId("upload-lang-select");
     this.submitBtn = page.locator('button:has-text("Upload for Analysis")');
     this.cancelBtn = page.locator('button:has-text("Cancel")');
-    this.errorText = page.locator(".errorText");
+    this.errorText = page.getByTestId("upload-error");
     this.statusUploading = page.locator("text=Uploading and extracting text");
     this.statusTranslating = page.locator("text=Translating to DE");
     this.successHeading = page.locator("text=Document Processed");
-    this.pagesTable = page.locator(".pagesTable");
+    this.pagesTable = page.locator("table");
     this.uploadAnotherBtn = page.locator('button:has-text("Upload Another")');
   }
 
@@ -38,9 +35,7 @@ export class UploadPage {
   }
 
   async uploadFile(fileName: string): Promise<void> {
-    // Use the hidden file input
     const fileInput = this.page.locator('input[type="file"]');
-    // Create a mock file
     await fileInput.setInputFiles({
       name: fileName,
       mimeType: "application/pdf",

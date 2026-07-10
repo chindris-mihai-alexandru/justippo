@@ -9,6 +9,7 @@ interface InputProps {
   readonly required?: boolean;
   readonly "aria-label"?: string;
   readonly "aria-describedby"?: string;
+  readonly "data-testid"?: string;
   readonly onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   readonly onFocus?: () => void;
   readonly onBlur?: () => void;
@@ -24,6 +25,7 @@ export function Input({
   required = false,
   "aria-label": ariaLabel,
   "aria-describedby": ariaDescribedBy,
+  "data-testid": testId,
   onChange,
   onFocus,
   onBlur,
@@ -39,6 +41,7 @@ export function Input({
       required={required}
       aria-label={ariaLabel}
       aria-describedby={ariaDescribedBy}
+      data-testid={testId}
       onChange={onChange}
       onFocus={onFocus}
       onBlur={onBlur}

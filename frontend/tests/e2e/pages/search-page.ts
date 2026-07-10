@@ -1,8 +1,5 @@
 import type { Page, Locator } from "@playwright/test";
 
-/**
- * Page Object: Search page (/search)
- */
 export class SearchPage {
   readonly page: Page;
   readonly searchInput: Locator;
@@ -21,15 +18,15 @@ export class SearchPage {
     this.page = page;
     this.searchInput = page.locator("#search-input");
     this.searchSubmit = page.locator('form[role="search"] button[type="submit"]');
-    this.answerBlock = page.locator('[data-testid="search-answer"]');
-    this.sourceList = page.locator('[data-testid="search-source-list"]');
-    this.sourceCards = page.locator('[data-testid="search-source-card"]');
-    this.errorBox = page.locator('[data-testid="search-error-box"]');
-    this.retryButton = page.locator("#search-retry");
+    this.answerBlock = page.getByTestId("search-answer");
+    this.sourceList = page.getByTestId("search-source-list");
+    this.sourceCards = page.getByTestId("search-source-card");
+    this.errorBox = page.getByTestId("search-error-box");
+    this.retryButton = page.getByTestId("search-retry");
     this.resultsHeader = page.locator('[data-testid="search-results-header"]');
-    this.emptyState = page.locator('.emptyState .emptyText');
+    this.emptyState = page.locator('[role="status"]');
     this.loadingState = page.locator('[role="status"]');
-    this.resultCards = page.locator('.resultCard');
+    this.resultCards = page.getByTestId("search-source-card");
   }
 
   async goto(query?: string): Promise<void> {

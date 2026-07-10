@@ -3,7 +3,7 @@
 import styles from "./TranslationView.module.css";
 import { useTranslationState } from "@/hooks/useTranslationState";
 import { Button, Spinner, Badge } from "@/components/atoms";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 
 interface TranslationViewProps {
   readonly className?: string;
@@ -31,7 +31,7 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
       ? JSON.parse(sessionStorage.getItem("evidence-eu-document-data") || "{}")
       : {};
   const filename = documentData.filename || "Document";
-  const sourcePages = documentData.sourcePages || [];
+  const sourcePages = useMemo(() => documentData.sourcePages || [], [documentData.sourcePages]);
   const documentId = documentData.documentId || "";
   const sourceLang = documentData.sourceLang || "en";
 

@@ -9,6 +9,7 @@ interface ButtonProps {
   readonly onClick?: () => void;
   readonly className?: string;
   readonly "aria-label"?: string;
+  readonly "data-testid"?: string;
 }
 
 export function Button({
@@ -20,6 +21,7 @@ export function Button({
   onClick,
   className = "",
   "aria-label": ariaLabel,
+  "data-testid": testId,
 }: Readonly<ButtonProps>) {
   return (
     <button
@@ -27,6 +29,7 @@ export function Button({
       disabled={disabled}
       onClick={onClick}
       aria-label={ariaLabel}
+      data-testid={testId}
       className={`${styles.button} ${styles[variant]} ${styles[size]} ${className}`}
     >
       {children}
