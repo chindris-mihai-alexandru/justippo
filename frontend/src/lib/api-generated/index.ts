@@ -198,10 +198,7 @@ export async function searchDocuments(
  * Caller must attach 'result', 'done', and 'error' event listeners.
  * Callers should call `.close()` on the returned EventSource when done.
  */
-export function searchStream(
-  query: string,
-  headers?: Record<string, string>
-): EventSource {
+export function searchStream(query: string, headers?: Record<string, string>): EventSource {
   const params = new URLSearchParams({ q: query });
   const url = `${API_BASE}/api/v1/search/stream?${params.toString()}`;
 
@@ -209,9 +206,7 @@ export function searchStream(
   return es;
 }
 
-export async function checkHealth(
-  headers?: Record<string, string>
-): Promise<HealthStatus> {
+export async function checkHealth(headers?: Record<string, string>): Promise<HealthStatus> {
   const res = await fetch(`${API_BASE}/api/v1/health/`, {
     signal: AbortSignal.timeout(5000),
     headers: { ...headers },
@@ -224,9 +219,7 @@ export async function checkHealth(
   return res.json();
 }
 
-export async function checkReadiness(
-  headers?: Record<string, string>
-): Promise<HealthStatus> {
+export async function checkReadiness(headers?: Record<string, string>): Promise<HealthStatus> {
   const res = await fetch(`${API_BASE}/api/v1/health/ready`, {
     signal: AbortSignal.timeout(5000),
     headers: { ...headers },
@@ -239,9 +232,7 @@ export async function checkReadiness(
   return res.json();
 }
 
-export async function checkPipeline(
-  headers?: Record<string, string>
-): Promise<PipelineStatus> {
+export async function checkPipeline(headers?: Record<string, string>): Promise<PipelineStatus> {
   const res = await fetch(`${API_BASE}/api/v1/health/pipeline`, {
     signal: AbortSignal.timeout(5000),
     headers: { ...headers },
