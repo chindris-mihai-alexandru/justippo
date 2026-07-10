@@ -41,13 +41,23 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
           </a>
         </div>
         <nav className={styles.links} aria-label="Main navigation">
-          <a href="/search" className={styles.navLink}>Search</a>
-          <a href="/upload" className={styles.navLink}>Upload</a>
-          <a href="/translation" className={styles.navLink}>Translate</a>
+          <a href="/search" className={styles.navLink}>
+            Search
+          </a>
+          <a href="/upload" className={styles.navLink}>
+            Upload
+          </a>
+          <a href="/translation" className={styles.navLink}>
+            Translate
+          </a>
           {isAuthenticated && (
             <>
-              <a href="/dashboard" className={styles.navLink}>Dashboard</a>
-              <a href="/exchange" className={styles.navLink}>Exchange</a>
+              <a href="/dashboard" className={styles.navLink}>
+                Dashboard
+              </a>
+              <a href="/exchange" className={styles.navLink}>
+                Exchange
+              </a>
             </>
           )}
         </nav>
@@ -57,7 +67,12 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
               Sign out
             </Button>
           ) : (
-            <Button variant="primary" size="sm" onClick={() => setLoginOpen(true)} data-testid="nav-btn-login">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setLoginOpen(true)}
+              data-testid="nav-btn-login"
+            >
               Sign in
             </Button>
           )}

@@ -12,9 +12,13 @@ describe("useCompareState", () => {
   it("computes diff and transitions to success", async () => {
     vi.useFakeTimers();
     const { result } = renderHook(() => useCompareState());
-    act(() => { result.current.compare("Hello World", "Hello Earth"); });
+    act(() => {
+      result.current.compare("Hello World", "Hello Earth");
+    });
     expect(result.current.status).toBe("loading");
-    act(() => { vi.runAllTimers(); });
+    act(() => {
+      vi.runAllTimers();
+    });
     expect(result.current.status).toBe("success");
     expect(result.current.blocks.length).toBeGreaterThan(0);
     vi.useRealTimers();
@@ -23,9 +27,15 @@ describe("useCompareState", () => {
   it("reset clears state", async () => {
     vi.useFakeTimers();
     const { result } = renderHook(() => useCompareState());
-    act(() => { result.current.compare("a", "b"); });
-    act(() => { vi.runAllTimers(); });
-    act(() => { result.current.reset(); });
+    act(() => {
+      result.current.compare("a", "b");
+    });
+    act(() => {
+      vi.runAllTimers();
+    });
+    act(() => {
+      result.current.reset();
+    });
     expect(result.current.status).toBe("empty");
     vi.useRealTimers();
   });

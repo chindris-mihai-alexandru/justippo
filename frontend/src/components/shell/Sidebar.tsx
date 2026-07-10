@@ -27,13 +27,7 @@ export function Sidebar({ isOpen, onClose }: Readonly<SidebarProps>) {
 
   return (
     <>
-      {isOpen && (
-        <div
-          className={styles.overlay}
-          onClick={onClose}
-          aria-hidden="true"
-        />
-      )}
+      {isOpen && <div className={styles.overlay} onClick={onClose} aria-hidden="true" />}
       <aside
         className={`${styles.sidebar} ${isOpen ? styles.open : ""}`}
         aria-label="Sidebar navigation"

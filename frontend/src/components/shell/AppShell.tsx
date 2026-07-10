@@ -25,7 +25,12 @@ export function AppShell({ children }: Readonly<AppShellProps>) {
       <Footer />
       <BottomNav />
       {/* aria-live region for SSE streaming updates (TRACK B will populate) */}
-      <div aria-live="polite" aria-atomic="false" className={styles.srOnly} id="sse-announcements" />
+      <div
+        aria-live="polite"
+        aria-atomic="false"
+        className={styles.srOnly}
+        id="sse-announcements"
+      />
     </div>
   );
 }

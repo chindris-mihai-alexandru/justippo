@@ -21,7 +21,9 @@ export function ExchangeView({ className = "" }: Readonly<ExchangeViewProps>) {
       <div className={`${styles.container} ${className}`}>
         <div className={styles.centerState}>
           <h1 className={styles.heading}>Document Exchange</h1>
-          <p className={styles.stateText}>No exchange room yet. Create one to securely share documents.</p>
+          <p className={styles.stateText}>
+            No exchange room yet. Create one to securely share documents.
+          </p>
           <Button variant="primary">Create Room</Button>
         </div>
       </div>

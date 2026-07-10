@@ -5,7 +5,13 @@ import { AuthProvider } from "@/context/AuthContext";
 const meta: Meta<typeof NavigationBar> = {
   title: "Shell/NavigationBar",
   component: NavigationBar,
-  decorators: [(Story) => <AuthProvider><Story /></AuthProvider>],
+  decorators: [
+    (Story) => (
+      <AuthProvider>
+        <Story />
+      </AuthProvider>
+    ),
+  ],
   tags: ["autodocs"],
 };
 

@@ -5,7 +5,13 @@ import { AuthProvider } from "@/context/AuthContext";
 const meta: Meta<typeof AppShell> = {
   title: "Shell/AppShell",
   component: AppShell,
-  decorators: [(Story) => <AuthProvider><Story /></AuthProvider>],
+  decorators: [
+    (Story) => (
+      <AuthProvider>
+        <Story />
+      </AuthProvider>
+    ),
+  ],
   tags: ["autodocs"],
 };
 

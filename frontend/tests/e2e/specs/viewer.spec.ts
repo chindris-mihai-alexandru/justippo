@@ -144,9 +144,7 @@ test.describe("Multilingual Output Viewer", () => {
         json: {
           job_id: "job-trunc-001",
           status: "done",
-          translated_pages: [
-            { page: 1, text: "Only page 1 translated. [truncated for demo]" },
-          ],
+          translated_pages: [{ page: 1, text: "Only page 1 translated. [truncated for demo]" }],
         },
       });
     });

@@ -8,8 +8,15 @@ export function Footer() {
           &copy; 2026 EvidenceEU &mdash; Multilingual Document Intelligence
         </p>
         <nav className={styles.links} aria-label="Footer navigation">
-          <a href="/settings" className={styles.link}>Settings</a>
-          <a href="https://github.com/mchindris/evidence-eu" className={styles.link} target="_blank" rel="noopener noreferrer">
+          <a href="/settings" className={styles.link}>
+            Settings
+          </a>
+          <a
+            href="https://github.com/mchindris/evidence-eu"
+            className={styles.link}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
             GitHub
           </a>
         </nav>

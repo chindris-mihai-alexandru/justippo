@@ -57,9 +57,7 @@ export function SearchView({ className = "" }: Readonly<SearchViewProps>) {
 
       {status === "empty" && (
         <div className={styles.emptyState}>
-          <p className={styles.emptyText}>
-            Start typing to search your legal document corpus.
-          </p>
+          <p className={styles.emptyText}>Start typing to search your legal document corpus.</p>
         </div>
       )}
 
@@ -89,7 +87,11 @@ export function SearchView({ className = "" }: Readonly<SearchViewProps>) {
 
       {status === "success" && results.length > 0 && (
         <div data-testid="search-answer">
-          <ul className={styles.resultsList} aria-label="Search results" data-testid="search-source-list">
+          <ul
+            className={styles.resultsList}
+            aria-label="Search results"
+            data-testid="search-source-list"
+          >
             {results.map((result) => (
               <li key={result.id} className={styles.resultCard} data-testid="search-source-card">
                 <div className={styles.resultHeader}>

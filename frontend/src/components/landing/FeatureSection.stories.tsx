@@ -12,8 +12,20 @@ type Story = StoryObj<typeof FeatureSection>;
 
 const mockFeatures = [
   { id: "upload", headline: "Upload", description: "Drop docs.", stat: "98%", statLabel: "OCR" },
-  { id: "translate", headline: "Translate", description: "AI translate.", stat: "3", statLabel: "Languages" },
-  { id: "search", headline: "Search", description: "RAG search.", stat: "<3s", statLabel: "Latency" },
+  {
+    id: "translate",
+    headline: "Translate",
+    description: "AI translate.",
+    stat: "3",
+    statLabel: "Languages",
+  },
+  {
+    id: "search",
+    headline: "Search",
+    description: "RAG search.",
+    stat: "<3s",
+    statLabel: "Latency",
+  },
 ];
 
 export const Default: Story = { args: { features: mockFeatures } };

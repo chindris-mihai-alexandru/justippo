@@ -54,7 +54,9 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
 
   const renderToolbar = () => (
     <div className={styles.toolbar} data-testid="viewer-toolbar">
-      <h1 className={styles.title} data-testid="viewer-title">Document Viewer</h1>
+      <h1 className={styles.title} data-testid="viewer-title">
+        Document Viewer
+      </h1>
       <div className={styles.filename} data-testid="viewer-filename">
         {filename}
       </div>
@@ -65,7 +67,9 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
         aria-label="Target language"
       >
         {LANGUAGES.map((l) => (
-          <option key={l.code} value={l.code}>{l.label}</option>
+          <option key={l.code} value={l.code}>
+            {l.label}
+          </option>
         ))}
       </select>
     </div>
@@ -88,7 +92,9 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
       <div className={`${styles.container} ${className}`} data-testid="viewer-panels" role="alert">
         <div className={styles.centerState}>
           <p className={styles.errorText}>{error}</p>
-          <Button variant="primary" onClick={reset}>Try Again</Button>
+          <Button variant="primary" onClick={reset}>
+            Try Again
+          </Button>
         </div>
       </div>
     );
@@ -110,13 +116,19 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
             <div key={page.page} className={styles.pageRow}>
               <div className={styles.panel} data-testid="viewer-panel-original">
                 <Badge variant="info">Page {page.page} — Original</Badge>
-                <p className={styles.pageText} data-testid={`viewer-panel-original-text-${page.page}`}>
+                <p
+                  className={styles.pageText}
+                  data-testid={`viewer-panel-original-text-${page.page}`}
+                >
                   {sourcePages?.[page.page - 1]?.text || "Source text not available"}
                 </p>
               </div>
               <div className={styles.panel} lang={targetLang} data-testid="viewer-panel-translated">
                 <Badge variant="success">Translated ({targetLang})</Badge>
-                <p className={styles.pageText} data-testid={`viewer-panel-translated-text-${page.page}`}>
+                <p
+                  className={styles.pageText}
+                  data-testid={`viewer-panel-translated-text-${page.page}`}
+                >
                   {page.text}
                 </p>
               </div>
@@ -135,7 +147,12 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
         <p className={styles.stateText}>
           No document loaded. Upload a document first to translate it.
         </p>
-        <Button variant="primary" onClick={() => { window.location.href = "/upload"; }}>
+        <Button
+          variant="primary"
+          onClick={() => {
+            window.location.href = "/upload";
+          }}
+        >
           Upload Document
         </Button>
       </div>

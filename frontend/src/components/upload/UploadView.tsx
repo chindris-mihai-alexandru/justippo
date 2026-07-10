@@ -20,7 +20,16 @@ interface UploadViewProps {
 
 export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
   const { status, result, error, upload, reset } = useUploadState();
-  const { isDragging, file, onDragEnter, onDragLeave, onDragOver, onDrop, onFileSelect, clearFile } = useDragAndDrop();
+  const {
+    isDragging,
+    file,
+    onDragEnter,
+    onDragLeave,
+    onDragOver,
+    onDrop,
+    onFileSelect,
+    clearFile,
+  } = useDragAndDrop();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const langRef = useRef<HTMLSelectElement>(null);
   const [fileError, setFileError] = useState<string | null>(null);
@@ -35,13 +44,16 @@ export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
     return null;
   }, []);
 
-  const handleFileSelect = useCallback((f: File) => {
-    const err = validateFile(f);
-    setFileError(err);
-    if (!err) {
-      onFileSelect(f);
-    }
-  }, [validateFile, onFileSelect]);
+  const handleFileSelect = useCallback(
+    (f: File) => {
+      const err = validateFile(f);
+      setFileError(err);
+      if (!err) {
+        onFileSelect(f);
+      }
+    },
+    [validateFile, onFileSelect]
+  );
 
   const handleUpload = () => {
     if (file) {
@@ -75,15 +87,20 @@ export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
     return (
       <div className={`${styles.container} ${className}`}>
         <div className={styles.centerState} role="alert">
-          <p className={styles.errorText} data-testid="upload-error">{error}</p>
-          <Button variant="primary" onClick={reset}>Try Again</Button>
+          <p className={styles.errorText} data-testid="upload-error">
+            {error}
+          </p>
+          <Button variant="primary" onClick={reset}>
+            Try Again
+          </Button>
         </div>
       </div>
     );
   }
 
   if (status === "success" && result) {
-    const avgConfidence = result.pages.reduce((sum, p) => sum + (p.confidence ?? 0), 0) / result.pages.length;
+    const avgConfidence =
+      result.pages.reduce((sum, p) => sum + (p.confidence ?? 0), 0) / result.pages.length;
     return (
       <div className={`${styles.container} ${className}`}>
         <div className={styles.successHeader}>
@@ -114,7 +131,9 @@ export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
           </tbody>
         </table>
         <div className={styles.actions}>
-          <Button variant="primary" onClick={reset}>Upload Another</Button>
+          <Button variant="primary" onClick={reset}>
+            Upload Another
+          </Button>
         </div>
       </div>
     );
@@ -130,9 +149,7 @@ export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
         onDragOver={onDragOver}
         onDrop={handleDrop}
       >
-        <p className={styles.dropText}>
-          {file ? file.name : "Drag & drop your document here"}
-        </p>
+        <p className={styles.dropText}>{file ? file.name : "Drag & drop your document here"}</p>
         <input
           ref={fileInputRef}
           type="file"
@@ -147,20 +164,31 @@ export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
         <p className={styles.hint}>PDF, DOCX, PNG · Max 15 MB</p>
       </div>
       {fileError && (
-        <p className={styles.errorText} data-testid="upload-error">{fileError}</p>
+        <p className={styles.errorText} data-testid="upload-error">
+          {fileError}
+        </p>
       )}
       {file && !fileError && (
         <div className={styles.fileActions}>
           <label className={styles.langLabel}>
             Target language:
-            <select ref={langRef} className={styles.langSelect} data-testid="upload-lang-select" defaultValue="de">
+            <select
+              ref={langRef}
+              className={styles.langSelect}
+              data-testid="upload-lang-select"
+              defaultValue="de"
+            >
               <option value="en">English</option>
               <option value="de">German</option>
               <option value="fr">French</option>
             </select>
           </label>
-          <Button variant="primary" onClick={handleUpload}>Upload for Analysis</Button>
-          <Button variant="ghost" onClick={clearFile}>Cancel</Button>
+          <Button variant="primary" onClick={handleUpload}>
+            Upload for Analysis
+          </Button>
+          <Button variant="ghost" onClick={clearFile}>
+            Cancel
+          </Button>
         </div>
       )}
     </div>

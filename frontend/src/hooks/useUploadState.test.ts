@@ -27,14 +27,21 @@ describe("useUploadState", () => {
       filename: "test.pdf",
       page_count: 1,
       pages: [{ page: 1, text: "hello", confidence: 0.95 }],
-      classification: { document_type: "contract", language_code: "en", quality_score: 0.9, confidence: 0.95 },
+      classification: {
+        document_type: "contract",
+        language_code: "en",
+        quality_score: 0.9,
+        confidence: 0.95,
+      },
     };
     mockUpload.mockResolvedValue(mockResult);
 
     const { result } = renderHook(() => useUploadState());
     const file = new File(["content"], "test.pdf", { type: "application/pdf" });
 
-    act(() => { result.current.upload(file, "de"); });
+    act(() => {
+      result.current.upload(file, "de");
+    });
     expect(result.current.status).toBe("loading");
 
     await waitFor(() => expect(result.current.status).toBe("success"));
@@ -47,18 +54,30 @@ describe("useUploadState", () => {
     const { result } = renderHook(() => useUploadState());
     const file = new File(["x"], "big.pdf");
 
-    act(() => { result.current.upload(file, "de"); });
+    act(() => {
+      result.current.upload(file, "de");
+    });
     await waitFor(() => expect(result.current.status).toBe("error"));
     expect(result.current.error).toContain("Upload failed");
   });
 
   it("reset returns to empty", async () => {
-    mockUpload.mockResolvedValue({ document_id: "x", filename: "x", page_count: 0, pages: [], classification: { document_type: "x", language_code: "x", quality_score: 0, confidence: 0 } });
+    mockUpload.mockResolvedValue({
+      document_id: "x",
+      filename: "x",
+      page_count: 0,
+      pages: [],
+      classification: { document_type: "x", language_code: "x", quality_score: 0, confidence: 0 },
+    });
     const { result } = renderHook(() => useUploadState());
     const file = new File(["x"], "x.pdf");
-    act(() => { result.current.upload(file, "en"); });
+    act(() => {
+      result.current.upload(file, "en");
+    });
     await waitFor(() => expect(result.current.status).toBe("success"));
-    act(() => { result.current.reset(); });
+    act(() => {
+      result.current.reset();
+    });
     expect(result.current.status).toBe("empty");
   });
 });

@@ -14,7 +14,9 @@ describe("useMatrixLoginState", () => {
     vi.useFakeTimers();
     const onSuccess = vi.fn();
     const { result } = renderHook(() => useMatrixLoginState({ onSuccess }));
-    act(() => { result.current.submit(); });
+    act(() => {
+      result.current.submit();
+    });
     expect(result.current.status).toBe("loading");
     vi.useRealTimers();
   });
@@ -23,8 +25,12 @@ describe("useMatrixLoginState", () => {
     vi.useFakeTimers();
     const onSuccess = vi.fn();
     const { result } = renderHook(() => useMatrixLoginState({ onSuccess }));
-    act(() => { result.current.submit(); });
-    act(() => { vi.advanceTimersByTime(1000); });
+    act(() => {
+      result.current.submit();
+    });
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
     expect(result.current.status).toBe("success");
     expect(onSuccess).toHaveBeenCalledOnce();
     vi.useRealTimers();

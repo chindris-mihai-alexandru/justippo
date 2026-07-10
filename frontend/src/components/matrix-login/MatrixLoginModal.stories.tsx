@@ -5,7 +5,13 @@ import { AuthProvider } from "@/context/AuthContext";
 const meta: Meta<typeof MatrixLoginModal> = {
   title: "MatrixLogin/MatrixLoginModal",
   component: MatrixLoginModal,
-  decorators: [(Story) => <AuthProvider><Story /></AuthProvider>],
+  decorators: [
+    (Story) => (
+      <AuthProvider>
+        <Story />
+      </AuthProvider>
+    ),
+  ],
   tags: ["autodocs"],
 };
 

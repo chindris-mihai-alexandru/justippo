@@ -19,9 +19,17 @@ async function injectCompareData(page: Page) {
       "evidence-eu-compare-data",
       JSON.stringify({
         blocks: [
-          { type: "unchanged", sourceText: "EU-Aufenthaltstitel-Antragsformular.", targetText: "EU-Aufenthaltstitel-Antragsformular." },
+          {
+            type: "unchanged",
+            sourceText: "EU-Aufenthaltstitel-Antragsformular.",
+            targetText: "EU-Aufenthaltstitel-Antragsformular.",
+          },
           { type: "modified", sourceText: "Name: Johann Doe.", targetText: "Name: Jean Doe." },
-          { type: "modified", sourceText: "Nationalität: Deutsch.", targetText: "Nationalité: Française." },
+          {
+            type: "modified",
+            sourceText: "Nationalität: Deutsch.",
+            targetText: "Nationalité: Française.",
+          },
         ],
       })
     );

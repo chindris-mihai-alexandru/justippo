@@ -7,9 +7,21 @@ interface Step {
 }
 
 const STEPS: readonly Step[] = [
-  { number: "1", title: "Upload", description: "Drop your PDF, DOCX, or scanned document. OCR extracts text instantly." },
-  { number: "2", title: "Translate", description: "Choose your target language. AI translates with legal terminology awareness." },
-  { number: "3", title: "Search & Compare", description: "Ask questions in natural language. Compare original and translated side-by-side." },
+  {
+    number: "1",
+    title: "Upload",
+    description: "Drop your PDF, DOCX, or scanned document. OCR extracts text instantly.",
+  },
+  {
+    number: "2",
+    title: "Translate",
+    description: "Choose your target language. AI translates with legal terminology awareness.",
+  },
+  {
+    number: "3",
+    title: "Search & Compare",
+    description: "Ask questions in natural language. Compare original and translated side-by-side.",
+  },
 ];
 
 export function HowItWorksSection() {

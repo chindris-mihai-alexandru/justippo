@@ -18,10 +18,7 @@ export function ChatView({ className = "" }: Readonly<ChatViewProps>) {
 
       <div className={styles.messages} aria-label="Conversation">
         {CHAT_MESSAGES.map((msg) => (
-          <div
-            key={msg.id}
-            className={`${styles.message} ${styles[msg.role]}`}
-          >
+          <div key={msg.id} className={`${styles.message} ${styles[msg.role]}`}>
             <div className={styles.bubble}>
               <p className={styles.content}>{msg.content}</p>
               {msg.role === "assistant" && "sources" in msg && msg.sources.length > 0 && (
@@ -46,7 +43,10 @@ export function ChatView({ className = "" }: Readonly<ChatViewProps>) {
 
       <div className={styles.inputArea}>
         <p className={styles.loginPrompt}>
-          <a href="/" className={styles.loginLink}>Sign in</a> to ask your own questions about uploaded documents.
+          <a href="/" className={styles.loginLink}>
+            Sign in
+          </a>{" "}
+          to ask your own questions about uploaded documents.
         </p>
       </div>
     </div>

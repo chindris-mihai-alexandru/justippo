@@ -14,7 +14,9 @@ interface MatrixLoginState {
   readonly submit: () => void;
 }
 
-export function useMatrixLoginState({ onSuccess }: Readonly<UseMatrixLoginStateOptions>): MatrixLoginState {
+export function useMatrixLoginState({
+  onSuccess,
+}: Readonly<UseMatrixLoginStateOptions>): MatrixLoginState {
   const [status, setStatus] = useState<LoginStatus>("idle");
   const [error, setError] = useState<string | null>(null);
 

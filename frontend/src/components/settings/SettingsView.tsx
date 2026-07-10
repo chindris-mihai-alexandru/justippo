@@ -26,7 +26,9 @@ export function SettingsView({ className = "" }: Readonly<SettingsViewProps>) {
       <h1 className={styles.heading}>Settings</h1>
 
       {saved && (
-        <div className={styles.toast} role="status">Settings saved.</div>
+        <div className={styles.toast} role="status">
+          Settings saved.
+        </div>
       )}
 
       <div className={styles.form}>
@@ -34,7 +36,9 @@ export function SettingsView({ className = "" }: Readonly<SettingsViewProps>) {
           Theme
           <select
             value={settings.theme}
-            onChange={(e) => updateSettings({ theme: e.target.value as "light" | "dark" | "system" })}
+            onChange={(e) =>
+              updateSettings({ theme: e.target.value as "light" | "dark" | "system" })
+            }
             className={styles.select}
           >
             <option value="system">System</option>
@@ -65,7 +69,9 @@ export function SettingsView({ className = "" }: Readonly<SettingsViewProps>) {
           Enable notifications
         </label>
 
-        <Button variant="primary" onClick={save}>Save Settings</Button>
+        <Button variant="primary" onClick={save}>
+          Save Settings
+        </Button>
       </div>
     </div>
   );

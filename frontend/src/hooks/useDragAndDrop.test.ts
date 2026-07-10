@@ -12,23 +12,35 @@ describe("useDragAndDrop", () => {
   it("sets isDragging on dragEnter", () => {
     const { result } = renderHook(() => useDragAndDrop());
     const event = { preventDefault: () => {}, stopPropagation: () => {} } as any;
-    act(() => { result.current.onDragEnter(event); });
+    act(() => {
+      result.current.onDragEnter(event);
+    });
     expect(result.current.isDragging).toBe(true);
   });
 
   it("clears isDragging on dragLeave", () => {
     const { result } = renderHook(() => useDragAndDrop());
     const event = { preventDefault: () => {}, stopPropagation: () => {} } as any;
-    act(() => { result.current.onDragEnter(event); });
-    act(() => { result.current.onDragLeave(event); });
+    act(() => {
+      result.current.onDragEnter(event);
+    });
+    act(() => {
+      result.current.onDragLeave(event);
+    });
     expect(result.current.isDragging).toBe(false);
   });
 
   it("sets file on drop", () => {
     const { result } = renderHook(() => useDragAndDrop());
     const file = new File(["x"], "test.pdf");
-    const event = { preventDefault: () => {}, stopPropagation: () => {}, dataTransfer: { files: [file] } } as any;
-    act(() => { result.current.onDrop(event); });
+    const event = {
+      preventDefault: () => {},
+      stopPropagation: () => {},
+      dataTransfer: { files: [file] },
+    } as any;
+    act(() => {
+      result.current.onDrop(event);
+    });
     expect(result.current.file).toBe(file);
     expect(result.current.isDragging).toBe(false);
   });
@@ -36,15 +48,21 @@ describe("useDragAndDrop", () => {
   it("onFileSelect sets file", () => {
     const { result } = renderHook(() => useDragAndDrop());
     const file = new File(["x"], "doc.pdf");
-    act(() => { result.current.onFileSelect(file); });
+    act(() => {
+      result.current.onFileSelect(file);
+    });
     expect(result.current.file).toBe(file);
   });
 
   it("clearFile resets file", () => {
     const { result } = renderHook(() => useDragAndDrop());
     const file = new File(["x"], "doc.pdf");
-    act(() => { result.current.onFileSelect(file); });
-    act(() => { result.current.clearFile(); });
+    act(() => {
+      result.current.onFileSelect(file);
+    });
+    act(() => {
+      result.current.clearFile();
+    });
     expect(result.current.file).toBeNull();
   });
 });

@@ -6,9 +6,15 @@ interface TrustItem {
 }
 
 const TRUST_ITEMS: readonly TrustItem[] = [
-  { label: "GDPR Compliant", description: "All data processed ephemerally — no disk writes, no data retention." },
+  {
+    label: "GDPR Compliant",
+    description: "All data processed ephemerally — no disk writes, no data retention.",
+  },
   { label: "Open Source", description: "MIT licensed. Inspect, audit, and contribute on GitHub." },
-  { label: "EU-Hosted", description: "Infrastructure on Cloudflare’s EU data centers. Data never leaves the EU." },
+  {
+    label: "EU-Hosted",
+    description: "Infrastructure on Cloudflare’s EU data centers. Data never leaves the EU.",
+  },
 ];
 
 export function TrustSection() {

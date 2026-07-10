@@ -8,8 +8,7 @@ export default function LandingPage() {
   const { status } = useHealth();
 
   const features = LANDING_SECTIONS.filter(
-    (s): s is typeof s & { stat: string; statLabel: string; description: string } =>
-      "stat" in s
+    (s): s is typeof s & { stat: string; statLabel: string; description: string } => "stat" in s
   );
 
   return (

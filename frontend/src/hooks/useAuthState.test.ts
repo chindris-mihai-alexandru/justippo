@@ -6,15 +6,24 @@ const localStorageMock = (() => {
   let store: Record<string, string> = {};
   return {
     getItem: vi.fn((key: string) => store[key] ?? null),
-    setItem: vi.fn((key: string, value: string) => { store[key] = value; }),
-    removeItem: vi.fn((key: string) => { delete store[key]; }),
-    clear: vi.fn(() => { store = {}; }),
+    setItem: vi.fn((key: string, value: string) => {
+      store[key] = value;
+    }),
+    removeItem: vi.fn((key: string) => {
+      delete store[key];
+    }),
+    clear: vi.fn(() => {
+      store = {};
+    }),
   };
 })();
 Object.defineProperty(window, "localStorage", { value: localStorageMock });
 
 describe("useAuthState", () => {
-  beforeEach(() => { localStorageMock.clear(); vi.clearAllMocks(); });
+  beforeEach(() => {
+    localStorageMock.clear();
+    vi.clearAllMocks();
+  });
 
   it("starts unauthenticated and loading", () => {
     const { result } = renderHook(() => useAuthState());
@@ -31,7 +40,9 @@ describe("useAuthState", () => {
   it("login sets authenticated and persists", async () => {
     const { result } = renderHook(() => useAuthState());
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    act(() => { result.current.login(); });
+    act(() => {
+      result.current.login();
+    });
     expect(result.current.isAuthenticated).toBe(true);
     expect(localStorageMock.setItem).toHaveBeenCalledWith("evidenceeu_auth", "true");
   });
@@ -40,7 +51,9 @@ describe("useAuthState", () => {
     localStorageMock.getItem.mockReturnValueOnce("true");
     const { result } = renderHook(() => useAuthState());
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    act(() => { result.current.logout(); });
+    act(() => {
+      result.current.logout();
+    });
     expect(result.current.isAuthenticated).toBe(false);
     expect(localStorageMock.removeItem).toHaveBeenCalledWith("evidenceeu_auth");
   });

@@ -24,8 +24,12 @@ export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
         if (raw) {
           const data = JSON.parse(raw);
           if (data.blocks && data.blocks.length > 0) {
-            const source = data.blocks.map((b: { sourceText: string }) => b.sourceText).join("\n\n");
-            const target = data.blocks.map((b: { targetText: string }) => b.targetText).join("\n\n");
+            const source = data.blocks
+              .map((b: { sourceText: string }) => b.sourceText)
+              .join("\n\n");
+            const target = data.blocks
+              .map((b: { targetText: string }) => b.targetText)
+              .join("\n\n");
             compare(source, target);
           }
         }
@@ -38,7 +42,9 @@ export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
   if (status === "loading") {
     return (
       <div className={`${styles.container} ${className}`}>
-        <p className={styles.stateText} role="status">Computing differences…</p>
+        <p className={styles.stateText} role="status">
+          Computing differences…
+        </p>
       </div>
     );
   }
@@ -49,14 +55,28 @@ export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
         <h1 className={styles.heading}>Document Comparison</h1>
         <div className={styles.diffList}>
           {blocks.map((block, i) => (
-            <div key={i} className={`${styles.block} ${styles[block.type]}`} data-testid="compare-block" tabIndex={0}>
-              <Badge variant={block.type === "unchanged" ? "default" : block.type === "added" ? "success" : block.type === "removed" ? "error" : "warning"} data-testid={`compare-badge-${block.type}`}>
+            <div
+              key={i}
+              className={`${styles.block} ${styles[block.type]}`}
+              data-testid="compare-block"
+              tabIndex={0}
+            >
+              <Badge
+                variant={
+                  block.type === "unchanged"
+                    ? "default"
+                    : block.type === "added"
+                      ? "success"
+                      : block.type === "removed"
+                        ? "error"
+                        : "warning"
+                }
+                data-testid={`compare-badge-${block.type}`}
+              >
                 {block.type}
               </Badge>
               <p className={styles.blockText}>{block.sourceText}</p>
-              {block.targetText && (
-                <p className={styles.targetText}>{block.targetText}</p>
-              )}
+              {block.targetText && <p className={styles.targetText}>{block.targetText}</p>}
             </div>
           ))}
         </div>

@@ -44,23 +44,29 @@ test.describe("Matrix Login Modal & Auth Guard", () => {
   });
 
   test("logout button appears in nav after login", async ({ page, browserName }) => {
-    test.skip(browserName === "webkit", "<dialog> showModal() unreliable in WebKit on BrowserStack");
-    
+    test.skip(
+      browserName === "webkit",
+      "<dialog> showModal() unreliable in WebKit on BrowserStack"
+    );
+
     await page.goto("/");
     await authPage.openFromNav();
     await authPage.fillForm("bob@example.com");
     await authPage.submit();
 
     await authPage.overlay.waitFor({ state: "hidden", timeout: 10_000 });
-    
+
     await expect(authPage.navLogoutBtn).toBeVisible({ timeout: 10_000 });
     await expect(authPage.navLogoutBtn).toContainText("Sign out");
     await expect(authPage.navLoginBtn).toBeHidden();
   });
 
   test("logout clears session and nav shows sign in", async ({ page, browserName }) => {
-    test.skip(browserName === "webkit", "<dialog> showModal() unreliable in WebKit on BrowserStack");
-    
+    test.skip(
+      browserName === "webkit",
+      "<dialog> showModal() unreliable in WebKit on BrowserStack"
+    );
+
     await page.goto("/");
     await authPage.openFromNav();
     await authPage.fillForm("charlie@example.com");

@@ -50,5 +50,14 @@ export function useDragAndDrop(): DragAndDropState {
     setFile(null);
   }, []);
 
-  return { isDragging, file, onDragEnter, onDragLeave, onDragOver, onDrop, onFileSelect, clearFile };
+  return {
+    isDragging,
+    file,
+    onDragEnter,
+    onDragLeave,
+    onDragOver,
+    onDrop,
+    onFileSelect,
+    clearFile,
+  };
 }

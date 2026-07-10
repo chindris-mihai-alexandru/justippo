@@ -13,7 +13,9 @@ class MockEventSource {
     this.url = url;
     MockEventSource.instances.push(this);
     // Simulate connection open
-    setTimeout(() => { this.readyState = 1; }, 0);
+    setTimeout(() => {
+      this.readyState = 1;
+    }, 0);
   }
 
   addEventListener(type: string, listener: (e: any) => void) {
@@ -60,13 +62,17 @@ describe("useSearchSSE", () => {
 
   it("search with empty query stays empty", () => {
     const { result } = renderHook(() => useSearchSSE());
-    act(() => { result.current.search(""); });
+    act(() => {
+      result.current.search("");
+    });
     expect(result.current.status).toBe("empty");
   });
 
   it("search transitions to loading", () => {
     const { result } = renderHook(() => useSearchSSE());
-    act(() => { result.current.search("test query"); });
+    act(() => {
+      result.current.search("test query");
+    });
     expect(result.current.status).toBe("loading");
     expect(MockEventSource.instances.length).toBe(1);
     expect(MockEventSource.instances[0].url).toContain("q=test%20query");
@@ -76,10 +82,19 @@ describe("useSearchSSE", () => {
 
   it("appends results on result events", () => {
     const { result } = renderHook(() => useSearchSSE());
-    act(() => { result.current.search("query"); });
+    act(() => {
+      result.current.search("query");
+    });
     const es = MockEventSource.instances[0];
     act(() => {
-      es.emit("result", { id: "r1", text: "Result 1", type: "world", chunk_id: "c1", entities: [], rank: 1 });
+      es.emit("result", {
+        id: "r1",
+        text: "Result 1",
+        type: "world",
+        chunk_id: "c1",
+        entities: [],
+        rank: 1,
+      });
     });
     expect(result.current.status).toBe("success");
     expect(result.current.results.length).toBe(1);
@@ -88,9 +103,13 @@ describe("useSearchSSE", () => {
 
   it("done event closes connection and resets retries", () => {
     const { result } = renderHook(() => useSearchSSE());
-    act(() => { result.current.search("query"); });
+    act(() => {
+      result.current.search("query");
+    });
     const es = MockEventSource.instances[0];
-    act(() => { es.emit("result", { id: "r1", text: "x", type: "t", chunk_id: "c", entities: [], rank: 1 }); });
+    act(() => {
+      es.emit("result", { id: "r1", text: "x", type: "t", chunk_id: "c", entities: [], rank: 1 });
+    });
     act(() => {
       const handlers = es.listeners["done"] || [];
       handlers.forEach((h) => h({ data: "[DONE]" }));
@@ -101,7 +120,9 @@ describe("useSearchSSE", () => {
 
   it("server error event retries with backoff", () => {
     const { result } = renderHook(() => useSearchSSE());
-    act(() => { result.current.search("query"); });
+    act(() => {
+      result.current.search("query");
+    });
     const es = MockEventSource.instances[0];
 
     // Trigger server error event
@@ -112,44 +133,68 @@ describe("useSearchSSE", () => {
     expect(es.readyState).toBe(2); // closed
 
     // After 2s backoff, should retry
-    act(() => { vi.advanceTimersByTime(2000); });
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
     expect(MockEventSource.instances.length).toBe(2);
   });
 
   it("transport error retries with backoff", () => {
     const { result } = renderHook(() => useSearchSSE());
-    act(() => { result.current.search("query"); });
+    act(() => {
+      result.current.search("query");
+    });
     const es = MockEventSource.instances[0];
 
-    act(() => { es.triggerTransportError(); });
+    act(() => {
+      es.triggerTransportError();
+    });
 
     expect(result.current.error).toContain("Connection lost");
-    act(() => { vi.advanceTimersByTime(2000); });
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
     expect(MockEventSource.instances.length).toBe(2);
   });
 
   it("gives up after 3 retries on transport error", () => {
     const { result } = renderHook(() => useSearchSSE());
-    act(() => { result.current.search("query"); });
+    act(() => {
+      result.current.search("query");
+    });
 
     // Retry 1 (retriesRef 0->1): trigger error, wait 2s backoff
     let es = MockEventSource.instances[MockEventSource.instances.length - 1];
-    act(() => { es.triggerTransportError(); });
-    act(() => { vi.advanceTimersByTime(2000); });
+    act(() => {
+      es.triggerTransportError();
+    });
+    act(() => {
+      vi.advanceTimersByTime(2000);
+    });
 
     // Retry 2 (retriesRef 1->2): trigger error, wait 4s backoff
     es = MockEventSource.instances[MockEventSource.instances.length - 1];
-    act(() => { es.triggerTransportError(); });
-    act(() => { vi.advanceTimersByTime(4000); });
+    act(() => {
+      es.triggerTransportError();
+    });
+    act(() => {
+      vi.advanceTimersByTime(4000);
+    });
 
     // Retry 3 (retriesRef 2->3): trigger error, wait 8s backoff
     es = MockEventSource.instances[MockEventSource.instances.length - 1];
-    act(() => { es.triggerTransportError(); });
-    act(() => { vi.advanceTimersByTime(8000); });
+    act(() => {
+      es.triggerTransportError();
+    });
+    act(() => {
+      vi.advanceTimersByTime(8000);
+    });
 
     // 4th connection — retriesRef is now 3 (= MAX_RETRIES), this error is final
     es = MockEventSource.instances[MockEventSource.instances.length - 1];
-    act(() => { es.triggerTransportError(); });
+    act(() => {
+      es.triggerTransportError();
+    });
 
     expect(result.current.status).toBe("error");
     expect(result.current.error).toContain("Connection lost");
@@ -157,8 +202,12 @@ describe("useSearchSSE", () => {
 
   it("reset clears all state", () => {
     const { result } = renderHook(() => useSearchSSE());
-    act(() => { result.current.search("query"); });
-    act(() => { result.current.reset(); });
+    act(() => {
+      result.current.search("query");
+    });
+    act(() => {
+      result.current.reset();
+    });
     expect(result.current.status).toBe("empty");
     expect(result.current.results).toEqual([]);
     expect(result.current.error).toBeNull();
@@ -166,15 +215,21 @@ describe("useSearchSSE", () => {
 
   it("retry restarts the search", () => {
     const { result } = renderHook(() => useSearchSSE());
-    act(() => { result.current.search("query"); });
+    act(() => {
+      result.current.search("query");
+    });
     const count = MockEventSource.instances.length;
-    act(() => { result.current.retry(); });
+    act(() => {
+      result.current.retry();
+    });
     expect(MockEventSource.instances.length).toBe(count + 1);
   });
 
   it("closes connection on unmount", () => {
     const { result, unmount } = renderHook(() => useSearchSSE());
-    act(() => { result.current.search("query"); });
+    act(() => {
+      result.current.search("query");
+    });
     const es = MockEventSource.instances[0];
     unmount();
     expect(es.readyState).toBe(2);
