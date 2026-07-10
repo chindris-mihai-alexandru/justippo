@@ -4,289 +4,461 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>EvidenceEU — Contribution Analytics</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
 <style>
+  /* ── Design tokens (mirrors frontend/src/styles/tokens.css) ───────────────── */
   :root {
-    --bg: #0e1117; --panel: #161b22; --panel-2: #1c2230; --border: #2a3140;
-    --text: #e6edf3; --muted: #9aa7b4; --accent: #3b82f6;
-    --eu-blue: #003399; --eu-gold: #ffcc00;
-    --coding: #3b82f6; --ux: #ec4899; --documentation: #22c55e; --qa: #f59e0b;
-    --planning: #a855f7; --architecture: #06b6d4; --review: #ef4444; --other: #64748b;
-    --ok: #16a34a; --warnbg: #2a1f0a; --warnbd: #6b4e12; --warntx: #f2d78a;
-    --review-bg: #1e293b; --review-bd: #475569;
+    --primary: #005796;
+    --primary-700: #003f6e;
+    --primary-container: #1d70b8;
+    --primary-fixed: #d2e4ff;
+    --eu-blue: #003399;
+    --eu-gold: #ffcc00;
+
+    --bg: #f4f3f2;
+    --surface: #ffffff;
+    --surface-2: #faf9f8;
+    --surface-3: #efeeed;
+    --border: #e3e2e1;
+    --border-strong: #c1c7d2;
+    --text: #1a1c1c;
+    --text-2: #414751;
+    --muted: #717782;
+
+    --success: #00703c;
+    --success-bg: #e6f4ec;
+    --warning: #f47738;
+    --warning-bg: #fdeee2;
+    --error: #d4351c;
+    --error-bg: #fbe9e7;
+    --focus: #ffdd00;
+
+    --radius: 0.5rem;
+    --radius-sm: 0.25rem;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.06);
+    --shadow-md: 0 4px 10px -2px rgb(0 0 0 / 0.1);
+    --font: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "Courier New", monospace;
   }
+
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: var(--bg); color: var(--text); line-height: 1.5; }
-  header { padding: 24px 32px; background: linear-gradient(135deg, var(--eu-blue), #001a4d); border-bottom: 3px solid var(--eu-gold); }
-  header h1 { margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px; }
-  header p { margin: 6px 0 0; color: #c7d2e5; font-size: 14px; max-width: 900px; }
-  .wrap { max-width: 1320px; margin: 0 auto; padding: 24px 32px 64px; }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 24px; }
-  button, .btn { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); padding: 9px 14px;
-    border-radius: 8px; cursor: pointer; font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
-    transition: border-color .15s, background .15s; }
-  button:hover, .btn:hover { border-color: var(--accent); background: #212a3b; }
-  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .meta { color: var(--muted); font-size: 13px; margin-left: auto; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
-  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
-  .card .k { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-  .card .v { font-size: 28px; font-weight: 700; margin-top: 4px; }
-  section { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px 22px; margin-bottom: 24px; }
-  section h2 { margin: 0 0 6px; font-size: 16px; }
-  section p.sub { margin: 0 0 16px; color: var(--muted); font-size: 13px; }
-  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; font-family: var(--font); color: var(--text);
+    background: var(--bg); line-height: 1.5; -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--primary); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+  /* ── Header (EU identity) ─────────────────────────────────────────────────── */
+  header.hero {
+    background: linear-gradient(135deg, var(--eu-blue), #001a4d);
+    color: #fff; border-bottom: 3px solid var(--eu-gold); padding: 28px 32px;
+  }
+  .hero-inner { max-width: 1280px; margin: 0 auto; }
+  .hero h1 { margin: 0; font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 10px; letter-spacing: -0.01em; }
+  .hero p { margin: 8px 0 0; color: #c7d4e8; font-size: 0.9rem; max-width: 920px; }
+  .hero .repo { color: var(--eu-gold); font-weight: 600; }
+
+  /* ── Layout ──────────────────────────────────────────────────────────────── */
+  main { max-width: 1280px; margin: 0 auto; padding: 24px 32px 64px; }
+  section.card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px 24px; margin-bottom: 24px;
+    box-shadow: var(--shadow-sm); scroll-margin-top: 16px;
+  }
+  section.card > h2 { margin: 0 0 4px; font-size: 1.05rem; font-weight: 700; }
+  section.card > p.sub { margin: 0 0 18px; color: var(--muted); font-size: 0.82rem; }
+
+  /* ── Toolbar ─────────────────────────────────────────────────────────────── */
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 20px 0; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 0.82rem; font-weight: 500;
+    background: var(--surface); color: var(--text); border: 1px solid var(--border-strong);
+    padding: 8px 13px; border-radius: var(--radius-sm); cursor: pointer; text-decoration: none;
+    transition: border-color .15s, background .15s;
+  }
+  .btn:hover { border-color: var(--primary); background: var(--surface-2); text-decoration: none; }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn.primary:hover { background: var(--primary-700); border-color: var(--primary-700); }
+  .btn[disabled] { opacity: .6; cursor: progress; }
+  .meta { color: var(--muted); font-size: 0.8rem; margin-left: auto; }
+
+  /* ── Banners ─────────────────────────────────────────────────────────────── */
+  .caveat {
+    background: var(--primary-fixed); border: 1px solid #b9d4f5; color: var(--primary-700);
+    border-radius: var(--radius); padding: 14px 16px; font-size: 0.84rem; margin-bottom: 18px;
+  }
+  .caveat strong { color: var(--eu-blue); }
+  .warn { background: var(--warning-bg); border: 1px solid #f2c9a8; color: #8a3b12; border-radius: var(--radius); padding: 12px 16px; font-size: 0.82rem; margin-bottom: 18px; }
+  .warn ul { margin: 6px 0 0; padding-left: 18px; }
+
+  /* ── KPI cards ──────────────────────────────────────────────────────────── */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+  .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px 18px; display: flex; gap: 14px; align-items: center; box-shadow: var(--shadow-sm); }
+  .kpi .ico { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--primary-fixed); color: var(--primary); flex: none; }
+  .kpi .ico svg { width: 20px; height: 20px; }
+  .kpi .k { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 600; }
+  .kpi .v { font-size: 1.55rem; font-weight: 700; line-height: 1.1; margin-top: 2px; }
+
+  /* ── Tables ─────────────────────────────────────────────────────────────── */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+  th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.72rem; text-transform: uppercase; letter-spacing: .03em; white-space: nowrap; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
-  tr:last-child td { border-bottom: none; }
-  .rank { color: var(--muted); width: 28px; }
-  .member-name { font-weight: 600; }
-  .bar { height: 10px; border-radius: 6px; display: flex; overflow: hidden; background: #0b0f16; min-width: 120px; }
+  tbody tr:hover { background: var(--surface-2); }
+  tbody tr:last-child td { border-bottom: none; }
+
+  /* ── Rank + avatar ───────────────────────────────────────────────────────── */
+  .rank { width: 30px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 30px; height: 30px; border-radius: 50%; flex: none; display: grid; place-items: center; color: #fff; font-size: 0.72rem; font-weight: 700; }
+  .name { font-weight: 600; }
+
+  /* ── Contribution-mix bar ────────────────────────────────────────────────── */
+  .bar { height: 12px; border-radius: 6px; display: flex; overflow: hidden; background: var(--surface-3); min-width: 140px; }
   .bar > span { height: 100%; }
-  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; font-size: 12px; color: var(--muted); }
+  .score { font-weight: 700; font-size: 0.95rem; }
+  .balance-pill { font-size: 0.72rem; color: var(--text-2); border: 1px solid var(--border-strong); padding: 1px 9px; border-radius: 20px; white-space: nowrap; }
+
+  /* ── Role chips + badges (DRY: single source of truth) ───────────────────── */
+  .chip { font-size: 0.68rem; padding: 1px 8px; border-radius: 20px; color: #fff; white-space: nowrap; font-weight: 500; display: inline-block; }
+  .role-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .person { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 5px; margin: 0 10px 5px 0; }
+  .pts { font-family: var(--mono); font-size: 0.72rem; color: var(--text-2); }
+
+  .badge { display: inline-block; font-size: 0.7rem; padding: 2px 9px; border-radius: 20px; white-space: nowrap; font-weight: 500; }
+  .badge.manual { background: #f1e6fb; border: 1px solid #c9a9ec; color: #5b2e8f; }
+  .badge.review { background: var(--warning-bg); border: 1px solid #f2c9a8; color: #8a3b12; }
+  .badge.unassigned { background: #e3f2fb; border: 1px solid #9cc8e6; color: #0a4d73; }
+  .badge.ok { background: var(--success-bg); border: 1px solid #a9d8bd; color: var(--success); }
+
+  .src-chip { font-size: 0.66rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 6px; background: var(--surface-2); }
+  .assignees { color: var(--muted); }
+
+  /* ── Filters ─────────────────────────────────────────────────────────────── */
+  .filters { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+  .filters select, .filters input { font: inherit; font-size: 0.82rem; background: var(--surface); color: var(--text); border: 1px solid var(--border-strong); border-radius: var(--radius-sm); padding: 7px 10px; }
+  .filters select:focus, .filters input:focus { border-color: var(--primary); }
+
+  /* ── Per-member detail ──────────────────────────────────────────────────── */
+  .member-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .member-block { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; background: var(--surface-2); }
+  .member-block .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .member-block .body { color: var(--text-2); font-size: 0.76rem; margin-top: 8px; }
+  .member-block .body b { color: var(--text); font-weight: 600; }
+  .flags { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* ── Sprint chart ────────────────────────────────────────────────────────── */
+  .sprint-row { display: grid; grid-template-columns: 160px 1fr 64px; gap: 12px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border); }
+  .sprint-row:last-child { border-bottom: none; }
+  .sprint-bar { height: 16px; border-radius: 6px; display: flex; overflow: hidden; background: var(--surface-3); }
+  .sprint-bar > span { height: 100%; }
+  .sprint-val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 0.82rem; }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 16px; font-size: 0.74rem; color: var(--text-2); }
   .legend .item { display: flex; align-items: center; gap: 6px; }
   .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
-  .member-block { border: 1px solid var(--border); border-radius: 10px; padding: 16px; margin-bottom: 12px; background: var(--panel-2); }
-  .member-block .head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
-  .member-block .score { font-size: 20px; font-weight: 700; }
-  .balance-pill { font-size: 11px; color: var(--muted); border: 1px solid var(--border); padding: 2px 8px; border-radius: 20px; }
-  .caveat { background: var(--review-bg); border: 1px solid var(--review-bd); border-radius: 10px; padding: 14px 16px; font-size: 13px; color: #cbd5e1; margin-bottom: 20px; }
-  .warn { background: var(--warnbg); border: 1px solid var(--warnbd); color: var(--warntx); padding: 12px 16px; border-radius: 10px; font-size: 13px; margin-bottom: 20px; }
-  .warn ul { margin: 6px 0 0; padding-left: 18px; }
-  .loading { color: var(--muted); padding: 40px; text-align: center; }
-  .type-tag { font-size: 11px; padding: 1px 7px; border-radius: 5px; color: #fff; white-space: nowrap; }
-  .badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 20px; white-space: nowrap; }
-  .badge.review { background: var(--warnbg); border: 1px solid var(--warnbd); color: var(--warntx); }
-  .badge.unassigned { background: #0b2a3a; border: 1px solid #1e5f7a; color: #7dd3fc; }
-  .badge.ok { background: #0b2a1a; border: 1px solid #1e6b3f; color: #86efac; }
-  .badge.manual { background: #241a2e; border: 1px solid #5b3d78; color: #d8b4fe; }
-  .contribs span.person { display: inline-block; margin: 0 6px 4px 0; }
-  .assignees { color: var(--muted); }
-  .filters { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
-  .filters select, .filters input { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 6px 9px; font-size: 13px; }
-  footer { color: var(--muted); font-size: 12px; text-align: center; padding: 20px; }
-  a { color: var(--accent); }
-  .src-chip { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); border: 1px solid var(--border); border-radius: 4px; padding: 0 5px; }
+
+  footer { color: var(--muted); font-size: 0.76rem; text-align: center; padding: 24px; }
+  .loading { color: var(--muted); padding: 36px; text-align: center; font-size: 0.9rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; scroll-behavior: auto !important; }
+  }
+  @media (max-width: 640px) {
+    .hero, main { padding-left: 16px; padding-right: 16px; }
+    .sprint-row { grid-template-columns: 110px 1fr 48px; }
+  }
 </style>
 </head>
 <body>
-<header>
-  <h1><span>🇪🇺</span> EvidenceEU — Contribution Analytics</h1>
-  <p>Evidence-based participation. Assignees are shown for planning visibility only — credit comes from PR authorship, reviews, substantial discussion, design/documentation artifacts, and manually verified contributions.</p>
+<header class="hero">
+  <div class="hero-inner">
+    <h1><span aria-hidden="true">🇪🇺</span> EvidenceEU — Contribution Analytics</h1>
+    <p>Evidence-based participation for <span class="repo" id="repoName">the team</span>. Assignees are shown for planning visibility only — credit comes from PR authorship, reviews, substantial discussion, design/documentation artifacts, and manually verified contributions.</p>
+  </div>
 </header>
-<div class="wrap">
+
+<main>
   <div class="toolbar">
-    <button class="primary" id="refresh">↻ Re-import &amp; refresh</button>
+    <button class="primary btn" id="refresh">↻ Re-import &amp; refresh</button>
     <a class="btn" href="/api/report.md" download>⬇ Markdown</a>
     <a class="btn" href="/api/report.csv" download>⬇ CSV</a>
-    <a class="btn" href="/api/report" target="_blank">⬇ JSON</a>
+    <a class="btn" href="/api/report" target="_blank" rel="noopener">⬇ JSON</a>
     <span class="meta" id="meta"></span>
   </div>
 
   <div class="caveat" id="caveat"></div>
   <div id="warnings"></div>
-  <div class="cards" id="cards"></div>
+  <div class="kpis" id="kpis"></div>
 
-  <section>
+  <section class="card" id="sec-leaderboard">
     <h2>Overall participation (evidence-based)</h2>
-    <p class="sub">Ranked by evidence points. "Items" = distinct work items with your evidence; "Balance" = diversity of contribution types.</p>
+    <p class="sub">Ranked by evidence points. "Items" = distinct work items with your evidence; "Balance" = diversity of contribution types (0–1).</p>
     <div id="leaderboard"><div class="loading">Loading report…</div></div>
     <div class="legend" id="legend"></div>
   </section>
 
-  <section>
+  <section class="card" id="sec-items">
     <h2>Assignment vs Actual Contribution</h2>
     <p class="sub">Assigned owner vs. evidence-backed contributors for every item. Items without evidence are flagged for manual review.</p>
     <div class="filters">
-      <label>Filter: <select id="filterStatus">
-        <option value="all">All items</option>
-        <option value="review">Needs manual review</option>
-        <option value="unassigned">Unassigned contributor detected</option>
-        <option value="evidenced">Evidence-backed</option>
-      </select></label>
-      <input id="filterText" placeholder="Search task / member…" size="24" />
+      <label>Filter:
+        <select id="filterStatus">
+          <option value="all">All items</option>
+          <option value="review">Needs manual review</option>
+          <option value="unassigned">Unassigned contributor detected</option>
+          <option value="evidenced">Evidence-backed</option>
+          <option value="manual">Manually verified</option>
+        </select>
+      </label>
+      <input id="filterText" placeholder="Search task / member…" size="26" aria-label="Search tasks and members" />
       <span class="meta" id="itemCount"></span>
     </div>
-    <div id="items"><div class="loading">Loading…</div></div>
+    <div class="table-wrap"><div id="items"><div class="loading">Loading…</div></div></div>
   </section>
 
-  <section>
+  <section class="card" id="sec-members">
     <h2>Per-member detail</h2>
-    <div id="members"></div>
+    <p class="sub">Role mix, sprint distribution, and evidence sources for each contributor.</p>
+    <div class="member-grid" id="members"></div>
   </section>
 
-  <section>
-    <h2>Sprint breakdown (score)</h2>
+  <section class="card" id="sec-sprints">
+    <h2>Sprint distribution (score)</h2>
+    <p class="sub">Share of each member's evidence points earned per sprint.</p>
     <div id="sprints"></div>
+    <div class="legend" id="sprintLegend"></div>
   </section>
-</div>
+</main>
+
 <footer>
-  Neutral labels only. Items without evidence are flagged for manual review, never judged.
+  Neutral labels only. Items without evidence are flagged for manual review, never judged. EvidenceEU · AGPL-3.0.
 </footer>
 
 <script>
-const TYPE_COLORS = {
-  coding: v('--coding'), ux: v('--ux'), documentation: v('--documentation'), qa: v('--qa'),
-  planning: v('--planning'), architecture: v('--architecture'), review: v('--review'), other: v('--other'),
+/* ── Single source of truth: role → {label, color} ─────────────────────────── */
+const ROLE_META = {
+  implementation: { label: "Implementation", color: "#005796" },
+  review:        { label: "Review",         color: "#6a3fa0" },
+  discussion:    { label: "Discussion",     color: "#0a5e5e" },
+  design:        { label: "Design",         color: "#a5328a" },
+  documentation: { label: "Documentation",  color: "#137a3f" },
+  qa:            { label: "QA",             color: "#9a4a06" },
+  planning:      { label: "Planning",       color: "#7a4e00" },
+  architecture:  { label: "Architecture",   color: "#1e4fd8" },
+  other:         { label: "Other",          color: "#5e5e5e" },
 };
-let REPORT = null;
-function v(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
-function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+const SPRINT_COLORS = ["#003f6e", "#1d70b8", "#5aa9e6"];
 
+/* ── Reusable helpers (DRY) ────────────────────────────────────────────────── */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = (n) => (Math.round(n * 100) / 100);
+const roleColor = (r) => (ROLE_META[r] || ROLE_META.other).color;
+const roleLabel = (r) => (ROLE_META[r] || ROLE_META.other).label;
+const initials = (name) => name.split(/\s+/).map((w) => w[0] || "").slice(0, 2).join("").toUpperCase();
+const avatarColor = (name) => {
+  let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) % 360;
+  return `hsl(${h} 45% 38%)`;
+};
+const chip = (text, color) => `<span class="chip" style="background:${color}">${esc(text)}</span>`;
+const roleChip = (role) => chip(roleLabel(role), roleColor(role));
+
+const ICONS = {
+  items: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 12h6M9 16h6M9 8h6M5 3h14v18l-3-2-3 2-3-2-3 2V3z"/></svg>',
+  evidence: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 0-4 4v2H7a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V6a4 4 0 0 0-4-4z"/></svg>',
+  review: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
+  trophy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>',
+};
+
+/* ── State + load ──────────────────────────────────────────────────────────── */
+let REPORT = null;
 async function load(refresh) {
-  document.getElementById('leaderboard').innerHTML = '<div class="loading">Importing sources…</div>';
-  const res = await fetch('/api/report' + (refresh ? '?refresh=1' : ''));
-  REPORT = await res.json();
-  render(REPORT);
+  const btn = $("refresh");
+  btn.disabled = true; btn.textContent = "↻ Importing…";
+  $("leaderboard").innerHTML = '<div class="loading">Importing sources…</div>';
+  try {
+    const res = await fetch("/api/report" + (refresh ? "?refresh=1" : ""));
+    REPORT = await res.json();
+    render(REPORT);
+  } finally {
+    btn.disabled = false; btn.textContent = "↻ Re-import & refresh";
+  }
 }
 
-function render(report) {
-  document.getElementById('meta').textContent =
-    `${report.owner}/${report.repo} · generated ${new Date(report.generated_at).toLocaleString()}`;
-  document.getElementById('caveat').innerHTML =
-    '<strong>Participation caveat.</strong> GitHub and Notion assignees were used for planning visibility only. ' +
-    'Final contribution analysis is based on evidence-backed activity such as PR authorship, reviews, comments, ' +
-    'design artifacts, documentation updates, and manually verified non-code contributions.';
+/* ── Shared bar renderer ───────────────────────────────────────────────────── */
+function stackedBar(segments, max) {
+  if (!max) return '<div class="bar"></div>';
+  return '<div class="bar">' + segments.map(([val, color, title]) =>
+    val ? `<span title="${esc(title)}" style="width:${(val / max) * 100}%;background:${color}"></span>` : ""
+  ).join("") + "</div>";
+}
 
-  const warnEl = document.getElementById('warnings');
-  warnEl.innerHTML = (report.warnings && report.warnings.length)
-    ? `<div class="warn"><strong>Notes:</strong><ul>${report.warnings.map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>` : '';
+/* ── Render orchestrator ───────────────────────────────────────────────────── */
+function render(report) {
+  $("repoName").textContent = `${report.owner}/${report.repo}`;
+  $("meta").textContent = `generated ${new Date(report.generated_at).toLocaleString()}`;
+  $("caveat").innerHTML =
+    "<strong>Participation caveat.</strong> GitHub and Notion assignees were used for planning visibility only. " +
+    "Final contribution analysis is based on evidence-backed activity: PR authorship, reviews, comments, " +
+    "design artifacts, documentation updates, and manually verified non-code contributions.";
+
+  const warnEl = $("warnings");
+  warnEl.innerHTML = report.warnings?.length
+    ? `<div class="warn"><strong>Import notes:</strong><ul>${report.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></div>`
+    : "";
 
   const top = report.members[0];
-  document.getElementById('cards').innerHTML = [
-    card('Contribution items', report.total_items),
-    card('Evidence records', report.total_evidence),
-    card('Needs manual review', report.needs_review_count),
-    card('Top contributor', top ? esc(top.member) : '—'),
-  ].join('');
+  const kpis = [
+    { k: "Contribution items", v: report.total_items, icon: ICONS.items },
+    { k: "Evidence records", v: report.total_evidence, icon: ICONS.evidence },
+    { k: "Needs manual review", v: report.needs_review_count, icon: ICONS.review },
+    { k: "Top contributor", v: top ? `${esc(top.member)} · ${fmt(top.total_score)}` : "—", icon: ICONS.trophy },
+  ];
+  $("kpis").innerHTML = kpis.map((c) =>
+    `<div class="kpi"><div class="ico">${c.icon}</div><div><div class="k">${esc(c.k)}</div><div class="v">${esc(c.v)}</div></div></div>`
+  ).join("");
 
-  document.getElementById('legend').innerHTML = (report.work_types || [])
-    .map(t => `<span class="item"><span class="swatch" style="background:${TYPE_COLORS[t]||'#888'}"></span>${esc(t)}</span>`).join('');
+  $("legend").innerHTML = (report.roles || []).map((r) =>
+    `<span class="item"><span class="swatch" style="background:${roleColor(r)}"></span>${esc(roleLabel(r))}</span>`
+  ).join("");
 
   renderLeaderboard(report);
   renderItems();
   renderMembers(report);
   renderSprints(report);
 }
-function card(k, val) { return `<div class="card"><div class="k">${esc(k)}</div><div class="v">${esc(val)}</div></div>`; }
 
+/* ── Leaderboard ──────────────────────────────────────────────────────────── */
 function renderLeaderboard(report) {
-  if (!report.members.length) { document.getElementById('leaderboard').innerHTML = '<div class="loading">No contributions found.</div>'; return; }
-  const max = Math.max(...report.members.map(m => m.total_score), 1);
+  const el = $("leaderboard");
+  if (!report.members.length) { el.innerHTML = '<div class="loading">No contributions found.</div>'; return; }
+  const max = Math.max(...report.members.map((m) => m.total_score), 1);
+  const types = report.roles || [];
   const rows = report.members.map((m, i) => {
-    const bar = (report.work_types || []).map(t => {
-      const val = m.by_work_type[t] || 0; if (!val) return '';
-      return `<span title="${esc(t)}: ${val}" style="width:${(val/max)*100}%;background:${TYPE_COLORS[t]||'#888'}"></span>`;
-    }).join('');
-    return `<tr>
-      <td class="rank">${i+1}</td><td class="member-name">${esc(m.member)}</td>
-      <td class="num">${m.total_score}</td><td class="num">${m.items_contributed}</td>
-      <td class="num">${m.evidence_count}</td><td class="num">${m.balance_index}</td>
-      <td><div class="bar">${bar}</div></td></tr>`;
-  }).join('');
-  document.getElementById('leaderboard').innerHTML =
-    `<table><thead><tr><th class="rank">#</th><th>Member</th><th class="num">Score</th>
-      <th class="num">Items</th><th class="num">Evidence</th>
-      <th class="num" title="Diversity of contribution types (0-1)">Balance</th><th>Contribution mix</th></tr></thead>
+    const segs = types.map((t) => [m.by_role?.[t] || 0, roleColor(t), `${roleLabel(t)}: ${fmt(m.by_role?.[t] || 0)}`]);
+    return `<tr id="m-${i}">
+      <td class="rank">${i + 1}</td>
+      <td><div class="who"><span class="avatar" style="background:${avatarColor(m.member)}">${esc(initials(m.member))}</span><a class="name" href="#sec-members">${esc(m.member)}</a></div></td>
+      <td class="num score">${fmt(m.total_score)}</td>
+      <td class="num">${m.items_contributed}</td>
+      <td class="num">${m.evidence_count}</td>
+      <td class="num"><span class="balance-pill" title="Diversity of contribution types (0–1)">${fmt(m.balance_index)}</span></td>
+      <td>${stackedBar(segs, max)}</td>
+    </tr>`;
+  }).join("");
+    el.innerHTML =
+    `<table><thead><tr><th class="rank" scope="col">#</th><th scope="col">Member</th><th class="num" scope="col">Score</th>
+      <th class="num" scope="col">Items</th><th class="num" scope="col">Evidence</th><th class="num" scope="col">Balance</th><th scope="col">Contribution mix</th></tr></thead>
       <tbody>${rows}</tbody></table>`;
 }
 
+/* ── Status badge (DRY) ────────────────────────────────────────────────────── */
 function statusBadge(item) {
   if (item.manual_override) return '<span class="badge manual">Manually verified</span>';
-  if (item.needs_manual_review) {
+  if (item.needs_manual_review)
     return item.assignees.length
       ? '<span class="badge review">Assigned but no contribution evidence found</span>'
       : '<span class="badge review">No evidence found</span>';
-  }
   if (item.unassigned_contributors.length) return '<span class="badge unassigned">Contributor not assigned</span>';
   return '<span class="badge ok">Evidence-backed</span>';
 }
 
 function contribCells(item) {
   if (!item.contributors.length) return '<span class="assignees">No evidence found</span>';
-  return '<div class="contribs">' + item.contributors.map(name => {
-    const roles = [...new Set(item.evidence.filter(e => e.member === name).map(e => e.role))];
-    const pts = item.evidence.filter(e => e.member === name).reduce((a, e) => a + e.points, 0);
+  return item.contributors.map((name) => {
+    const evs = item.evidence.filter((e) => e.member === name);
+    const roles = [...new Set(evs.map((e) => e.role))];
+    const pts = evs.reduce((a, e) => a + e.points, 0);
     const unassigned = item.unassigned_contributors.includes(name);
-    return `<span class="person">${esc(name)} `
-      + roles.map(r => `<span class="type-tag" style="background:${TYPE_COLORS[roleType(r)]||'#888'}">${esc(r)}</span>`).join(' ')
-      + ` <span class="src-chip">${Math.round(pts*100)/100} pts</span>`
-      + (unassigned ? ' <span class="badge unassigned">not assigned</span>' : '') + '</span>';
-  }).join('') + '</div>';
-}
-function roleType(r) {
-  return ({implementation:'coding', review:'review', discussion:'planning', design:'ux',
-    documentation:'documentation', qa:'qa', planning:'planning', architecture:'architecture'})[r] || 'other';
+    return `<span class="person"><b>${esc(name)}</b> ${roles.map(roleChip).join(" ")}
+      <span class="pts">${fmt(pts)} pts</span>
+      ${unassigned ? '<span class="badge unassigned">not assigned</span>' : ""}</span>`;
+  }).join("");
 }
 
+/* ── Assignment vs Actual table ────────────────────────────────────────────── */
 function renderItems() {
   const report = REPORT;
-  const status = document.getElementById('filterStatus').value;
-  const q = (document.getElementById('filterText').value || '').toLowerCase();
+  const status = $("filterStatus").value;
+  const q = ($("filterText").value || "").toLowerCase();
   let items = report.items.slice();
-  if (status === 'review') items = items.filter(i => i.needs_manual_review);
-  else if (status === 'unassigned') items = items.filter(i => i.unassigned_contributors.length);
-  else if (status === 'evidenced') items = items.filter(i => !i.needs_manual_review);
-  if (q) items = items.filter(i =>
-    (i.title + ' ' + i.identifier + ' ' + i.assignees.join(' ') + ' ' + i.contributors.join(' ')).toLowerCase().includes(q));
+  if (status === "review") items = items.filter((i) => i.needs_manual_review);
+  else if (status === "unassigned") items = items.filter((i) => i.unassigned_contributors.length);
+  else if (status === "evidenced") items = items.filter((i) => !i.needs_manual_review);
+  else if (status === "manual") items = items.filter((i) => i.manual_override);
+  if (q) items = items.filter((i) =>
+    (i.title + " " + i.identifier + " " + i.assignees.join(" ") + " " + i.contributors.join(" ")).toLowerCase().includes(q));
 
-  document.getElementById('itemCount').textContent = `${items.length} / ${report.items.length} items`;
-  if (!items.length) { document.getElementById('items').innerHTML = '<div class="loading">No matching items.</div>'; return; }
+  $("itemCount").textContent = `${items.length} / ${report.items.length} items`;
+  if (!items.length) { $("items").innerHTML = '<div class="loading">No matching items.</div>'; return; }
 
-  const rows = items.map(i => {
+  const rows = items.map((i) => {
     const task = i.url
-      ? `<a href="${esc(i.url)}" target="_blank">${esc(i.identifier)}</a> ${esc(i.title)}`
+      ? `<a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.identifier)}</a> ${esc(i.title)}`
       : `${esc(i.identifier)} ${esc(i.title)}`;
-    const assigned = i.assignees.length ? i.assignees.map(esc).join(', ') : '<span class="assignees">Unassigned</span>';
-    const types = i.roles.length ? i.roles.map(esc).join(', ') : '—';
-    const sources = i.evidence_sources.length ? i.evidence_sources.map(s => `<span class="src-chip">${esc(s)}</span>`).join(' ') : '—';
-    const needs = i.needs_manual_review ? '<span class="badge review">Yes</span>' : '<span class="badge ok">No</span>';
+    const assigned = i.assignees.length ? i.assignees.map(esc).join(", ") : '<span class="assignees">Unassigned</span>';
+    const types = i.roles.length ? i.roles.map((r) => roleChip(r)).join(" ") : "—";
+    const sources = i.evidence_sources.length ? i.evidence_sources.map((s) => `<span class="src-chip">${esc(s)}</span>`).join(" ") : "—";
     return `<tr>
-      <td style="max-width:260px"><span class="src-chip">${esc(i.source)}</span> ${task}<div>${statusBadge(i)}</div></td>
-      <td class="assignees" style="max-width:120px">${assigned}</td>
-      <td style="max-width:320px">${contribCells(i)}</td>
-      <td style="max-width:150px">${types}</td>
-      <td style="max-width:180px">${sources}</td>
-      <td class="num">${i.points_awarded}</td>
-      <td>${needs}</td></tr>`;
-  }).join('');
-  document.getElementById('items').innerHTML =
-    `<table><thead><tr><th>Task</th><th>Assigned To</th><th>Evidence Contributors</th>
-      <th>Contribution Type</th><th>Evidence Source</th><th class="num">Points</th><th>Needs Manual Review</th></tr></thead>
+      <td style="min-width:260px"><span class="src-chip">${esc(i.source)}</span> ${task}<div style="margin-top:4px">${statusBadge(i)}</div></td>
+      <td class="assignees" style="min-width:120px">${assigned}</td>
+      <td style="min-width:320px">${contribCells(i)}</td>
+      <td>${types}</td>
+      <td style="min-width:160px">${sources}</td>
+      <td class="num">${fmt(i.points_awarded)}</td>
+    </tr>`;
+  }).join("");
+  $("items").innerHTML =
+    `<table><thead><tr><th scope="col">Task</th><th scope="col">Assigned To</th><th scope="col">Evidence Contributors</th>
+      <th scope="col">Contribution Type</th><th scope="col">Evidence Source</th><th class="num" scope="col">Points</th></tr></thead>
       <tbody>${rows}</tbody></table>`;
 }
 
+/* ── Per-member detail ─────────────────────────────────────────────────────── */
 function renderMembers(report) {
-  document.getElementById('members').innerHTML = report.members.map(m => {
-    const chips = Object.entries(m.by_role).sort((a,b)=>b[1]-a[1])
-      .map(([r,val]) => `<span class="type-tag" style="background:${TYPE_COLORS[roleType(r)]||'#888'}">${esc(r)} ${val}</span>`).join(' ');
-    const sprints = report.sprints.map(s => `${esc(s)}: <strong>${m.by_sprint[s]||0}</strong>`).join(' · ');
-    const sources = Object.entries(m.by_source).map(([s,val]) => `${esc(s)} ${val}`).join(' · ');
-    let flags = '';
-    if (m.assigned_without_evidence_items) flags += `<span class="badge review">Assigned but not evidenced on ${m.assigned_without_evidence_items} item(s)</span> `;
-    if (m.unassigned_contribution_items) flags += `<span class="badge unassigned">Evidenced on ${m.unassigned_contribution_items} unassigned item(s)</span>`;
+  $("members").innerHTML = report.members.map((m) => {
+    const chips = Object.entries(m.by_role).sort((a, b) => b[1] - a[1])
+      .map(([r, val]) => `${roleChip(r)} <span class="pts">${fmt(val)}</span>`).join(" ");
+    const sprints = report.sprints.map((s) => `${esc(s)}: <b>${fmt(m.by_sprint[s] || 0)}</b>`).join(" · ");
+    const sources = Object.entries(m.by_source).map(([s, val]) => `${esc(s)} ${fmt(val)}`).join(" · ");
+    const flags = [];
+    if (m.assigned_without_evidence_items) flags.push(`<span class="badge review">Assigned but not evidenced on ${m.assigned_without_evidence_items} item(s)</span>`);
+    if (m.unassigned_contribution_items) flags.push(`<span class="badge unassigned">Evidenced on ${m.unassigned_contribution_items} unassigned item(s)</span>`);
     return `<div class="member-block">
-      <div class="head"><span class="member-name">${esc(m.member)}</span>
-        <span><span class="score">${m.total_score}</span> <span class="balance-pill">balance ${m.balance_index}</span></span></div>
-      <div style="margin-bottom:8px">${chips || '<span class="assignees">No evidence yet</span>'}</div>
-      <div style="color:var(--muted);font-size:12px">Sprints: ${sprints || '—'}</div>
-      <div style="color:var(--muted);font-size:12px">Sources: ${sources || '—'}</div>
-      <div style="margin-top:6px">${flags}</div></div>`;
-  }).join('');
+      <div class="head"><span class="who"><span class="avatar" style="background:${avatarColor(m.member)}">${esc(initials(m.member))}</span><span class="name">${esc(m.member)}</span></span>
+        <span><span class="score">${fmt(m.total_score)}</span> <span class="balance-pill">balance ${fmt(m.balance_index)}</span></span></div>
+      <div class="role-chips">${chips || '<span class="assignees">No evidence yet</span>'}</div>
+      <div class="body">Sprints: ${sprints || "—"}<br/>Sources: ${sources || "—"}</div>
+      <div class="flags">${flags.join("")}</div>
+    </div>`;
+  }).join("");
 }
 
+/* ── Sprint distribution chart ─────────────────────────────────────────────── */
 function renderSprints(report) {
-  if (!report.sprints.length) { document.getElementById('sprints').innerHTML = '<div class="loading">No sprints.</div>'; return; }
-  const head = '<tr><th>Member</th>' + report.sprints.map(s => `<th class="num">${esc(s)}</th>`).join('') + '</tr>';
-  const body = report.members.map(m => `<tr><td class="member-name">${esc(m.member)}</td>` +
-    report.sprints.map(s => `<td class="num">${m.by_sprint[s]||0}</td>`).join('') + '</tr>').join('');
-  document.getElementById('sprints').innerHTML = `<table><thead>${head}</thead><tbody>${body}</tbody></table>`;
+  const el = $("sprints");
+  if (!report.sprints.length) { el.innerHTML = '<div class="loading">No sprints.</div>'; return; }
+  const rows = report.members.map((m) => {
+    const total = report.sprints.reduce((a, s) => a + (m.by_sprint[s] || 0), 0) || 1;
+    const segs = report.sprints.map((s, idx) => [m.by_sprint[s] || 0, SPRINT_COLORS[idx % SPRINT_COLORS.length], `${s}: ${fmt(m.by_sprint[s] || 0)}`]);
+    return `<div class="sprint-row"><span class="name">${esc(m.member)}</span>${stackedBar(segs, total)}<span class="sprint-val">${fmt(m.total_score)}</span></div>`;
+  }).join("");
+  el.innerHTML = rows;
+  $("sprintLegend").innerHTML = report.sprints.map((s, idx) =>
+    `<span class="item"><span class="swatch" style="background:${SPRINT_COLORS[idx % SPRINT_COLORS.length]}"></span>${esc(s)}</span>`
+  ).join("");
 }
 
-document.getElementById('refresh').addEventListener('click', () => load(true));
-document.getElementById('filterStatus').addEventListener('change', renderItems);
-document.getElementById('filterText').addEventListener('input', renderItems);
+/* ── Events ────────────────────────────────────────────────────────────────── */
+$("refresh").addEventListener("click", () => load(true));
+$("filterStatus").addEventListener("change", renderItems);
+$("filterText").addEventListener("input", renderItems);
 load(false);
 </script>
 </body>

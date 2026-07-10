@@ -5,6 +5,7 @@ from contribution_analytics.config import (
     Settings,
     canonical_member,
     is_bot,
+    is_ignorable_assignee,
 )
 
 
@@ -26,6 +27,16 @@ def test_is_bot():
     assert is_bot("dependabot[bot]")
     assert is_bot("cursoragent")
     assert not is_bot("karen")
+
+
+def test_is_ignorable_assignee_filters_team_placeholders():
+    # Team-wide placeholder assignees must not become phantom members.
+    assert is_ignorable_assignee("All")
+    assert is_ignorable_assignee("EVERYONE")
+    assert is_ignorable_assignee("Team")
+    assert is_ignorable_assignee("")
+    assert not is_ignorable_assignee("karen")
+    assert not is_ignorable_assignee("Mihai Chindriș")
 
 
 def test_from_env_defaults(monkeypatch):

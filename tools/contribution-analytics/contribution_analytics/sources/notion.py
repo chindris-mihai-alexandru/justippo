@@ -20,7 +20,7 @@ from datetime import datetime
 from typing import Any
 
 from ..classifier import classify
-from ..config import Settings, canonical_member, is_bot
+from ..config import Settings, canonical_member, is_bot, is_ignorable_assignee
 from ..evidence import (
     find_figma_links,
     lookup_manual_override,
@@ -170,7 +170,7 @@ def events_from_notion_page(
     owners = [
         canonical_member(o, settings.member_aliases)
         for o in _extract_owners(props)
-        if o and not is_bot(o)
+        if o and not is_bot(o) and not is_ignorable_assignee(o)
     ]
 
     text_blob = _collect_text_and_urls(props)

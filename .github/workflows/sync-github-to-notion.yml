@@ -108,6 +108,9 @@ jobs:
               }
               if assignees:
                   props["Assignees"] = {"multi_select": [{"name": a} for a in assignees[:10]]}
+              # Evidence-based contribution column (filled later by
+              # scripts/populate_notion_contributors.py or manually).
+              props["Actual Contributors"] = {"rich_text": []}
 
               _, created = notion_request("POST", "/pages", {
                   "parent": {"database_id": NOTION_DATABASE_ID},

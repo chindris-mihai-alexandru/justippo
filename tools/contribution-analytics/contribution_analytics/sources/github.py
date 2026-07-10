@@ -22,7 +22,7 @@ from datetime import datetime
 from typing import Any
 
 from ..classifier import classify
-from ..config import Settings, canonical_member, is_bot
+from ..config import Settings, canonical_member, is_bot, is_ignorable_assignee
 from ..evidence import (
     is_substantial_comment,
     lookup_manual_override,
@@ -329,7 +329,7 @@ def build_issue_item(
     assignees = [
         canonical_member(a.get("login", ""), settings.member_aliases)
         for a in issue.get("assignees", []) or []
-        if a.get("login") and not is_bot(a.get("login", ""))
+        if a.get("login") and not is_bot(a.get("login", "")) and not is_ignorable_assignee(a.get("login", ""))
     ]
 
     item = ContributionItem(

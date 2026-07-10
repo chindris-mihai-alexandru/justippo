@@ -126,12 +126,16 @@ def build_notion_properties(title, issue_number, state, labels=None, assignees=N
     }
     if assignees:
         props["Assignees"] = {"multi_select": [{"name": a} for a in assignees[:10]]}
+    # Evidence-based contribution column. Populated by
+    # scripts/populate_notion_contributors.py (or manually); left empty here
+    # because PR authors/reviewers aren't known at issue-sync time.
+    props["Actual Contributors"] = {"rich_text": []}
     return props
 
 
 def _priority_from_labels(labels):
     """Derive priority from GitHub labels."""
-    label_set = {l.lower() for l in labels}
+    label_set = {label.lower() for label in labels}
     if "priority: critical" in label_set or "p0" in label_set:
         return "Critical"
     if "priority: high" in label_set or "p1" in label_set:

@@ -26,7 +26,7 @@ DEFAULT_SPRINTS: list[tuple[str, date, date]] = [
 DEFAULT_MEMBER_ALIASES: dict[str, list[str]] = {
     "Mihai Chindriș": ["chindris-mihai-alexandru", "mihai chindris", "mihai", "mc146"],
     "Karen Mariano": ["karen mariano", "karen", "kmariano", "karenmariano"],
-    "Ahmed Hassan": ["ahmed hassan", "ahmed", "ahassan", "ahmedhassan"],
+    "Ahmed Hassan": ["ahmed hassan", "ahmed", "ahassan", "ahmedhassan", "ahmedhassan-dev"],
     "Akira Dheena": ["akiradheena-pro", "akira dheena", "akira", "adheena"],
 }
 
@@ -206,3 +206,29 @@ def is_bot(raw: str) -> bool:
         return False
     handle = raw.strip().lower()
     return handle in BOT_ACTORS or handle.endswith("[bot]")
+
+
+# Team-wide placeholder assignees that are not real contributors (e.g. a Notion
+# task assigned to "All" meaning the whole team). Treated as metadata only.
+NON_PERSON_ASSIGNEES = {
+    "all",
+    "everyone",
+    "everybody",
+    "anyone",
+    "team",
+    "whole team",
+    "all team",
+    "unassigned",
+    "none",
+    "n/a",
+    "na",
+    "tbd",
+}
+
+
+def is_ignorable_assignee(raw: str) -> bool:
+    """True for team-wide placeholder assignees that aren't people."""
+
+    if not raw:
+        return True
+    return raw.strip().lower() in NON_PERSON_ASSIGNEES
