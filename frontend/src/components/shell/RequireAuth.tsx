@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
+import { MatrixLoginModal } from "@/components/matrix-login";
 
 interface RequireAuthProps {
   readonly children: React.ReactNode;
@@ -8,7 +10,8 @@ interface RequireAuthProps {
 }
 
 export function RequireAuth({ children, fallback }: Readonly<RequireAuthProps>) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, login } = useAuth();
+  const [showLogin, setShowLogin] = useState(false);
 
   if (isLoading) {
     return null;
@@ -18,11 +21,12 @@ export function RequireAuth({ children, fallback }: Readonly<RequireAuthProps>) 
     if (fallback) {
       return <>{fallback}</>;
     }
-    // Redirect to landing page for anonymous users
-    if (typeof window !== "undefined") {
-      window.location.href = "/";
-    }
-    return null;
+    // Show Matrix login modal instead of redirecting
+    return (
+      <>
+        <MatrixLoginModal isOpen={true} onClose={() => setShowLogin(false)} />
+      </>
+    );
   }
 
   return <>{children}</>;
