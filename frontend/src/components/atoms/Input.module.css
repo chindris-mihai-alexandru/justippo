@@ -9,7 +9,8 @@
   background-color: var(--stitch-surface-container-lowest);
   border: 1px solid var(--stitch-outline-variant);
   border-radius: var(--stitch-radius-xl);
-  transition: border-color var(--stitch-transition-fast),
+  transition:
+    border-color var(--stitch-transition-fast),
     box-shadow var(--stitch-transition-fast);
 }
 
