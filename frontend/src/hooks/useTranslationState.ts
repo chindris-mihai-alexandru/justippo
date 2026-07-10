@@ -39,7 +39,7 @@ export function useTranslationState(): TranslationState {
         const res = await translateDocument({
           document_id: documentId,
           source_language: sourceLang,
-          target_language: targetLang,
+          target_language: targetLang as "en" | "de" | "fr",
           preserve_layout: true,
           pages: pages as { page: number; text: string }[],
         });

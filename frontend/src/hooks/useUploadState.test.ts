@@ -23,8 +23,9 @@ describe("useUploadState", () => {
 
   it("transitions to loading then success", async () => {
     const mockResult = {
-      document_id: "doc-1",
-      filename: "test.pdf",
+      doc_id: "doc-1",
+      status: "processed",
+      ephemeral: true,
       page_count: 1,
       pages: [{ page: 1, text: "hello", confidence: 0.95 }],
       classification: {
@@ -63,8 +64,9 @@ describe("useUploadState", () => {
 
   it("reset returns to empty", async () => {
     mockUpload.mockResolvedValue({
-      document_id: "x",
-      filename: "x",
+      doc_id: "x",
+      status: "processed",
+      ephemeral: true,
       page_count: 0,
       pages: [],
       classification: { document_type: "x", language_code: "x", quality_score: 0, confidence: 0 },
