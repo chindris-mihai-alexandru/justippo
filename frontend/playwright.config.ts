@@ -1,10 +1,11 @@
 import { defineConfig, devices } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
 
 /**
  * Playwright E2E configuration — EvidenceEU Frontend
  *
  * Design choices:
- * - Runs against the static Next.js export (`bun run build`) so tests exercise
+ * - Runs against the static Next.js export (`bun run build:export`) so tests exercise
  *   the production bundle and do not depend on a live dev server.
  * - CI runs Chromium + Firefox + WebKit for cross-browser coverage. Local runs
  *   default to Chromium to keep feedback fast; set CI=true or use test:e2e:ci
@@ -12,6 +13,7 @@ import { defineConfig, devices } from "@playwright/test";
  * - Network routes in tests mock the backend (Task #19 is still open), so
  *   the suite is deterministic and fast.
  * - Traces are captured on the first retry of a failed test only.
+ * - axe-core accessibility scanning runs on every page load via test fixtures.
  */
 
 const CI = !!process.env.CI;
@@ -48,7 +50,7 @@ export default defineConfig({
   // the deployed URL already serves content.
   webServer: BASE_URL.startsWith("http://localhost")
     ? {
-        command: "npx serve out -l 3000",
+        command: "cd out && python3 -m http.server 3000",
         url: BASE_URL,
         reuseExistingServer: !CI,
         timeout: 120_000,

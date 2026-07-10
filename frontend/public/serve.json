@@ -3,6 +3,7 @@
   "rewrites": [
     { "source": "/search", "destination": "/search.html" },
     { "source": "/upload", "destination": "/upload.html" },
-    { "source": "/exchange", "destination": "/exchange.html" }
+    { "source": "/exchange", "destination": "/exchange.html" },
+    { "source": "/viewer", "destination": "/viewer.html" }
   ]
 }
