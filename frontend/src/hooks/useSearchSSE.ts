@@ -1,17 +1,10 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
+import { API_BASE } from "@/lib/config";
+import type { SearchSSEEvent } from "@/lib/api-generated";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://evidence-eu-worker.mc146.workers.dev";
-
-export interface SSEResult {
-  readonly id: string;
-  readonly text: string;
-  readonly type: string;
-  readonly chunk_id: string;
-  readonly entities: readonly string[];
-  readonly rank: number;
-}
+export type SSEResult = SearchSSEEvent;
 
 type SearchStatus = "empty" | "loading" | "success" | "error";
 

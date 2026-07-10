@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://evidence-eu-worker.mc146.workers.dev";
+import { API_BASE } from "@/lib/config";
 const HEALTH_URL = `${API_BASE}/api/v1/health/`;
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 2000;

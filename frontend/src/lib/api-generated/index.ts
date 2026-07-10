@@ -5,7 +5,7 @@
  * All components call through this module — never inline fetch() with hardcoded shapes.
  */
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "https://evidence-eu-worker.mc146.workers.dev";
+import { API_BASE } from "@/lib/config";
 
 const GDPR_HEADERS = { "X-GDPR-Consent": "demo" } as const;
 
