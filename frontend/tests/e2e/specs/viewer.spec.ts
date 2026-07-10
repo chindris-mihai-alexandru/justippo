@@ -14,11 +14,19 @@ import { test, expect, type Page } from "@playwright/test";
 import { injectAuthSession } from "../fixtures/auth";
 
 const VIEWER_ROUTE = "/viewer";
-const TRANSLATE_ROUTE = "/api/v1/translate/";
 
-// Helper: inject sessionStorage with mock document data before navigating to /viewer
+const MOCK_TRANSLATED_PAGES_DE = [
+  { page: 1, text: "EU-Aufenthaltstitel-Antragsformular. Name: John Doe." },
+  { page: 2, text: "Anhang A: Erforderliche Dokumente für grenzüberschreitende Anwendung." },
+];
+
+const MOCK_TRANSLATED_PAGES_FR = [
+  { page: 1, text: "Formulaire de demande de titre de séjour UE." },
+  { page: 2, text: "Annexe A: Documents requis pour demande transfrontalière." },
+];
+
 async function injectSessionData(page: Page) {
-  await page.goto("/upload");
+  await page.goto("/");
   await page.evaluate(() => {
     sessionStorage.setItem(
       "evidence-eu-document-data",
@@ -32,13 +40,6 @@ async function injectSessionData(page: Page) {
           { page: 1, text: "EU Residence Permit Application Form. Name: John Doe." },
           { page: 2, text: "Appendix A: Required documents for cross-border application." },
         ],
-        translatedPages: [
-          { page: 1, text: "EU-Aufenthaltstitel-Antragsformular. Name: John Doe." },
-          {
-            page: 2,
-            text: "Anhang A: Erforderliche Dokumente für grenzüberschreitende Anwendung.",
-          },
-        ],
       })
     );
   });
@@ -47,24 +48,34 @@ async function injectSessionData(page: Page) {
 test.describe("Multilingual Output Viewer", () => {
   test.beforeEach(async ({ page }) => {
     await injectAuthSession(page);
+
+    await page.route("**/api/v1/translate/", async (route) => {
+      const body = route.request().postDataJSON();
+      const targetLang = body?.target_language ?? "de";
+      const translated = targetLang === "fr" ? MOCK_TRANSLATED_PAGES_FR : MOCK_TRANSLATED_PAGES_DE;
+      await route.fulfill({
+        status: 200,
+        json: {
+          job_id: `job-${targetLang}-001`,
+          status: "done",
+          translated_pages: translated,
+        },
+      });
+    });
   });
 
   test("viewer page loads with correct layout", async ({ page }) => {
     await injectSessionData(page);
     await page.goto(VIEWER_ROUTE);
 
-    // Title visible
     await expect(page.getByTestId("viewer-title")).toBeVisible();
     await expect(page.getByTestId("viewer-title")).toHaveText("Document Viewer");
 
-    // Filename info visible
     await expect(page.getByTestId("viewer-filename")).toContainText("residence-permit.pdf");
 
-    // Both panels visible
-    await expect(page.getByTestId("viewer-panel-original")).toBeVisible();
-    await expect(page.getByTestId("viewer-panel-translated")).toBeVisible();
+    await expect(page.getByTestId("viewer-panel-original").first()).toBeVisible();
+    await expect(page.getByTestId("viewer-panel-translated").first()).toBeVisible();
 
-    // Side-by-side layout
     const panels = page.getByTestId("viewer-panels");
     await expect(panels).toBeVisible();
   });
@@ -73,33 +84,14 @@ test.describe("Multilingual Output Viewer", () => {
     await injectSessionData(page);
     await page.goto(VIEWER_ROUTE);
 
-    // Initial state: DE translation
     await expect(page.getByTestId("viewer-lang")).toHaveValue("de");
 
-    // Mock the translate API response for FR
-    await page.route("**/api/v1/translate/", async (route) => {
-      await route.fulfill({
-        status: 200,
-        json: {
-          job_id: "job-fr-001",
-          status: "done",
-          translated_pages: [
-            { page: 1, text: "Formulaire de demande de titre de séjour UE." },
-            { page: 2, text: "Annexe A: Documents requis pour demande transfrontalière." },
-          ],
-        },
-      });
-    });
-
-    // Switch to French
     await page.getByTestId("viewer-lang").selectOption("fr");
 
-    // Wait for translated content to update
     await expect(page.getByTestId("viewer-panel-translated-text-1")).toContainText("Formulaire", {
       timeout: 10000,
     });
 
-    // Selector should show FR
     await expect(page.getByTestId("viewer-lang")).toHaveValue("fr");
   });
 
@@ -109,6 +101,7 @@ test.describe("Multilingual Output Viewer", () => {
 
     let gdprHeaderFound = false;
 
+    await page.unroute("**/api/v1/translate/");
     await page.route("**/api/v1/translate/", async (route) => {
       const headers = route.request().headers();
       if (headers["x-gdpr-consent"]) {
@@ -120,7 +113,6 @@ test.describe("Multilingual Output Viewer", () => {
       });
     });
 
-    // Trigger a translation
     await page.getByTestId("viewer-lang").selectOption("fr");
     await page.waitForTimeout(2000);
 
@@ -131,15 +123,12 @@ test.describe("Multilingual Output Viewer", () => {
     await injectSessionData(page);
     await page.goto(VIEWER_ROUTE);
 
-    // Start from the language selector
     const selector = page.getByTestId("viewer-lang");
     await selector.focus();
     await expect(selector).toBeFocused();
 
-    // Tab should move focus to next focusable element
     await page.keyboard.press("Tab");
 
-    // The viewer should have focusable elements in logical order
     const focusedElement = await page.evaluate(() => document.activeElement?.tagName);
     expect(["SELECT", "BUTTON", "A", "INPUT"]).toContain(focusedElement);
   });
@@ -148,7 +137,7 @@ test.describe("Multilingual Output Viewer", () => {
     await injectSessionData(page);
     await page.goto(VIEWER_ROUTE);
 
-    // Mock API to return fewer pages than source (truncated)
+    await page.unroute("**/api/v1/translate/");
     await page.route("**/api/v1/translate/", async (route) => {
       await route.fulfill({
         status: 200,
@@ -156,17 +145,14 @@ test.describe("Multilingual Output Viewer", () => {
           job_id: "job-trunc-001",
           status: "done",
           translated_pages: [
-            { page: 1, text: "Only page 1 translated." },
-            // page 2 missing → truncated
+            { page: 1, text: "Only page 1 translated. [truncated for demo]" },
           ],
         },
       });
     });
 
-    // Switch language to trigger truncated response
     await page.getByTestId("viewer-lang").selectOption("fr");
 
-    // Truncated banner should appear
     await expect(page.getByTestId("truncated-banner")).toBeVisible({ timeout: 10000 });
     await expect(page.getByTestId("truncated-banner")).toContainText("truncated");
   });

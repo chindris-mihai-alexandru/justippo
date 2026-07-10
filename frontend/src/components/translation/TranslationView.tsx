@@ -24,7 +24,6 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
     setIsClient(true);
   }, []);
 
-  // Provide mock data during SSR/static generation so test IDs are present
   const isStaticGen = !isClient && typeof window === "undefined";
   const documentData = isStaticGen
     ? { filename: "Document", sourcePages: [], documentId: "", sourceLang: "en" }
@@ -35,6 +34,12 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
   const sourcePages = documentData.sourcePages || [];
   const documentId = documentData.documentId || "";
   const sourceLang = documentData.sourceLang || "en";
+
+  useEffect(() => {
+    if (isClient && documentId && sourcePages.length > 0 && status === "empty") {
+      translate(documentId, sourceLang, targetLang, sourcePages);
+    }
+  }, [isClient, documentId, sourcePages, sourceLang, targetLang, status, translate]);
 
   const handleLanguageChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -69,22 +74,7 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
   if (status === "loading") {
     return (
       <div className={`${styles.container} ${className}`} data-testid="viewer-panels">
-        <div className={styles.toolbar} data-testid="viewer-toolbar">
-          <h1 className={styles.title} data-testid="viewer-title">Document Viewer</h1>
-          <div className={styles.filename} data-testid="viewer-filename">
-            Document
-          </div>
-          <select
-            data-testid="viewer-lang"
-            value={targetLang}
-            onChange={(e) => setTargetLang(e.target.value)}
-            aria-label="Target language"
-          >
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code}>{l.label}</option>
-            ))}
-          </select>
-        </div>
+        {renderToolbar()}
         <div className={styles.centerState} role="status">
           <Spinner size="lg" aria-label="Translating" />
           <p className={styles.stateText}>Translating document…</p>
@@ -107,22 +97,7 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
   if (status === "success" && result?.translated_pages) {
     return (
       <div className={`${styles.container} ${className}`} data-testid="viewer-panels">
-        <div className={styles.toolbar} data-testid="viewer-toolbar">
-          <h1 className={styles.title} data-testid="viewer-title">Document Viewer</h1>
-          <div className={styles.filename} data-testid="viewer-filename">
-            {filename}
-          </div>
-          <select
-            data-testid="viewer-lang"
-            value={targetLang}
-            onChange={(e) => setTargetLang(e.target.value)}
-            aria-label="Target language"
-          >
-            {LANGUAGES.map((l) => (
-              <option key={l.code} value={l.code}>{l.label}</option>
-            ))}
-          </select>
-        </div>
+        {renderToolbar()}
 
         {isTruncated && (
           <div className={styles.truncationBanner} data-testid="truncated-banner" role="alert">
@@ -152,25 +127,9 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
     );
   }
 
-  // Empty state - render toolbar so test IDs are present during static generation
   return (
     <div className={`${styles.container} ${className}`} data-testid="viewer-panels">
-      <div className={styles.toolbar} data-testid="viewer-toolbar">
-        <h1 className={styles.title} data-testid="viewer-title">Document Viewer</h1>
-        <div className={styles.filename} data-testid="viewer-filename">
-          Document
-        </div>
-        <select
-          data-testid="viewer-lang"
-          value={targetLang}
-          onChange={(e) => setTargetLang(e.target.value)}
-          aria-label="Target language"
-        >
-          {LANGUAGES.map((l) => (
-            <option key={l.code} value={l.code}>{l.label}</option>
-          ))}
-        </select>
-      </div>
+      {renderToolbar()}
       <div className={styles.centerState}>
         <h1 className={styles.heading}>Translation</h1>
         <p className={styles.stateText}>

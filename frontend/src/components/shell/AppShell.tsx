@@ -4,14 +4,15 @@ import styles from "./AppShell.module.css";
 import { NavigationBar } from "./NavigationBar";
 import { Footer } from "./Footer";
 import { BottomNav } from "./BottomNav";
-import { useSidebarState } from "@/hooks/useSidebarState";
+import { useState, useCallback } from "react";
 
 interface AppShellProps {
   readonly children: React.ReactNode;
 }
 
 export function AppShell({ children }: Readonly<AppShellProps>) {
-  const { isOpen, toggle, close } = useSidebarState();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const toggle = useCallback(() => setSidebarOpen((prev) => !prev), []);
 
   return (
     <div className={styles.shell}>
