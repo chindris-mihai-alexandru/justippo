@@ -76,7 +76,7 @@ def _bridge_env(env: Any) -> None:
             os.environ[key] = str(val)
 
 
-class Default(WorkerEntrypoint):  # type: ignore[misc]
+class Default(WorkerEntrypoint):
     async def on_fetch(self, request: Any, env: Any = None, ctx: Any = None) -> Any:
         global _asgi_app
         # Bridge bindings first so pydantic-settings sees them on first import.

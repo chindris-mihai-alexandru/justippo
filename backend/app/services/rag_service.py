@@ -466,14 +466,9 @@ class _HindsightHttpClient:
         resp.raise_for_status()
         data = resp.json()
 
-        # Wrap dict results in a simple namespace so getattr() works
+        # Wrap dict results in _ResultItem so getattr() works
         # (matches hindsight_client.Hindsight response interface).
-        class _Results:
-            pass
-
-        obj = _Results()
-        obj.results = [_ResultItem(r) for r in data.get("results", [])]
-        return obj
+        return _RecallResponse(results=[_ResultItem(r) for r in data.get("results", [])])
 
     def close(self) -> None:
         # No-op: httpx.AsyncClient is GC'd when the Worker isolate is torn down.
@@ -490,6 +485,13 @@ class _ResultItem:
 
     def __getattr__(self, name: str) -> Any:
         return self._data.get(name)
+
+
+class _RecallResponse:
+    """Mirrors ``hindsight_client`` recall response shape (a ``results`` list)."""
+
+    def __init__(self, results: list[_ResultItem]) -> None:
+        self.results = results
 
 
 class HindsightRAGService:
