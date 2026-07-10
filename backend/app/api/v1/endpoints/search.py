@@ -210,9 +210,9 @@ async def search_stream(
     """
     SSE streaming search — yields typed events as results arrive from HindsightRAGService.
 
-    Sprint 1: HindsightRAGService raises ImportError (hindsight-client absent) →
-              falls back to a stub stream with a single informational event.
-    Sprint 2: Wire to a running Hindsight instance via HINDSIGHT_API_URL.
+    Uses httpx-based fallback when hindsight-client is not installed (Pyodide/Workers).
+    Delegates to HindsightRAGService.query() for 4-way hybrid search (dense + BM25 +
+    semantic reranking + graph).
 
     Event types:
       result  — one RAG chunk: {"id", "text", "type", "chunk_id", "entities", "rank"}
@@ -223,47 +223,59 @@ async def search_stream(
     if normalized_language not in {"en", "de", "fr"}:
         normalized_language = "en"
 
-    try:
-        rag: HindsightRAGService = HindsightRAGService(
-            glossary_repo=GlossaryRepo(D1Client.from_scope(request.scope))
-        )
-        generator = _sse_generator(
-            q=q,
-            top_k=top_k,
-            rag=rag,
-            request=request,
-            lang=normalized_language,
-        )
-    except ImportError:
-        # hindsight-client not installed (Sprint 1) — return informational stub stream.
-        logger.warning("HindsightRAGService unavailable — returning Sprint 1 stub SSE stream")
-
-        async def _stub() -> AsyncGenerator[str, None]:
-            yield sse_frame("result", {"sprint": 1, "message": "RAG not yet wired — Sprint 2"})
-            yield sse_frame("done", "[DONE]")
-
-        generator = _stub()
+    rag: HindsightRAGService = HindsightRAGService(
+        glossary_repo=GlossaryRepo(D1Client.from_scope(request.scope))
+    )
+    generator = _sse_generator(
+        q=q,
+        top_k=top_k,
+        rag=rag,
+        request=request,
+        lang=normalized_language,
+    )
 
     return _sse_response(generator)
 
 
 @router.post("/", response_model=SearchResult)
-async def search_documents(request: SearchRequest) -> SearchResult:
+async def search_documents(request: Request, body: SearchRequest) -> SearchResult:
     """
     Non-streaming document search. Returns answer + citations.
+
+    Delegates to the same RAG pipeline as the streaming endpoint
+    but collects all results before returning (DRY).
     """
-    # TODO: Sprint 2 — wire to RAGService.search()
-    raise NotImplementedError("Sprint 2 — non-streaming RAG search endpoint")
+    try:
+        rag = HindsightRAGService(glossary_repo=GlossaryRepo(D1Client.from_scope(request.scope)))
+        results = await rag.query(q=body.query, top_k=body.max_results, lang=body.language)
+        answer = results[0]["text"] if results else ""
+        return SearchResult(
+            answer=answer,
+            sources=[
+                {
+                    "title": r.get("id", ""),
+                    "url": "",
+                    "excerpt": r.get("text", ""),
+                    "language": body.language,
+                }
+                for r in results
+            ],
+            query_language=body.language,
+            result_languages=[body.language],
+        )
+    except Exception as exc:  # noqa: BLE001
+        logger.exception("POST /search/ failed: %s", exc)
+        raise
 
 
 @router.get("/stream")
 async def search_documents_stream(
+    request: Request,
     query: str = Query(..., description="Natural language search query"),
     language: str = Query("en", description="Query language (ISO 639-1)"),
 ) -> StreamingResponse:
     """
     Legacy SSE streaming search endpoint — kept for backward compatibility.
-    Prefer GET / with q= param for new clients.
+    Delegates to the same SSE generator as GET / (DRY).
     """
-    # TODO: Sprint 2 — SSE frontend integration
-    raise NotImplementedError("Sprint 2 — SSE streaming search endpoint")
+    return await search_stream(request=request, q=query, language=language)

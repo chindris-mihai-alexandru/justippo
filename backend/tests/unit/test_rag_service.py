@@ -155,13 +155,13 @@ class TestChunkText:
 
 
 class TestHindsightRAGServiceInit:
-    def test_raises_import_error_when_hindsight_absent(self) -> None:
-        """When hindsight_client is not installed, __init__ must raise ImportError."""
+    def test_falls_back_to_httpx_when_hindsight_absent(self) -> None:
+        """When hindsight_client is not installed, __init__ falls back to httpx client."""
         with patch.dict(sys.modules, {"hindsight_client": None}):
             from app.services.rag_service import HindsightRAGService
 
-            with pytest.raises(ImportError, match="hindsight-client"):
-                HindsightRAGService()
+            rag = HindsightRAGService()
+            assert rag._client_type == "httpx-fallback"
 
     def test_initialises_with_mocked_hindsight(self) -> None:
         mock_hindsight_cls = MagicMock()

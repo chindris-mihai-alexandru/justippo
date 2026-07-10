@@ -7,7 +7,7 @@ Coverage:
 - _sse_generator() yields error → done on upstream RAG exception
 - _sse_generator() stops cleanly on client disconnect (no exception raised)
 - search_stream() returns all required SSE headers
-- search_stream() falls back to stub stream when HindsightRAGService raises ImportError
+- search_stream() propagates ImportError as HTTP 500
 - Backpressure delay is skipped when SSE_CHUNK_DELAY_MS == 0
 - Backpressure delay is applied when SSE_CHUNK_DELAY_MS > 0
 
@@ -335,8 +335,8 @@ class TestSearchStreamEndpoint:
         # emitted by the generator, not the HTTP header.
         assert "connection" not in resp.headers
 
-    def test_stub_stream_on_import_error(self) -> None:
-        """When HindsightRAGService raises ImportError, a stub stream is returned."""
+    def test_import_error_propagates_as_500(self) -> None:
+        """When HindsightRAGService raises ImportError, it propagates as HTTP 500."""
         app = self._make_app()
 
         with (
@@ -347,14 +347,10 @@ class TestSearchStreamEndpoint:
             patch("app.api.v1.endpoints.search.settings") as mock_settings,
         ):
             mock_settings.SSE_CHUNK_DELAY_MS = 0
-            with TestClient(app) as client:
+            with TestClient(app, raise_server_exceptions=False) as client:
                 resp = client.get("/api/v1/search/?q=test")
 
-        assert resp.status_code == 200
-        body = resp.text
-        assert "event: result" in body
-        assert "Sprint" in body or "RAG not yet wired" in body
-        assert "event: done" in body
+        assert resp.status_code == 500
 
     def test_rag_exception_does_not_return_500(self) -> None:
         """Upstream RAG exceptions must be absorbed as SSE error events, not HTTP 500."""

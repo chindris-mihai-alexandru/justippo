@@ -424,6 +424,74 @@ def _chunk_text(text: str, size: int = _CHUNK_SIZE, overlap: int = _CHUNK_OVERLA
     return chunks
 
 
+class _HindsightHttpClient:
+    """Minimal httpx-based client that mirrors the ``hindsight-client`` interface.
+
+    Used as a fallback when ``hindsight-client`` is not installed (e.g. in
+    Cloudflare Python Workers / Pyodide where the package may have
+    incompatible C extensions).  Implements only the methods ``HindsightRAGService``
+    actually calls: ``aretain`` and ``arecall``.
+    """
+
+    def __init__(self, base_url: str, api_key: str | None = None) -> None:
+        import httpx
+
+        headers: dict[str, str] = {"Content-Type": "application/json"}
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+        self._client = httpx.AsyncClient(base_url=base_url, headers=headers, timeout=30.0)
+
+    async def aretain(self, *, bank_id: str, items: list[dict[str, Any]]) -> None:
+        await self._client.post("/v1/memories", json={"bank_id": bank_id, "items": items})
+
+    async def arecall(
+        self,
+        *,
+        bank_id: str,
+        query: str,
+        budget: str = "high",
+        include_chunks: bool = True,
+        max_tokens: int = 8192,
+    ) -> Any:
+        resp = await self._client.post(
+            "/v1/recall",
+            json={
+                "bank_id": bank_id,
+                "query": query,
+                "budget": budget,
+                "include_chunks": include_chunks,
+                "max_tokens": max_tokens,
+            },
+        )
+        resp.raise_for_status()
+        data = resp.json()
+
+        # Wrap dict results in a simple namespace so getattr() works
+        # (matches hindsight_client.Hindsight response interface).
+        class _Results:
+            pass
+
+        obj = _Results()
+        obj.results = [_ResultItem(r) for r in data.get("results", [])]
+        return obj
+
+    def close(self) -> None:
+        # No-op: httpx.AsyncClient is GC'd when the Worker isolate is torn down.
+        # Synchronous close() cannot await the async aclose(), and scheduling
+        # a task from sync context is unreliable in Pyodide/Workers.
+        pass
+
+
+class _ResultItem:
+    """Thin wrapper around a raw dict to match ``hindsight-client`` result item attrs."""
+
+    def __init__(self, data: dict[str, Any]) -> None:
+        self._data = data
+
+    def __getattr__(self, name: str) -> Any:
+        return self._data.get(name)
+
+
 class HindsightRAGService:
     """
     4-way hybrid RAG backed by a self-hosted Vectorize Hindsight instance.
@@ -450,34 +518,40 @@ class HindsightRAGService:
         access_key: str | None = None,
         glossary_repo: object | None = None,
     ) -> None:
-        # Lazy import so the rest of the app boots even if hindsight-client is absent.
-        try:
-            from hindsight_client import Hindsight
-        except ImportError as exc:
-            raise ImportError(
-                "hindsight-client is required for HindsightRAGService. "
-                "Run: pip install hindsight-client"
-            ) from exc
-
         from app.core.config import settings  # local import avoids circular deps
 
         resolved_url = base_url or settings.HINDSIGHT_API_URL
         resolved_bank = bank_id or getattr(settings, "HINDSIGHT_BANK_ID", "evidence-eu-docs")
         resolved_key = access_key or getattr(settings, "HINDSIGHT_ACCESS_KEY", None) or None
 
+        # Lazy import: prefer hindsight-client, fall back to httpx-based stub.
+        # The httpx fallback ensures RAG works in Pyodide/Cloudflare Workers
+        # where hindsight-client's C extensions may be unavailable.
+        try:
+            from hindsight_client import Hindsight
+
+            self._client: Any = Hindsight(
+                base_url=resolved_url,
+                api_key=resolved_key if resolved_key else None,
+            )
+            self._client_type = "hindsight-client"
+        except ImportError:
+            self._client = _HindsightHttpClient(
+                base_url=resolved_url,
+                api_key=resolved_key,
+            )
+            self._client_type = "httpx-fallback"
+
         self._bank_id: str = str(resolved_bank)
-        self._client: Any = Hindsight(
-            base_url=resolved_url,
-            api_key=resolved_key if resolved_key else None,
-        )
         # GlossaryRepo for multilingual query expansion (ADR-005, ADR-010).
         # None = expansion disabled (graceful degradation).
         self._glossary_repo: object | None = glossary_repo
         logger.info(
-            "HindsightRAGService initialised — url=%s bank=%s glossary=%s",
+            "HindsightRAGService initialised — url=%s bank=%s glossary=%s client=%s",
             resolved_url,
             resolved_bank,
             "enabled" if glossary_repo else "disabled",
+            self._client_type,
         )
 
     # ── Public interface ──────────────────────────────────────────────────────
@@ -722,5 +796,8 @@ class HindsightRAGService:
 
     def close(self) -> None:
         """Release the underlying HTTP client."""
+        import contextlib
+
         if hasattr(self._client, "close"):
-            self._client.close()
+            with contextlib.suppress(Exception):
+                self._client.close()

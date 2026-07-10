@@ -254,6 +254,9 @@ jobs:
       - name: Format check (Prettier)
         run: bunx prettier --check src
 
+      - name: Type check (tsc)
+        run: bun run typecheck
+
       - name: Unit tests (Vitest)
         run: bun run test
 

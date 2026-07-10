@@ -4,7 +4,7 @@ Consolidated tests for small coverage gaps across multiple modules.
 Covers:
 - app/api/v1/endpoints/health.py  line 32  — GET /api/v1/health/ liveness
 - app/api/v1/__init__.py           lines 26-27 — ENABLE_HEALTHCARE_PHASE2 branch
-- app/api/v1/endpoints/search.py   lines 191,204 — POST / and GET /stream stubs
+- app/api/v1/endpoints/search.py   — POST / delegates to RAG, GET /stream delegates to SSE
 - app/api/v1/endpoints/translate.py lines 54-61,72-75,86-87 — HTTP endpoint level
 - app/api/v1/endpoints/exchange.py lines 85-91,124-130,150-168 — 502 error paths + events
 - app/main.py                      lines 26-33 — lifespan startup body
@@ -93,7 +93,7 @@ class TestGatewayUrl:
 
 
 # ---------------------------------------------------------------------------
-# search.py — POST / and GET /stream raise NotImplementedError (lines 191, 204)
+# search.py — POST / delegates to RAG pipeline, GET /stream delegates to SSE generator
 # ---------------------------------------------------------------------------
 
 
@@ -108,12 +108,15 @@ class TestSearchStubEndpoints:
         )
         assert response.status_code == 500
 
-    def test_get_search_stream_returns_500(self) -> None:
+    def test_get_search_stream_returns_sse_error(self) -> None:
+        """GET /search/stream delegates to SSE generator — RAG errors become SSE events, not 500."""
         from app.main import app
 
         c = TestClient(app, headers=GDPR, raise_server_exceptions=False)
         response = c.get("/api/v1/search/stream", params={"query": "test"})
-        assert response.status_code == 500
+        # RAG connection fails → SSE generator catches it → 200 with error event
+        assert response.status_code == 200
+        assert "event: error" in response.text or "event: done" in response.text
 
 
 # ---------------------------------------------------------------------------
