@@ -13,13 +13,12 @@ name: CI
 # R4 (Jun 2026):  Bun 1.3.14 + Turborepo — npm ci→bun install, turbo cache
 #   + bun install: 45s→6s on miss, ~2s on hit (setup-bun cache)
 #   + Turborepo .turbo/cache shared across runs
-#   + Playwright/test-storybook still use npx (Bun unsupported)
+#   + Playwright still uses npx (Bun unsupported)
 # R5 (Jul 2026):  E2E isolation + dedup + wider uv cache key (per docs/adal/ci-optimization-research.md)
 #   + Playwright E2E moved OUT of frontend job into its own non-blocking `e2e` job
 #     — reuses the frontend-pages artifact (no rebuild) → frontend job: ~90s→~65s
 #     — e2e job never gates deploy (continue-on-error, not in deploy `needs:`)
-#   + test-storybook skipped when Build Storybook step failed → saves ~10-20s of
-#     serve+test-runner spin-up that previously ran against a build that couldn't produce signal
+#   + test-storybook removed (redundant with Chromatic smoke+visual+a11y coverage)
 #   + uv cache-dependency-glob widened to pyproject.toml + uv.lock (uv.lock is
 #     gitignored — see Install dependencies step below — so this hash is a no-op
 #     in CI today, but keeps the key correct if uv.lock is ever committed)
@@ -234,7 +233,7 @@ jobs:
         with:
           node-version: "22"
           # npm cache disabled — Bun handles all installs.
-          # Node.js kept for Playwright/test-storybook (Bun unsupported by Playwright).
+          # Node.js kept for Playwright (Bun unsupported by Playwright).
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -325,24 +324,17 @@ jobs:
         if: steps.storybook-cache.outputs.cache-hit != 'true'
         # Pre-existing Storybook webpack issue (SB_BUILDER-WEBPACK5_0002) — fails with both
         # npm and Bun. Cache hit skips this step. Tracked as separate issue, not Bun-related.
-        # continue-on-error: webpack bug is non-blocking; test-runner + Chromatic handle gracefully.
+        # continue-on-error: webpack bug is non-blocking; Chromatic handles gracefully.
         continue-on-error: true
         run: npm run build-storybook
 
-      # R5: skip test-runner entirely when Build Storybook failed/was skipped-on-miss-then-failed —
-      # previously this always ran and paid ~10-20s of serve+wait-on+test-runner spin-up
-      # against a build that produced no usable storybook-static (pre-existing webpack bug),
-      # i.e. zero test signal for real CI seconds. steps.build-storybook.outcome captures the
-      # continue-on-error'd result ('success'|'failure'), independent of the cache-hit path.
-      - name: Accessibility + interaction tests via test-runner
-        if: steps.storybook-cache.outputs.cache-hit == 'true' || steps.build-storybook.outcome == 'success'
-        continue-on-error: true
-        run: |
-          npx serve storybook-static -l 6006 --no-request-logging &
-          SERVE_PID=$!
-          npx wait-on tcp:6006 --timeout 60000
-          npx test-storybook --url http://localhost:6006 --maxWorkers=2
-          kill $SERVE_PID
+      # Removed: @storybook/test-runner step.
+      # Rationale: Chromatic already does smoke testing (visit every story) + visual regression
+      # + a11y. test-storybook only does smoke testing — no unique value. It also never worked
+      # in CI (Playwright browsers not installed, always showed "0 tests"). Removing it avoids
+      # wasting ~10-20s per CI run on serve+wait-on+immediate-fail, and keeps DRY with the
+      # Playwright install already in the E2E job. If interaction tests (play functions) are
+      # added to stories in the future, Chromatic's interaction testing covers them natively.
 
       - name: Chromatic visual testing
         # Depends on storybook-static — actually gated (not just commented) on Storybook
