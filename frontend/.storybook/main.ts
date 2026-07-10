@@ -22,6 +22,7 @@ const config: StorybookConfig = {
       resolve: {
         alias: {
           '@': path.resolve(__dirname, '../src'),
+          'next/navigation': path.resolve(__dirname, '__mocks__/next-navigation.ts'),
         },
       },
     })
