@@ -500,11 +500,11 @@ async def run() -> int:
                         tqdm.write(f"  {YELLOW}SKIP{RESET} {celex} — not found / fetch failed")
                         failed.append(celex)
                         # Rate-limit delay after failure to avoid hammering
-                        time.sleep(2)
+                        await asyncio.sleep(2)
                         continue
                     html, charset = fetch_result
                     # Rate-limit delay after successful fetch to avoid 202 responses
-                    time.sleep(1)
+                    await asyncio.sleep(1)
 
                 # Extract text; pass declared charset so BS4 decodes correctly
                 text = _extract_text(html, charset)
