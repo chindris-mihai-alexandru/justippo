@@ -85,6 +85,8 @@ class RAGService:
         self._llm_client = httpx.AsyncClient(
             base_url=gateway_url, headers=headers, timeout=settings.RAG_LLM_TIMEOUT_S
         )
+        self.embedding_model: Any = None
+        self.vector_db: Any = None
 
     async def search(self, query: str, language: str = "en") -> SearchResult:
         """
