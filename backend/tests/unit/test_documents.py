@@ -307,10 +307,52 @@ class TestGDPREphemeralProcessing:
 # ---------------------------------------------------------------------------
 
 
-class TestDocumentStubEndpoints:
-    def test_get_document_returns_501(self, client: TestClient) -> None:
-        response = client.get("/api/v1/documents/some-doc-id")
-        assert response.status_code == 501
+class TestGetDocument:
+    def test_get_document_returns_404(self, client: TestClient) -> None:
+        with patch("app.api.v1.endpoints.documents.D1Client.from_scope") as mock_db_cls:
+            mock_db = AsyncMock()
+            mock_db.fetch_one.return_value = None
+            mock_db_cls.return_value = mock_db
+
+            response = client.get("/api/v1/documents/nonexistent")
+            assert response.status_code == 404
+
+    def test_get_document_success(self, client: TestClient) -> None:
+        with patch("app.api.v1.endpoints.documents.D1Client.from_scope") as mock_db_cls:
+            mock_db = AsyncMock()
+            mock_db.fetch_one.return_value = {
+                "id": "doc123",
+                "filename": "test.pdf",
+                "status": "processed",
+                "detected_language": "en",
+                "page_count": 5,
+                "created_at": "2023-10-27T10:00:00Z",
+            }
+            mock_db.fetch_all.return_value = [
+                {"target_language": "de", "status": "completed"},
+                {"target_language": "fr", "status": "queued"},
+            ]
+            mock_db_cls.return_value = mock_db
+
+            response = client.get("/api/v1/documents/doc123")
+            assert response.status_code == 200
+            data = response.json()
+            assert data["document_id"] == "doc123"
+            assert len(data["translations"]) == 2
+            assert data["translations"][0]["language"] == "de"
+            assert (
+                data["translations"][0]["download_url"]
+                == "/api/v1/documents/doc123/download?language=de"
+            )
+            assert data["translations"][1]["language"] == "fr"
+            assert data["translations"][1]["download_url"] == ""
+
+    def test_get_document_db_unavailable(self, client: TestClient) -> None:
+        with patch("app.api.v1.endpoints.documents.D1Client.from_scope") as mock_db_cls:
+            mock_db_cls.return_value = None
+
+            response = client.get("/api/v1/documents/doc123")
+            assert response.status_code == 503
 
     def test_download_document_returns_501(self, client: TestClient) -> None:
         response = client.get("/api/v1/documents/some-doc-id/download")

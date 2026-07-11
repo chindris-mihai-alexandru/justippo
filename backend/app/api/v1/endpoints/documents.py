@@ -14,9 +14,10 @@ import uuid
 from collections import OrderedDict
 from typing import Annotated, Any
 
-from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 
+from app.db.d1_client import D1Client
 from app.services.classification_service import (
     DocumentClassification,
     classify_document,
@@ -146,10 +147,47 @@ async def upload_document(
 
 
 @router.get("/{document_id}", response_model=DocumentMetadata)
-async def get_document(document_id: str) -> DocumentMetadata:
+async def get_document(document_id: str, request: Request) -> DocumentMetadata:
     """Retrieve metadata and processing status for an uploaded document."""
-    # TODO: Sprint 3 — fetch from D1
-    raise HTTPException(status_code=501, detail="Sprint 3 — document metadata retrieval from D1")
+    db = D1Client.from_scope(request.scope)
+    if db is None:
+        raise HTTPException(status_code=503, detail="Database unavailable")
+
+    doc = await db.fetch_one(
+        "SELECT id, filename, status, detected_language, page_count, created_at FROM documents WHERE id = ?",
+        [document_id],
+    )
+    if not doc:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    jobs = await db.fetch_all(
+        "SELECT target_language, status FROM translation_jobs WHERE document_id = ?",
+        [document_id],
+    )
+
+    translations = [
+        {
+            "language": job["target_language"],
+            "status": job["status"],
+            "download_url": f"/api/v1/documents/{document_id}/download?language={job['target_language']}"
+            if job["status"] == "completed"
+            else "",
+        }
+        for job in jobs
+    ]
+
+    classification = _classifications.get(document_id)
+
+    return DocumentMetadata(
+        document_id=doc["id"],
+        filename=doc["filename"],
+        status=doc["status"],
+        detected_language=doc["detected_language"],
+        page_count=doc["page_count"],
+        created_at=doc["created_at"],
+        translations=translations,
+        classification=classification,
+    )
 
 
 @router.get("/{document_id}/classification", response_model=DocumentClassification)
