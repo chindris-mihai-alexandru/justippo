@@ -2,7 +2,7 @@
 
 import styles from "./SearchView.module.css";
 import { useSearchSSE } from "@/hooks/useSearchSSE";
-import { Input, Button, Spinner, Badge } from "@/components/atoms";
+import { Button, Spinner, Badge } from "@/components/atoms";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 

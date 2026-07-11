@@ -100,7 +100,9 @@
 
   /* ── Border Radius ───────────────────────────────────────────────────────── */
   --stitch-radius: 0.125rem;
+  --stitch-radius-sm: 0.0625rem;
   --stitch-radius-lg: 0.25rem;
+  --stitch-radius-md: 0.375rem;
   --stitch-radius-xl: 0.5rem;
   --stitch-radius-full: 0.75rem;
 

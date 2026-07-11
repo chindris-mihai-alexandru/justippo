@@ -2,7 +2,7 @@
 
 import styles from "./TranslationView.module.css";
 import { useTranslationState } from "@/hooks/useTranslationState";
-import { Button, Spinner, Badge, Skeleton, SkeletonText } from "@/components/atoms";
+import { Button, Badge, Skeleton, SkeletonText } from "@/components/atoms";
 import { useState, useEffect, useCallback, useMemo } from "react";
 
 interface TranslationViewProps {
@@ -27,9 +27,15 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
   const isStaticGen = !isClient && typeof window === "undefined";
   const documentData = isStaticGen
     ? { filename: "Document", sourcePages: [], documentId: "", sourceLang: "en" }
-    : typeof window !== "undefined"
-      ? JSON.parse(sessionStorage.getItem("evidence-eu-document-data") || "{}")
-      : {};
+    : (() => {
+        try {
+          return typeof window !== "undefined"
+            ? JSON.parse(sessionStorage.getItem("evidence-eu-document-data") || "{}")
+            : {};
+        } catch {
+          return {};
+        }
+      })();
   const filename = documentData.filename || "Document";
   const sourcePages = useMemo(() => documentData.sourcePages || [], [documentData.sourcePages]);
   const documentId = documentData.documentId || "";

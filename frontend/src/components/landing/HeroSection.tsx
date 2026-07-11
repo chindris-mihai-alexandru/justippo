@@ -1,9 +1,10 @@
 import styles from "./HeroSection.module.css";
+import type { HealthStatus } from "@/hooks/useHealth";
 
 interface HeroSectionProps {
   readonly headline: string;
   readonly subheadline: string;
-  readonly status: "connecting" | "healthy" | "demo-mode" | "error";
+  readonly status: HealthStatus;
 }
 
 export function HeroSection({ headline, subheadline, status }: Readonly<HeroSectionProps>) {

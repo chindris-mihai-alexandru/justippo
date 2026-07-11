@@ -21,11 +21,12 @@
   background-color: var(--stitch-surface-container-lowest);
   border: 1px solid var(--stitch-outline-variant);
   border-radius: var(--stitch-radius-xl);
+  animation: revealUp 0.5s ease both;
 }
 
-@media (prefers-reduced-motion: no-preference) {
+@media (prefers-reduced-motion: reduce) {
   .card {
-    animation: revealUp 0.5s ease both;
+    animation: none;
   }
 }
 
