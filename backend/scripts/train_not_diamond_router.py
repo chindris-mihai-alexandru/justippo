@@ -29,6 +29,7 @@ import os
 import sys
 from pathlib import Path
 
+import aiofiles
 import httpx
 import yaml
 
@@ -226,8 +227,9 @@ def score_translation(
 
 async def generate_training_data() -> list[dict[str, str]]:
     """Run all 30 test cases through 3 models, score, return CSV rows."""
-    with open(TEST_CASES_PATH) as f:
-        yaml_data = yaml.safe_load(f)
+    async with aiofiles.open(TEST_CASES_PATH) as f:
+        content = await f.read()
+        yaml_data = yaml.safe_load(content)
     test_cases = yaml_data.get("test_cases", [])
     print(f"Loaded {len(test_cases)} test cases from {TEST_CASES_PATH.name}")
 
