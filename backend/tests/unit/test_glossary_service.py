@@ -260,3 +260,53 @@ class TestGatewayRouting:
             configure()
 
         assert os.environ["BAML_GLOSSARY_BASE_URL"] == first_url
+
+
+class TestExtractTermsEdgeCases:
+    def test_extract_terms_raises_runtime_error_if_baml_client_fails(self) -> None:
+        """Tests that a BAML client failure during extract_terms raises a RuntimeError."""
+        mock_b = MagicMock()
+        mock_b.ExtractGlossaryTerms.side_effect = Exception("API error")
+        with (
+            patch("app.services.glossary_service._get_baml_client", return_value=mock_b),
+            pytest.raises(RuntimeError, match="Glossary extraction failed"),
+        ):
+            extract_terms("Valid text", "en")
+
+    @pytest.mark.asyncio
+    async def test_insert_terms_empty_returns_empty(self) -> None:
+        result = await insert_terms([], doc_id="doc-1", source_lang="en", db=object())
+        assert result == []
+
+    @pytest.mark.asyncio
+    async def test_insert_terms_handles_persistence_exception(self) -> None:
+        """Tests that database exception is swallowed gracefully by insert_terms."""
+        with patch("app.repositories.glossary_repo.GlossaryRepo") as mock_repo_class:
+            mock_repo = MagicMock()
+            mock_repo.upsert_terms = AsyncMock(side_effect=Exception("DB connection failed"))
+            mock_repo_class.return_value = mock_repo
+
+            result = await insert_terms(
+                [_make_glossary_term()], doc_id="doc-1", source_lang="en", db=object()
+            )
+
+            assert result == []
+            mock_repo.upsert_terms.assert_awaited_once()
+
+
+class TestCheckedUnwrapping:
+    def test_maybe_unwrap_returns_value_for_checked(self) -> None:
+        """Tests that _maybe_unwrap properly unwraps a Checked object."""
+        mock_checked = MagicMock()
+        with patch("app.services.glossary_service.isinstance", return_value=True):
+            mock_checked.value = "unwrapped_string"
+            from app.services.glossary_service import _maybe_unwrap
+
+            assert _maybe_unwrap(mock_checked) == "unwrapped_string"
+
+    def test_maybe_unwrap_returns_as_is_for_non_checked(self) -> None:
+        """Tests that _maybe_unwrap returns the original value for non-Checked objects."""
+        from app.services.glossary_service import _maybe_unwrap
+
+        assert _maybe_unwrap("plain_string") == "plain_string"
+        assert _maybe_unwrap(123) == 123
