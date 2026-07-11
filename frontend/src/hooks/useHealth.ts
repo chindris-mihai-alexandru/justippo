@@ -1,37 +1,41 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { API_BASE } from "@/lib/config";
-const HEALTH_URL = `${API_BASE}/api/v1/health/`;
+import { checkHealth, type DemoFallbackData } from "@/lib/api-generated";
+
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 2000;
 
+type HealthStatus = "connecting" | "healthy" | "demo-mode";
+
 interface HealthState {
-  readonly status: "connecting" | "healthy" | "demo-mode";
+  readonly status: HealthStatus;
   readonly isDemoMode: boolean;
+  readonly fallbackData: DemoFallbackData | null;
 }
 
 export function useHealth(): HealthState {
   const [state, setState] = useState<HealthState>({
     status: "connecting",
     isDemoMode: false,
+    fallbackData: null,
   });
   const attempted = useRef(false);
 
   useEffect(() => {
     if (attempted.current) return;
     attempted.current = true;
-
-    let retries = 0;
+    let cancelled = false;
 
     async function check() {
+      let retries = 0;
       while (retries < MAX_RETRIES) {
         try {
-          const res = await fetch(HEALTH_URL, { signal: AbortSignal.timeout(5000) });
-          if (res.ok) {
-            setState({ status: "healthy", isDemoMode: false });
-            return;
+          await checkHealth();
+          if (!cancelled) {
+            setState({ status: "healthy", isDemoMode: false, fallbackData: null });
           }
+          return;
         } catch {
           // network error or timeout
         }
@@ -40,10 +44,28 @@ export function useHealth(): HealthState {
           await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
         }
       }
-      setState({ status: "demo-mode", isDemoMode: true });
+
+      // All retries exhausted — fetch demo fallback
+      let fallback: DemoFallbackData | null = null;
+      try {
+        const res = await fetch("/demo-fallback.json");
+        if (res.ok) {
+          fallback = await res.json();
+        }
+      } catch {
+        // fallback fetch also failed — proceed without data
+      }
+
+      if (!cancelled) {
+        setState({ status: "demo-mode", isDemoMode: true, fallbackData: fallback });
+      }
     }
 
     check();
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return state;

@@ -2,8 +2,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { DashboardView } from "./DashboardView";
 
-vi.mock("@/hooks/useHealth", () => ({
-  useHealth: () => ({ status: "healthy", isDemoMode: false }),
+vi.mock("@/context/DemoContext", () => ({
+  useDemo: () => ({ status: "healthy", isDemoMode: false, fallbackData: null }),
 }));
 
 vi.mock("@/context/AuthContext", () => ({

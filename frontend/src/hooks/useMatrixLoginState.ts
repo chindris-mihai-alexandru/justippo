@@ -11,6 +11,10 @@ interface UseMatrixLoginStateOptions {
 interface MatrixLoginState {
   readonly status: LoginStatus;
   readonly error: string | null;
+  readonly email: string;
+  readonly password: string;
+  readonly setEmail: (value: string) => void;
+  readonly setPassword: (value: string) => void;
   readonly submit: () => void;
 }
 
@@ -19,6 +23,8 @@ export function useMatrixLoginState({
 }: Readonly<UseMatrixLoginStateOptions>): MatrixLoginState {
   const [status, setStatus] = useState<LoginStatus>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
 
   const submit = useCallback(() => {
     setStatus("loading");
@@ -31,5 +37,5 @@ export function useMatrixLoginState({
     }, 1000);
   }, [onSuccess]);
 
-  return { status, error, submit };
+  return { status, error, email, password, setEmail, setPassword, submit };
 }

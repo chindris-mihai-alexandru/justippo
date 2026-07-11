@@ -11,24 +11,38 @@ describe("useHealth", () => {
   });
 
   it("returns healthy on successful fetch", async () => {
-    mockFetch.mockResolvedValue({ ok: true });
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve({ status: "ok" }),
+    });
     const { result } = renderHook(() => useHealth());
     expect(result.current.status).toBe("connecting");
     await waitFor(() => expect(result.current.status).toBe("healthy"));
     expect(result.current.isDemoMode).toBe(false);
   });
 
-  it("returns demo-mode after 3 failures", async () => {
-    mockFetch.mockRejectedValue(new Error("network"));
+  it("returns demo-mode after 3 failures and loads fallback", async () => {
+    const fallbackData = { fallbackMode: true, upload: { doc_id: "test" } };
+    mockFetch
+      .mockRejectedValueOnce(new Error("network"))
+      .mockRejectedValueOnce(new Error("network"))
+      .mockRejectedValueOnce(new Error("network"))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve(fallbackData),
+      });
     const { result } = renderHook(() => useHealth());
     await waitFor(() => expect(result.current.status).toBe("demo-mode"), { timeout: 10000 });
     expect(result.current.isDemoMode).toBe(true);
+    expect(result.current.fallbackData).toEqual(fallbackData);
   });
 
-  it("retries on non-ok response", async () => {
+  it("retries on non-ok response then fetches fallback", async () => {
     mockFetch.mockResolvedValue({ ok: false });
     const { result } = renderHook(() => useHealth());
     await waitFor(() => expect(result.current.status).toBe("demo-mode"), { timeout: 10000 });
-    expect(mockFetch).toHaveBeenCalledTimes(3);
+    // 3 retries + 1 fallback fetch = 4 calls
+    expect(mockFetch).toHaveBeenCalledTimes(4);
+    expect(mockFetch).toHaveBeenLastCalledWith("/demo-fallback.json");
   });
 });

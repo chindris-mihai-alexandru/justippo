@@ -1,0 +1,73 @@
+name: Auto-merge Jules PRs
+
+on:
+  schedule:
+    - cron: '*/20 * * * *'  # Every 20 minutes
+  workflow_dispatch:         # Manual trigger
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge-green-jules-prs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup gh CLI
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | gh auth login --with-token
+          gh auth setup-git
+
+      - name: Find and merge green Jules PRs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          MERGED=0
+          SKIPPED=0
+          CONFLICTS=0
+
+          echo "=== Auto-merge Jules PRs — $(date -u +%Y-%m-%dT%H:%M:%SZ) ==="
+
+          # Get all open PRs
+          PR_NUMS=$(gh pr list --state open --json number --jq '.[].number')
+
+          for PR in $PR_NUMS; do
+            PR_INFO=$(gh pr view "$PR" --json title,headRefName --jq '"\(.title)\t\(.headRefName)"')
+            TITLE=$(echo "$PR_INFO" | cut -f1)
+            BRANCH=$(echo "$PR_INFO" | cut -f2)
+
+            # Skip wiring/visual audit
+            if echo "$TITLE" | grep -qi "wiring\|visual audit\|unified audit"; then
+              echo "PR #$PR: Skip (audit task)"
+              ((SKIPPED++))
+              continue
+            fi
+
+            # Check CI OK
+            CI_OK=$(gh pr checks "$PR" 2>&1 | grep "CI OK" | awk -F'\t' '{print $2}')
+            if [[ "$CI_OK" != "pass" ]]; then
+              echo "PR #$PR: Skip (CI OK=$CI_OK)"
+              ((SKIPPED++))
+              continue
+            fi
+
+            # Attempt merge
+            echo -n "PR #$PR: Merging '$TITLE' ... "
+            OUTPUT=$(gh pr merge "$PR" --squash --delete-branch 2>&1) || true
+
+            if echo "$OUTPUT" | grep -q "merge conflicts\|Base branch was modified"; then
+              echo "CONFLICT"
+              ((CONFLICTS++))
+            elif echo "$OUTPUT" | grep -qi "error\|failed"; then
+              echo "FAILED"
+            else
+              echo "OK"
+              ((MERGED++))
+            fi
+          done
+
+          echo
+          echo "=== Summary: merged=$MERGED skipped=$SKIPPED conflicts=$CONFLICTS ==="

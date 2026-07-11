@@ -76,6 +76,21 @@ export interface SearchSSEEvent {
   readonly rank: number;
 }
 
+export interface SearchSSEError {
+  readonly message: string;
+}
+
+export interface SearchSSEDone {
+  readonly done: true;
+}
+
+export interface DemoFallbackData {
+  readonly fallbackMode: boolean;
+  readonly upload?: UploadResponse;
+  readonly translate?: TranslateResponse;
+  readonly search?: readonly SearchSSEEvent[];
+}
+
 export interface HealthStatus {
   readonly status: string;
   readonly version: string;

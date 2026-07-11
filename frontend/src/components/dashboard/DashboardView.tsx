@@ -1,7 +1,7 @@
 "use client";
 
 import styles from "./DashboardView.module.css";
-import { useHealth } from "@/hooks/useHealth";
+import { useDemo } from "@/context/DemoContext";
 import { Spinner, Badge } from "@/components/atoms";
 import { MOCK_ACTIVITY } from "@/data/mockData";
 
@@ -10,7 +10,7 @@ interface DashboardViewProps {
 }
 
 export function DashboardView({ className = "" }: Readonly<DashboardViewProps>) {
-  const { status, isDemoMode } = useHealth();
+  const { status, isDemoMode } = useDemo();
 
   return (
     <div className={`${styles.container} ${className}`}>

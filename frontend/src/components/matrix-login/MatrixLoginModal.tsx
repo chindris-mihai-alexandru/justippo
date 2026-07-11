@@ -4,6 +4,7 @@ import styles from "./MatrixLoginModal.module.css";
 import { Button, Input, Spinner } from "@/components/atoms";
 import { useAuth } from "@/context/AuthContext";
 import { useMatrixLoginState } from "@/hooks/useMatrixLoginState";
+import { useRouter } from "next/navigation";
 
 interface MatrixLoginModalProps {
   readonly isOpen: boolean;
@@ -12,10 +13,12 @@ interface MatrixLoginModalProps {
 
 export function MatrixLoginModal({ isOpen, onClose }: Readonly<MatrixLoginModalProps>) {
   const { login } = useAuth();
-  const { status, error, submit } = useMatrixLoginState({
+  const router = useRouter();
+  const { status, error, email, password, setEmail, setPassword, submit } = useMatrixLoginState({
     onSuccess: () => {
       login();
       onClose();
+      router.push("/dashboard");
     },
   });
 
@@ -61,6 +64,8 @@ export function MatrixLoginModal({ isOpen, onClose }: Readonly<MatrixLoginModalP
               placeholder="Email"
               aria-label="Email"
               data-testid="matrix-login-email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
             <Input
               id="matrix-password"
@@ -68,6 +73,8 @@ export function MatrixLoginModal({ isOpen, onClose }: Readonly<MatrixLoginModalP
               placeholder="Password"
               aria-label="Password"
               data-testid="matrix-login-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
             <Button type="submit" variant="primary" data-testid="matrix-login-submit">
               Sign in

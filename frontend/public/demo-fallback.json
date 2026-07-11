@@ -1,49 +1,51 @@
 {
   "fallbackMode": true,
-  "document": {
-    "id": "demo-001",
-    "filename": "residence-permit-sample.pdf",
-    "ocr_text": "EU Residence Permit Application Form\n\nField 1: Full Name — John Smith\nField 2: Nationality — British\nField 3: Date of Birth — 15 March 1990\nField 4: Address in Germany — Hauptstrasse 12, 10115 Berlin\nField 5: Purpose of Residence — Employment (IT Specialist)\nField 6: Permit Duration — 5 years (2026-2031)\n\nThis permit is issued under Section 18 of the German Residence Act (Aufenthaltsgesetz) and is valid throughout the Federal Republic of Germany. The holder is entitled to seek employment without additional work permits. This document must be renewed 6 weeks before expiry.",
-    "confidence": 0.94
-  },
-  "search_result": {
-    "query": "Aufenthaltsrecht",
-    "answer": "According to Section 18 of the German Residence Act (Aufenthaltsgesetz), a residence permit for employment purposes is granted to qualified professionals who have a concrete job offer in Germany. The permit is initially issued for up to 4 years and can be extended. Holders of an Aufenthaltstitel under Section 18 are entitled to work without a separate work permit. Family members may apply for family reunification under Section 27-30.",
-    "sources": [
-      {
-        "title": "Aufenthaltsgesetz (AufenthG) Section 18",
-        "url": "https://www.gesetze-im-internet.de/aufenthg_2004/__18.html",
-        "excerpt": "Section 18 Residence title for the purpose of qualified professional employment",
-        "language": "de"
-      },
-      {
-        "title": "Directive 2003/86/EC (Family Reunification)",
-        "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32003L0086",
-        "excerpt": "Council Directive on the right to family reunification for third-country nationals",
-        "language": "en"
-      }
-    ]
-  },
-  "translation": {
-    "source": "EU Residence Permit Application Form\n\nField 1: Full Name — John Smith\nField 2: Nationality — British\nField 3: Date of Birth — 15 March 1990\nField 4: Address in Germany — Hauptstrasse 12, 10115 Berlin\nField 5: Purpose of Residence — Employment (IT Specialist)\nField 6: Permit Duration — 5 years (2026-2031)",
-    "translated": "EU-Aufenthaltstitel-Antragsformular\n\nFeld 1: Vollständiger Name — John Smith\nFeld 2: Nationalität — Britisch\nFeld 3: Geburtsdatum — 15. März 1990\nFeld 4: Adresse in Deutschland — Hauptstraße 12, 10115 Berlin\nFeld 5: Aufenthaltszweck — Beschäftigung (IT-Spezialist)\nFeld 6: Genehmigungsdauer — 5 Jahre (2026-2031)",
-    "source_lang": "en",
-    "target_lang": "de",
-    "glossary_terms_applied": ["Aufenthaltstitel", "Aufenthaltszweck", "Genehmigungsdauer"]
-  },
   "upload": {
+    "doc_id": "demo-001",
     "status": "processed",
-    "documentId": "demo-001",
-    "targetLanguage": "de"
+    "ephemeral": true,
+    "page_count": 1,
+    "pages": [
+      {
+        "page": 1,
+        "text": "EU Residence Permit Application Form\n\nField 1: Full Name — John Smith\nField 2: Nationality — British\nField 3: Date of Birth — 15 March 1990\nField 4: Address in Germany — Hauptstrasse 12, 10115 Berlin\nField 5: Purpose of Residence — Employment (IT Specialist)\nField 6: Permit Duration — 5 years (2026-2031)\n\nThis permit is issued under Section 18 of the German Residence Act (Aufenthaltsgesetz) and is valid throughout the Federal Republic of Germany. The holder is entitled to seek employment without additional work permits. This document must be renewed 6 weeks before expiry.",
+        "confidence": 0.94
+      }
+    ],
+    "classification": {
+      "document_type": "residence_permit",
+      "language_code": "en",
+      "quality_score": 0.94,
+      "confidence": 0.94
+    }
   },
   "translate": {
-    "jobId": "demo-job-001",
+    "job_id": "demo-job-001",
     "status": "done",
-    "translatedPages": [
+    "translated_pages": [
       {
         "page": 1,
         "text": "EU-Aufenthaltstitel-Antragsformular\n\nFeld 1: Vollständiger Name — John Smith\nFeld 2: Nationalität — Britisch\nFeld 3: Geburtsdatum — 15. März 1990\nFeld 4: Adresse in Deutschland — Hauptstraße 12, 10115 Berlin\nFeld 5: Aufenthaltszweck — Beschäftigung (IT-Spezialist)\nFeld 6: Genehmigungsdauer — 5 Jahre (2026-2031)"
       }
-    ]
-  }
+    ],
+    "error": null
+  },
+  "search": [
+    {
+      "id": "chunk-demo-001",
+      "text": "Die Verlängerung eines Aufenthaltstitels richtet sich nach §8 AufenthG. Der Antrag muss mindestens 6 Wochen vor Ablauf der Gültigkeit gestellt werden.",
+      "type": "world",
+      "chunk_id": "chunk-demo-001",
+      "entities": ["Aufenthaltstitel", "§8 AufenthG"],
+      "rank": 1
+    },
+    {
+      "id": "chunk-demo-002",
+      "text": "Section 18 of the German Residence Act (Aufenthaltsgesetz) grants residence permits for qualified professional employment. Holders are entitled to work without a separate work permit.",
+      "type": "world",
+      "chunk_id": "chunk-demo-002",
+      "entities": ["Aufenthaltsgesetz", "Section 18"],
+      "rank": 2
+    }
+  ]
 }

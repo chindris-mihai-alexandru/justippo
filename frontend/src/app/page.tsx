@@ -1,11 +1,11 @@
 "use client";
 
 import { HeroSection, FeatureSection, HowItWorksSection, TrustSection } from "@/components/landing";
-import { useHealth } from "@/hooks/useHealth";
+import { useDemo } from "@/context/DemoContext";
 import { LANDING_SECTIONS } from "@/data/mockData";
 
 export default function LandingPage() {
-  const { status } = useHealth();
+  const { status } = useDemo();
 
   const features = LANDING_SECTIONS.filter(
     (s): s is typeof s & { stat: string; statLabel: string; description: string } => "stat" in s

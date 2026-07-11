@@ -6,6 +6,7 @@ import { LaminarInit } from "@/components/LaminarInit";
 import { NEW_RELIC_AGENT_URL, getNewRelicScript, isNewRelicEnabled } from "@/lib/newrelic-config";
 import { TolgeeClientProvider } from "@/components/TolgeeClientProvider";
 import { AuthProvider } from "@/context/AuthContext";
+import { DemoProviderWrapper } from "@/components/DemoProviderWrapper";
 import { AppShell } from "@/components/shell";
 
 export const metadata: Metadata = {
@@ -39,7 +40,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-screen bg-surface font-sans antialiased">
         <TolgeeClientProvider>
           <AuthProvider>
-            <AppShell>{children}</AppShell>
+            <DemoProviderWrapper>
+              <AppShell>{children}</AppShell>
+            </DemoProviderWrapper>
           </AuthProvider>
           <DatadogInit />
           <LaminarInit />
