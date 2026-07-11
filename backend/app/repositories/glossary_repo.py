@@ -38,7 +38,7 @@ logger = logging.getLogger(__name__)
 class GlossaryRepo:
     """Data-access layer for glossary_terms (D1 / SQLite).
 
-    Karen: replace each stub below with real D1Client calls.
+
     See D1Client in app.db.d1_client for available primitives:
       .execute(sql, params)    → bool        (INSERT/UPDATE/DELETE)
       .fetch_one(sql, params)  → dict|None   (SELECT single row)
@@ -46,7 +46,6 @@ class GlossaryRepo:
     All primitives degrade gracefully — they log + return False/None/[] on error, never raise.
     """
 
-    # TODO(Karen): accept D1Client | aiosqlite connection in __init__
     def __init__(self, db: Any = None) -> None:
         """*db* will be a D1Client (Workers) or aiosqlite connection (Docker).
 
@@ -57,7 +56,6 @@ class GlossaryRepo:
 
     # ── Write ──────────────────────────────────────────────────────────────
 
-    # TODO(Karen): implement full D1 logic
     async def upsert_terms(
         self,
         terms: list[dict[str, Any]],
