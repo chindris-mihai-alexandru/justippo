@@ -289,4 +289,4 @@ async def search_documents_stream(
     Legacy SSE streaming search endpoint — kept for backward compatibility.
     Prefer GET / with q= param for new clients.
     """
-    return await search_stream(request=request, q=query, language=language)
+    return await search_stream(request=request, q=query, language=language, top_k=5)
