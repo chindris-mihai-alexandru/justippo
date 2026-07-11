@@ -26,6 +26,7 @@ Pyodide constraints:
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 from datetime import UTC, datetime
@@ -88,6 +89,8 @@ class GlossaryRepo:
 
         now = datetime.now(UTC).isoformat()
         inserted: list[dict[str, Any]] = []
+        tasks = []
+        records = []
 
         for term in terms:
             record = {
@@ -132,9 +135,14 @@ class GlossaryRepo:
                 record["updated_at"],
             ]
 
-            ok = await self._db.execute(sql, params)
-            if ok:
-                inserted.append(record)
+            tasks.append(self._db.execute(sql, params))
+            records.append(record)
+
+        if tasks:
+            results = await asyncio.gather(*tasks)
+            for ok, record in zip(results, records, strict=True):
+                if ok:
+                    inserted.append(record)
 
         logger.info(
             "upsert_terms stored %d/%d terms for doc=%s (lang=%s)",
