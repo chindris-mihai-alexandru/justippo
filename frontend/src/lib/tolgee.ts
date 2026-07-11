@@ -14,7 +14,18 @@
 import en from "../locales/en.json";
 import de from "../locales/de.json";
 import fr from "../locales/fr.json";
-import { Tolgee, DevTools, FormatSimple } from "@tolgee/web";
+import { Tolgee, DevTools, FormatSimple, type TolgeeStaticDataProp } from "@tolgee/web";
+
+/**
+ * Build-time translation bundle. Shared by both the Tolgee instance init
+ * (live-CDN fallback) and the TolgeeProvider `ssr` prop (initial server
+ * render — eliminates the "Loading…" flash). DRY: defined once.
+ */
+export const staticData: TolgeeStaticDataProp = {
+  en,
+  de,
+  fr,
+};
 
 const apiKey = process.env.NEXT_PUBLIC_TOLGEE_API_KEY ?? "";
 const apiUrl = process.env.NEXT_PUBLIC_TOLGEE_API_URL ?? "https://app.tolgee.io";
@@ -36,10 +47,6 @@ export function createTolgeeInstance() {
       // staticData = build-time fallback. BackendFetch (auto-included from
       // @tolgee/web) fetches live translations from Tolgee CDN using apiKey.
       // If CDN is down, these committed JSON files serve as fallback.
-      staticData: {
-        en,
-        de,
-        fr,
-      },
+      staticData,
     });
 }
