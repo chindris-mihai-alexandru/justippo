@@ -298,8 +298,6 @@ async def generate_answer(prompt: str) -> ApertusResponse | None:
         raise RuntimeError(f"Apertus HTTP error: {exc}") from exc
 
 
-
-
 async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
     """Generate a grounded answer via Apertus 8B through the CF AI Gateway, streaming tokens.
 

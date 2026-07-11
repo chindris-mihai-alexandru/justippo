@@ -457,7 +457,7 @@ class TestApertusAnswerGeneration:
                 new_callable=MagicMock,
             ) as mock_gen,
         ):
-            mock_gen.side_effect = mock_stream
+            mock_gen.return_value = mock_stream()
             mock_settings.SSE_CHUNK_DELAY_MS = 0
             frames = await _collect(_sse_generator(q="permit", top_k=5, rag=rag, request=request))
 
@@ -478,6 +478,7 @@ class TestApertusAnswerGeneration:
     async def test_answer_error_event_on_failure(self) -> None:
         """When Apertus raises, an 'answer_error' event is emitted (non-fatal)."""
         from unittest.mock import MagicMock
+
         results = [{"id": "1", "text": "Some text", "rank": 1}]
         rag = _fake_rag(results)
         request = _fake_request()
@@ -494,7 +495,7 @@ class TestApertusAnswerGeneration:
                 new_callable=MagicMock,
             ) as mock_gen,
         ):
-            mock_gen.side_effect = mock_stream_error
+            mock_gen.return_value = mock_stream_error()
             mock_settings.SSE_CHUNK_DELAY_MS = 0
             frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
 

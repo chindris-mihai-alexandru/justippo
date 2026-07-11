@@ -146,6 +146,7 @@ class TestRAGServiceStubs:
         svc.embedding_model.encode.assert_not_called()
         svc.vector_db.upsert.assert_not_called()
 
+
     def test_rag_service_instantiates(self) -> None:
         assert RAGService() is not None
 
