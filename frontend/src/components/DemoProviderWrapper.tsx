@@ -10,10 +10,6 @@ interface DemoProviderWrapperProps {
 export function DemoProviderWrapper({ children }: Readonly<DemoProviderWrapperProps>) {
   const { status, isDemoMode, fallbackData } = useHealth();
 
-  if (status === "connecting") {
-    return null;
-  }
-
   return (
     <DemoProvider status={status} isDemoMode={isDemoMode} fallbackData={fallbackData}>
       {children}
