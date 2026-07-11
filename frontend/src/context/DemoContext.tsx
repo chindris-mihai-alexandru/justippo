@@ -32,7 +32,7 @@ export function DemoProvider({
 }: Readonly<DemoProviderProps>) {
   const value = useMemo(
     () => ({ status, isDemoMode, fallbackData }),
-    [status, isDemoMode, fallbackData],
+    [status, isDemoMode, fallbackData]
   );
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;
 }
