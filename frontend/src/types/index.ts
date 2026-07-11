@@ -62,6 +62,66 @@ export interface DocumentUploadResult {
   };
 }
 
-// Phase 2 stub — never used during capstone
-// TODO: Phase 2 — expand with FHIR-compatible fields (FHIR R4 DocumentReference)
-export type ClinicalDocument = Record<string, never>;
+export interface FHIRIdentifier {
+  system?: string;
+  value?: string;
+}
+
+export interface FHIRCoding {
+  system?: string;
+  version?: string;
+  code?: string;
+  display?: string;
+}
+
+export interface FHIRCodeableConcept {
+  coding?: FHIRCoding[];
+  text?: string;
+}
+
+export interface FHIRReference {
+  reference?: string;
+  type?: string;
+  identifier?: FHIRIdentifier;
+  display?: string;
+}
+
+export interface FHIRAttachment {
+  contentType?: string;
+  language?: string;
+  data?: string;
+  url?: string;
+  size?: number;
+  hash?: string;
+  title?: string;
+  creation?: string;
+}
+
+// Expanded with FHIR-compatible fields (FHIR R4 DocumentReference)
+export interface ClinicalDocument {
+  resourceType: "DocumentReference";
+  status: "current" | "superseded" | "entered-in-error";
+  docStatus?: "preliminary" | "final" | "amended" | "entered-in-error";
+  type?: FHIRCodeableConcept;
+  category?: FHIRCodeableConcept[];
+  subject?: FHIRReference;
+  date?: string;
+  author?: FHIRReference[];
+  description?: string;
+  content: Array<{
+    attachment: FHIRAttachment;
+    format?: FHIRCoding;
+  }>;
+  context?: {
+    encounter?: FHIRReference[];
+    event?: FHIRCodeableConcept[];
+    period?: {
+      start?: string;
+      end?: string;
+    };
+    facilityType?: FHIRCodeableConcept;
+    practiceSetting?: FHIRCodeableConcept;
+    sourcePatientInfo?: FHIRReference;
+    related?: FHIRReference[];
+  };
+}
