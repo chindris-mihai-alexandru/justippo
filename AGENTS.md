@@ -62,7 +62,7 @@ Browser → Cloudflare Pages (Next.js) → Proxy Worker (worker/index.ts) → AP
 
 | Surface | Technology | Key file |
 |---------|-----------|----------|
-| Frontend (Next.js) | `@sentry/nextjs` SDK | `frontend/instrumentation.ts` + `sentry.*.config.ts` |
+| Frontend (Next.js) | `@sentry/nextjs` SDK | `frontend/instrumentation.ts` + `frontend/instrumentation-client.ts` + `sentry.server.config.ts` |
 | Proxy Worker | `@sentry/cloudflare` SDK | `worker/index.ts` → `withSentry()` wrapper |
 | API Worker (FastAPI) | Custom Envelope forwarder | `backend/app/integrations/sentry.py` |
 

@@ -1,12 +1,15 @@
+// SPDX-License-Identifier: MIT
 /**
  * Sentry client-side (browser) configuration for Next.js App Router.
  *
- * Next.js 14 static export still loads `sentry.client.config.ts`.
- * The newer `instrumentation-client.ts` convention is for Next.js 15+/Turbopack.
+ * Replaces the deprecated `sentry.client.config.ts` convention (removed in
+ * @sentry/nextjs v9+/v10, and required for Next.js 15+/Turbopack). Next.js
+ * loads this file automatically in the browser runtime.
  *
- * Loaded in the browser runtime. It enables:
+ * Enables:
  *   - Error capture from React components
  *   - Performance tracing via tracesSampleRate
+ *   - Session Replay (browser-only)
  *
  * Do NOT import server-only modules here.
  */
@@ -32,3 +35,6 @@ if (isSentryEnabled()) {
     ],
   });
 }
+
+// Track App Router navigations as spans (SDK >= 9.12)
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;
