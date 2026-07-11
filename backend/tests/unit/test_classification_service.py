@@ -141,11 +141,23 @@ async def test_gateway_used_when_no_local_base_url() -> None:
     assert mock_client.post.await_args.kwargs["headers"] == {"Authorization": "Bearer x"}
 
 
-def test_default_language_fallback_french() -> None:
-    result = svc.default_classification(
-        "Une attestation pour le titre de séjour avec les documents"
-    )
-    assert result.language_code == "fr"
+@pytest.mark.parametrize(
+    "text, expected_lang, expected_quality",
+    [
+        ("Ein Antrag auf Aufenthalt", "de", 0.2),
+        ("Der schnelle braune Fuchs " * 10 + "aufenthalt", "de", 0.5),
+        ("Une attestation pour le titre de séjour avec les documents", "fr", 0.2),
+        ("Le chat " * 15 + "séjour", "fr", 0.5),
+        ("The certificate application", "en", 0.2),
+        ("The quick brown fox " * 10 + "application", "en", 0.5),
+        ("Just some random gibberish xyz abc", "und", 0.2),
+        ("Lorem ipsum dolor sit amet " * 10, "und", 0.5),
+    ],
+)
+def test_default_language_fallback(text: str, expected_lang: str, expected_quality: float) -> None:
+    result = svc.default_classification(text)
+    assert result.language_code == expected_lang
+    assert result.quality_score == expected_quality
 
 
 @pytest.mark.asyncio
