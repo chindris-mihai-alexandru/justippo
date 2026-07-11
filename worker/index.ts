@@ -87,22 +87,24 @@ export default Sentry.withSentry(
         // Service binding: normalise path with trailing slash so FastAPI
       // doesn't 307-redirect us, then follow any remaining redirects.
       const bindingUrl = targetUrl.endsWith("/") ? targetUrl : targetUrl + "/";
-      const bindingRequest = new Request(bindingUrl, {
+      const bindingRequest = new Request(bindingUrl, ({
           method: request.method,
           headers: forwardedHeaders,
           body: request.body,
           redirect: "follow",
-        });
+          duplex: "half",
+        } as unknown) as RequestInit);
         response = await env.BACKEND.fetch(bindingRequest);
       } else {
         // Fallback: HTTP fetch; use redirect: "manual" so 307s pass through
         // to the client rather than being followed into a dead end.
-        response = await fetch(targetUrl, {
+        response = await fetch(targetUrl, ({
           method: request.method,
           headers: forwardedHeaders,
           body: request.body,
           redirect: "manual",
-        });
+          duplex: "half",
+        } as unknown) as RequestInit);
       }
       return response;
     } catch (err: unknown) {
