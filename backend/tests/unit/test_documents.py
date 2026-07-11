@@ -354,6 +354,14 @@ class TestGetDocument:
             response = client.get("/api/v1/documents/doc123")
             assert response.status_code == 503
 
-    def test_download_document_returns_501(self, client: TestClient) -> None:
-        response = client.get("/api/v1/documents/some-doc-id/download")
-        assert response.status_code == 501
+    def test_download_document_returns_200(
+        self, client: TestClient, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        async def mock_get_file(self, object_key: str) -> bytes:
+            return b"%PDF-1.4 mock pdf bytes"
+
+        monkeypatch.setattr("app.services.storage_service.StorageService.get_file", mock_get_file)
+        response = client.get("/api/v1/documents/some-doc-id/download?language=fr")
+        assert response.status_code == 200
+        assert response.headers["content-type"] == "application/pdf"
+        assert response.content == b"%PDF-1.4 mock pdf bytes"

@@ -206,5 +206,17 @@ async def get_document_classification(document_id: str) -> DocumentClassificatio
 @router.get("/{document_id}/download")
 async def download_translated_document(document_id: str, language: str = "en") -> object:
     """Download the layout-preserved translated version of a document."""
-    # TODO: Sprint 3 — serve translated PDF from R2 storage
-    raise HTTPException(status_code=501, detail="Sprint 3 — translated document download from R2")
+    from fastapi import Response
+
+    from app.services.storage_service import StorageService
+
+    storage = StorageService()
+    object_key = f"{document_id}_{language}.pdf"
+
+    try:
+        file_bytes = await storage.get_file(object_key)
+        return Response(content=file_bytes, media_type="application/pdf")
+    except Exception as e:
+        raise HTTPException(
+            status_code=404, detail=f"Translated document not found or error: {e}"
+        ) from e
