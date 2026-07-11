@@ -287,6 +287,6 @@ async def search_documents_stream(
 ) -> StreamingResponse:
     """
     Legacy SSE streaming search endpoint — kept for backward compatibility.
-    Delegates to the same SSE generator as GET / (DRY).
+    Prefer GET / with q= param for new clients.
     """
     return await search_stream(request=request, q=query, language=language)
