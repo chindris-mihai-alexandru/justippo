@@ -1,5 +1,5 @@
 .section {
-  padding: var(--stitch-spacing-xl) var(--stitch-spacing-md);
+  padding: var(--stitch-spacing-lg) var(--stitch-spacing-md);
   max-width: var(--stitch-container-max);
   margin: 0 auto;
 }

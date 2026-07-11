@@ -10,6 +10,28 @@
   margin-bottom: var(--stitch-spacing-lg);
 }
 
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  padding: var(--stitch-spacing-xs) var(--stitch-spacing-sm);
+  font-size: 1rem;
+  font-family: var(--stitch-font-sans);
+  color: var(--stitch-on-surface);
+  background-color: var(--stitch-surface-container-lowest);
+  border: 1px solid var(--stitch-outline-variant);
+  border-radius: var(--stitch-radius-xl);
+  outline: none;
+  transition: border-color var(--stitch-transition-fast);
+}
+
+.searchInput:focus {
+  border-color: var(--stitch-primary);
+}
+
+.searchInput::placeholder {
+  color: var(--stitch-on-surface-variant);
+}
+
 .emptyState,
 .loadingState,
 .errorState {

@@ -1,5 +1,5 @@
 .section {
-  padding: var(--stitch-spacing-xl) var(--stitch-spacing-md);
+  padding: var(--stitch-spacing-lg) var(--stitch-spacing-md);
   max-width: var(--stitch-container-max);
   margin: 0 auto;
 }
@@ -9,7 +9,7 @@
   font-weight: 700;
   color: var(--stitch-on-surface);
   text-align: center;
-  margin: 0 0 var(--stitch-spacing-xl);
+  margin: 0 0 var(--stitch-spacing-lg);
 }
 
 .grid {
@@ -29,6 +29,7 @@
   background-color: var(--stitch-surface-container-lowest);
   border: 1px solid var(--stitch-outline-variant);
   border-radius: var(--stitch-radius-xl);
+  text-align: center;
   animation: fadeUp 0.6s ease both;
   animation-timeline: view();
   animation-range: entry 0% entry 100%;
@@ -45,6 +46,12 @@
   font-weight: 700;
   color: var(--stitch-primary);
   margin: 0 0 var(--stitch-spacing-xs);
+}
+
+.icon {
+  display: block;
+  font-size: 2rem;
+  margin-bottom: var(--stitch-spacing-sm);
 }
 
 .cardDescription {

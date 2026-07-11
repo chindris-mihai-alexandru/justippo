@@ -21,9 +21,27 @@
 }
 
 .loadingState {
+  padding: var(--stitch-spacing-xl) 0;
+}
+
+.skeletonLayout {
   display: flex;
-  justify-content: center;
-  padding: var(--stitch-spacing-xl);
+  flex-direction: column;
+  gap: var(--stitch-spacing-xl);
+}
+
+.errorState {
+  padding: var(--stitch-spacing-lg);
+  background-color: var(--stitch-error-container);
+  border: 1px solid var(--stitch-error);
+  border-radius: var(--stitch-radius-xl);
+  text-align: center;
+}
+
+.errorText {
+  color: var(--stitch-on-error-container);
+  font-size: 0.875rem;
+  margin: 0;
 }
 
 .statusSection,

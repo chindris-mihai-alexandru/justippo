@@ -2,11 +2,31 @@
 
 import styles from "./DashboardView.module.css";
 import { useDemo } from "@/context/DemoContext";
-import { Spinner, Badge } from "@/components/atoms";
+import { Badge, Skeleton, SkeletonCard } from "@/components/atoms";
 import { MOCK_ACTIVITY } from "@/data/mockData";
 
 interface DashboardViewProps {
   readonly className?: string;
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className={styles.skeletonLayout} aria-hidden="true">
+      <div className={styles.statusSection}>
+        <Skeleton height="1.125rem" width="120px" />
+        <div className={styles.statusGrid}>
+          <SkeletonCard />
+          <SkeletonCard />
+        </div>
+      </div>
+      <div className={styles.activitySection}>
+        <Skeleton height="1.125rem" width="140px" />
+        <SkeletonCard />
+        <SkeletonCard />
+        <SkeletonCard />
+      </div>
+    </div>
+  );
 }
 
 export function DashboardView({ className = "" }: Readonly<DashboardViewProps>) {
@@ -24,7 +44,13 @@ export function DashboardView({ className = "" }: Readonly<DashboardViewProps>) 
 
       {status === "connecting" && (
         <div className={styles.loadingState} role="status">
-          <Spinner size="lg" aria-label="Loading dashboard" />
+          <DashboardSkeleton />
+        </div>
+      )}
+
+      {status === "error" && (
+        <div className={styles.errorState} role="alert">
+          <p className={styles.errorText}>Unable to connect to the backend. Please try again.</p>
         </div>
       )}
 

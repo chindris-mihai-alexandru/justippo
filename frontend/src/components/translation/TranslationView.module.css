@@ -55,16 +55,19 @@
 
 .toolbar select {
   padding: var(--stitch-spacing-xs) var(--stitch-spacing-sm);
-  border: 1px solid var(--stitch-outline);
-  border-radius: var(--stitch-radius-md);
-  background: var(--stitch-surface);
+  border: 1px solid var(--stitch-outline-variant);
+  border-radius: var(--stitch-radius-xl);
+  background: var(--stitch-surface-container-lowest);
   color: var(--stitch-on-surface);
   font-size: 0.875rem;
+  font-family: var(--stitch-font-sans);
   cursor: pointer;
+  transition: border-color var(--stitch-transition-fast);
 }
 
 .toolbar select:focus {
-  outline: 2px solid var(--stitch-primary);
+  border-color: var(--stitch-primary);
+  outline: 2px solid var(--stitch-focus);
   outline-offset: 2px;
 }
 

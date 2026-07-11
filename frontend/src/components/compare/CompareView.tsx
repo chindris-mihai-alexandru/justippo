@@ -88,8 +88,12 @@ export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
     <div className={`${styles.container} ${className}`}>
       <div className={styles.centerState}>
         <h1 className={styles.heading}>Compare Documents</h1>
+        <div className={styles.emptyIcon} aria-hidden="true">
+          {"\u{1F4CA}"}
+        </div>
         <p className={styles.stateText}>
-          No documents selected for comparison. Upload and translate a document first.
+          No documents selected for comparison. Upload and translate a document first, then return
+          here to see a side-by-side diff.
         </p>
       </div>
     </div>

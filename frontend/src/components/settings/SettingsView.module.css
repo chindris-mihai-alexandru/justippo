@@ -45,6 +45,22 @@
   border: 1px solid var(--stitch-outline-variant);
   border-radius: var(--stitch-radius-xl);
   font-size: 0.875rem;
+  font-family: var(--stitch-font-sans);
   background-color: var(--stitch-surface-container-lowest);
   color: var(--stitch-on-surface);
+  cursor: pointer;
+  transition: border-color var(--stitch-transition-fast);
+}
+
+.select:focus {
+  border-color: var(--stitch-primary);
+  outline: 2px solid var(--stitch-focus);
+  outline-offset: 2px;
+}
+
+.field input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  accent-color: var(--stitch-primary);
+  cursor: pointer;
 }

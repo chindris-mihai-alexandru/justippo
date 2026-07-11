@@ -1,5 +1,5 @@
 .section {
-  padding: var(--stitch-spacing-xl) var(--stitch-spacing-md);
+  padding: var(--stitch-spacing-lg) var(--stitch-spacing-md);
   max-width: var(--stitch-container-max);
   margin: 0 auto;
 }
@@ -9,7 +9,7 @@
   font-weight: 700;
   color: var(--stitch-on-surface);
   text-align: center;
-  margin: 0 0 var(--stitch-spacing-xl);
+  margin: 0 0 var(--stitch-spacing-lg);
 }
 
 .steps {
@@ -29,6 +29,7 @@
   padding: var(--stitch-spacing-lg);
   background-color: var(--stitch-surface-container-low);
   border-radius: var(--stitch-radius-xl);
+  text-align: center;
   animation: slideIn 0.5s ease both;
   animation-timeline: view();
   animation-range: entry 0% entry 100%;
@@ -51,6 +52,12 @@
   color: var(--stitch-on-primary);
   font-weight: 700;
   font-size: 0.875rem;
+  margin-bottom: var(--stitch-spacing-xs);
+}
+
+.icon {
+  display: block;
+  font-size: 2rem;
   margin-bottom: var(--stitch-spacing-sm);
 }
 
