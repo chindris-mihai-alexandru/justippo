@@ -66,7 +66,27 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     )
     # END ADD
 
-    # TODO: Sprint 1 — initialize SQLite/D1 database tables via SQLModel
+    # Sprint 1 — initialize SQLite/D1 database tables via SQLModel
+    from sqlmodel import SQLModel, create_engine
+
+    # Import models so SQLModel registers them before create_all
+    import app.models.glossary
+    import app.models.document
+    import app.models.audit
+
+    # Initialize tables for local SQLite db
+    # (Cloudflare D1 uses migrations, so this gracefully skips if unsupported)
+    if settings.DATABASE_URL.startswith("sqlite"):
+        sync_url = settings.DATABASE_URL.replace("sqlite+aiosqlite", "sqlite")
+        try:
+            engine = create_engine(sync_url)
+            SQLModel.metadata.create_all(engine)
+        except Exception as exc:
+            import logging
+            logging.getLogger(__name__).warning('Database initialization skipped: %s', exc)
+            pass
+
+    # TODO: Sprint 1 — warm up ChromaDB / Cloudflare Vectorize connection
     # TODO: Sprint 1 — load multilingual embedding model into memory
     rag_service = HindsightRAGService()
     yield

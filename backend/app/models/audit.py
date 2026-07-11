@@ -23,6 +23,8 @@ from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field
+from sqlmodel import SQLModel, Field as SQLModelField
+from typing import Optional
 
 
 class AuditAction(StrEnum):
@@ -73,3 +75,19 @@ class AuditLogEntry(BaseModel):
     metadata_json: str = Field(description="JSON-serialized metadata")
     jurisdiction: str
     created_at: int = Field(default_factory=lambda: int(time.time()))
+
+
+
+
+class AuditLogRecord(SQLModel, table=True):
+    __tablename__ = "audit_log"
+
+    id: int | None = SQLModelField(default=None, primary_key=True)
+    timestamp: str = SQLModelField(nullable=False)
+    method: str = SQLModelField(nullable=False)
+    path: str = SQLModelField(nullable=False)
+    status_code: int = SQLModelField(nullable=False)
+    duration_ms: int | None = SQLModelField(default=None)
+    request_id_hash: str | None = SQLModelField(default=None)
+    mime_type: str | None = SQLModelField(default=None)
+    target_lang: str | None = SQLModelField(default=None)
