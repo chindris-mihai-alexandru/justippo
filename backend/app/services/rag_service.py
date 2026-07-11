@@ -64,7 +64,15 @@ class RAGService:
         from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_gateway_url
 
         # TODO: Sprint 1 — initialize embedding model (sentence-transformers)
-        # TODO: Sprint 1 — initialize vector DB client (ChromaDB or Vectorize)
+
+        # Initialize vector DB client based on provider configuration
+        if settings.VECTOR_DB_PROVIDER == "chromadb":
+            self.vector_db_client = HindsightRAGService()
+        elif settings.VECTOR_DB_PROVIDER == "cloudflare":
+            self.vector_db_client = None
+        else:
+            self.vector_db_client = None
+            logger.warning(f"Unknown VECTOR_DB_PROVIDER: {settings.VECTOR_DB_PROVIDER}")
 
         # Initialize LLM client via Cloudflare AI Gateway
         gateway_url = get_gateway_url("huggingface", settings.RAG_LLM_MODEL)
