@@ -117,16 +117,38 @@ class TestRAGServiceStubs:
             mock_generate.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_index_document_raises_not_implemented(self) -> None:
-        svc = RAGService()
-        with pytest.raises(NotImplementedError, match="Sprint 1"):
-            await svc.index_document("doc-001", "some content", "en")
-
-    @pytest.mark.asyncio
     async def test_stream_search_raises_not_implemented(self) -> None:
         svc = RAGService()
         with pytest.raises(NotImplementedError, match="Sprint 2"):
             await svc.stream_search("query")
+
+    @pytest.mark.asyncio
+    async def test_index_document_chunks_embeds_and_upserts(self) -> None:
+        svc = RAGService()
+        svc.embedding_model = MagicMock()
+        svc.embedding_model.encode.return_value = [[0.1, 0.2, 0.3]]
+        svc.vector_db = MagicMock()
+
+        await svc.index_document("doc-001", "This is some test content.", "en")
+
+        svc.embedding_model.encode.assert_called_once()
+        svc.vector_db.upsert.assert_called_once()
+        call_kwargs = svc.vector_db.upsert.call_args.kwargs
+        assert call_kwargs["document_id"] == "doc-001"
+        assert call_kwargs["language"] == "en"
+        assert len(call_kwargs["chunks"]) > 0
+        assert call_kwargs["embeddings"] == [[0.1, 0.2, 0.3]]
+
+    @pytest.mark.asyncio
+    async def test_index_document_empty_content_skips(self) -> None:
+        svc = RAGService()
+        svc.embedding_model = MagicMock()
+        svc.vector_db = MagicMock()
+
+        await svc.index_document("doc-empty", "", "en")
+
+        svc.embedding_model.encode.assert_not_called()
+        svc.vector_db.upsert.assert_not_called()
 
     def test_rag_service_instantiates(self) -> None:
         assert RAGService() is not None

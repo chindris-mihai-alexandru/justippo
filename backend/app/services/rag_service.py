@@ -133,8 +133,17 @@ class RAGService:
             content: Extracted text content (post-OCR)
             language: ISO 639-1 language code
         """
-        # TODO: Sprint 1 — chunk document, embed chunks, upsert to vector store
-        raise NotImplementedError("Sprint 1 — document indexing")
+        chunks = _chunk_text(content)
+        if not chunks:
+            return
+
+        embeddings = self.embedding_model.encode(chunks)
+        self.vector_db.upsert(
+            document_id=document_id,
+            chunks=chunks,
+            embeddings=embeddings,
+            language=language,
+        )
 
     async def stream_search(self, query: str, language: str = "en") -> object:
         """
