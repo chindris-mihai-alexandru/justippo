@@ -538,3 +538,120 @@ class TestApertusAnswerGeneration:
 
         # generate_answer should not be called when results is empty
         mock_gen.assert_not_called()
+
+
+class TestSearchDocumentsEndpoint:
+    """Tests for the non-streaming POST /search/ endpoint."""
+
+    def _make_app(self) -> Any:
+        app = FastAPI()
+        app.include_router(router, prefix="/api/v1/search")
+        return app
+
+    @pytest.mark.asyncio
+    async def test_search_documents_success(self) -> None:
+        from app.integrations.llm.apertus_adapter import ApertusResponse
+
+        app = self._make_app()
+        fake_results = [
+            {"id": "doc1", "text": "First chunk", "rank": 1},
+            {"id": "doc2", "text": "Second chunk", "rank": 2},
+        ]
+
+        mock_response = ApertusResponse(
+            answer="This is a generated answer based on docs.",
+            model="swiss-ai/Apertus-8B-Instruct-2509",
+            processing_time_ms=500.0,
+        )
+
+        with (
+            patch("app.api.v1.endpoints.search.HindsightRAGService") as mock_rag_cls,
+            patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+            patch(
+                "app.api.v1.endpoints.search.apertus_generate",
+                new_callable=AsyncMock,
+                return_value=mock_response,
+            ) as mock_gen,
+        ):
+            mock_rag_instance = MagicMock()
+            mock_rag_instance.query = AsyncMock(return_value=fake_results)
+            mock_rag_cls.return_value = mock_rag_instance
+
+            with TestClient(app) as client:
+                resp = client.post(
+                    "/api/v1/search/",
+                    json={
+                        "query": "test query",
+                        "language": "en",
+                        "max_results": 5,
+                    },
+                )
+
+            mock_gen.assert_awaited_once()
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["answer"] == "This is a generated answer based on docs."
+        assert len(data["sources"]) == 2
+        assert data["sources"][0]["title"] == "doc1"
+        assert data["sources"][0]["excerpt"] == "First chunk"
+        assert data["sources"][1]["title"] == "doc2"
+        assert data["sources"][1]["excerpt"] == "Second chunk"
+        assert data["query_language"] == "en"
+
+    @pytest.mark.asyncio
+    async def test_search_documents_fallback_answer(self) -> None:
+        """When Apertus is disabled, it falls back to returning the first chunk's text."""
+        app = self._make_app()
+        fake_results = [
+            {"id": "doc1", "text": "First chunk", "rank": 1},
+        ]
+
+        with (
+            patch("app.api.v1.endpoints.search.HindsightRAGService") as mock_rag_cls,
+            patch("app.api.v1.endpoints.search.apertus_enabled", return_value=False),
+        ):
+            mock_rag_instance = MagicMock()
+            mock_rag_instance.query = AsyncMock(return_value=fake_results)
+            mock_rag_cls.return_value = mock_rag_instance
+
+            with TestClient(app) as client:
+                resp = client.post(
+                    "/api/v1/search/",
+                    json={
+                        "query": "test query",
+                        "language": "fr",
+                    },
+                )
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["answer"] == "First chunk"
+        assert len(data["sources"]) == 1
+        assert data["query_language"] == "fr"
+
+    @pytest.mark.asyncio
+    async def test_search_documents_empty_results(self) -> None:
+        app = self._make_app()
+
+        with (
+            patch("app.api.v1.endpoints.search.HindsightRAGService") as mock_rag_cls,
+        ):
+            mock_rag_instance = MagicMock()
+            mock_rag_instance.query = AsyncMock(return_value=[])
+            mock_rag_cls.return_value = mock_rag_instance
+
+            with TestClient(app) as client:
+                resp = client.post(
+                    "/api/v1/search/",
+                    json={
+                        "query": "test query",
+                        "language": "de",
+                    },
+                )
+
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["answer"] == ""
+        assert data["sources"] == []
+        assert data["query_language"] == "de"

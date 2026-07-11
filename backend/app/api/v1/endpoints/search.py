@@ -248,9 +248,20 @@ async def search_documents(request: Request, body: SearchRequest) -> SearchResul
     try:
         rag = HindsightRAGService(glossary_repo=GlossaryRepo(D1Client.from_scope(request.scope)))
         results = await rag.query(q=body.query, top_k=body.max_results, lang=body.language)
-        answer = results[0]["text"] if results else ""
+
+        answer_text = ""
+        if results:
+            if apertus_enabled():
+                prompt = build_rag_prompt(body.query, results)
+                apertus_resp = await apertus_generate(prompt)
+                if apertus_resp is not None:
+                    answer_text = apertus_resp.answer
+
+            if not answer_text:
+                answer_text = results[0].get("text", "")
+
         return SearchResult(
-            answer=answer,
+            answer=answer_text,
             sources=[
                 {
                     "title": r.get("id", ""),
