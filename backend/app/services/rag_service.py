@@ -67,7 +67,7 @@ class RAGService:
 
         # Initialize vector DB client based on provider configuration
         if settings.VECTOR_DB_PROVIDER == "chromadb":
-            self.vector_db_client = HindsightRAGService()
+            self.vector_db_client: HindsightRAGService | None = HindsightRAGService()
         elif settings.VECTOR_DB_PROVIDER == "cloudflare":
             self.vector_db_client = None
         else:
