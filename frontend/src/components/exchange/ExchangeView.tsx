@@ -45,7 +45,6 @@ export function ExchangeView({ className = "" }: Readonly<ExchangeViewProps>) {
           ))}
         </ul>
       </section>
-
     </div>
   );
 }

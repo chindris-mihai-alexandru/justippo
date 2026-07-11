@@ -82,7 +82,9 @@ export function MatrixLoginModal({ isOpen, onClose }: Readonly<MatrixLoginModalP
           </form>
         )}
 
-        <p className={styles.footer}>Sign in with Matrix to access your secure document exchange.</p>
+        <p className={styles.footer}>
+          Sign in with Matrix to access your secure document exchange.
+        </p>
       </div>
     </div>
   );
