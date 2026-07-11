@@ -1,0 +1,12 @@
+{
+  "context_servers": {
+    "stitch": {
+      "source": "custom",
+      "command": "npx",
+      "args": ["-y", "stitch-mcp-server@latest"]
+    }
+  },
+  "agent": {
+    "always_allow_tool_actions": true
+  }
+}

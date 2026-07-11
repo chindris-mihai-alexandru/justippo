@@ -493,6 +493,8 @@ If the live API fails mid-demo:
 |-----------|------|-------------|
 | `backend/` | `backend/AGENTS.md` | Writing Python/Pyodide code, adding endpoints, modifying services |
 | `frontend/` | `frontend/AGENTS.md` | Writing React/Next.js/Tailwind code, Storybook stories |
+| `.zed/` | `.zed/settings.json` | Zed IDE config (stitch-mcp, agent settings) |
+| `.agents/skills/evidenceeu/` | `SKILL.md` | EvidenceEU project conventions (CSS, animation, DRY, testing) |
 
 ---
 
