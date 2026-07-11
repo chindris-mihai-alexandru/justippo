@@ -116,8 +116,6 @@ class TestRAGServiceStubs:
             mock_rag_instance.query.assert_called_once_with(q="my query", top_k=5, lang="en")
             mock_generate.assert_called_once()
 
-
-
     @pytest.mark.asyncio
     async def test_index_document_chunks_embeds_and_upserts(self) -> None:
         svc = RAGService()
@@ -145,7 +143,6 @@ class TestRAGServiceStubs:
 
         svc.embedding_model.encode.assert_not_called()
         svc.vector_db.upsert.assert_not_called()
-
 
     def test_rag_service_instantiates(self) -> None:
         assert RAGService() is not None
