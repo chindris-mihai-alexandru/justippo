@@ -26,8 +26,8 @@ export class AuthModalPage {
     this.errorBanner = page.locator('[data-testid="matrix-login-error"]');
     this.loadingState = page.locator('[data-testid="matrix-login-loading"]');
 
-    this.navLoginBtn = page.locator('button:has-text("Sign in")');
-    this.navLogoutBtn = page.locator('button:has-text("Sign out")');
+    this.navLoginBtn = page.getByTestId("nav-btn-login");
+    this.navLogoutBtn = page.getByTestId("nav-btn-logout");
   }
 
   async fillForm(email: string, password: string = "password123") {
