@@ -1,5 +1,5 @@
 .container {
-  max-width: 720px;
+  max-width: var(--stitch-container-md);
   margin: 0 auto;
 }
 
@@ -28,15 +28,15 @@
 }
 
 .heading {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: var(--stitch-text-lg);
+  font-weight: var(--stitch-weight-bold);
   color: var(--stitch-on-surface);
   margin: 0;
 }
 
 .warningText {
   color: var(--stitch-warning);
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   margin-bottom: var(--stitch-spacing-md);
 }
 
@@ -51,11 +51,11 @@
   padding: var(--stitch-spacing-sm);
   border-bottom: 1px solid var(--stitch-outline-variant);
   text-align: left;
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
 }
 
 .pagesTable th {
-  font-weight: 600;
+  font-weight: var(--stitch-weight-semibold);
   color: var(--stitch-on-surface-variant);
 }
 
@@ -89,7 +89,7 @@
 }
 
 .dropText {
-  font-size: 1rem;
+  font-size: var(--stitch-text-base);
   color: var(--stitch-on-surface-variant);
 }
 
@@ -102,7 +102,7 @@
 }
 
 .hint {
-  font-size: 0.75rem;
+  font-size: var(--stitch-text-xs);
   color: var(--stitch-on-surface-variant);
 }
 
@@ -115,7 +115,7 @@
 }
 
 .langLabel {
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   color: var(--stitch-on-surface-variant);
   display: flex;
   align-items: center;
@@ -126,7 +126,7 @@
   padding: var(--stitch-spacing-xs) var(--stitch-spacing-sm);
   border: 1px solid var(--stitch-outline-variant);
   border-radius: var(--stitch-radius-xl);
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   background-color: var(--stitch-surface-container-lowest);
   color: var(--stitch-on-surface);
 }

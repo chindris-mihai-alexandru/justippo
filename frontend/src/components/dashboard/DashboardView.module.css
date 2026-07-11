@@ -1,11 +1,11 @@
 .container {
-  max-width: 900px;
+  max-width: var(--stitch-container-lg);
   margin: 0 auto;
 }
 
 .heading {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: var(--stitch-text-xl);
+  font-weight: var(--stitch-weight-bold);
   color: var(--stitch-on-surface);
   margin: 0 0 var(--stitch-spacing-lg);
 }
@@ -15,8 +15,8 @@
   background-color: var(--stitch-warning);
   color: var(--stitch-on-surface);
   border-radius: var(--stitch-radius-xl);
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: var(--stitch-text-sm);
+  font-weight: var(--stitch-weight-medium);
   margin-bottom: var(--stitch-spacing-lg);
 }
 
@@ -44,7 +44,7 @@
 
 .errorText {
   color: var(--stitch-on-surface-variant);
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   margin: 0;
 }
 
@@ -54,8 +54,8 @@
 }
 
 .sectionTitle {
-  font-size: 1.125rem;
-  font-weight: 700;
+  font-size: var(--stitch-text-md);
+  font-weight: var(--stitch-weight-bold);
   color: var(--stitch-on-surface);
   margin: 0 0 var(--stitch-spacing-md);
 }
@@ -77,13 +77,13 @@
 }
 
 .statusLabel {
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   color: var(--stitch-on-surface-variant);
 }
 
 .emptyText {
   color: var(--stitch-on-surface-variant);
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
 }
 
 .activityList {
@@ -106,18 +106,18 @@
 }
 
 .action {
-  font-weight: 600;
-  font-size: 0.875rem;
+  font-weight: var(--stitch-weight-semibold);
+  font-size: var(--stitch-text-sm);
   color: var(--stitch-primary);
 }
 
 .document {
   flex: 1;
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   color: var(--stitch-on-surface);
 }
 
 .time {
-  font-size: 0.75rem;
+  font-size: var(--stitch-text-xs);
   color: var(--stitch-on-surface-variant);
 }

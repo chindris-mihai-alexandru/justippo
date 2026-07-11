@@ -1,5 +1,5 @@
 .container {
-  max-width: 960px;
+  max-width: var(--stitch-container-xl);
   margin: 0 auto;
 }
 
@@ -13,8 +13,8 @@
 }
 
 .heading {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: var(--stitch-text-xl);
+  font-weight: var(--stitch-weight-bold);
   color: var(--stitch-on-surface);
   margin: 0;
 }
@@ -39,14 +39,14 @@
 }
 
 .title {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: var(--stitch-text-lg);
+  font-weight: var(--stitch-weight-bold);
   color: var(--stitch-on-surface);
   margin: 0;
 }
 
 .filename {
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   color: var(--stitch-on-surface-variant);
   background: var(--stitch-surface-container);
   padding: var(--stitch-spacing-xs) var(--stitch-spacing-sm);
@@ -59,7 +59,7 @@
   border-radius: var(--stitch-radius-xl);
   background: var(--stitch-surface-container-lowest);
   color: var(--stitch-on-surface);
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   font-family: var(--stitch-font-sans);
   cursor: pointer;
   transition: border-color var(--stitch-transition-fast);
@@ -76,7 +76,7 @@
   background-color: var(--stitch-warning);
   color: var(--stitch-on-surface);
   border-radius: var(--stitch-radius-xl);
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   margin-bottom: var(--stitch-spacing-lg);
 }
 
@@ -106,7 +106,7 @@
 }
 
 .pageText {
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   line-height: 1.5;
   color: var(--stitch-on-surface);
   margin: var(--stitch-spacing-sm) 0 0;

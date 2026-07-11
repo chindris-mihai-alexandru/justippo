@@ -5,8 +5,8 @@
 }
 
 .heading {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: var(--stitch-text-xl);
+  font-weight: var(--stitch-weight-bold);
   color: var(--stitch-on-surface);
   text-align: center;
   margin: 0 0 var(--stitch-spacing-lg);
@@ -40,20 +40,20 @@
 }
 
 .cardTitle {
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: var(--stitch-text-base);
+  font-weight: var(--stitch-weight-bold);
   color: var(--stitch-primary);
   margin: 0 0 var(--stitch-spacing-xs);
 }
 
 .icon {
   display: block;
-  font-size: 2rem;
+  font-size: var(--stitch-text-2xl);
   margin-bottom: var(--stitch-spacing-sm);
 }
 
 .cardDescription {
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   line-height: 1.5;
   color: var(--stitch-on-surface-variant);
   margin: 0;

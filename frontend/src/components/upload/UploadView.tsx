@@ -113,7 +113,9 @@ export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
 
   if (status === "success" && result) {
     const avgConfidence =
-      result.pages.reduce((sum, p) => sum + (p.confidence ?? 0), 0) / result.pages.length;
+      result.pages.length > 0
+        ? result.pages.reduce((sum, p) => sum + (p.confidence ?? 0), 0) / result.pages.length
+        : 0;
     return (
       <div className={`${styles.container} ${className}`}>
         <div className={styles.successHeader}>

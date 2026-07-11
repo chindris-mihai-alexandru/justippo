@@ -1,11 +1,11 @@
 .container {
-  max-width: 900px;
+  max-width: var(--stitch-container-lg);
   margin: 0 auto;
 }
 
 .heading {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: var(--stitch-text-xl);
+  font-weight: var(--stitch-weight-bold);
   color: var(--stitch-on-surface);
   margin: 0 0 var(--stitch-spacing-lg);
 }
@@ -61,7 +61,7 @@
 }
 
 .blockText {
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   line-height: 1.5;
   color: var(--stitch-on-surface);
   margin: var(--stitch-spacing-xs) 0 0;
@@ -69,7 +69,7 @@
 }
 
 .targetText {
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   line-height: 1.5;
   color: var(--stitch-primary);
   margin: var(--stitch-spacing-xs) 0 0;

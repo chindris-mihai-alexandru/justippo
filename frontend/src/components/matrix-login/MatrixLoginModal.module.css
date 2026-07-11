@@ -6,8 +6,8 @@
   align-items: center;
   justify-content: center;
   background: var(--stitch-overlay-scrim);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(var(--stitch-blur-sm));
+  -webkit-backdrop-filter: blur(var(--stitch-blur-sm));
   padding: var(--stitch-spacing-md);
 }
 
@@ -28,8 +28,8 @@
 }
 
 .heading {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: var(--stitch-text-xl);
+  font-weight: var(--stitch-weight-bold);
   color: var(--stitch-on-surface);
   margin: 0 0 var(--stitch-spacing-lg);
   text-align: center;
@@ -50,7 +50,7 @@
 }
 
 .loadingText {
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   color: var(--stitch-on-surface-variant);
 }
 
@@ -63,13 +63,13 @@
 
 .errorText {
   color: var(--stitch-on-error-container);
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   margin: 0;
 }
 
 .footer {
   margin: var(--stitch-spacing-md) 0 0;
-  font-size: 0.75rem;
+  font-size: var(--stitch-text-xs);
   color: var(--stitch-on-surface-variant);
   text-align: center;
 }

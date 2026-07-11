@@ -4,6 +4,9 @@ import { useState, useCallback, useRef, useEffect } from "react";
 import { translateDocument, type TranslateResponse } from "@/lib/api-generated";
 
 type TranslationStatus = "empty" | "loading" | "success" | "error";
+type TargetLanguage = "en" | "de" | "fr";
+
+const VALID_LANGUAGES: readonly TargetLanguage[] = ["en", "de", "fr"];
 
 interface TranslationState {
   readonly status: TranslationStatus;
@@ -44,12 +47,15 @@ export function useTranslationState(): TranslationState {
       setError(null);
       setIsTruncated(false);
       try {
+        const validLang = VALID_LANGUAGES.includes(targetLang as TargetLanguage)
+          ? (targetLang as TargetLanguage)
+          : "de";
         const res = await translateDocument({
           document_id: documentId,
           source_language: sourceLang,
-          target_language: targetLang as "en" | "de" | "fr",
+          target_language: validLang,
           preserve_layout: true,
-          pages: pages as { page: number; text: string }[],
+          pages: [...pages],
         });
         if (mountedRef.current) {
           setResult(res);

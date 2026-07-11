@@ -5,8 +5,8 @@
 }
 
 .heading {
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: var(--stitch-text-xl);
+  font-weight: var(--stitch-weight-bold);
   color: var(--stitch-on-surface);
   text-align: center;
   margin: 0 0 var(--stitch-spacing-lg);
@@ -45,29 +45,29 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 50%;
+  border-radius: var(--stitch-radius-circle);
   background-color: var(--stitch-primary);
   color: var(--stitch-on-primary);
-  font-weight: 700;
-  font-size: 0.875rem;
+  font-weight: var(--stitch-weight-bold);
+  font-size: var(--stitch-text-sm);
   margin-bottom: var(--stitch-spacing-xs);
 }
 
 .icon {
   display: block;
-  font-size: 2rem;
+  font-size: var(--stitch-text-2xl);
   margin-bottom: var(--stitch-spacing-sm);
 }
 
 .title {
-  font-size: 1.125rem;
-  font-weight: 700;
+  font-size: var(--stitch-text-md);
+  font-weight: var(--stitch-weight-bold);
   color: var(--stitch-on-surface);
   margin: 0 0 var(--stitch-spacing-xs);
 }
 
 .description {
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   line-height: 1.5;
   color: var(--stitch-on-surface-variant);
   margin: 0;

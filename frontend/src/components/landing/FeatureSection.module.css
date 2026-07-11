@@ -38,26 +38,26 @@
 }
 
 .stat {
-  font-size: 2rem;
-  font-weight: 700;
+  font-size: var(--stitch-text-2xl);
+  font-weight: var(--stitch-weight-bold);
   color: var(--stitch-primary);
 }
 
 .statLabel {
-  font-size: 0.875rem;
+  font-size: var(--stitch-text-sm);
   color: var(--stitch-on-surface-variant);
 }
 
 .headline {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: var(--stitch-text-lg);
+  font-weight: var(--stitch-weight-bold);
   color: var(--stitch-on-surface);
   margin: 0 0 var(--stitch-spacing-xs);
 }
 
 .description {
-  font-size: 1rem;
-  line-height: 1.5rem;
+  font-size: var(--stitch-text-base);
+  line-height: var(--stitch-leading-normal);
   color: var(--stitch-on-surface-variant);
   margin: 0;
 }

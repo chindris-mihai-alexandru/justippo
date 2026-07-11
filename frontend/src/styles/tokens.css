@@ -98,13 +98,44 @@
   --stitch-font-sans: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
   --stitch-font-mono: "JetBrains Mono", "Courier New", monospace;
 
+  /* Font size scale (Material Design type scale) */
+  --stitch-text-xs: 0.75rem;
+  --stitch-text-sm: 0.875rem;
+  --stitch-text-base: 1rem;
+  --stitch-text-md: 1.125rem;
+  --stitch-text-lg: 1.25rem;
+  --stitch-text-xl: 1.5rem;
+  --stitch-text-2xl: 2rem;
+
+  /* Font weight */
+  --stitch-weight-normal: 400;
+  --stitch-weight-medium: 500;
+  --stitch-weight-semibold: 600;
+  --stitch-weight-bold: 700;
+
+  /* Line height */
+  --stitch-leading-tight: 1.25;
+  --stitch-leading-normal: 1.5;
+  --stitch-leading-relaxed: 1.6;
+
   /* ── Border Radius ───────────────────────────────────────────────────────── */
   --stitch-radius: 0.125rem;
-  --stitch-radius-sm: 0.0625rem;
+  --stitch-radius-sm: 0.5rem;
   --stitch-radius-lg: 0.25rem;
-  --stitch-radius-md: 0.375rem;
+  --stitch-radius-md: 0.75rem;
   --stitch-radius-xl: 0.5rem;
   --stitch-radius-full: 0.75rem;
+  --stitch-radius-circle: 50%;
+
+  /* ── Blur ────────────────────────────────────────────────────────────────── */
+  --stitch-blur-sm: 12px;
+  --stitch-blur-md: 20px;
+
+  /* ── Container widths ────────────────────────────────────────────────────── */
+  --stitch-container-sm: 600px;
+  --stitch-container-md: 720px;
+  --stitch-container-lg: 900px;
+  --stitch-container-xl: 960px;
 
   /* ── Shadows ─────────────────────────────────────────────────────────────── */
   --stitch-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
