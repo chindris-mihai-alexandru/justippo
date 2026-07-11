@@ -703,8 +703,8 @@ attention to components flagged in ⚠️ Structural Warnings above.
 ### Step 2 — Run the build and fix all errors
 
 ```bash
-# Use the holystitch MCP server in AdaL to regenerate:
-# Launch `adal` and ask: "Use holystitch MCP to compile Stitch project 16375579204261083556"
+# Use the holystitch MCP server in the Zed IDE agent to regenerate:
+# Launch the Zed IDE agent and ask: "Use holystitch MCP to compile Stitch project 16375579204261083556"
 # Or build manually if you have the output locally:
 npm install
 npm run build

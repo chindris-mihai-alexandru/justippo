@@ -26,8 +26,8 @@ This directory contains two sets of design references:
 
 ### Full stitch-to-react Output (via MCP server)
 
-The complete conversion output is available via the `holystitch` MCP server in AdaL (the tool is now named **stitch-to-react**, `@stitch-to-react/mcp-server`).
-To regenerate, launch `adal` from the evidence-eu directory and ask:
+The complete conversion output is available via the `holystitch` MCP server in Zed IDE (the tool is now named **stitch-to-react**, `@stitch-to-react/mcp-server`).
+To regenerate, launch the Zed IDE agent from the evidence-eu directory and ask:
 ```
 Use the holystitch MCP server to compile Stitch project 16375579204261083556 to Next.js
 ```

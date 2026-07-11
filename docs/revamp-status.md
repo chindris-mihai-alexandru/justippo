@@ -11,7 +11,7 @@
 - [x] Write `docs/revamp-contract.md`
 - [x] Write `docs/revamp-status.md`
 - [x] Create scoped branch `feat/ui-revamp`
-- [x] Confirm backend liveness for GATE 5 — live Worker https://evidence-eu-worker.mc146.workers.dev/api/v1/health/ → 200 (0.13s). Local :8000 is NOT EvidenceEU (AdaL agent server occupies it); GATE 5 uses the live Worker.
+- [x] Confirm backend liveness for GATE 5 — live Worker https://evidence-eu-worker.mc146.workers.dev/api/v1/health/ → 200 (0.13s). Local :8000 is NOT EvidenceEU (the Zed IDE agent tooling occupies it); GATE 5 uses the live Worker.
 
 ## Phase 1 — Researcher
 - [x] §Screens: confirm 10 screen IDs from Stitch 16375579204261083556
@@ -166,8 +166,8 @@
   - `/search` rendered with `h1: null`.
   - Matrix-login was not captured in the final 10-screen mobile screenshot set.
 - Evidence screenshots saved under:
-  - `/Users/mihai/.adal/sessions/26670149-ea72-42bc-a527-f785249056b3/scratch/revamp-screens-final/mobile375-*.png`
-  - `/Users/mihai/.adal/sessions/26670149-ea72-42bc-a527-f785249056b3/scratch/revamp-screens-final/tablet768-*.png`
+  - `/Users/mihai/.zed/sessions/26670149-ea72-42bc-a527-f785249056b3/scratch/revamp-screens-final/mobile375-*.png`
+  - `/Users/mihai/.zed/sessions/26670149-ea72-42bc-a527-f785249056b3/scratch/revamp-screens-final/tablet768-*.png`
 
 ## §Blockers
 (populated when a gate cannot pass after 8 iterations)
@@ -331,8 +331,8 @@ SEO: 100
 Agentic Browsing: 67
 performanceScore= MISSING
 Reports:
-- /Users/mihai/.adal/sessions/26670149-ea72-42bc-a527-f785249056b3/scratch/lighthouse-landing/report.json
-- /Users/mihai/.adal/sessions/26670149-ea72-42bc-a527-f785249056b3/scratch/lighthouse-landing/report.html
+- /Users/mihai/.zed/sessions/26670149-ea72-42bc-a527-f785249056b3/scratch/lighthouse-landing/report.json
+- /Users/mihai/.zed/sessions/26670149-ea72-42bc-a527-f785249056b3/scratch/lighthouse-landing/report.html
 ```
 
 Animation grep:
@@ -368,8 +368,8 @@ tablet768 chat overflow=false h1="Ask a legal question"
 
 Screenshot evidence:
 ```text
-/Users/mihai/.adal/sessions/26670149-ea72-42bc-a527-f785249056b3/scratch/revamp-screens-final/mobile375-*.png
-/Users/mihai/.adal/sessions/26670149-ea72-42bc-a527-f785249056b3/scratch/revamp-screens-final/tablet768-*.png
+/Users/mihai/.zed/sessions/26670149-ea72-42bc-a527-f785249056b3/scratch/revamp-screens-final/mobile375-*.png
+/Users/mihai/.zed/sessions/26670149-ea72-42bc-a527-f785249056b3/scratch/revamp-screens-final/tablet768-*.png
 ```
 
 #### Render probe evidence

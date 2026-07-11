@@ -34,16 +34,16 @@ These capabilities are explicitly deferred to **post-capstone** and would only b
 ### What we ARE using now (in-scope tooling)
 | Tool | Role | Config |
 |------|------|--------|
-| AdaL CLI / opencode | Development coding agent | `opencode.json` (opencode) + `~/.adal/settings.json` (AdaL) |
-| `stitch` MCP | Read Stitch design source of truth | `~/.adal/settings.json` |
-| `holystitch` MCP | Compile Stitch → Next.js/React baseline | `~/.adal/settings.json`, built at `/Volumes/990Pro2TB/OtherProjects/holystitch` (now named **stitch-to-react**, `@stitch-to-react/mcp-server`) |
-| `github` MCP | Manage Issues/PRs from the agent | `~/.adal/settings.json` |
-| `chrome-devtools` MCP | Debug the live frontend | `~/.adal/settings.json` |
-| `document-skills` (pdf/docx/pptx) | Capstone doc generation | AdaL `/plugin install document-skills@anthropic-agent-skills` |
+| Zed IDE agent / opencode | Development coding agent | `opencode.json` (opencode) + `~/.zed/settings.json` (Zed IDE) |
+| `stitch` MCP | Read Stitch design source of truth | `~/.zed/settings.json` |
+| `holystitch` MCP | Compile Stitch → Next.js/React baseline | `~/.zed/settings.json`, built at `/Volumes/990Pro2TB/OtherProjects/holystitch` (now named **stitch-to-react**, `@stitch-to-react/mcp-server`) |
+| `github` MCP | Manage Issues/PRs from the agent | `~/.zed/settings.json` |
+| `chrome-devtools` MCP | Debug the live frontend | `~/.zed/settings.json` |
+| `document-skills` (pdf/docx/pptx) | Capstone doc generation | Zed `.agents/skills/` (e.g. `.agents/skills/evidenceeu/`) |
 
 ## Consequences
 
 - No SDK integration, no Cloud Agent deployment, no extra infra or billing for the capstone.
 - The Chat flow (screens 55–69) remains backed by the in-house Hindsight RAG + translation backend (ADR-007), not an external agent runtime.
 - If a post-capstone agent-facing feature is scoped, revisit this ADR and select SDK vs Cloud Agents based on whether the agent must run inside our Python backend (SDK) or be exposed to end users over HTTP without us operating runtime infra (Cloud Agents).
-- `~/.adal/settings.json` and `docs/production-component-guide.md` document the in-scope MCP/skills; SDK/Cloud are intentionally absent there.
+- `~/.zed/settings.json` and `docs/production-component-guide.md` document the in-scope MCP/skills; SDK/Cloud are intentionally absent there.
