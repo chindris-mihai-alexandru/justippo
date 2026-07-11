@@ -77,8 +77,6 @@ class AuditLogEntry(BaseModel):
     created_at: int = Field(default_factory=lambda: int(time.time()))
 
 
-
-
 class AuditLogRecord(SQLModel, table=True):
     __tablename__ = "audit_log"
 

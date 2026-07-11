@@ -69,7 +69,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Sprint 1 — initialize SQLite/D1 database tables via SQLModel
     from sqlmodel import SQLModel, create_engine
 
-
     # Import models so SQLModel registers them before create_all
 
     # Initialize tables for local SQLite db
@@ -81,7 +80,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             SQLModel.metadata.create_all(engine)
         except Exception as exc:
             import logging
-            logging.getLogger(__name__).warning('Database initialization skipped: %s', exc)
+
+            logging.getLogger(__name__).warning("Database initialization skipped: %s", exc)
             pass
 
     # TODO: Sprint 1 — warm up ChromaDB / Cloudflare Vectorize connection
@@ -91,6 +91,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     # No explicit connection cleanup required in Cloudflare Workers isolate execution model.
     rag_service.close()
+
 
 app = FastAPI(
     title="EvidenceEU API",

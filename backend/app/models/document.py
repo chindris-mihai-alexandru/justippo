@@ -7,6 +7,7 @@ def _utcnow() -> str:
     """Return current UTC timestamp as ISO-8601 string (D1-compatible)."""
     return datetime.now(UTC).isoformat()
 
+
 class DocumentRecord(SQLModel, table=True):
     """Canonical document record persisted in D1."""
 
@@ -21,6 +22,7 @@ class DocumentRecord(SQLModel, table=True):
     created_at: str = Field(default_factory=_utcnow, nullable=False)
     expires_at: str | None = Field(default=None)
 
+
 class TranslationJobRecord(SQLModel, table=True):
     __tablename__ = "translation_jobs"
 
@@ -33,6 +35,7 @@ class TranslationJobRecord(SQLModel, table=True):
     output_key: str | None = Field(default=None)
     created_at: str = Field(default_factory=_utcnow, nullable=False)
     updated_at: str = Field(default_factory=_utcnow, nullable=False)
+
 
 class TranslationPageRecord(SQLModel, table=True):
     __tablename__ = "translation_pages"

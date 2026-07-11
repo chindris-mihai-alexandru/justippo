@@ -89,7 +89,9 @@ class RAGService:
         self.vector_db: Any = None
         self._cross_encoder = None
 
-    def rerank(self, query: str, documents: list[dict[str, Any]], top_k: int = 5) -> list[dict[str, Any]]:
+    def rerank(
+        self, query: str, documents: list[dict[str, Any]], top_k: int = 5
+    ) -> list[dict[str, Any]]:
         """
         Apply a semantic reranking model (cross-encoder) to re-score and
         reorder the retrieved documents.
