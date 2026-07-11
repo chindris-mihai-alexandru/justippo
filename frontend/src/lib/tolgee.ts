@@ -2,13 +2,18 @@
 /**
  * Tolgee instance — DRY singleton.
  *
- * Architecture: staticData (build-time JSON) as fallback + BackendFetch
- * (automatic CDN) for live translation updates without redeploying.
- * If Tolgee CDN is unreachable, staticData serves the committed translations.
+ * staticData is bundled at build time (imported JSON objects), so translations
+ * are available synchronously on first render — eliminating the "Loading…"
+ * flash from the TolgeeProvider fallback. For a small, fixed MVP locale set
+ * (en/de/fr) bundling all three is negligible (~13 KB raw) and is the
+ * Tolgee-recommended approach for making translations available for initial render.
  *
  * The DRY principle: this file is the ONLY place where Tolgee is configured.
  * Every component imports useT() from @/hooks/useT — never @tolgee/react directly.
  */
+import en from "../locales/en.json";
+import de from "../locales/de.json";
+import fr from "../locales/fr.json";
 import { Tolgee, DevTools, FormatSimple } from "@tolgee/web";
 
 const apiKey = process.env.NEXT_PUBLIC_TOLGEE_API_KEY ?? "";
@@ -32,9 +37,9 @@ export function createTolgeeInstance() {
       // @tolgee/web) fetches live translations from Tolgee CDN using apiKey.
       // If CDN is down, these committed JSON files serve as fallback.
       staticData: {
-        en: () => import("../locales/en.json"),
-        de: () => import("../locales/de.json"),
-        fr: () => import("../locales/fr.json"),
+        en,
+        de,
+        fr,
       },
     });
 }
