@@ -11,13 +11,13 @@
 # baml-cli is available with the baml package.
 
 import typing
-import typing_extensions
+
 import baml_py
 
-from . import stream_types, types, type_builder
-from .parser import LlmResponseParser, LlmStreamParser
-from .runtime import DoNotUseDirectlyCallManager, BamlCallOptions
+from . import stream_types, type_builder, types
 from .globals import DO_NOT_USE_DIRECTLY_UNLESS_YOU_KNOW_WHAT_YOURE_DOING_RUNTIME as __runtime__
+from .parser import LlmResponseParser, LlmStreamParser
+from .runtime import BamlCallOptions, DoNotUseDirectlyCallManager
 
 
 class BamlAsyncClient:
@@ -36,14 +36,15 @@ class BamlAsyncClient:
         self.__llm_response_parser = LlmResponseParser(options)
         self.__llm_stream_parser = LlmStreamParser(options)
 
-    def with_options(self,
-        tb: typing.Optional[type_builder.TypeBuilder] = None,
-        client_registry: typing.Optional[baml_py.baml_py.ClientRegistry] = None,
-        client: typing.Optional[str] = None,
-        collector: typing.Optional[typing.Union[baml_py.baml_py.Collector, typing.List[baml_py.baml_py.Collector]]] = None,
-        env: typing.Optional[typing.Dict[str, typing.Optional[str]]] = None,
-        tags: typing.Optional[typing.Dict[str, str]] = None,
-        on_tick: typing.Optional[typing.Callable[[str, baml_py.baml_py.FunctionLog], None]] = None,
+    def with_options(
+        self,
+        tb: type_builder.TypeBuilder | None = None,
+        client_registry: baml_py.baml_py.ClientRegistry | None = None,
+        client: str | None = None,
+        collector: baml_py.baml_py.Collector | list[baml_py.baml_py.Collector] | None = None,
+        env: dict[str, str | None] | None = None,
+        tags: dict[str, str] | None = None,
+        on_tick: typing.Callable[[str, baml_py.baml_py.FunctionLog], None] | None = None,
     ) -> "BamlAsyncClient":
         options: BamlCallOptions = {}
         if tb is not None:
@@ -64,40 +65,50 @@ class BamlAsyncClient:
 
     @property
     def stream(self):
-      return self.__stream_client
+        return self.__stream_client
 
     @property
     def request(self):
-      return self.__http_request
+        return self.__http_request
 
     @property
     def stream_request(self):
-      return self.__http_stream_request
+        return self.__http_stream_request
 
     @property
     def parse(self):
-      return self.__llm_response_parser
+        return self.__llm_response_parser
 
     @property
     def parse_stream(self):
-      return self.__llm_stream_parser
+        return self.__llm_stream_parser
 
-    async def ExtractGlossaryTerms(self, text: str,source_lang: str,
+    async def ExtractGlossaryTerms(
+        self,
+        text: str,
+        source_lang: str,
         baml_options: BamlCallOptions = {},
-    ) -> typing.List["types.GlossaryTerm"]:
+    ) -> list["types.GlossaryTerm"]:
         # Check if on_tick is provided
-        if 'on_tick' in baml_options:
+        if "on_tick" in baml_options:
             # Use streaming internally when on_tick is provided
-            __stream__ = self.stream.ExtractGlossaryTerms(text=text,source_lang=source_lang,
-                baml_options=baml_options)
+            __stream__ = self.stream.ExtractGlossaryTerms(
+                text=text, source_lang=source_lang, baml_options=baml_options
+            )
             return await __stream__.get_final_response()
         else:
             # Original non-streaming code
-            __result__ = await self.__options.merge_options(baml_options).call_function_async(function_name="ExtractGlossaryTerms", args={
-                "text": text,"source_lang": source_lang,
-            })
-            return typing.cast(typing.List["types.GlossaryTerm"], __result__.cast_to(types, types, stream_types, False, __runtime__))
-    
+            __result__ = await self.__options.merge_options(baml_options).call_function_async(
+                function_name="ExtractGlossaryTerms",
+                args={
+                    "text": text,
+                    "source_lang": source_lang,
+                },
+            )
+            return typing.cast(
+                list["types.GlossaryTerm"],
+                __result__.cast_to(types, types, stream_types, False, __runtime__),
+            )
 
 
 class BamlStreamClient:
@@ -106,19 +117,32 @@ class BamlStreamClient:
     def __init__(self, options: DoNotUseDirectlyCallManager):
         self.__options = options
 
-    def ExtractGlossaryTerms(self, text: str,source_lang: str,
+    def ExtractGlossaryTerms(
+        self,
+        text: str,
+        source_lang: str,
         baml_options: BamlCallOptions = {},
-    ) -> baml_py.BamlStream[typing.List["stream_types.GlossaryTerm"], typing.List["types.GlossaryTerm"]]:
-        __ctx__, __result__ = self.__options.merge_options(baml_options).create_async_stream(function_name="ExtractGlossaryTerms", args={
-            "text": text,"source_lang": source_lang,
-        })
-        return baml_py.BamlStream[typing.List["stream_types.GlossaryTerm"], typing.List["types.GlossaryTerm"]](
-          __result__,
-          lambda x: typing.cast(typing.List["stream_types.GlossaryTerm"], x.cast_to(types, types, stream_types, True, __runtime__)),
-          lambda x: typing.cast(typing.List["types.GlossaryTerm"], x.cast_to(types, types, stream_types, False, __runtime__)),
-          __ctx__,
+    ) -> baml_py.BamlStream[list["stream_types.GlossaryTerm"], list["types.GlossaryTerm"]]:
+        __ctx__, __result__ = self.__options.merge_options(baml_options).create_async_stream(
+            function_name="ExtractGlossaryTerms",
+            args={
+                "text": text,
+                "source_lang": source_lang,
+            },
         )
-    
+        return baml_py.BamlStream[list["stream_types.GlossaryTerm"], list["types.GlossaryTerm"]](
+            __result__,
+            lambda x: typing.cast(
+                list["stream_types.GlossaryTerm"],
+                x.cast_to(types, types, stream_types, True, __runtime__),
+            ),
+            lambda x: typing.cast(
+                list["types.GlossaryTerm"],
+                x.cast_to(types, types, stream_types, False, __runtime__),
+            ),
+            __ctx__,
+        )
+
 
 class BamlHttpRequestClient:
     __options: DoNotUseDirectlyCallManager
@@ -126,14 +150,22 @@ class BamlHttpRequestClient:
     def __init__(self, options: DoNotUseDirectlyCallManager):
         self.__options = options
 
-    async def ExtractGlossaryTerms(self, text: str,source_lang: str,
+    async def ExtractGlossaryTerms(
+        self,
+        text: str,
+        source_lang: str,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.baml_py.HTTPRequest:
-        __result__ = await self.__options.merge_options(baml_options).create_http_request_async(function_name="ExtractGlossaryTerms", args={
-            "text": text,"source_lang": source_lang,
-        }, mode="request")
+        __result__ = await self.__options.merge_options(baml_options).create_http_request_async(
+            function_name="ExtractGlossaryTerms",
+            args={
+                "text": text,
+                "source_lang": source_lang,
+            },
+            mode="request",
+        )
         return __result__
-    
+
 
 class BamlHttpStreamRequestClient:
     __options: DoNotUseDirectlyCallManager
@@ -141,13 +173,21 @@ class BamlHttpStreamRequestClient:
     def __init__(self, options: DoNotUseDirectlyCallManager):
         self.__options = options
 
-    async def ExtractGlossaryTerms(self, text: str,source_lang: str,
+    async def ExtractGlossaryTerms(
+        self,
+        text: str,
+        source_lang: str,
         baml_options: BamlCallOptions = {},
     ) -> baml_py.baml_py.HTTPRequest:
-        __result__ = await self.__options.merge_options(baml_options).create_http_request_async(function_name="ExtractGlossaryTerms", args={
-            "text": text,"source_lang": source_lang,
-        }, mode="stream")
+        __result__ = await self.__options.merge_options(baml_options).create_http_request_async(
+            function_name="ExtractGlossaryTerms",
+            args={
+                "text": text,
+                "source_lang": source_lang,
+            },
+            mode="stream",
+        )
         return __result__
-    
+
 
 b = BamlAsyncClient(DoNotUseDirectlyCallManager({}))

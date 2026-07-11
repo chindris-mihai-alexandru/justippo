@@ -9,6 +9,7 @@ Run from repo root:
 
 Outputs a markdown report to `docs/translation/m2m100_quality_report.md`.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -68,7 +69,12 @@ async def _run_sample(name: str) -> dict:
     for p in pages:
         input_pages.append({"page": p.get("index", 0), "text": p.get("markdown", "")})
 
-    job = await svc.translate(document_id=f"sample-{name}", source_language="auto", target_language="en", pages=input_pages)
+    job = await svc.translate(
+        document_id=f"sample-{name}",
+        source_language="auto",
+        target_language="en",
+        pages=input_pages,
+    )
     return {"name": name, "status": job.status, "translated_pages": job.translated_pages}
 
 
@@ -76,7 +82,12 @@ def _write_report(results: list[dict]) -> None:
     out = Path("docs/translation")
     out.mkdir(parents=True, exist_ok=True)
     report = out / "m2m100_quality_report.md"
-    lines = ["# m2m100 Quality Report (simulated runs)", "", "This report uses in-repo OCR sample texts and a simulated m2m100 backend to document typical issues.", ""]
+    lines = [
+        "# m2m100 Quality Report (simulated runs)",
+        "",
+        "This report uses in-repo OCR sample texts and a simulated m2m100 backend to document typical issues.",
+        "",
+    ]
     for r in results:
         lines.append(f"## Sample: {r['name']}")
         lines.append(f"- Job status: {r.get('status')}")

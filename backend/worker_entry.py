@@ -19,5 +19,6 @@ class Default(WorkerEntrypoint):  # type: ignore[misc]
         global _app
         if _app is None:
             from app.main import app  # noqa: PLC0415
+
             _app = app
         return await asgi.fetch(_app, request, self.env)

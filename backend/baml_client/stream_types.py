@@ -11,26 +11,31 @@
 # baml-cli is available with the baml package.
 
 import typing
-import typing_extensions
-from pydantic import BaseModel, ConfigDict, Field
 
-import baml_py
+import typing_extensions
+from pydantic import BaseModel
 
 from . import types
 
-StreamStateValueT = typing.TypeVar('StreamStateValueT')
+StreamStateValueT = typing.TypeVar("StreamStateValueT")
+
+
 class StreamState(BaseModel, typing.Generic[StreamStateValueT]):
     value: StreamStateValueT
     state: typing_extensions.Literal["Pending", "Incomplete", "Complete"]
+
+
 # #########################################################################
 # Generated classes (1)
 # #########################################################################
 
+
 class GlossaryTerm(BaseModel):
-    term_en: typing.Optional[types.Checked[str, typing_extensions.Literal['term_en_nonempty']]] = None
-    term_de: typing.Optional[str] = None
-    term_fr: typing.Optional[str] = None
-    definition: typing.Optional[str] = None
+    term_en: types.Checked[str, typing_extensions.Literal["term_en_nonempty"]] | None = None
+    term_de: str | None = None
+    term_fr: str | None = None
+    definition: str | None = None
+
 
 # #########################################################################
 # Generated type aliases (0)

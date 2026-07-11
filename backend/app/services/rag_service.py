@@ -33,6 +33,12 @@ from typing import Any
 
 from app.integrations.laminar import observe
 from app.integrations.langfuse import observe_generation
+from app.integrations.llm.apertus_adapter import (
+    generate_answer as apertus_generate,
+)
+from app.integrations.llm.apertus_adapter import (
+    is_enabled as apertus_enabled,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -83,12 +89,32 @@ class RAGService:
         Returns:
             SearchResult with grounded answer and source citations
         """
-        # TODO: Sprint 1 — detect language if not specified
-        # TODO: Sprint 1 — embed query with multilingual model
-        # TODO: Sprint 1 — retrieve top-k documents from vector store
-        # TODO: Sprint 1 — rerank with cross-encoder
-        # TODO: Sprint 1 — generate answer via LLM with retrieved context
-        raise NotImplementedError("Sprint 1 — RAG search pipeline")
+        rag = HindsightRAGService()
+        results = await rag.query(q=query, top_k=5, lang=language)
+
+        answer = ""
+        if apertus_enabled() and results:
+            prompt = build_rag_prompt(query, results)
+            apertus_resp = await apertus_generate(prompt)
+            if apertus_resp:
+                answer = apertus_resp.answer
+
+        sources = [
+            {
+                "title": r.get("id", ""),
+                "url": "",
+                "excerpt": r.get("text", ""),
+                "language": language,
+            }
+            for r in results
+        ]
+
+        return SearchResult(
+            answer=answer,
+            sources=sources,
+            query_language=language,
+            result_languages=[language] if results else [],
+        )
 
     async def index_document(self, document_id: str, content: str, language: str) -> None:
         """

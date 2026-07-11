@@ -11,11 +11,10 @@
 # baml-cli is available with the baml package.
 
 import typing
-import typing_extensions
-
 
 from . import stream_types, types
-from .runtime import DoNotUseDirectlyCallManager, BamlCallOptions
+from .runtime import BamlCallOptions, DoNotUseDirectlyCallManager
+
 
 class LlmResponseParser:
     __options: DoNotUseDirectlyCallManager
@@ -24,12 +23,15 @@ class LlmResponseParser:
         self.__options = options
 
     def ExtractGlossaryTerms(
-        self, llm_response: str, baml_options: BamlCallOptions = {},
-    ) -> typing.List["types.GlossaryTerm"]:
-        __result__ = self.__options.merge_options(baml_options).parse_response(function_name="ExtractGlossaryTerms", llm_response=llm_response, mode="request")
-        return typing.cast(typing.List["types.GlossaryTerm"], __result__)
+        self,
+        llm_response: str,
+        baml_options: BamlCallOptions = {},
+    ) -> list["types.GlossaryTerm"]:
+        __result__ = self.__options.merge_options(baml_options).parse_response(
+            function_name="ExtractGlossaryTerms", llm_response=llm_response, mode="request"
+        )
+        return typing.cast(list["types.GlossaryTerm"], __result__)
 
-    
 
 class LlmStreamParser:
     __options: DoNotUseDirectlyCallManager
@@ -38,9 +40,11 @@ class LlmStreamParser:
         self.__options = options
 
     def ExtractGlossaryTerms(
-        self, llm_response: str, baml_options: BamlCallOptions = {},
-    ) -> typing.List["stream_types.GlossaryTerm"]:
-        __result__ = self.__options.merge_options(baml_options).parse_response(function_name="ExtractGlossaryTerms", llm_response=llm_response, mode="stream")
-        return typing.cast(typing.List["stream_types.GlossaryTerm"], __result__)
-
-    
+        self,
+        llm_response: str,
+        baml_options: BamlCallOptions = {},
+    ) -> list["stream_types.GlossaryTerm"]:
+        __result__ = self.__options.merge_options(baml_options).parse_response(
+            function_name="ExtractGlossaryTerms", llm_response=llm_response, mode="stream"
+        )
+        return typing.cast(list["stream_types.GlossaryTerm"], __result__)
