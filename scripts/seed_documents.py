@@ -863,8 +863,12 @@ async def _ingest_language(lang: str, hs: Any, splitter: Any) -> tuple[int, int,
                 if fetch_result is None:
                     tqdm.write(f"  {YELLOW}SKIP{RESET} [{label}] {celex} — not found / fetch failed")
                     failed.append(celex)
+                    # Rate-limit delay after failure to avoid hammering
+                    await asyncio.sleep(2)
                     continue
                 html_m, charset_m = fetch_result
+                # Rate-limit delay after successful fetch to avoid 202 responses
+                await asyncio.sleep(1)
 
             # Pass declared charset so BS4 decodes DE/FR umlauts/accents correctly
             text = _extract_text(html_m, charset_m)
