@@ -87,6 +87,34 @@ class RAGService:
         )
         self.embedding_model: Any = None
         self.vector_db: Any = None
+        self._cross_encoder = None
+
+    def rerank(self, query: str, documents: list[dict[str, Any]], top_k: int = 5) -> list[dict[str, Any]]:
+        """
+        Apply a semantic reranking model (cross-encoder) to re-score and
+        reorder the retrieved documents.
+        """
+        try:
+            from sentence_transformers import CrossEncoder
+        except ImportError:
+            logger.warning("sentence-transformers not installed. Skipping reranking.")
+            return documents[:top_k]
+
+        if not documents:
+            return []
+
+        # Lazy init to avoid loading the model during test collection or in Pyodide
+        if self._cross_encoder is None:
+            self._cross_encoder = CrossEncoder("cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")
+
+        pairs = [[query, doc.get("text", doc.get("content", ""))] for doc in documents]
+        scores = self._cross_encoder.predict(pairs)
+
+        for i, doc in enumerate(documents):
+            doc["score"] = float(scores[i])
+
+        reranked = sorted(documents, key=lambda x: x["score"], reverse=True)
+        return reranked[:top_k]
 
     async def search(self, query: str, language: str = "en") -> SearchResult:
         """
