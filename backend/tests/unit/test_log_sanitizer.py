@@ -35,6 +35,21 @@ class TestRedactQueryString:
         assert "q=[REDACTED]" in result
         assert "name=[REDACTED]" in result
 
+    def test_none_input(self):
+        assert redact_query_string(None) == ""
+
+    def test_parameter_no_name(self):
+        assert redact_query_string("=value") == "=[REDACTED]"
+
+    def test_value_with_equal_signs(self):
+        assert redact_query_string("q=a=b=c") == "q=[REDACTED]"
+
+    def test_multiple_ampersands(self):
+        assert redact_query_string("q=1&&lang=en") == "q=[REDACTED]&&lang=[REDACTED]"
+
+    def test_url_encoded_values(self):
+        assert redact_query_string("q=%20value%3D123") == "q=[REDACTED]"
+
 
 class TestSanitizeRequestUrlForLogging:
     def test_redacts_query_string_in_full_url(self):
@@ -59,3 +74,13 @@ class TestSanitizeRequestUrlForLogging:
         result = sanitize_request_url_for_logging(url)
         assert result.startswith("http://localhost:8000/api/v1/documents/?")
         assert "target_lang=[REDACTED]" in result
+
+    def test_url_with_multiple_question_marks(self):
+        url = "https://api.example.com/search?q=1?2"
+        result = sanitize_request_url_for_logging(url)
+        assert result == "https://api.example.com/search?q=[REDACTED]"
+
+    def test_url_with_fragment(self):
+        url = "https://api.example.com/search?q=1#frag"
+        result = sanitize_request_url_for_logging(url)
+        assert result == "https://api.example.com/search?q=[REDACTED]"
