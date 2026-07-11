@@ -641,8 +641,12 @@ class OCRService:
 
     async def detect_language(self, text_sample: str) -> str:
         """Detect the primary language of a text sample (returns ISO 639-1 code)."""
-        # TODO: Sprint 2 — use langdetect or multilingual embedding model
-        raise NotImplementedError("Sprint 2 — language detection")
+        try:
+            from langdetect import detect
+
+            return str(detect(text_sample))
+        except Exception:
+            return "en"  # fallback default
 
 
 # ---------------------------------------------------------------------------

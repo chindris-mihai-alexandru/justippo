@@ -552,10 +552,12 @@ class TestOCRServiceLegacyAPI:
         assert result.confidence == 0.0
 
     @pytest.mark.asyncio
-    async def test_detect_language_raises_not_implemented(self) -> None:
+    async def test_detect_language(self) -> None:
         service = OCRService()
-        with pytest.raises(NotImplementedError, match="Sprint 2"):
-            await service.detect_language("some text sample")
+        lang = await service.detect_language("Ceci est un texte en français.")
+        assert lang == "fr"
+        lang = await service.detect_language("This is an English text.")
+        assert lang == "en"
 
 
 # ---------------------------------------------------------------------------

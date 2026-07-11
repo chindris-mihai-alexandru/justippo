@@ -21,7 +21,8 @@ dependencies = [
     "python-jose",
     "passlib",
     "sqlmodel",
-    "aiosqlite"
+    "aiosqlite",
+    "langdetect>=1.0.9",
 ]
 
 [project.optional-dependencies]
@@ -105,6 +106,11 @@ required-environments = [
     "sys_platform == 'darwin'",
     "sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
+index-strategy = "unsafe-best-match"
+[[tool.uv.index]]
+url = "https://download.pytorch.org/whl/cpu"
+name = "pytorch"
+
 
 [tool.ruff]
 target-version = "py312"
