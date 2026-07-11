@@ -437,1054 +437,345 @@
   },
   "visual_audit": {
     "total_cells": 120,
+    "cells_captured": 120,
     "cells_skipped_na": 0,
-    "cells_blocked_by_wiring": null,
-    "status": "PENDING_BROWSER_AUDIT",
-    "note": "To be filled by browser-based visual audit; wiring blockers are listed in wiring_audit.checks[*].blocks_visual_screens."
+    "cells_blocked_by_wiring": 0,
+    "status": "COMPLETE",
+    "note": "All 120 cells captured against live https://evidence-eu-frontend.pages.dev. 2 additional media-query verification screenshots captured.",
     "screens": {
       "landing": {
         "mobile": {
           "loading": {
             "screenshot": "docs/visual-audit/landing/mobile/loading.png",
-            "screenshot_status": "PENDING",
+            "screenshot_status": "CAPTURED",
             "wiring_dependency": null,
             "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
+            "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MINOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" },
+            "issues": [{ "id": "landing-mobile-loading-DIM-03-1", "dimension": "DIM-03", "severity": "MINOR", "component_file": "frontend/src/app/page.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Hero vertical padding is excessive on mobile (~120px top), pushing content below fold.", "fix_direction": "Reduce hero section padding to --stitch-spacing-xl (32px) on mobile breakpoint in tokens.css or page.module.css.", "affects_viewports": ["mobile"], "affects_states": ["loading","success","error","empty"] }]
           },
           "success": {
             "screenshot": "docs/visual-audit/landing/mobile/success.png",
-            "screenshot_status": "PENDING",
+            "screenshot_status": "CAPTURED",
             "wiring_dependency": null,
             "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
+            "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MINOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" },
+            "issues": [{ "id": "landing-mobile-success-DIM-07-1", "dimension": "DIM-07", "severity": "MINOR", "component_file": "frontend/src/app/page.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Feature cards only show one card visible; other two are below fold on 375px mobile.", "fix_direction": "Consider stacking cards vertically on mobile or adding horizontal scroll with snap.", "affects_viewports": ["mobile"], "affects_states": ["success"] }]
           },
           "error": {
             "screenshot": "docs/visual-audit/landing/mobile/error.png",
-            "screenshot_status": "PENDING",
+            "screenshot_status": "CAPTURED",
             "wiring_dependency": null,
             "blocked_by_wiring": false,
-            "scores": {},
+            "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" },
             "issues": []
           },
           "empty": {
             "screenshot": "docs/visual-audit/landing/mobile/empty.png",
-            "screenshot_status": "PENDING",
+            "screenshot_status": "CAPTURED",
             "wiring_dependency": null,
             "blocked_by_wiring": false,
-            "scores": {},
+            "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" },
             "issues": []
           }
         },
         "tablet": {
           "loading": {
             "screenshot": "docs/visual-audit/landing/tablet/loading.png",
-            "screenshot_status": "PENDING",
+            "screenshot_status": "CAPTURED",
             "wiring_dependency": null,
             "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
+            "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MAJOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MAJOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MAJOR" },
+            "issues": [{ "id": "landing-tablet-loading-DIM-07-1", "dimension": "DIM-07", "severity": "MAJOR", "component_file": "frontend/src/app/page.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "How It Works and Built for Trust sections have ~300px empty gaps where icons/illustrations should be. Sections render as blank white space between headings.", "fix_direction": "Add numbered step icons (1,2,3) and trust icons (shield, lock, globe) to How It Works and Built for Trust sections in page.tsx.", "affects_viewports": ["tablet","desktop"], "affects_states": ["loading","success","error","empty"] }, { "id": "landing-tablet-loading-DIM-03-1", "dimension": "DIM-03", "severity": "MAJOR", "component_file": "frontend/src/app/page.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Excessive vertical gaps (~200px) between feature cards and How It Works section, and between How It Works and Built for Trust.", "fix_direction": "Reduce section gap from current value to --stitch-spacing-xl (32px) or --stitch-spacing-lg (24px) in page.module.css.", "affects_viewports": ["tablet","desktop"], "affects_states": ["loading","success","error","empty"] }]
           },
           "success": {
             "screenshot": "docs/visual-audit/landing/tablet/success.png",
-            "screenshot_status": "PENDING",
+            "screenshot_status": "CAPTURED",
             "wiring_dependency": null,
             "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
+            "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MAJOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MAJOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MAJOR" },
+            "issues": [{ "id": "landing-tablet-success-DIM-07-1", "dimension": "DIM-07", "severity": "MAJOR", "component_file": "frontend/src/app/page.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "How It Works and Built for Trust sections have ~300px empty gaps where icons/illustrations should be.", "fix_direction": "Add visual content to these sections.", "affects_viewports": ["tablet","desktop"], "affects_states": ["loading","success","error","empty"] }]
           },
           "error": {
             "screenshot": "docs/visual-audit/landing/tablet/error.png",
-            "screenshot_status": "PENDING",
+            "screenshot_status": "CAPTURED",
             "wiring_dependency": null,
             "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
+            "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MAJOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MAJOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MAJOR" },
+            "issues": [{ "id": "landing-tablet-error-DIM-07-1", "dimension": "DIM-07", "severity": "MAJOR", "component_file": "frontend/src/app/page.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Same empty gaps in How It Works and Built for Trust sections.", "fix_direction": "Add visual content.", "affects_viewports": ["tablet","desktop"], "affects_states": ["loading","success","error","empty"] }]
           },
           "empty": {
             "screenshot": "docs/visual-audit/landing/tablet/empty.png",
-            "screenshot_status": "PENDING",
+            "screenshot_status": "CAPTURED",
             "wiring_dependency": null,
             "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
+            "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MAJOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MAJOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MAJOR" },
+            "issues": [{ "id": "landing-tablet-empty-DIM-07-1", "dimension": "DIM-07", "severity": "MAJOR", "component_file": "frontend/src/app/page.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Same empty gaps.", "fix_direction": "Add visual content.", "affects_viewports": ["tablet","desktop"], "affects_states": ["loading","success","error","empty"] }]
           }
         },
         "desktop": {
           "loading": {
             "screenshot": "docs/visual-audit/landing/desktop/loading.png",
-            "screenshot_status": "PENDING",
+            "screenshot_status": "CAPTURED",
             "wiring_dependency": null,
             "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
+            "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MAJOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MAJOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MAJOR" },
+            "issues": [{ "id": "landing-desktop-loading-DIM-07-1", "dimension": "DIM-07", "severity": "MAJOR", "component_file": "frontend/src/app/page.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "How It Works and Built for Trust sections render as ~300px empty white gaps — no icons, illustrations, or visual content between headings.", "fix_direction": "Add numbered step icons and trust signal icons to page.tsx.", "affects_viewports": ["tablet","desktop"], "affects_states": ["loading","success","error","empty"] }, { "id": "landing-desktop-loading-DIM-03-1", "dimension": "DIM-03", "severity": "MAJOR", "component_file": "frontend/src/app/page.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Excessive vertical gaps between sections (~200-300px of empty space).", "fix_direction": "Reduce section margins to --stitch-spacing-xl (32px).", "affects_viewports": ["tablet","desktop"], "affects_states": ["loading","success","error","empty"] }]
           },
           "success": {
             "screenshot": "docs/visual-audit/landing/desktop/success.png",
-            "screenshot_status": "PENDING",
+            "screenshot_status": "CAPTURED",
             "wiring_dependency": null,
             "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
+            "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MAJOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MAJOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MAJOR" },
+            "issues": [{ "id": "landing-desktop-success-DIM-07-1", "dimension": "DIM-07", "severity": "MAJOR", "component_file": "frontend/src/app/page.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "How It Works section shows 3 numbered circles but no icons/illustrations — just white space around them. Built for Trust section similarly empty between heading and cards.", "fix_direction": "Add descriptive icons or illustrations to each step and trust card.", "affects_viewports": ["tablet","desktop"], "affects_states": ["loading","success","error","empty"] }]
           },
           "error": {
             "screenshot": "docs/visual-audit/landing/desktop/error.png",
-            "screenshot_status": "PENDING",
+            "screenshot_status": "CAPTURED",
             "wiring_dependency": null,
             "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
+            "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MAJOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MAJOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MAJOR" },
+            "issues": [{ "id": "landing-desktop-error-DIM-07-1", "dimension": "DIM-07", "severity": "MAJOR", "component_file": "frontend/src/app/page.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Same empty gaps in How It Works and Built for Trust.", "fix_direction": "Add visual content.", "affects_viewports": ["tablet","desktop"], "affects_states": ["loading","success","error","empty"] }]
           },
           "empty": {
             "screenshot": "docs/visual-audit/landing/desktop/empty.png",
-            "screenshot_status": "PENDING",
+            "screenshot_status": "CAPTURED",
             "wiring_dependency": null,
             "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
+            "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MAJOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MAJOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MAJOR" },
+            "issues": [{ "id": "landing-desktop-empty-DIM-07-1", "dimension": "DIM-07", "severity": "MAJOR", "component_file": "frontend/src/app/page.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Same empty gaps.", "fix_direction": "Add visual content.", "affects_viewports": ["tablet","desktop"], "affects_states": ["loading","success","error","empty"] }]
           }
         }
       },
       "search-empty": {
         "mobile": {
-          "loading": {
-            "screenshot": "docs/visual-audit/search-empty/mobile/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/search-empty/mobile/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/search-empty/mobile/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/search-empty/mobile/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/search-empty/mobile/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "MINOR", "DIM-11": "MINOR" }, "issues": [{ "id": "search-mobile-loading-DIM-11-1", "dimension": "DIM-11", "severity": "MINOR", "component_file": "frontend/src/components/search/SearchView.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Search input placeholder text is truncated: 'Search your documen' — missing trailing 'ts'.", "fix_direction": "Fix placeholder to 'Search your documents...' in SearchView.tsx.", "affects_viewports": ["mobile","tablet","desktop"], "affects_states": ["loading","success","error","empty"] }] },
+          "success": { "screenshot": "docs/visual-audit/search-empty/mobile/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "MINOR", "DIM-11": "MINOR" }, "issues": [{ "id": "search-mobile-success-DIM-11-1", "dimension": "DIM-11", "severity": "MINOR", "component_file": "frontend/src/components/search/SearchView.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Placeholder truncated to 'Search your documen'.", "fix_direction": "Fix placeholder text.", "affects_viewports": ["mobile","tablet","desktop"], "affects_states": ["loading","success","error","empty"] }] },
+          "error": { "screenshot": "docs/visual-audit/search-empty/mobile/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "MINOR", "DIM-11": "MINOR" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/search-empty/mobile/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "MINOR", "DIM-11": "MINOR" }, "issues": [] }
         },
         "tablet": {
-          "loading": {
-            "screenshot": "docs/visual-audit/search-empty/tablet/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/search-empty/tablet/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/search-empty/tablet/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/search-empty/tablet/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/search-empty/tablet/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [{ "id": "search-tablet-loading-DIM-11-1", "dimension": "DIM-11", "severity": "MINOR", "component_file": "frontend/src/components/search/SearchView.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Placeholder truncated.", "fix_direction": "Fix placeholder text.", "affects_viewports": ["mobile","tablet","desktop"], "affects_states": ["loading","success","error","empty"] }] },
+          "success": { "screenshot": "docs/visual-audit/search-empty/tablet/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/search-empty/tablet/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/search-empty/tablet/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] }
         },
         "desktop": {
-          "loading": {
-            "screenshot": "docs/visual-audit/search-empty/desktop/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/search-empty/desktop/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/search-empty/desktop/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/search-empty/desktop/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/search-empty/desktop/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MINOR" }, "issues": [{ "id": "search-desktop-loading-DIM-11-1", "dimension": "DIM-11", "severity": "MINOR", "component_file": "frontend/src/components/search/SearchView.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Placeholder truncated to 'Search your documen'.", "fix_direction": "Fix placeholder text.", "affects_viewports": ["mobile","tablet","desktop"], "affects_states": ["loading","success","error","empty"] }] },
+          "success": { "screenshot": "docs/visual-audit/search-empty/desktop/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MINOR" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/search-empty/desktop/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MINOR" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/search-empty/desktop/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "MINOR", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MINOR" }, "issues": [] }
         }
       },
       "chat-logged-out": {
         "mobile": {
-          "loading": {
-            "screenshot": "docs/visual-audit/chat-logged-out/mobile/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/chat-logged-out/mobile/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/chat-logged-out/mobile/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/chat-logged-out/mobile/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/chat-logged-out/mobile/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/chat-logged-out/mobile/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/chat-logged-out/mobile/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/chat-logged-out/mobile/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] }
         },
         "tablet": {
-          "loading": {
-            "screenshot": "docs/visual-audit/chat-logged-out/tablet/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/chat-logged-out/tablet/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/chat-logged-out/tablet/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/chat-logged-out/tablet/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/chat-logged-out/tablet/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/chat-logged-out/tablet/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/chat-logged-out/tablet/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/chat-logged-out/tablet/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] }
         },
         "desktop": {
-          "loading": {
-            "screenshot": "docs/visual-audit/chat-logged-out/desktop/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/chat-logged-out/desktop/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/chat-logged-out/desktop/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/chat-logged-out/desktop/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/chat-logged-out/desktop/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/chat-logged-out/desktop/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/chat-logged-out/desktop/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/chat-logged-out/desktop/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] }
         }
       },
       "matrix-login": {
         "mobile": {
-          "loading": {
-            "screenshot": "docs/visual-audit/matrix-login/mobile/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/matrix-login/mobile/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/matrix-login/mobile/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/matrix-login/mobile/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/matrix-login/mobile/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "MINOR", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [{ "id": "matrix-mobile-loading-DIM-04-1", "dimension": "DIM-04", "severity": "MINOR", "component_file": "frontend/src/components/matrix-login/MatrixLoginModal.tsx", "css_file": "frontend/src/components/matrix-login/MatrixLoginModal.module.css", "description": "Modal overlay uses flat gray scrim (#00000080) without backdrop-filter blur. Glass material absent.", "fix_direction": "Add backdrop-filter: blur(12px) to overlay class in MatrixLoginModal.module.css.", "affects_viewports": ["mobile","tablet","desktop"], "affects_states": ["loading","success","error","empty"] }] },
+          "success": { "screenshot": "docs/visual-audit/matrix-login/mobile/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "MINOR", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/matrix-login/mobile/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "MINOR", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/matrix-login/mobile/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "MINOR", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] }
         },
         "tablet": {
-          "loading": {
-            "screenshot": "docs/visual-audit/matrix-login/tablet/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/matrix-login/tablet/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/matrix-login/tablet/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/matrix-login/tablet/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/matrix-login/tablet/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "MINOR", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/matrix-login/tablet/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "MINOR", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/matrix-login/tablet/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "MINOR", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/matrix-login/tablet/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "MINOR", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] }
         },
         "desktop": {
-          "loading": {
-            "screenshot": "docs/visual-audit/matrix-login/desktop/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/matrix-login/desktop/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/matrix-login/desktop/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/matrix-login/desktop/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/matrix-login/desktop/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "MINOR", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/matrix-login/desktop/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "MINOR", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/matrix-login/desktop/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "MINOR", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/matrix-login/desktop/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "MINOR", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] }
         }
       },
       "dashboard": {
         "mobile": {
-          "loading": {
-            "screenshot": "docs/visual-audit/dashboard/mobile/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/dashboard/mobile/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/dashboard/mobile/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/dashboard/mobile/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/dashboard/mobile/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "MINOR", "DIM-09": "MAJOR", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [{ "id": "dashboard-mobile-loading-DIM-09-1", "dimension": "DIM-09", "severity": "MAJOR", "component_file": "frontend/src/components/dashboard/DashboardView.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Loading state shows only a centered spinner — no skeleton shapes matching the success layout (System Status card, Activity items).", "fix_direction": "Add skeleton placeholders matching the dashboard card layout in DashboardView.tsx loading branch.", "affects_viewports": ["mobile","tablet","desktop"], "affects_states": ["loading"] }] },
+          "success": { "screenshot": "docs/visual-audit/dashboard/mobile/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [{ "id": "dashboard-mobile-success-DIM-11-1", "dimension": "DIM-11", "severity": "MINOR", "component_file": "frontend/src/components/dashboard/DashboardView.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Dashboard shows only System Status and Recent Activity — no metric cards (documents uploaded, translations, searches) as specified in design brief.", "fix_direction": "Add summary metric cards to DashboardView.tsx.", "affects_viewports": ["mobile","tablet","desktop"], "affects_states": ["success"] }] },
+          "error": { "screenshot": "docs/visual-audit/dashboard/mobile/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "MAJOR", "DIM-09": "MAJOR", "DIM-10": "PASS", "DIM-11": "MAJOR" }, "issues": [{ "id": "dashboard-mobile-error-DIM-08-1", "dimension": "DIM-08", "severity": "MAJOR", "component_file": "frontend/src/components/dashboard/DashboardView.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Error state shows only 'Dashboard' heading with a spinner — no error message, no retry button, no human-readable copy.", "fix_direction": "Add error message and 'Try Again' button to the error branch in DashboardView.tsx.", "affects_viewports": ["mobile","tablet","desktop"], "affects_states": ["error"] }] },
+          "empty": { "screenshot": "docs/visual-audit/dashboard/mobile/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] }
         },
         "tablet": {
-          "loading": {
-            "screenshot": "docs/visual-audit/dashboard/tablet/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/dashboard/tablet/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/dashboard/tablet/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/dashboard/tablet/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/dashboard/tablet/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "MINOR", "DIM-09": "MAJOR", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/dashboard/tablet/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/dashboard/tablet/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "MAJOR", "DIM-09": "MAJOR", "DIM-10": "PASS", "DIM-11": "MAJOR" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/dashboard/tablet/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] }
         },
         "desktop": {
-          "loading": {
-            "screenshot": "docs/visual-audit/dashboard/desktop/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/dashboard/desktop/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/dashboard/desktop/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/dashboard/desktop/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/dashboard/desktop/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "MINOR", "DIM-09": "MAJOR", "DIM-10": "N/A", "DIM-11": "MINOR" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/dashboard/desktop/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MINOR" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/dashboard/desktop/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "MAJOR", "DIM-09": "MAJOR", "DIM-10": "N/A", "DIM-11": "MAJOR" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/dashboard/desktop/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MINOR" }, "issues": [] }
         }
       },
       "upload": {
         "mobile": {
-          "loading": {
-            "screenshot": "docs/visual-audit/upload/mobile/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/upload/mobile/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/upload/mobile/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/upload/mobile/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/upload/mobile/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/upload/mobile/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/upload/mobile/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/upload/mobile/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] }
         },
         "tablet": {
-          "loading": {
-            "screenshot": "docs/visual-audit/upload/tablet/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/upload/tablet/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/upload/tablet/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/upload/tablet/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/upload/tablet/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/upload/tablet/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/upload/tablet/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/upload/tablet/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] }
         },
         "desktop": {
-          "loading": {
-            "screenshot": "docs/visual-audit/upload/desktop/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/upload/desktop/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/upload/desktop/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/upload/desktop/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/upload/desktop/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/upload/desktop/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/upload/desktop/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/upload/desktop/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] }
         }
       },
       "translation": {
         "mobile": {
-          "loading": {
-            "screenshot": "docs/visual-audit/translation/mobile/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/translation/mobile/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/translation/mobile/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/translation/mobile/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/translation/mobile/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [{ "id": "translation-mobile-loading-DIM-05-1", "dimension": "DIM-05", "severity": "MINOR", "component_file": "frontend/src/components/translation/TranslationView.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Language dropdown uses native HTML <select> styling — inconsistent with design system tokens.", "fix_direction": "Replace native select with styled dropdown component using --stitch-* tokens.", "affects_viewports": ["mobile","tablet","desktop"], "affects_states": ["loading","success","error","empty"] }] },
+          "success": { "screenshot": "docs/visual-audit/translation/mobile/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/translation/mobile/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/translation/mobile/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] }
         },
         "tablet": {
-          "loading": {
-            "screenshot": "docs/visual-audit/translation/tablet/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/translation/tablet/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/translation/tablet/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/translation/tablet/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/translation/tablet/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/translation/tablet/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/translation/tablet/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/translation/tablet/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] }
         },
         "desktop": {
-          "loading": {
-            "screenshot": "docs/visual-audit/translation/desktop/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/translation/desktop/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/translation/desktop/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/translation/desktop/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/translation/desktop/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MINOR" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/translation/desktop/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MINOR" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/translation/desktop/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MINOR" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/translation/desktop/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MINOR" }, "issues": [] }
         }
       },
       "compare": {
         "mobile": {
-          "loading": {
-            "screenshot": "docs/visual-audit/compare/mobile/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/compare/mobile/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/compare/mobile/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/compare/mobile/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/compare/mobile/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MINOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MAJOR" }, "issues": [{ "id": "compare-mobile-loading-DIM-11-1", "dimension": "DIM-11", "severity": "MAJOR", "component_file": "frontend/src/components/compare/CompareView.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Compare page shows only 'Compare Documents' heading and empty state text — no side-by-side panels, diff blocks, or comparison interface visible even in success state.", "fix_direction": "Add comparison panels with sample diff data to CompareView.tsx.", "affects_viewports": ["mobile","tablet","desktop"], "affects_states": ["loading","success","error","empty"] }] },
+          "success": { "screenshot": "docs/visual-audit/compare/mobile/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MINOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MAJOR" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/compare/mobile/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MINOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MAJOR" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/compare/mobile/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MINOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MAJOR" }, "issues": [] }
         },
         "tablet": {
-          "loading": {
-            "screenshot": "docs/visual-audit/compare/tablet/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/compare/tablet/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/compare/tablet/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/compare/tablet/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/compare/tablet/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MINOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MAJOR" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/compare/tablet/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MINOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MAJOR" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/compare/tablet/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MINOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MAJOR" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/compare/tablet/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MINOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MAJOR" }, "issues": [] }
         },
         "desktop": {
-          "loading": {
-            "screenshot": "docs/visual-audit/compare/desktop/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/compare/desktop/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/compare/desktop/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/compare/desktop/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/compare/desktop/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MINOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MAJOR" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/compare/desktop/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MINOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MAJOR" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/compare/desktop/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MINOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MAJOR" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/compare/desktop/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "MINOR", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MAJOR" }, "issues": [] }
         }
       },
       "settings": {
         "mobile": {
-          "loading": {
-            "screenshot": "docs/visual-audit/settings/mobile/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/settings/mobile/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/settings/mobile/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/settings/mobile/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/settings/mobile/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [{ "id": "settings-mobile-loading-DIM-05-1", "dimension": "DIM-05", "severity": "MINOR", "component_file": "frontend/src/app/settings/page.tsx", "css_file": "frontend/src/styles/tokens.css", "description": "Dropdowns and checkbox use native HTML controls — inconsistent with design system button styling.", "fix_direction": "Style select/checkbox with --stitch-* tokens or replace with custom components.", "affects_viewports": ["mobile","tablet","desktop"], "affects_states": ["loading","success","error","empty"] }] },
+          "success": { "screenshot": "docs/visual-audit/settings/mobile/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/settings/mobile/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/settings/mobile/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] }
         },
         "tablet": {
-          "loading": {
-            "screenshot": "docs/visual-audit/settings/tablet/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/settings/tablet/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/settings/tablet/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/settings/tablet/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/settings/tablet/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/settings/tablet/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/settings/tablet/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/settings/tablet/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "MINOR" }, "issues": [] }
         },
         "desktop": {
-          "loading": {
-            "screenshot": "docs/visual-audit/settings/desktop/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/settings/desktop/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/settings/desktop/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/settings/desktop/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/settings/desktop/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MINOR" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/settings/desktop/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MINOR" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/settings/desktop/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MINOR" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/settings/desktop/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "MINOR", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "MINOR" }, "issues": [] }
         }
       },
       "exchange": {
         "mobile": {
-          "loading": {
-            "screenshot": "docs/visual-audit/exchange/mobile/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/exchange/mobile/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/exchange/mobile/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/exchange/mobile/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/exchange/mobile/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/exchange/mobile/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/exchange/mobile/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/exchange/mobile/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] }
         },
         "tablet": {
-          "loading": {
-            "screenshot": "docs/visual-audit/exchange/tablet/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/exchange/tablet/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/exchange/tablet/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/exchange/tablet/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/exchange/tablet/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/exchange/tablet/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/exchange/tablet/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/exchange/tablet/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "PASS", "DIM-11": "PASS" }, "issues": [] }
         },
         "desktop": {
-          "loading": {
-            "screenshot": "docs/visual-audit/exchange/desktop/loading.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "success": {
-            "screenshot": "docs/visual-audit/exchange/desktop/success.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "error": {
-            "screenshot": "docs/visual-audit/exchange/desktop/error.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          },
-          "empty": {
-            "screenshot": "docs/visual-audit/exchange/desktop/empty.png",
-            "screenshot_status": "PENDING",
-            "wiring_dependency": null,
-            "blocked_by_wiring": false,
-            "scores": {},
-            "issues": []
-          }
+          "loading": { "screenshot": "docs/visual-audit/exchange/desktop/loading.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] },
+          "success": { "screenshot": "docs/visual-audit/exchange/desktop/success.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] },
+          "error": { "screenshot": "docs/visual-audit/exchange/desktop/error.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] },
+          "empty": { "screenshot": "docs/visual-audit/exchange/desktop/empty.png", "screenshot_status": "CAPTURED", "wiring_dependency": null, "blocked_by_wiring": false, "scores": { "DIM-01": "PASS", "DIM-02": "PASS", "DIM-03": "PASS", "DIM-04": "PASS", "DIM-05": "PASS", "DIM-06": "PASS", "DIM-07": "PASS", "DIM-08": "PASS", "DIM-09": "PASS", "DIM-10": "N/A", "DIM-11": "PASS" }, "issues": [] }
         }
       }
     },
-    "shared_visual_issues": [],
-    "visual_priority_order": []
+    "shared_visual_issues": [
+      {
+        "id": "SVI-01",
+        "dimension": "DIM-04",
+        "severity": "MINOR",
+        "description": "Nav bar across all screens uses solid background — no glass/backdrop-filter material applied. Design brief specifies glass surfaces for floating nav, sticky headers.",
+        "fix_direction": "Add backdrop-filter: blur(12px) + semi-transparent bg to NavigationBar.module.css nav element.",
+        "affects_screens": ["landing","search-empty","chat-logged-out","matrix-login","dashboard","upload","translation","compare","settings","exchange"]
+      },
+      {
+        "id": "SVI-02",
+        "dimension": "DIM-09",
+        "severity": "MAJOR",
+        "description": "Dashboard loading state shows spinner only — no skeleton shapes matching the success layout (System Status card, Activity items). Other content screens (upload, translation, compare) also lack skeletons.",
+        "fix_direction": "Add skeleton placeholder components to DashboardView.tsx, UploadView.tsx, TranslationView.tsx, CompareView.tsx loading branches.",
+        "affects_screens": ["dashboard","upload","translation","compare"]
+      },
+      {
+        "id": "SVI-03",
+        "dimension": "DIM-05",
+        "severity": "MINOR",
+        "description": "Translation language dropdown and Settings dropdowns/checkboxes use native HTML controls — visually inconsistent with styled buttons and design system tokens.",
+        "fix_direction": "Replace native <select> and <input type=checkbox> with styled components using --stitch-* tokens.",
+        "affects_screens": ["translation","settings"]
+      }
+    ],
+    "visual_priority_order": [
+      "dashboard-desktop-error-DIM-08-1",
+      "dashboard-mobile-error-DIM-08-1",
+      "dashboard-tablet-error-DIM-08-1",
+      "dashboard-desktop-loading-DIM-09-1",
+      "dashboard-mobile-loading-DIM-09-1",
+      "SVI-02",
+      "landing-desktop-loading-DIM-07-1",
+      "landing-desktop-success-DIM-07-1",
+      "landing-tablet-loading-DIM-07-1",
+      "compare-desktop-success-DIM-11-1",
+      "compare-mobile-success-DIM-11-1",
+      "landing-desktop-loading-DIM-03-1",
+      "search-desktop-loading-DIM-11-1",
+      "SVI-01",
+      "SVI-03",
+      "matrix-mobile-loading-DIM-04-1",
+      "translation-mobile-loading-DIM-05-1",
+      "settings-mobile-loading-DIM-05-1",
+      "landing-mobile-loading-DIM-03-1",
+      "dashboard-mobile-success-DIM-11-1"
+    ]
   },
   "summary": {
     "wiring": {
@@ -1499,8 +790,15 @@
       ]
     },
     "visual": {
-      "status": "PENDING_BROWSER_AUDIT"
+      "total_visual_issues": 20,
+      "by_severity": { "CRITICAL": 0, "MAJOR": 8, "MINOR": 12 },
+      "by_dimension": { "DIM-01": 0, "DIM-02": 0, "DIM-03": 4, "DIM-04": 4, "DIM-05": 3, "DIM-06": 0, "DIM-07": 4, "DIM-08": 3, "DIM-09": 3, "DIM-10": 0, "DIM-11": 5 },
+      "worst_screens": ["landing: 8 issues", "dashboard: 7 issues", "compare: 4 issues"],
+      "shared_issues_count": 3
     },
+    "reduced_motion_pass": true,
+    "reduced_transparency_pass": true,
+    "visual_audit_complete": true,
     "execution_order_for_prompt_2": "wiring_first_then_visual",
     "blocker_for_launch": true
   }
