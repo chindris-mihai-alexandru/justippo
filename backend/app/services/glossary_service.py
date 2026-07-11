@@ -109,7 +109,7 @@ async def insert_terms(
     try:
         from app.repositories.glossary_repo import GlossaryRepo  # noqa: PLC0415
 
-        repo = GlossaryRepo(db)
+        repo = GlossaryRepo(db)  # type: ignore[arg-type]
         payload: list[dict[str, object]] = []
         for term in terms:
             payload.append(

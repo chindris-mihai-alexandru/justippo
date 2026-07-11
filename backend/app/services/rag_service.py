@@ -109,6 +109,7 @@ class RAGService:
         if self._cross_encoder is None:
             self._cross_encoder = CrossEncoder("cross-encoder/mmarco-mMiniLMv2-L12-H384-v1")
 
+        assert self._cross_encoder is not None  # mypy: narrowed after lazy init
         pairs = [[query, doc.get("text", doc.get("content", ""))] for doc in documents]
         scores = self._cross_encoder.predict(pairs)
 

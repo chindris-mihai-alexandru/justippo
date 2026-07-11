@@ -194,14 +194,14 @@ class GlossaryRepo:
                 f"WHERE LOWER({column}) LIKE ? "
                 "ORDER BY updated_at DESC"
             )
-            rows = await self._db.fetch_all(sql, [needle])
+            rows = await self._db.fetch_all(sql, [needle])  # type: ignore[union-attr]
         else:
             sql = (
                 "SELECT * FROM glossary_terms "
                 "WHERE LOWER(term_en) LIKE ? OR LOWER(term_de) LIKE ? OR LOWER(term_fr) LIKE ? "
                 "ORDER BY updated_at DESC"
             )
-            rows = await self._db.fetch_all(sql, [needle, needle, needle])
+            rows = await self._db.fetch_all(sql, [needle, needle, needle])  # type: ignore[union-attr]
 
         return [self._row_to_record(row) for row in rows]
 
@@ -223,10 +223,10 @@ class GlossaryRepo:
 
         if lang:
             sql = "SELECT * FROM glossary_terms WHERE source_lang = ? ORDER BY updated_at DESC"
-            rows = await self._db.fetch_all(sql, [lang.lower().strip()])
+            rows = await self._db.fetch_all(sql, [lang.lower().strip()])  # type: ignore[union-attr]
         else:
             sql = "SELECT * FROM glossary_terms ORDER BY updated_at DESC"
-            rows = await self._db.fetch_all(sql)
+            rows = await self._db.fetch_all(sql)  # type: ignore[union-attr]
 
         return [self._row_to_record(row) for row in rows]
 
