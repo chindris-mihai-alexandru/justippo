@@ -69,10 +69,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # Sprint 1 — initialize SQLite/D1 database tables via SQLModel
     from sqlmodel import SQLModel, create_engine
 
+
     # Import models so SQLModel registers them before create_all
-    import app.models.glossary
-    import app.models.document
-    import app.models.audit
 
     # Initialize tables for local SQLite db
     # (Cloudflare D1 uses migrations, so this gracefully skips if unsupported)

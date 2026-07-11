@@ -23,8 +23,8 @@ from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, Field
-from sqlmodel import SQLModel, Field as SQLModelField
-from typing import Optional
+from sqlmodel import Field as SQLModelField
+from sqlmodel import SQLModel
 
 
 class AuditAction(StrEnum):
