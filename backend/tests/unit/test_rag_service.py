@@ -116,11 +116,7 @@ class TestRAGServiceStubs:
             mock_rag_instance.query.assert_called_once_with(q="my query", top_k=5, lang="en")
             mock_generate.assert_called_once()
 
-    @pytest.mark.asyncio
-    async def test_stream_search_raises_not_implemented(self) -> None:
-        svc = RAGService()
-        with pytest.raises(NotImplementedError, match="Sprint 2"):
-            await svc.stream_search("query")
+
 
     @pytest.mark.asyncio
     async def test_index_document_chunks_embeds_and_upserts(self) -> None:

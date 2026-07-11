@@ -46,7 +46,7 @@ def _disable_apertus():
     """
     with (
         patch("app.api.v1.endpoints.search.apertus_enabled", return_value=False),
-        patch("app.api.v1.endpoints.search.apertus_generate", new_callable=AsyncMock),
+        patch("app.api.v1.endpoints.search.generate_answer_stream", new_callable=AsyncMock),
     ):
         yield
 
@@ -438,39 +438,38 @@ class TestApertusAnswerGeneration:
 
     @pytest.mark.asyncio
     async def test_answer_event_emitted_when_enabled(self) -> None:
-        """When Apertus is enabled, an 'answer' event follows result events."""
-        from app.integrations.llm.apertus_adapter import ApertusResponse
+        """When Apertus is enabled, an 'answer_chunk' event follows result events."""
+        from unittest.mock import MagicMock
 
         results = [{"id": "1", "text": "Residence permit info", "rank": 1}]
         rag = _fake_rag(results)
         request = _fake_request()
 
-        mock_response = ApertusResponse(
-            answer="This document explains EU residence permits.",
-            model="swiss-ai/Apertus-8B-Instruct-2509",
-            processing_time_ms=850.0,
-        )
+        async def mock_stream(*args, **kwargs):
+            yield "token1"
+            yield "token2"
 
         with (
             patch("app.api.v1.endpoints.search.settings") as mock_settings,
             patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
             patch(
-                "app.api.v1.endpoints.search.apertus_generate",
-                new_callable=AsyncMock,
-                return_value=mock_response,
+                "app.api.v1.endpoints.search.generate_answer_stream",
+                new_callable=MagicMock,
             ) as mock_gen,
         ):
+            mock_gen.side_effect = mock_stream
             mock_settings.SSE_CHUNK_DELAY_MS = 0
             frames = await _collect(_sse_generator(q="permit", top_k=5, rag=rag, request=request))
 
-        # 1 result + 1 answer + 1 done = 3 frames
-        assert len(frames) == 3
+        # 1 result + 2 chunks + 1 done = 4 frames
+        assert len(frames) == 4
         assert frames[0].startswith("event: result\n")
-        assert frames[1].startswith("event: answer\n")
-        assert frames[2] == "event: done\ndata: [DONE]\n\n"
+        assert frames[1].startswith("event: answer_chunk\n")
+        assert frames[2].startswith("event: answer_chunk\n")
+        assert frames[3] == "event: done\ndata: [DONE]\n\n"
 
         # Verify build_rag_prompt was used (prompt passed to generate)
-        mock_gen.assert_awaited_once()
+        mock_gen.assert_called_once()
         prompt_arg = mock_gen.call_args.args[0]
         assert "permit" in prompt_arg
         assert "[RETRIEVED_CONTEXT_START]" in prompt_arg
@@ -478,19 +477,24 @@ class TestApertusAnswerGeneration:
     @pytest.mark.asyncio
     async def test_answer_error_event_on_failure(self) -> None:
         """When Apertus raises, an 'answer_error' event is emitted (non-fatal)."""
+        from unittest.mock import MagicMock
         results = [{"id": "1", "text": "Some text", "rank": 1}]
         rag = _fake_rag(results)
         request = _fake_request()
+
+        async def mock_stream_error(*args, **kwargs):
+            raise RuntimeError("Apertus timed out")
+            yield
 
         with (
             patch("app.api.v1.endpoints.search.settings") as mock_settings,
             patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
             patch(
-                "app.api.v1.endpoints.search.apertus_generate",
-                new_callable=AsyncMock,
-                side_effect=RuntimeError("Apertus timed out"),
-            ),
+                "app.api.v1.endpoints.search.generate_answer_stream",
+                new_callable=MagicMock,
+            ) as mock_gen,
         ):
+            mock_gen.side_effect = mock_stream_error
             mock_settings.SSE_CHUNK_DELAY_MS = 0
             frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
 
@@ -529,7 +533,7 @@ class TestApertusAnswerGeneration:
             patch("app.api.v1.endpoints.search.settings") as mock_settings,
             patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
             patch(
-                "app.api.v1.endpoints.search.apertus_generate",
+                "app.api.v1.endpoints.search.generate_answer_stream",
                 new_callable=AsyncMock,
             ) as mock_gen,
         ):

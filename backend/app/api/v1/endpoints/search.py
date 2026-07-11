@@ -26,7 +26,7 @@ from pydantic import BaseModel
 from app.core.config import settings
 from app.core.sse import sse_frame
 from app.db.d1_client import D1Client
-from app.integrations.llm.apertus_adapter import generate_answer as apertus_generate
+from app.integrations.llm.apertus_adapter import generate_answer_stream
 from app.integrations.llm.apertus_adapter import is_enabled as apertus_enabled
 from app.repositories.glossary_repo import GlossaryRepo
 from app.services.rag_service import HindsightRAGService, build_rag_prompt
@@ -133,16 +133,12 @@ async def _sse_generator(
         if apertus_enabled() and results and not await request.is_disconnected():
             try:
                 prompt = build_rag_prompt(q, results)
-                apertus_resp = await apertus_generate(prompt)
-                if apertus_resp is not None:
-                    yield sse_frame(
-                        "answer",
-                        {
-                            "answer": apertus_resp.answer,
-                            "model": apertus_resp.model,
-                            "processing_time_ms": round(apertus_resp.processing_time_ms),
-                        },
-                    )
+                async for token in generate_answer_stream(prompt):
+                    if await request.is_disconnected():
+                        logger.debug("SSE client disconnected during generation (q=%r)", q)
+                        disconnected = True
+                        break
+                    yield sse_frame("answer_chunk", {"text": token})
             except RuntimeError as exc:
                 # Apertus failure is non-fatal — log and continue to done event.
                 # Frontend already has the raw chunks; answer is an enhancement.

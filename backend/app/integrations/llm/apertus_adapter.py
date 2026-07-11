@@ -26,8 +26,10 @@ References:
 
 from __future__ import annotations
 
+import json
 import logging
 import time
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from typing import Any
 
@@ -292,5 +294,100 @@ async def generate_answer(prompt: str) -> ApertusResponse | None:
         raise RuntimeError(f"Cannot connect to AI Gateway: {exc}") from exc
     except httpx.HTTPError as exc:
         # Catch-all for other httpx errors (ReadError, ProtocolError, etc.)
+        logger.error("Apertus HTTP error — model=%s: %s", model, exc)
+        raise RuntimeError(f"Apertus HTTP error: {exc}") from exc
+
+
+
+
+async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
+    """Generate a grounded answer via Apertus 8B through the CF AI Gateway, streaming tokens.
+
+    No-op contract: yields nothing if ``HF_API_TOKEN`` is not set.
+
+    Args:
+        prompt: Full RAG prompt from ``build_rag_prompt()``.
+
+    Yields:
+        Generated text tokens as they arrive.
+    """
+    settings = _get_settings()
+    hf_token = settings.HF_API_TOKEN.strip()
+
+    if not hf_token:
+        logger.debug("Apertus streaming generation skipped — HF_API_TOKEN not set")
+        return
+
+    model = settings.RAG_LLM_MODEL
+    max_tokens = settings.RAG_LLM_MAX_TOKENS
+    timeout_s = settings.RAG_LLM_TIMEOUT_S
+
+    gateway_url = _build_gateway_url(model)
+    headers = _build_headers(hf_token)
+
+    templated_prompt = _apply_chat_template(prompt)
+
+    payload = {
+        "inputs": templated_prompt,
+        "parameters": {
+            "max_new_tokens": max_tokens,
+            "temperature": 0.3,
+            "top_p": 0.9,
+            "do_sample": True,
+            "return_full_text": False,
+        },
+        "stream": True,
+    }
+
+    try:
+        import httpx
+    except ImportError as exc:
+        raise RuntimeError("httpx is required for Apertus adapter") from exc
+
+    try:
+        async with (
+            httpx.AsyncClient(timeout=timeout_s) as client,
+            client.stream("POST", gateway_url, json=payload, headers=headers) as resp,
+        ):
+            if resp.status_code != 200:
+                error_body = await resp.aread()
+                logger.error(
+                    "Apertus streaming generation failed — status=%d model=%s body=%s",
+                    resp.status_code,
+                    model,
+                    error_body[:300],
+                )
+                raise RuntimeError(
+                    f"Apertus streaming generation failed (HTTP {resp.status_code}): {error_body[:200].decode(errors='ignore')}"
+                )
+
+            async for line in resp.aiter_lines():
+                line = line.strip()
+                if not line:
+                    continue
+                if line.startswith("data:"):
+                    data_str = line[5:].strip()
+                    if data_str == "[DONE]":
+                        continue
+                    try:
+                        data = json.loads(data_str)
+                        token_text = data.get("token", {}).get("text", "")
+                        if not token_text and "generated_text" in data:
+                            token_text = data["generated_text"]
+
+                        if token_text:
+                            cleaned = _strip_special_tokens(token_text)
+                            if cleaned:
+                                yield cleaned
+                    except json.JSONDecodeError:
+                        logger.warning("Failed to decode SSE data line: %s", data_str[:100])
+
+    except httpx.TimeoutException as exc:
+        logger.error("Apertus streaming request timed out after %ds — model=%s", timeout_s, model)
+        raise RuntimeError(f"Apertus request timed out after {timeout_s}s") from exc
+    except httpx.ConnectError as exc:
+        logger.error("Cannot connect to CF AI Gateway for Apertus — url=%s", gateway_url)
+        raise RuntimeError(f"Cannot connect to AI Gateway: {exc}") from exc
+    except httpx.HTTPError as exc:
         logger.error("Apertus HTTP error — model=%s: %s", model, exc)
         raise RuntimeError(f"Apertus HTTP error: {exc}") from exc

@@ -28,6 +28,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import re
+from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from typing import Any
 
@@ -187,13 +188,33 @@ class RAGService:
             language=language,
         )
 
-    async def stream_search(self, query: str, language: str = "en") -> object:
+    async def stream_search(self, query: str, language: str = "en") -> AsyncGenerator[str, None]:
         """
         Streaming variant of search — yields SSE tokens as LLM generates.
         Used by the /search/stream SSE endpoint.
         """
-        # TODO: Sprint 2 — implement SSE token streaming via LLM gateway
-        raise NotImplementedError("Sprint 2 — streaming RAG search")
+        from app.core.sse import sse_frame
+        from app.integrations.llm.apertus_adapter import generate_answer_stream, is_enabled
+
+        rag = HindsightRAGService()
+        results = await rag.query(q=query, top_k=5, lang=language)
+
+        for result in results:
+            yield sse_frame("result", result)
+
+        if is_enabled() and results:
+            prompt = build_rag_prompt(query, results)
+            try:
+                async for token in generate_answer_stream(prompt):
+                    yield sse_frame("answer_chunk", {"text": token})
+            except RuntimeError as exc:
+                logger.warning("Apertus answer generation failed (non-fatal): %s", exc)
+                yield sse_frame("answer_error", {"message": str(exc)})
+            except Exception as exc:
+                logger.exception("Upstream RAG error: %s", exc)
+                yield sse_frame("error", {"message": str(exc)})
+
+        yield sse_frame("done", "[DONE]")
 
 
 # ── Hindsight RAG Service (Sprint 1) ─────────────────────────────────────────
