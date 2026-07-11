@@ -570,3 +570,27 @@ async def test_glossary_enforcement_multi_word_mistranslation_replacement() -> N
         )
 
     assert result[0]["text"] == "Bitte zeigen Sie Ihren Identitätskarte."
+
+
+@pytest.mark.asyncio
+async def test_translate_empty_page_text() -> None:
+    svc = TranslationService()
+
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+
+    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
+        job = await svc.translate(
+            document_id="doc-empty",
+            source_language="en",
+            target_language="de",
+            pages=[{"page": 1, "text": "   "}],
+        )
+
+    assert job.status == "done"
+    assert len(job.translated_pages) == 1
+    assert job.translated_pages[0]["page"] == 1
+    assert job.translated_pages[0]["text"] == ""
+    # Ensure no network call was made
+    mock_client.post.assert_not_called()
