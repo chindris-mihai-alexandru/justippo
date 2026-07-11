@@ -237,6 +237,25 @@ class TestPdfExtractText:
         # Two pages → joined with \n\n
         assert text == "Hello\n\nHello"
 
+    def test_raises_unexpected_error_on_len(self, tmp_pdf: Path) -> None:
+        from app.services.ocr_service import PDFInvalidError, pdf_extract_text
+
+        class MockPDFException:
+            def __len__(self):
+                raise Exception("Test unexpected len exception in extract")
+
+            def close(self):
+                pass
+
+        with (
+            patch("app.services.ocr_service._open_pdf", return_value=MockPDFException()),
+            pytest.raises(
+                PDFInvalidError,
+                match="Unexpected error parsing PDF length:.*Test unexpected len exception in extract",
+            ),
+        ):
+            pdf_extract_text(tmp_pdf)
+
 
 # ---------------------------------------------------------------------------
 # pdf_render_pages
@@ -273,6 +292,25 @@ class TestPdfRenderPages:
             images = list(pdf_render_pages(tmp_pdf, dpi=72))
 
         assert len(images) == 2
+
+    def test_raises_unexpected_error_on_len(self, tmp_pdf: Path) -> None:
+        from app.services.ocr_service import PDFInvalidError, pdf_render_pages
+
+        class MockPDFException:
+            def __len__(self):
+                raise Exception("Test unexpected len exception in render")
+
+            def close(self):
+                pass
+
+        with (
+            patch("app.services.ocr_service._open_pdf", return_value=MockPDFException()),
+            pytest.raises(
+                PDFInvalidError,
+                match="Unexpected error parsing PDF length:.*Test unexpected len exception in render",
+            ),
+        ):
+            list(pdf_render_pages(tmp_pdf))
 
 
 # ---------------------------------------------------------------------------
@@ -710,3 +748,22 @@ class TestOCRServiceImageProcessing:
             pages = await service.process(b"RIFF\x00\x00 fake webp", "image/webp")
 
         assert pages[0]["text"] == "WEBP content"
+
+    def test_raises_unexpected_error_on_len(self, tmp_pdf: Path) -> None:
+        from app.services.ocr_service import PDFInvalidError, pdf_page_count
+
+        class MockPDFException:
+            def __len__(self):
+                raise Exception("Test unexpected len exception")
+
+            def close(self):
+                pass
+
+        with (
+            patch("app.services.ocr_service._open_pdf", return_value=MockPDFException()),
+            pytest.raises(
+                PDFInvalidError,
+                match="Unexpected error parsing PDF length:.*Test unexpected len exception",
+            ),
+        ):
+            pdf_page_count(tmp_pdf)

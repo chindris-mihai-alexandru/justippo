@@ -201,6 +201,10 @@ def pdf_page_count(file_path: Path) -> int:
         if count == 0:
             raise PDFEmptyError(f"PDF has zero pages: {file_path}")
         return count
+    except PDFEmptyError:
+        raise
+    except Exception as exc:
+        raise PDFInvalidError(f"Unexpected error parsing PDF length: {file_path} — {exc}") from exc
     finally:
         pdf.close()
 
@@ -220,6 +224,10 @@ def pdf_extract_text(file_path: Path) -> str:
             textpage.close()
             page.close()
         return "\n\n".join(pages_text)
+    except PDFEmptyError:
+        raise
+    except Exception as exc:
+        raise PDFInvalidError(f"Unexpected error parsing PDF length: {file_path} — {exc}") from exc
     finally:
         pdf.close()
 
@@ -248,6 +256,10 @@ def pdf_render_pages(
             pil_image = bitmap.to_pil().copy()
             page.close()
             yield pil_image
+    except PDFEmptyError:
+        raise
+    except Exception as exc:
+        raise PDFInvalidError(f"Unexpected error parsing PDF length: {file_path} — {exc}") from exc
     finally:
         pdf.close()
 
