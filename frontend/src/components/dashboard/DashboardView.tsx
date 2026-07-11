@@ -48,12 +48,6 @@ export function DashboardView({ className = "" }: Readonly<DashboardViewProps>) 
         </div>
       )}
 
-      {status === "error" && (
-        <div className={styles.errorState} role="alert">
-          <p className={styles.errorText}>Unable to connect to the backend. Please try again.</p>
-        </div>
-      )}
-
       {(status === "healthy" || status === "demo-mode") && (
         <>
           <section className={styles.statusSection}>
