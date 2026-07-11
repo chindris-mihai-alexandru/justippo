@@ -1,72 +1,86 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { checkHealth, type DemoFallbackData } from "@/lib/api-generated";
 
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 2000;
 
-type HealthStatus = "connecting" | "healthy" | "demo-mode";
+type HealthStatus = "connecting" | "healthy" | "demo-mode" | "error";
 
 interface HealthState {
   readonly status: HealthStatus;
   readonly isDemoMode: boolean;
   readonly fallbackData: DemoFallbackData | null;
+  readonly retry: () => void;
 }
 
 export function useHealth(): HealthState {
-  const [state, setState] = useState<HealthState>({
-    status: "connecting",
-    isDemoMode: false,
-    fallbackData: null,
-  });
+  const [status, setStatus] = useState<HealthStatus>("connecting");
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [fallbackData, setFallbackData] = useState<DemoFallbackData | null>(null);
   const attempted = useRef(false);
+  const cancelledRef = useRef(false);
+
+  const runCheck = useCallback(async () => {
+    cancelledRef.current = false;
+    setStatus("connecting");
+
+    let retries = 0;
+    while (retries < MAX_RETRIES) {
+      try {
+        await checkHealth();
+        if (!cancelledRef.current) {
+          setStatus("healthy");
+          setIsDemoMode(false);
+          setFallbackData(null);
+        }
+        return;
+      } catch {
+        // network error or timeout
+      }
+      retries++;
+      if (retries < MAX_RETRIES) {
+        await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+      }
+    }
+
+    // All retries exhausted — fetch demo fallback
+    let fallback: DemoFallbackData | null = null;
+    try {
+      const res = await fetch("/demo-fallback.json");
+      if (res.ok) {
+        fallback = await res.json();
+      }
+    } catch {
+      // fallback fetch also failed
+    }
+
+    if (!cancelledRef.current) {
+      if (fallback) {
+        setStatus("demo-mode");
+        setIsDemoMode(true);
+        setFallbackData(fallback);
+      } else {
+        setStatus("error");
+      }
+    }
+  }, []);
 
   useEffect(() => {
     if (attempted.current) return;
     attempted.current = true;
-    let cancelled = false;
-
-    async function check() {
-      let retries = 0;
-      while (retries < MAX_RETRIES) {
-        try {
-          await checkHealth();
-          if (!cancelled) {
-            setState({ status: "healthy", isDemoMode: false, fallbackData: null });
-          }
-          return;
-        } catch {
-          // network error or timeout
-        }
-        retries++;
-        if (retries < MAX_RETRIES) {
-          await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
-        }
-      }
-
-      // All retries exhausted — fetch demo fallback
-      let fallback: DemoFallbackData | null = null;
-      try {
-        const res = await fetch("/demo-fallback.json");
-        if (res.ok) {
-          fallback = await res.json();
-        }
-      } catch {
-        // fallback fetch also failed — proceed without data
-      }
-
-      if (!cancelled) {
-        setState({ status: "demo-mode", isDemoMode: true, fallbackData: fallback });
-      }
-    }
-
-    check();
+    runCheck();
 
     return () => {
-      cancelled = true;
+      cancelledRef.current = true;
     };
-  }, []);
+  }, [runCheck]);
 
-  return state;
+  const retry = useCallback(() => {
+    attempted.current = false;
+    runCheck();
+  }, [runCheck]);
+
+  return { status, isDemoMode, fallbackData, retry };
 }

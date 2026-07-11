@@ -30,6 +30,24 @@
   gap: var(--stitch-spacing-xl);
 }
 
+.errorState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--stitch-spacing-md);
+  padding: var(--stitch-spacing-xl);
+  background-color: var(--stitch-surface-container);
+  border: 1px solid var(--stitch-outline-variant);
+  border-radius: var(--stitch-radius-xl);
+  text-align: center;
+}
+
+.errorText {
+  color: var(--stitch-on-surface-variant);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
 .statusSection,
 .activitySection {
   margin-bottom: var(--stitch-spacing-xl);

@@ -37,10 +37,12 @@ describe("useHealth", () => {
     expect(result.current.fallbackData).toEqual(fallbackData);
   });
 
-  it("retries on non-ok response then fetches fallback", async () => {
+  it("retries on non-ok response then returns error when fallback also fails", async () => {
     mockFetch.mockResolvedValue({ ok: false });
     const { result } = renderHook(() => useHealth());
-    await waitFor(() => expect(result.current.status).toBe("demo-mode"), { timeout: 10000 });
+    await waitFor(() => expect(result.current.status).toBe("error"), { timeout: 10000 });
+    expect(result.current.isDemoMode).toBe(false);
+    expect(result.current.fallbackData).toBeNull();
     // 3 retries + 1 fallback fetch = 4 calls
     expect(mockFetch).toHaveBeenCalledTimes(4);
     expect(mockFetch).toHaveBeenLastCalledWith("/demo-fallback.json");

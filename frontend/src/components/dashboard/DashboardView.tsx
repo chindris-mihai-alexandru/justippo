@@ -2,7 +2,7 @@
 
 import styles from "./DashboardView.module.css";
 import { useDemo } from "@/context/DemoContext";
-import { Badge, Skeleton, SkeletonCard } from "@/components/atoms";
+import { Badge, Button, Skeleton, SkeletonCard } from "@/components/atoms";
 import { MOCK_ACTIVITY } from "@/data/mockData";
 
 interface DashboardViewProps {
@@ -30,7 +30,7 @@ function DashboardSkeleton() {
 }
 
 export function DashboardView({ className = "" }: Readonly<DashboardViewProps>) {
-  const { status, isDemoMode } = useDemo();
+  const { status, isDemoMode, retry } = useDemo();
 
   return (
     <div className={`${styles.container} ${className}`}>
@@ -45,6 +45,15 @@ export function DashboardView({ className = "" }: Readonly<DashboardViewProps>) 
       {status === "connecting" && (
         <div className={styles.loadingState} role="status">
           <DashboardSkeleton />
+        </div>
+      )}
+
+      {status === "error" && (
+        <div className={styles.errorState} role="alert">
+          <p className={styles.errorText}>Unable to connect to the backend. Please try again.</p>
+          <Button variant="primary" onClick={retry}>
+            Retry Connection
+          </Button>
         </div>
       )}
 
