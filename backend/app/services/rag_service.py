@@ -130,6 +130,7 @@ class RAGService:
         if not language:
             try:
                 from langdetect import detect
+
                 language = detect(query)
             except Exception:
                 language = "en"
