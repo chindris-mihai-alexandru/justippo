@@ -203,22 +203,6 @@ class TranslationService:
                     translated.append({"page": page_num, "text": ""})
                     continue
 
-                # TODO(post-demo): remove truncation cap
-                demo_max = (
-                    getattr(settings, "DEMO_MAX_CHARS", 0)
-                    if getattr(settings, "DEMO_MODE", False)
-                    else 0
-                )
-                if demo_max and len(text) > demo_max:
-                    logger.warning(
-                        "Demo truncation: page %s text %d chars → %d chars",
-                        page_num,
-                        len(text),
-                        demo_max,
-                    )
-                    text = text[:demo_max]
-                    job.output_path = "truncated"  # Signal to caller
-
                 enriched_text = await self._inject_glossary_hints(
                     text=text,
                     source_lang=source_language,
