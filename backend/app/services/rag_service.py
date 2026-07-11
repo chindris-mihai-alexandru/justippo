@@ -116,13 +116,14 @@ class RAGService:
         reranked = sorted(documents, key=lambda x: x["score"], reverse=True)
         return reranked[:top_k]
 
-    async def search(self, query: str, language: str = "") -> SearchResult:
+    async def search(self, query: str, language: str = "en", top_k: int = 5) -> SearchResult:
         """
         Execute a multilingual RAG search.
 
         Args:
             query: Natural-language query in any supported EU language
             language: ISO 639-1 code of the query language
+            top_k: Maximum number of results to return
 
         Returns:
             SearchResult with grounded answer and source citations
@@ -136,7 +137,7 @@ class RAGService:
                 language = "en"
 
         rag = HindsightRAGService()
-        results = await rag.query(q=query, top_k=5, lang=language)
+        results = await rag.query(q=query, top_k=top_k, lang=language)
 
         answer = ""
         if apertus_enabled() and results:
@@ -787,6 +788,32 @@ class HindsightRAGService:
             q_hash,
         )
         return results
+
+    async def search(
+        self,
+        query: str,
+        language: str = "en",
+        top_k: int = 5,
+    ) -> SearchResult:
+        """
+        Execute a non-streaming document search.
+        """
+        results = await self.query(q=query, top_k=top_k, lang=language)
+        answer = results[0]["text"] if results else ""
+        return SearchResult(
+            answer=answer,
+            sources=[
+                {
+                    "title": r.get("id", ""),
+                    "url": "",
+                    "excerpt": r.get("text", ""),
+                    "language": language,
+                }
+                for r in results
+            ],
+            query_language=language,
+            result_languages=[language],
+        )
 
     # ── Glossary Query Expansion ───────────────────────────────────────────────
 
