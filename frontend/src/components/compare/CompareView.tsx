@@ -60,9 +60,7 @@ export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
       <div className={`${styles.container} ${className}`}>
         <div className={styles.centerState} role="alert">
           <h1 className={styles.heading}>Compare Documents</h1>
-          <p className={styles.stateText}>
-            Comparison failed. Please try again.
-          </p>
+          <p className={styles.stateText}>Comparison failed. Please try again.</p>
           <Button variant="primary" onClick={reset}>
             Try Again
           </Button>
