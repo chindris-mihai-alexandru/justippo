@@ -2,7 +2,7 @@
 
 import styles from "./CompareView.module.css";
 import { useCompareState } from "@/hooks/useCompareState";
-import { Badge } from "@/components/atoms";
+import { Badge, Skeleton, SkeletonText } from "@/components/atoms";
 import { useEffect, useState } from "react";
 
 interface CompareViewProps {
@@ -42,9 +42,15 @@ export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
   if (status === "loading") {
     return (
       <div className={`${styles.container} ${className}`}>
-        <p className={styles.stateText} role="status">
-          Computing differences…
-        </p>
+        <Skeleton height="1.5rem" width="240px" />
+        <div className={styles.diffList} role="status" aria-label="Computing differences">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className={`${styles.block} ${styles.unchanged}`}>
+              <Skeleton height="1rem" width="64px" borderRadius="var(--stitch-radius-sm)" />
+              <SkeletonText lines={2} lastLineWidth="65%" />
+            </div>
+          ))}
+        </div>
       </div>
     );
   }

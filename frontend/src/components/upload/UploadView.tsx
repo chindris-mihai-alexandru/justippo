@@ -3,7 +3,7 @@
 import styles from "./UploadView.module.css";
 import { useUploadState } from "@/hooks/useUploadState";
 import { useDragAndDrop } from "@/hooks/useDragAndDrop";
-import { Button, Spinner, Badge } from "@/components/atoms";
+import { Button, Spinner, Badge, Skeleton } from "@/components/atoms";
 import { useRef, useState, useCallback } from "react";
 
 const MAX_SIZE_BYTES = 15 * 1024 * 1024;
@@ -75,8 +75,21 @@ export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
   if (status === "loading") {
     return (
       <div className={`${styles.container} ${className}`}>
-        <div className={styles.centerState} role="status">
-          <Spinner size="lg" aria-label="Uploading document" />
+        <div className={styles.centerState} role="status" aria-label="Uploading document">
+          <div className={styles.successHeader}>
+            <Skeleton height="1.5rem" width="200px" />
+            <Skeleton height="1.5rem" width="80px" borderRadius="var(--stitch-radius-sm)" />
+          </div>
+          <div className={styles.tableSkeleton}>
+            {[1, 2, 3].map((row) => (
+              <div key={row} className={styles.tableRowSkeleton}>
+                <Skeleton height="0.875rem" width="40px" />
+                <Skeleton height="0.875rem" width="50px" />
+                <Skeleton height="0.875rem" width="60%" />
+              </div>
+            ))}
+          </div>
+          <Spinner size="md" aria-label="Processing" />
           <p className={styles.stateText}>Uploading and extracting text…</p>
         </div>
       </div>

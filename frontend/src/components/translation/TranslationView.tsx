@@ -2,7 +2,7 @@
 
 import styles from "./TranslationView.module.css";
 import { useTranslationState } from "@/hooks/useTranslationState";
-import { Button, Spinner, Badge } from "@/components/atoms";
+import { Button, Spinner, Badge, Skeleton, SkeletonText } from "@/components/atoms";
 import { useState, useEffect, useCallback, useMemo } from "react";
 
 interface TranslationViewProps {
@@ -78,10 +78,23 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
   if (status === "loading") {
     return (
       <div className={`${styles.container} ${className}`} data-testid="viewer-panels">
-        {renderToolbar()}
-        <div className={styles.centerState} role="status">
-          <Spinner size="lg" aria-label="Translating" />
-          <p className={styles.stateText}>Translating document…</p>
+        <div className={styles.toolbar}>
+          <Skeleton height="1.25rem" width="160px" />
+          <Skeleton height="2rem" width="120px" borderRadius="var(--stitch-radius-xl)" />
+        </div>
+        <div className={styles.sideBySide} role="status" aria-label="Translating document">
+          {[1, 2].map((page) => (
+            <div key={page} className={styles.pageRow}>
+              <div className={styles.panel}>
+                <Skeleton height="1rem" width="80px" borderRadius="var(--stitch-radius-sm)" />
+                <SkeletonText lines={3} lastLineWidth="70%" />
+              </div>
+              <div className={styles.panel}>
+                <Skeleton height="1rem" width="100px" borderRadius="var(--stitch-radius-sm)" />
+                <SkeletonText lines={3} lastLineWidth="55%" />
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     );
