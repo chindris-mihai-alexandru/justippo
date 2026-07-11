@@ -3,7 +3,7 @@ import styles from "./HeroSection.module.css";
 interface HeroSectionProps {
   readonly headline: string;
   readonly subheadline: string;
-  readonly status: "connecting" | "healthy" | "demo-mode";
+  readonly status: "connecting" | "healthy" | "demo-mode" | "error";
 }
 
 export function HeroSection({ headline, subheadline, status }: Readonly<HeroSectionProps>) {
