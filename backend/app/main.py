@@ -18,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.v1 import router as api_v1_router
 from app.core.config import settings
 from app.core.middleware import GDPRConsentMiddleware
+from app.services.rag_service import HindsightRAGService
 
 
 @asynccontextmanager
@@ -66,10 +67,10 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # END ADD
 
     # TODO: Sprint 1 — initialize SQLite/D1 database tables via SQLModel
-    # TODO: Sprint 1 — warm up ChromaDB / Cloudflare Vectorize connection
     # TODO: Sprint 1 — load multilingual embedding model into memory
+    rag_service = HindsightRAGService()
     yield
-    # TODO: cleanup connections on shutdown
+    rag_service.close()
 
 
 app = FastAPI(
