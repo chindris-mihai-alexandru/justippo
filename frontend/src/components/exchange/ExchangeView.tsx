@@ -13,7 +13,6 @@ const MOCK_PARTICIPANTS = [
 ] as const;
 
 export function ExchangeView({ className = "" }: Readonly<ExchangeViewProps>) {
-  // Mock — Exchange uses Matrix (Sprint 3). Show static mock room.
   const hasRoom = true;
 
   if (!hasRoom) {
@@ -47,9 +46,6 @@ export function ExchangeView({ className = "" }: Readonly<ExchangeViewProps>) {
         </ul>
       </section>
 
-      <p className={styles.mockNote}>
-        Matrix-based exchange (Sprint 3) — mock room state for demo.
-      </p>
     </div>
   );
 }

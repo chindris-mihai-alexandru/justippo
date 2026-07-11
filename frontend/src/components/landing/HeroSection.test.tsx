@@ -4,17 +4,13 @@ import { HeroSection } from "./HeroSection";
 
 describe("HeroSection", () => {
   it("renders headline", () => {
-    render(<HeroSection headline="Test Headline" subheadline="Sub" status="healthy" />);
+    render(<HeroSection headline="Test Headline" subheadline="Sub" />);
     expect(screen.getByText("Test Headline")).toBeDefined();
   });
 
-  it("shows connecting status", () => {
-    render(<HeroSection headline="H" subheadline="S" status="connecting" />);
-    expect(screen.getByText(/Connecting/)).toBeDefined();
-  });
-
-  it("shows demo mode badge", () => {
-    render(<HeroSection headline="H" subheadline="S" status="demo-mode" />);
-    expect(screen.getByText(/Demo mode/)).toBeDefined();
+  it("does not render backend status copy", () => {
+    render(<HeroSection headline="H" subheadline="S" />);
+    expect(screen.queryByText(/Connecting to backend/)).toBeNull();
+    expect(screen.queryByText(/Demo mode/)).toBeNull();
   });
 });

@@ -82,7 +82,7 @@ export function MatrixLoginModal({ isOpen, onClose }: Readonly<MatrixLoginModalP
           </form>
         )}
 
-        <p className={styles.footer}>Matrix authentication (Sprint 3) — mock login for demo.</p>
+        <p className={styles.footer}>Sign in with Matrix to access your secure document exchange.</p>
       </div>
     </div>
   );
