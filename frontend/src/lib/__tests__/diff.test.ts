@@ -28,6 +28,29 @@ describe("splitIntoBlocks", () => {
     const text = "Real content\n\n\n\nMore content";
     expect(splitIntoBlocks(text)).toEqual(["Real content", "More content"]);
   });
+
+  it("handles whitespace only string", () => {
+    expect(splitIntoBlocks("   \n\t  ")).toEqual([]);
+  });
+
+  it("handles mixed double and single newlines", () => {
+    const text = "First line\nStill first block\n\nSecond block";
+    expect(splitIntoBlocks(text)).toEqual(["First line\nStill first block", "Second block"]);
+  });
+
+  it("handles windows style newlines", () => {
+    const text = "First\r\n\r\nSecond\r\n\r\nThird";
+    expect(splitIntoBlocks(text)).toEqual(["First", "Second", "Third"]);
+  });
+
+  it("handles single line text with no newlines", () => {
+    expect(splitIntoBlocks("Single line text")).toEqual(["Single line text"]);
+  });
+
+  it("handles multiple spaces between newlines", () => {
+    const text = "Block 1\n   \nBlock 2";
+    expect(splitIntoBlocks(text)).toEqual(["Block 1", "Block 2"]);
+  });
 });
 
 describe("computeDiff", () => {
