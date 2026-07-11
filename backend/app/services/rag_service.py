@@ -116,7 +116,7 @@ class RAGService:
         reranked = sorted(documents, key=lambda x: x["score"], reverse=True)
         return reranked[:top_k]
 
-    async def search(self, query: str, language: str = "en") -> SearchResult:
+    async def search(self, query: str, language: str = "") -> SearchResult:
         """
         Execute a multilingual RAG search.
 
@@ -127,6 +127,13 @@ class RAGService:
         Returns:
             SearchResult with grounded answer and source citations
         """
+        if not language:
+            try:
+                from langdetect import detect
+                language = detect(query)
+            except Exception:
+                language = "en"
+
         rag = HindsightRAGService()
         results = await rag.query(q=query, top_k=5, lang=language)
 
