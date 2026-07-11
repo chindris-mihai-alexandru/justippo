@@ -52,10 +52,25 @@ class RAGService:
     """
 
     def __init__(self) -> None:
+        import httpx
+
+        from app.core.config import settings
+        from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_gateway_url
+
         # TODO: Sprint 1 — initialize embedding model (sentence-transformers)
         # TODO: Sprint 1 — initialize vector DB client (ChromaDB or Vectorize)
-        # TODO: Sprint 1 — initialize LLM client via Cloudflare AI Gateway
-        pass
+
+        # Initialize LLM client via Cloudflare AI Gateway
+        gateway_url = get_gateway_url("huggingface", settings.RAG_LLM_MODEL)
+
+        headers: dict[str, str] = {"Content-Type": "application/json"}
+        if settings.HF_API_TOKEN:
+            headers["Authorization"] = f"Bearer {settings.HF_API_TOKEN.strip()}"
+        headers.update(get_gateway_auth_headers())
+
+        self._llm_client = httpx.AsyncClient(
+            base_url=gateway_url, headers=headers, timeout=settings.RAG_LLM_TIMEOUT_S
+        )
 
     async def search(self, query: str, language: str = "en") -> SearchResult:
         """
