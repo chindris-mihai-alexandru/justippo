@@ -24,6 +24,16 @@ describe("Worker / Proxy Entry Point", () => {
     expect(await response.text()).toBe("OK");
   });
 
+  it("handles the /health liveness probe without forwarding", async () => {
+    const request = new Request("http://localhost/health");
+    // @ts-ignore: Sentry wraps the fetch handler, but workers-types expect only 2 arguments in fetch
+    // @ts-ignore
+    const response = await worker.fetch(request, getMockEnv(), getMockCtx());
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("OK");
+  });
+
   it("returns 404 for non-/api/v1/* paths", async () => {
     const request = new Request("http://localhost/assets/logo.png");
     // @ts-ignore

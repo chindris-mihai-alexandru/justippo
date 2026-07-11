@@ -7,7 +7,8 @@
  * - Pass through original request headers including CF-Ray
  * - Read the FastAPI origin URL from the FASTAPI_ORIGIN environment variable
  * - Short-circuit feature-flagged routes at the edge (defense in depth)
- * - Return all other requests with a 404
+ * - Expose edge liveness probes (/__warm, /health) for monitoring
+ * - Return all other requests (incl. root `/`, owned by the frontend) with a 404
  */
 
 import * as Sentry from "@sentry/cloudflare";
@@ -33,13 +34,13 @@ export default Sentry.withSentry(
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
-    // ── Warm-up path ──────────────────────────────────────────────────────────
-    // Dedicated lightweight warm-up endpoint. Returns immediately without
-    // forwarding to the backend. Used by post-deploy smoke test to warm the
-    // proxy isolate at the edge before running parallel checks, avoiding
-    // TLS connection resets (curl 000) from simultaneous handshakes to a
-    // freshly deployed Worker.
-    if (url.pathname === "/__warm") {
+    // ── Edge liveness probes ──────────────────────────────────────────────────
+    // Lightweight endpoints that return immediately without forwarding to the
+    // backend. Used by monitoring (Cloudflare Health Checks) and the post-deploy
+    // smoke test. `/__warm` additionally warms the proxy isolate to avoid TLS
+    // connection resets (curl 000) from simultaneous handshakes to a freshly
+    // deployed Worker.
+    if (url.pathname === "/__warm" || url.pathname === "/health") {
       return new Response("OK", { status: 200 });
     }
 
