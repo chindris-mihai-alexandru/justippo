@@ -70,8 +70,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # TODO: Sprint 1 — load multilingual embedding model into memory
     rag_service = HindsightRAGService()
     yield
-    rag_service.close()
 
+    # No explicit connection cleanup required in Cloudflare Workers isolate execution model.
+    rag_service.close()
 
 app = FastAPI(
     title="EvidenceEU API",
