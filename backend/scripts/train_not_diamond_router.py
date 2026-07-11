@@ -303,17 +303,21 @@ async def train_router(csv_path: Path) -> str:
         return ""
 
     candidates_json = json.dumps(CANDIDATES)
-    with open(csv_path, "rb") as f:
-        files = {"dataset_file": ("training_data.csv", f, "text/csv")}
-        data = {
-            "language": "multilingual",
-            "llm_providers": candidates_json,
-            "prompt_column": "prompt",
-            "maximize": "true",
-        }
-        headers = {"Authorization": f"Bearer {api_key}"}
-        print("\nTraining custom router on Not Diamond (5-15 min async)...")
-        resp = httpx.post(NOT_DIAMOND_API_URL, files=files, data=data, headers=headers, timeout=120)
+    async with aiofiles.open(csv_path, "rb") as f:
+        file_content = await f.read()
+
+    files = {"dataset_file": ("training_data.csv", file_content, "text/csv")}
+    data = {
+        "language": "multilingual",
+        "llm_providers": candidates_json,
+        "prompt_column": "prompt",
+        "maximize": "true",
+    }
+    headers = {"Authorization": f"Bearer {api_key}"}
+    print("\nTraining custom router on Not Diamond (5-15 min async)...")
+
+    async with httpx.AsyncClient(timeout=120) as client:
+        resp = await client.post(NOT_DIAMOND_API_URL, files=files, data=data, headers=headers)
 
     if resp.status_code >= 400:
         print(f"ERROR: Training failed (HTTP {resp.status_code}): {resp.text}")
