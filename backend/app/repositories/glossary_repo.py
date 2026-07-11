@@ -30,8 +30,13 @@ import asyncio
 import json
 import logging
 from datetime import UTC, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import uuid4
+
+if TYPE_CHECKING:
+    import aiosqlite
+
+    from app.db.d1_client import D1Client
 
 logger = logging.getLogger(__name__)
 
@@ -47,7 +52,7 @@ class GlossaryRepo:
     All primitives degrade gracefully — they log + return False/None/[] on error, never raise.
     """
 
-    def __init__(self, db: Any = None) -> None:
+    def __init__(self, db: D1Client | aiosqlite.Connection | None = None) -> None:
         """*db* will be a D1Client (Workers) or aiosqlite connection (Docker).
 
         For now, None is accepted so the RAG expansion wiring works
