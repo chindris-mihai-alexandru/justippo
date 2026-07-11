@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """
 Unit tests for D1Client — Cloudflare D1 binding wrapper.
 
@@ -18,6 +19,7 @@ Coverage:
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 
@@ -113,11 +115,13 @@ class TestExecute:
         stmt.bind.return_value.run.assert_called_once()
 
     @pytest.mark.asyncio
-    async def test_returns_false_on_exception(self) -> None:
+    async def test_returns_false_on_exception(self, caplog: pytest.LogCaptureFixture) -> None:
+        caplog.set_level(logging.WARNING)
         binding = _make_binding(execute_raises=RuntimeError("D1 unavailable"))
         client = D1Client(binding)
         result = await client.execute("INSERT INTO t VALUES (?)")
         assert result is False
+        assert "D1 write failed" in caplog.text
 
     @pytest.mark.asyncio
     async def test_does_not_raise_on_exception(self) -> None:
@@ -164,11 +168,13 @@ class TestFetchOne:
         assert result is None
 
     @pytest.mark.asyncio
-    async def test_returns_none_on_exception(self) -> None:
+    async def test_returns_none_on_exception(self, caplog: pytest.LogCaptureFixture) -> None:
+        caplog.set_level(logging.WARNING)
         binding = _make_binding(fetch_raises=RuntimeError("D1 gone"))
         client = D1Client(binding)
         result = await client.fetch_one("SELECT * FROM t")
         assert result is None
+        assert "D1 read failed" in caplog.text
 
     @pytest.mark.asyncio
     async def test_does_not_raise_on_exception(self) -> None:
@@ -268,12 +274,14 @@ class TestFetchAll:
         assert result == []
 
     @pytest.mark.asyncio
-    async def test_returns_empty_list_on_exception(self) -> None:
+    async def test_returns_empty_list_on_exception(self, caplog: pytest.LogCaptureFixture) -> None:
         """Graceful degradation — never raises."""
+        caplog.set_level(logging.WARNING)
         binding = _make_binding_all(all_raises=RuntimeError("D1 unavailable"))
         client = D1Client(binding)
         result = await client.fetch_all("SELECT * FROM glossary_terms")
         assert result == []
+        assert "D1 fetch_all failed" in caplog.text
 
     @pytest.mark.asyncio
     async def test_does_not_raise_on_any_exception(self) -> None:
