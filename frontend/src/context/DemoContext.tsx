@@ -2,8 +2,7 @@
 
 import { createContext, useContext, useMemo } from "react";
 import type { DemoFallbackData } from "@/lib/api-generated";
-
-type HealthStatus = "connecting" | "healthy" | "demo-mode" | "error";
+import type { HealthStatus } from "@/hooks/useHealth";
 
 interface DemoContextValue {
   readonly status: HealthStatus;

@@ -61,7 +61,8 @@
 }
 
 .statusGrid {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: var(--stitch-spacing-md);
 }
 

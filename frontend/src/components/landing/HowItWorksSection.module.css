@@ -30,14 +30,11 @@
   background-color: var(--stitch-surface-container-low);
   border-radius: var(--stitch-radius-xl);
   text-align: center;
-  animation: slideIn 0.5s ease both;
-  animation-timeline: view();
-  animation-range: entry 0% entry 100%;
 }
 
-@media (prefers-reduced-motion: reduce) {
+@media (prefers-reduced-motion: no-preference) {
   .step {
-    animation: none;
+    animation: slideIn 0.5s ease both;
   }
 }
 

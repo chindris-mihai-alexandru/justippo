@@ -6,7 +6,7 @@ import { checkHealth, type DemoFallbackData } from "@/lib/api-generated";
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 2000;
 
-type HealthStatus = "connecting" | "healthy" | "demo-mode" | "error";
+export type HealthStatus = "connecting" | "healthy" | "demo-mode" | "error";
 
 interface HealthState {
   readonly status: HealthStatus;

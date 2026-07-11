@@ -2,7 +2,7 @@
 
 import styles from "./CompareView.module.css";
 import { useCompareState } from "@/hooks/useCompareState";
-import { Badge, Skeleton, SkeletonText } from "@/components/atoms";
+import { Badge, Button, Skeleton, SkeletonText } from "@/components/atoms";
 import { useEffect, useState } from "react";
 
 interface CompareViewProps {
@@ -10,7 +10,7 @@ interface CompareViewProps {
 }
 
 export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
-  const { status, blocks, compare } = useCompareState();
+  const { status, blocks, compare, reset } = useCompareState();
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
@@ -50,6 +50,22 @@ export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
               <SkeletonText lines={2} lastLineWidth="65%" />
             </div>
           ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (status === "error") {
+    return (
+      <div className={`${styles.container} ${className}`}>
+        <div className={styles.centerState} role="alert">
+          <h1 className={styles.heading}>Compare Documents</h1>
+          <p className={styles.stateText}>
+            Comparison failed. Please try again.
+          </p>
+          <Button variant="primary" onClick={reset}>
+            Try Again
+          </Button>
         </div>
       </div>
     );

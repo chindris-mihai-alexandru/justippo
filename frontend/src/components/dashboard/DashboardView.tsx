@@ -68,6 +68,10 @@ export function DashboardView({ className = "" }: Readonly<DashboardViewProps>) 
                 </Badge>
                 <span className={styles.statusLabel}>API</span>
               </div>
+              <div className={styles.statusCard}>
+                <Badge variant="info">EN · DE · FR</Badge>
+                <span className={styles.statusLabel}>Languages</span>
+              </div>
             </div>
           </section>
 
