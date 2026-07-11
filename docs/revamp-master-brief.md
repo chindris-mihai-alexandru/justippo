@@ -1,7 +1,7 @@
 # EvidenceEU — UI Revamp (#30) + CI/CD (#75) Master Execution Brief
 
-> **This is the canonical prompt for `arena.ai` (AdaL Engineer / loop mode).**
-> It supersedes the 23-session plan pasted into chat. Run it as one continuous engineer loop, or as 23 sessions in the stated order. **Part 2 (#30) must be fully merged + deployed before Part 3 (#75) starts** (issue #75 hard-depends on #30).
+> **This is the canonical prompt for the Zed IDE agent (stitch-mcp + agent loop) running in this repo.**
+> It supersedes the 23-session plan pasted into chat. Run it as one continuous agent loop in Zed IDE, or as 23 sessions in the stated order. **Part 2 (#30) must be fully merged + deployed before Part 3 (#75) starts** (issue #75 hard-depends on #30).
 >
 > **Proof-of-record rule:** after each major phase, update the design docs in §6 to reflect the *actually shipped* design. Delete obsolete scaffolding per §7.
 
