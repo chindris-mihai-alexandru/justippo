@@ -403,6 +403,13 @@ jobs:
         if: runner.os == 'Linux' && steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
+      # Persistent self-hosted runners can leak a `bun run dev` process on :3000
+      # from a cancelled/failed prior run. Playwright's webServer uses
+      # reuseExistingServer:false in CI and errors ("port already used"), so free
+      # the port first. No-op when nothing is listening.
+      - name: Free port 3000 (self-hosted runner hygiene)
+        run: lsof -ti:3000 | xargs kill -9 2>/dev/null || true
+
       # Chromium only — saves ~83s. Chromatic/BrowserStack cover Firefox/WebKit.
       # PLAYWRIGHT_BASE_URL unset here — playwright.config.ts webServer block
       # serves the downloaded `out/` directory locally (matches prior in-job behavior).
