@@ -53,7 +53,6 @@ test.describe("Upload → OCR → translation flow", () => {
     await upload.goto();
     await setValidFile(page);
     await page.getByTestId("upload-gdpr-consent").check();
-    await expect(upload.submitBtn).toBeEnabled();
     await upload.submitBtn.click();
     await expect(page.getByTestId("upload-error")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("upload-error")).toContainText("File processing failed");

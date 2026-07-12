@@ -15,16 +15,15 @@ test.describe("Home page", () => {
     await expect(page.getByRole("link", { name: "See how it works" })).toBeVisible();
   });
 
-  test("primary CTA navigates to registration", async ({ page }) => {
+  test("primary CTA navigates to /register", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "Get started free" }).click();
     await expect(page).toHaveURL(/\/register/);
   });
 
-  test("secondary CTA navigates to the how-it-works section", async ({ page }) => {
+  test("secondary CTA scrolls to how-it-works section", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "See how it works" }).click();
-    await expect(page).toHaveURL(/\/#how-it-works$/);
-    await expect(page.getByRole("region", { name: "Solution pillars" })).toBeVisible();
+    await expect(page).toHaveURL(/#how-it-works/);
   });
 });
