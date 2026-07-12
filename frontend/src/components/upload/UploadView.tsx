@@ -1,61 +1,30 @@
 "use client";
 
 import styles from "./UploadView.module.css";
-import { useUploadState } from "@/hooks/useUploadState";
-import { useDragAndDrop } from "@/hooks/useDragAndDrop";
-import { useFileValidation } from "@/hooks/useFileValidation";
+import { useUploadView, type UploadViewState } from "@/hooks/useUploadView";
 import { Button, Spinner, Badge, Skeleton } from "@/components/atoms";
-import { useRef, useCallback } from "react";
+import { formatConfidencePercent, getConfidenceBadgeVariant } from "@/lib/upload-confidence";
 
 interface UploadViewProps {
   readonly className?: string;
+  readonly forcedState?: UploadViewState;
 }
 
-export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
-  const { status, result, error, upload, reset } = useUploadState();
-  const {
-    isDragging,
-    file,
-    onDragEnter,
-    onDragLeave,
-    onDragOver,
-    onDrop,
-    onFileSelect,
-    clearFile,
-  } = useDragAndDrop();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const langRef = useRef<HTMLSelectElement>(null);
-  const { fileError, validate } = useFileValidation();
+function formatUploadedAt(iso: string): string {
+  return new Date(iso).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
 
-  const handleFileSelect = useCallback(
-    (f: File) => {
-      if (validate(f)) {
-        onFileSelect(f);
-      }
-    },
-    [validate, onFileSelect]
-  );
+export function UploadView({ className = "", forcedState }: Readonly<UploadViewProps>) {
+  const upload = useUploadView({ forcedState });
 
-  const handleUpload = () => {
-    if (file) {
-      upload(file, langRef.current?.value ?? "de");
-    }
-  };
-
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selected = e.target.files?.[0];
-    if (selected) handleFileSelect(selected);
-  };
-
-  const handleDrop = (e: React.DragEvent) => {
-    onDrop(e);
-    const dropped = e.dataTransfer.files[0];
-    if (dropped) handleFileSelect(dropped);
-  };
-
-  if (status === "loading") {
+  if (upload.viewState === "loading") {
     return (
       <div className={`${styles.container} ${className}`}>
+        <h1 className={styles.pageTitle}>Upload documents</h1>
         <div className={styles.centerState} role="status" aria-label="Uploading document">
           <div className={styles.successHeader}>
             <Skeleton height="1.5rem" width="200px" />
@@ -77,58 +46,61 @@ export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
     );
   }
 
-  if (status === "error") {
+  if (upload.viewState === "error") {
     return (
       <div className={`${styles.container} ${className}`}>
+        <h1 className={styles.pageTitle}>Upload documents</h1>
         <div className={styles.centerState} role="alert">
           <p className={styles.errorText} data-testid="upload-error">
-            {error}
+            {upload.error}
           </p>
-          <Button variant="primary" onClick={reset}>
-            Try Again
+          <Button variant="primary" onClick={upload.onReset}>
+            Try again
           </Button>
         </div>
       </div>
     );
   }
 
-  if (status === "success" && result) {
-    const avgConfidence =
-      result.pages.length > 0
-        ? result.pages.reduce((sum, p) => sum + (p.confidence ?? 0), 0) / result.pages.length
-        : 0;
+  if (upload.viewState === "success" && upload.result) {
     return (
       <div className={`${styles.container} ${className}`}>
+        <h1 className={styles.pageTitle}>Upload documents</h1>
         <div className={styles.successHeader}>
-          <h2 className={styles.heading}>Document Processed</h2>
-          <Badge variant={avgConfidence >= 0.7 ? "success" : "warning"}>
-            Quality: {Math.round(avgConfidence * 100)}%
+          <h2 className={styles.heading}>Document processed</h2>
+          <Badge variant={upload.averageConfidenceVariant} data-testid="upload-avg-confidence">
+            OCR quality {upload.averageConfidenceLabel}
           </Badge>
         </div>
-        {avgConfidence < 0.7 && (
-          <p className={styles.warningText}>Low scan quality — results may be inaccurate.</p>
+        {upload.lowQualityWarning && (
+          <p className={styles.warningText} role="status">
+            {upload.lowQualityWarning}
+          </p>
         )}
+        {upload.previewNotice && <p className={styles.previewNotice}>{upload.previewNotice}</p>}
         <table className={styles.pagesTable}>
           <thead>
             <tr>
-              <th>Page</th>
-              <th>Confidence</th>
-              <th>Text Preview</th>
+              <th scope="col">Page</th>
+              <th scope="col">Confidence</th>
+              <th scope="col">Text preview</th>
             </tr>
           </thead>
           <tbody>
-            {result.pages.map((page) => (
-              <tr key={page.page}>
-                <td>{page.page}</td>
-                <td>{page.confidence != null ? `${Math.round(page.confidence * 100)}%` : "—"}</td>
-                <td className={styles.textPreview}>{page.text.slice(0, 120)}…</td>
+            {upload.pageRows.map((row) => (
+              <tr key={row.page}>
+                <td>{row.page}</td>
+                <td>
+                  <Badge variant={row.confidenceVariant}>{row.confidenceLabel}</Badge>
+                </td>
+                <td className={styles.textPreview}>{row.previewText}</td>
               </tr>
             ))}
           </tbody>
         </table>
         <div className={styles.actions}>
-          <Button variant="primary" onClick={reset}>
-            Upload Another
+          <Button variant="primary" onClick={upload.onReset}>
+            Upload another
           </Button>
         </div>
       </div>
@@ -137,56 +109,116 @@ export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
 
   return (
     <div className={`${styles.container} ${className}`}>
-      <div
-        className={`${styles.dropzone} ${isDragging ? styles.dragging : ""}`}
-        data-testid="upload-dropzone"
-        onDragEnter={onDragEnter}
-        onDragLeave={onDragLeave}
-        onDragOver={onDragOver}
-        onDrop={handleDrop}
-      >
-        <p className={styles.dropText}>{file ? file.name : "Drag & drop your document here"}</p>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".pdf,.docx,.png,.jpg,.jpeg"
-          className={styles.hiddenInput}
-          onChange={handleFileChange}
-          aria-label="Select file"
-        />
-        <Button variant="ghost" onClick={() => fileInputRef.current?.click()}>
-          Browse files
-        </Button>
-        <p className={styles.hint}>PDF, DOCX, PNG · Max 15 MB</p>
-      </div>
-      {fileError && (
-        <p className={styles.errorText} data-testid="upload-error">
-          {fileError}
-        </p>
-      )}
-      {file && !fileError && (
-        <div className={styles.fileActions}>
-          <label className={styles.langLabel}>
-            Target language:
-            <select
-              ref={langRef}
-              className={styles.langSelect}
-              data-testid="upload-lang-select"
-              defaultValue="de"
-            >
-              <option value="en">English</option>
-              <option value="de">German</option>
-              <option value="fr">French</option>
-            </select>
-          </label>
-          <Button variant="primary" onClick={handleUpload}>
-            Upload for Analysis
+      <h1 className={styles.pageTitle}>Upload documents</h1>
+      <p className={styles.intro}>
+        Upload PDF, DOCX, or scanned images for OCR extraction and translation.
+      </p>
+
+      <form onSubmit={upload.onSubmit}>
+        <div
+          className={`${styles.dropzone} ${upload.isDragging ? styles.dragging : ""}`}
+          data-testid="upload-dropzone"
+          onDragEnter={upload.onDragEnter}
+          onDragLeave={upload.onDragLeave}
+          onDragOver={upload.onDragOver}
+          onDrop={upload.onDrop}
+        >
+          <p className={styles.dropText}>
+            {upload.file ? upload.file.name : "Drag and drop your document here"}
+          </p>
+          <input
+            ref={upload.fileInputRef}
+            type="file"
+            accept=".pdf,.docx,.png,.jpg,.jpeg"
+            className={styles.hiddenInput}
+            onChange={upload.onFileInputChange}
+            aria-label="Select file"
+          />
+          <Button type="button" variant="ghost" onClick={upload.onBrowseClick}>
+            Browse files
           </Button>
-          <Button variant="ghost" onClick={clearFile}>
-            Cancel
-          </Button>
+          <p className={styles.hint}>PDF, DOCX, PNG, JPEG · Max 15 MB</p>
         </div>
-      )}
+
+        {upload.fileError && (
+          <p className={styles.errorText} data-testid="upload-error">
+            {upload.fileError}
+          </p>
+        )}
+
+        {upload.file && !upload.fileError && (
+          <div className={styles.fileActions}>
+            <label className={styles.langLabel} htmlFor="upload-target-lang">
+              Target language
+              <select
+                id="upload-target-lang"
+                className={styles.langSelect}
+                data-testid="upload-lang-select"
+                value={upload.targetLang}
+                onChange={(event) => upload.setTargetLang(event.target.value)}
+              >
+                <option value="en">English</option>
+                <option value="de">German</option>
+                <option value="fr">French</option>
+              </select>
+            </label>
+          </div>
+        )}
+
+        <div className={styles.consentBlock}>
+          <label className={styles.consentLabel}>
+            <input
+              type="checkbox"
+              checked={upload.gdprConsent}
+              onChange={(event) => upload.setGdprConsent(event.target.checked)}
+              data-testid="upload-gdpr-consent"
+            />
+            <span>{upload.gdprConsentLabel}</span>
+          </label>
+          {upload.consentError && (
+            <p className={styles.consentError} role="alert">
+              {upload.consentError}
+            </p>
+          )}
+        </div>
+
+        {upload.file && !upload.fileError && (
+          <div className={styles.submitActions}>
+            <Button type="submit" variant="primary" disabled={!upload.canSubmit}>
+              Upload for analysis
+            </Button>
+            <Button type="button" variant="ghost" onClick={upload.onClearFile}>
+              Cancel
+            </Button>
+          </div>
+        )}
+      </form>
+
+      <section className={styles.historySection} aria-labelledby="upload-history-heading">
+        <h2 id="upload-history-heading" className={styles.historyTitle}>
+          Recent uploads
+        </h2>
+        {upload.history.length === 0 ? (
+          <p className={styles.historyEmpty}>No uploads yet.</p>
+        ) : (
+          <ul className={styles.historyList}>
+            {upload.history.map((item) => (
+              <li key={item.id} className={styles.historyItem} data-testid="upload-history-item">
+                <div className={styles.historyMain}>
+                  <span className={styles.historyFilename}>{item.filename}</span>
+                  <span className={styles.historyMeta}>
+                    {item.pageCount} pages · {item.targetLang.toUpperCase()} ·{" "}
+                    {formatUploadedAt(item.uploadedAt)}
+                  </span>
+                </div>
+                <Badge variant={getConfidenceBadgeVariant(item.avgConfidence)}>
+                  {formatConfidencePercent(item.avgConfidence)}
+                </Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

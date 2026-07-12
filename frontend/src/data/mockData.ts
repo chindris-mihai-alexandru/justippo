@@ -224,3 +224,74 @@ export const CHAT_AUTH_PROMPT = {
   corpusLabel: "Your documents + EUR-Lex",
   inputHint: "Answers combine your uploaded documents with EUR-Lex sources.",
 } as const;
+
+export interface UploadHistoryItem {
+  readonly id: string;
+  readonly filename: string;
+  readonly uploadedAt: string;
+  readonly pageCount: number;
+  readonly avgConfidence: number;
+  readonly targetLang: string;
+}
+
+export const UPLOAD_HISTORY: readonly UploadHistoryItem[] = [
+  {
+    id: "hist-1",
+    filename: "residence-permit.pdf",
+    uploadedAt: "2026-07-11T14:22:00Z",
+    pageCount: 4,
+    avgConfidence: 0.94,
+    targetLang: "de",
+  },
+  {
+    id: "hist-2",
+    filename: "employment-contract.docx",
+    uploadedAt: "2026-07-10T09:15:00Z",
+    pageCount: 12,
+    avgConfidence: 0.81,
+    targetLang: "en",
+  },
+  {
+    id: "hist-3",
+    filename: "tax-assessment-scan.png",
+    uploadedAt: "2026-07-08T16:40:00Z",
+    pageCount: 2,
+    avgConfidence: 0.62,
+    targetLang: "fr",
+  },
+] as const;
+
+export const UPLOAD_SAMPLE_RESULT = {
+  doc_id: "doc-sample-001",
+  status: "processed",
+  ephemeral: true,
+  page_count: 3,
+  pages: [
+    {
+      page: 1,
+      text: "Antrag auf Verlängerung der Aufenthaltserlaubnis gemäß § 8 Aufenthaltsgesetz.",
+      confidence: 0.96,
+    },
+    {
+      page: 2,
+      text: "Der Antragsteller legt Nachweise über Erwerbstätigkeit und Krankenversicherung vor. Zusätzlich sind Meldebescheinigung, aktueller Reisepass und biometrisches Passfoto erforderlich. Die Ausländerbehörde prüft die Voraussetzungen gemäß den geltenden Verwaltungsvorschriften.",
+      confidence: 0.78,
+    },
+    {
+      page: 3,
+      text: "Unterschrift und Datum der zuständigen Ausländerbehörde.",
+      confidence: 0.58,
+    },
+  ],
+  classification: {
+    document_type: "residence_permit",
+    language_code: "de",
+    quality_score: 0.77,
+    confidence: 0.77,
+  },
+} as const;
+
+export const UPLOAD_PREVIEW_CHAR_LIMIT = 120;
+
+export const UPLOAD_GDPR_CONSENT_LABEL =
+  "I consent to processing this document for OCR and translation. Data is handled ephemerally under GDPR Article 6(1)(a).";
