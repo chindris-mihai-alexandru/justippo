@@ -114,3 +114,20 @@
   align-items: center;
   gap: var(--stitch-spacing-sm);
 }
+
+.signInButton {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--stitch-spacing-xs) var(--stitch-spacing-md);
+  border-radius: var(--stitch-radius-xl);
+  background: var(--stitch-primary);
+  color: var(--stitch-on-primary);
+  font-size: var(--stitch-text-sm);
+  font-weight: var(--stitch-weight-bold);
+  text-decoration: none;
+}
+
+.signInButton:focus-visible {
+  outline: 3px solid var(--stitch-focus);
+  outline-offset: 2px;
+}
