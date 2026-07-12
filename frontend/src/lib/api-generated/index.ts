@@ -101,10 +101,7 @@ function mergeHeaders(headers?: Record<string, string>): Record<string, string> 
   return { ...GDPR_HEADERS, ...headers };
 }
 
-function assertOk<T>(
-  result: { data?: T; error?: unknown; response: Response },
-  label: string
-): T {
+function assertOk<T>(result: { data?: T; error?: unknown; response: Response }, label: string): T {
   if (result.error || !result.response.ok || result.data === undefined) {
     const body =
       result.error !== undefined ? JSON.stringify(result.error) : `HTTP ${result.response.status}`;
@@ -213,9 +210,7 @@ export async function checkReadiness(
   return assertOk(result, "Readiness check failed");
 }
 
-export async function checkPipeline(
-  headers?: Record<string, string>
-): Promise<PipelineStatus> {
+export async function checkPipeline(headers?: Record<string, string>): Promise<PipelineStatus> {
   const result = await pipelineStatusApiV1HealthPipelineGet({
     headers: { ...headers },
     signal: AbortSignal.timeout(5000),

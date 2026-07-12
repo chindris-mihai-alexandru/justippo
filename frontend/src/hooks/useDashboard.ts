@@ -2,11 +2,7 @@
 
 import { useMemo } from "react";
 import { useOfflineMode } from "@/context/OfflineModeContext";
-import {
-  DASHBOARD_ERROR_COPY,
-  DASHBOARD_STATUS_BADGES,
-  MOCK_ACTIVITY,
-} from "@/data/mockData";
+import { DASHBOARD_ERROR_COPY, DASHBOARD_STATUS_BADGES, MOCK_ACTIVITY } from "@/data/mockData";
 import type { ActivityItem } from "@/data/mockData";
 
 export type DashboardViewState = "loading" | "success" | "error" | "empty";
