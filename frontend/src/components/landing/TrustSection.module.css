@@ -1,71 +1,53 @@
 .section {
-  padding: var(--stitch-spacing-lg) var(--stitch-spacing-md);
-  max-width: var(--stitch-container-max);
-  margin: 0 auto;
+  padding: var(--space-2xl) var(--space-md);
+  background: var(--color-surface);
 }
 
 .heading {
-  font-size: var(--stitch-text-xl);
-  font-weight: var(--stitch-weight-bold);
-  color: var(--stitch-on-surface);
+  margin: 0 auto var(--space-xl);
+  max-width: var(--container-max);
   text-align: center;
-  margin: 0 0 var(--stitch-spacing-lg);
+  font-size: var(--text-headline-lg);
+  line-height: var(--leading-headline-lg);
+  color: var(--color-on-surface);
 }
 
 .grid {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--stitch-spacing-lg);
+  gap: var(--space-lg);
+  max-width: var(--container-max);
+  margin: 0 auto;
 }
 
 @media (min-width: 768px) {
   .grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 .card {
-  padding: var(--stitch-spacing-lg);
-  background-color: var(--stitch-surface-container-lowest);
-  border: 1px solid var(--stitch-outline-variant);
-  border-radius: var(--stitch-radius-xl);
-  text-align: center;
-  animation: fadeUp 0.6s ease both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .card {
-    animation: none;
-  }
-}
-
-.cardTitle {
-  font-size: var(--stitch-text-base);
-  font-weight: var(--stitch-weight-bold);
-  color: var(--stitch-primary);
-  margin: 0 0 var(--stitch-spacing-xs);
+  padding: var(--space-lg);
+  border: 1px solid var(--color-outline-variant);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
 }
 
 .icon {
-  display: block;
-  font-size: var(--stitch-text-2xl);
-  margin-bottom: var(--stitch-spacing-sm);
+  display: inline-flex;
+  margin-bottom: var(--space-sm);
+  color: var(--color-primary);
+}
+
+.cardTitle {
+  margin: 0 0 var(--space-sm);
+  font-size: var(--text-headline-md);
+  line-height: var(--leading-headline-md);
+  color: var(--color-on-surface);
 }
 
 .cardDescription {
-  font-size: var(--stitch-text-sm);
-  line-height: 1.5;
-  color: var(--stitch-on-surface-variant);
   margin: 0;
-}
-
-@keyframes fadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  color: var(--color-on-surface-variant);
+  font-size: var(--text-body-md);
+  line-height: var(--leading-body-md);
 }

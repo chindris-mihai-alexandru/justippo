@@ -3,13 +3,19 @@ import { describe, it, expect } from "vitest";
 import { HeroSection } from "./HeroSection";
 
 describe("HeroSection", () => {
-  it("renders headline", () => {
-    render(<HeroSection headline="Test Headline" subheadline="Sub" />);
-    expect(screen.getByText("Test Headline")).toBeDefined();
-  });
-
-  it("does not render backend status copy", () => {
-    render(<HeroSection headline="H" subheadline="S" />);
+  it("renders headline and CTAs", () => {
+    render(
+      <HeroSection
+        headline="Document intelligence for a borderless Europe."
+        subheadline="Search, translate, and exchange."
+        primaryCta="Get started free"
+        primaryHref="/register"
+        secondaryCta="See how it works"
+        secondaryHref="#how-it-works"
+      />
+    );
+    expect(screen.getByText("Document intelligence for a borderless Europe.")).toBeDefined();
+    expect(screen.getByRole("link", { name: "Get started free" })).toBeDefined();
     expect(screen.queryByText(/Connecting to backend/)).toBeNull();
     expect(screen.queryByText(/Demo mode/)).toBeNull();
   });
