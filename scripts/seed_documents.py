@@ -43,7 +43,6 @@ for _pkg, _imp in [
     ("bs4", "bs4"),
     ("langchain_text_splitters", "langchain_text_splitters"),
     ("tqdm", "tqdm"),
-    ("hindsight_client", "hindsight_client"),
     ("reductoai", "reducto"),  # optional — only needed when ENABLE_REDUCTO=true
 ]:
     try:
@@ -64,12 +63,27 @@ import httpx
 from bs4 import BeautifulSoup
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from tqdm import tqdm
-from hindsight_client import Hindsight  # type: ignore[import]
 
 # ── Config ────────────────────────────────────────────────────────────────────
 HINDSIGHT_URL: str = os.getenv("HINDSIGHT_API_URL", "http://localhost:8600")
 BANK_ID: str = os.getenv("HINDSIGHT_BANK_ID", "evidence-eu-docs")
 DRY_RUN: bool = os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes")
+
+# ── Hindsight Cloud auth + credit-safety controls ─────────────────────────────
+# ACCESS_KEY authenticates against Hindsight Cloud (Authorization: Bearer hsk_…).
+# Leave empty for a local self-hosted instance (DefaultTenantExtension = no auth).
+ACCESS_KEY: str = os.getenv("HINDSIGHT_ACCESS_KEY", "") or ""
+
+# On Hindsight Cloud every retain triggers LLM fact-extraction (billed tokens),
+# so these knobs bound spend when validating against the managed API:
+#   SEED_CELEX="32004L0038,32003L0088"  → only these CELEX ids (highest priority)
+#   SEED_LIMIT=5                          → first N of DOCUMENTS (used if no SEED_CELEX)
+#   MAX_CHUNKS_PER_DOC=12                 → cap chunks ingested per doc (0 = no cap)
+#   MIN_DOCS=5                            → success gate (defaults to 50 for full runs)
+SEED_CELEX: list[str] = [c.strip() for c in os.getenv("SEED_CELEX", "").split(",") if c.strip()]
+SEED_LIMIT: int = int(os.getenv("SEED_LIMIT", "0") or "0")
+MAX_CHUNKS_PER_DOC: int = int(os.getenv("MAX_CHUNKS_PER_DOC", "0") or "0")
+MIN_DOCS: int = int(os.getenv("MIN_DOCS", "50") or "50")
 
 # Reducto config (ADR-009: public EUR-Lex corpus only — never used for user uploads)
 ENABLE_REDUCTO: bool = os.getenv("ENABLE_REDUCTO", "").lower() in ("1", "true", "yes")
@@ -164,6 +178,21 @@ DOCUMENTS: list[tuple[str, str, str]] = [
     ("32014L0065",  "Dir 2014/65/EU",  "cross_border_services"),
     ("32009L0136",  "Dir 2009/136/EC", "cross_border_services"),
 ]
+
+
+def _active_docs() -> list[tuple[str, str, str]]:
+    """Return the subset of DOCUMENTS to process.
+
+    Priority: SEED_CELEX (explicit ids) > SEED_LIMIT (first N) > all documents.
+    Lets a Cloud run target just the validation-relevant directives to bound
+    LLM-extraction token spend.
+    """
+    if SEED_CELEX:
+        return [d for d in DOCUMENTS if d[0] in SEED_CELEX]
+    if SEED_LIMIT:
+        return DOCUMENTS[:SEED_LIMIT]
+    return DOCUMENTS
+
 
 # ── 5 validation queries ──────────────────────────────────────────────────────
 VALIDATION_QUERIES: list[dict[str, Any]] = [
@@ -386,12 +415,18 @@ def _extract_text(html: bytes, charset: str | None = None) -> str:
 
 # ── Idempotency check ─────────────────────────────────────────────────────────
 
+def _auth_headers() -> dict[str, str]:
+    """Bearer header for Hindsight Cloud; empty dict for local self-hosted."""
+    return {"Authorization": f"Bearer {ACCESS_KEY}"} if ACCESS_KEY else {}
+
+
 def _already_indexed(http: httpx.Client, doc_id: str) -> bool:
     """Return True if doc_id already exists in the Hindsight bank."""
     try:
         resp = http.get(
             f"{HINDSIGHT_URL}/v1/default/banks/{BANK_ID}/documents",
             params={"q": doc_id, "limit": 5},
+            headers=_auth_headers(),
             timeout=10,
         )
         if resp.status_code == 200:
@@ -402,15 +437,139 @@ def _already_indexed(http: httpx.Client, doc_id: str) -> bool:
     return False
 
 
+def _cloud_reachable() -> tuple[bool, str]:
+    """Verify the Hindsight endpoint is reachable and the bank is accessible.
+
+    Works for both Cloud (Bearer auth, no public ``/health``) and local
+    self-hosted (has ``/health``).  We treat any HTTP response to a bank-scoped
+    GET as "reachable" — only connection/timeout errors count as failure.
+    Returns ``(ok, detail)``.
+    """
+    with httpx.Client(follow_redirects=True) as hc:
+        try:
+            r = hc.get(
+                f"{HINDSIGHT_URL}/v1/default/banks/{BANK_ID}",
+                headers=_auth_headers(),
+                timeout=10,
+            )
+            if r.status_code in (401, 403):
+                return False, f"auth rejected (HTTP {r.status_code}) — check HINDSIGHT_ACCESS_KEY"
+            return True, f"HTTP {r.status_code} from banks/{BANK_ID}"
+        except Exception as exc:  # ConnectError, timeout, SSL, etc.
+            return False, str(exc)
+
+
+class _AttrItem:
+    """Attribute view over a raw recall-result dict (``.text`` / ``.document_id`` / ``.metadata``)."""
+
+    def __init__(self, data: dict[str, Any]) -> None:
+        self._data = data
+
+    def __getattr__(self, name: str) -> Any:
+        return self._data.get(name)
+
+
+class _RecallResult:
+    """Recall response exposing ``.results`` (list) and ``.chunks`` (dict)."""
+
+    def __init__(self, results: list[_AttrItem], chunks: dict[str, Any]) -> None:
+        self.results = results
+        self.chunks = chunks
+
+
+class _CloudSeeder:
+    """Async httpx client shaped like the ``hindsight-client`` SDK methods this
+    script calls (``acreate_bank`` / ``aretain`` / ``arecall`` / ``aclose``).
+
+    It mirrors the REST contract that is the single source of truth for the
+    shipped Worker path — ``backend/app/services/rag_service.py::
+    _HindsightHttpClient`` — but is kept self-contained here so this operational
+    script needs only ``httpx``, not the full FastAPI app import tree.
+
+    Works against Hindsight Cloud (Bearer auth) and local self-hosted (no auth).
+    Retain is issued synchronously (``async`` omitted) to avoid the multi-item
+    drop bug in async retain (vectorize-io/hindsight#1375).
+    """
+
+    def __init__(self, base_url: str, api_key: str = "", bank_id: str = "") -> None:
+        headers = {"Content-Type": "application/json"}
+        if api_key:
+            headers["Authorization"] = f"Bearer {api_key}"
+        self._client = httpx.AsyncClient(
+            base_url=base_url.rstrip("/"), headers=headers, timeout=60.0
+        )
+
+    async def acreate_bank(self, *, bank_id: str, name: str = "", mission: str = "") -> None:
+        # PUT /v1/default/banks/{bank_id} upserts the bank (auto-fills defaults).
+        body: dict[str, Any] = {}
+        if name:
+            body["name"] = name
+        if mission:
+            body["mission"] = mission
+        resp = await self._client.put(f"/v1/default/banks/{bank_id}", json=body)
+        resp.raise_for_status()
+
+    async def aretain(
+        self,
+        *,
+        bank_id: str,
+        content: str,
+        document_id: str,
+        context: str,
+        metadata: dict[str, Any],
+        tags: list[str],
+    ) -> None:
+        item = {
+            "content": content,
+            "document_id": document_id,
+            "context": context,
+            "metadata": {k: str(v) for k, v in (metadata or {}).items()},
+            "tags": list(tags or []),
+        }
+        resp = await self._client.post(
+            f"/v1/default/banks/{bank_id}/memories", json={"items": [item]}
+        )
+        resp.raise_for_status()
+
+    async def arecall(
+        self,
+        *,
+        bank_id: str,
+        query: str,
+        budget: str = "high",
+        include_chunks: bool = True,
+        max_tokens: int = 2048,
+        **_ignored: Any,
+    ) -> _RecallResult:
+        payload: dict[str, Any] = {"query": query, "budget": budget, "max_tokens": max_tokens}
+        if include_chunks:
+            payload["include"] = {"chunks": {"max_tokens": max_tokens}}
+        resp = await self._client.post(
+            f"/v1/default/banks/{bank_id}/memories/recall", json=payload
+        )
+        resp.raise_for_status()
+        data = resp.json()
+        results = [_AttrItem(r) for r in data.get("results", [])]
+        chunks = data.get("chunks", {}) or {}
+        return _RecallResult(results, chunks)
+
+    async def aclose(self) -> None:
+        await self._client.aclose()
+
+
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 async def run() -> int:
     """Returns 0 on success (>=50 docs indexed), 1 on failure."""
 
+    docs = _active_docs()
     print(f"\n{BOLD}EvidenceEU — EU Corpus Seeder{RESET}")
     print(f"  Hindsight : {HINDSIGHT_URL}")
     print(f"  Bank      : {BANK_ID}")
-    print(f"  Documents : {len(DOCUMENTS)} queued")
+    print(f"  Auth      : {'Bearer (Cloud)' if ACCESS_KEY else 'none (self-hosted)'}")
+    print(f"  Documents : {len(docs)} queued" + (f" (subset of {len(DOCUMENTS)})" if len(docs) != len(DOCUMENTS) else ""))
+    if MAX_CHUNKS_PER_DOC:
+        print(f"  Chunk cap : {MAX_CHUNKS_PER_DOC}/doc")
     if ENABLE_REDUCTO:
         print(f"  {CYAN}Reducto   : ENABLED (public corpus){RESET}")
     else:
@@ -419,20 +578,18 @@ async def run() -> int:
         print(f"  {YELLOW}Mode      : DRY RUN (no ingest){RESET}")
     _hr()
 
-    # 0: Health check
-    print("\n[0] Health check ...")
-    with httpx.Client(follow_redirects=True) as hc:
-        try:
-            r = hc.get(f"{HINDSIGHT_URL}/health", timeout=10)
-            r.raise_for_status()
-            print(f"  {GREEN}OK{RESET}  {r.json()}")
-        except Exception as exc:
-            print(f"  {RED}FAIL{RESET}  {exc}")
-            print("       Run: docker-compose up hindsight -d")
-            return 1
+    # 0: Reachability check (Cloud has no public /health; probe the bank instead)
+    print("\n[0] Reachability check ...")
+    ok, detail = _cloud_reachable()
+    if ok:
+        print(f"  {GREEN}OK{RESET}  {detail}")
+    else:
+        print(f"  {RED}FAIL{RESET}  {detail}")
+        print("       Local: docker-compose up hindsight -d  |  Cloud: check HINDSIGHT_ACCESS_KEY")
+        return 1
 
     # 1: Ensure bank
-    hs = Hindsight(base_url=HINDSIGHT_URL)
+    hs = _CloudSeeder(HINDSIGHT_URL, api_key=ACCESS_KEY, bank_id=BANK_ID)
 
     try:
         print("\n[1] Ensuring memory bank ...")
@@ -459,7 +616,7 @@ async def run() -> int:
         )
 
         # 3: Download, chunk, ingest
-        print(f"\n[2] Processing {len(DOCUMENTS)} documents ...")
+        print(f"\n[2] Processing {len(docs)} documents ...")
         indexed_count = 0
         skipped_count = 0
         failed: list[str] = []
@@ -468,7 +625,7 @@ async def run() -> int:
             headers={"User-Agent": "EvidenceEU-Seeder/1.0 (academic; contact@evidence.eu)"},
             follow_redirects=True,
         ) as http_client:
-            for celex, regulation_id, topic in tqdm(DOCUMENTS, desc="Seeding", unit="doc"):
+            for celex, regulation_id, topic in tqdm(docs, desc="Seeding", unit="doc"):
                 doc_id = f"eurlex-{celex}"
 
                 # Idempotency: skip already-indexed documents
@@ -519,7 +676,11 @@ async def run() -> int:
                     failed.append(celex)
                     continue
 
-                # Tags passed separately — hindsight-client MemoryItem.metadata
+                # Credit-safety: cap chunks/doc on Cloud (each retain is billed).
+                if MAX_CHUNKS_PER_DOC:
+                    chunks = chunks[:MAX_CHUNKS_PER_DOC]
+
+                # Tags passed separately — MemoryItem.metadata
                 # rejects list values; keep metadata values as plain strings only.
                 doc_tags = [topic, "eu-regulation", "en"]
                 metadata: dict[str, Any] = {
@@ -589,8 +750,8 @@ async def run() -> int:
         if failed:
             print(f"  Failed IDs: {', '.join(failed[:15])}")
 
-        if indexed_count < 50:
-            print(f"\n{RED}ERROR: Only {indexed_count}/50 documents indexed. Exit 1.{RESET}")
+        if indexed_count < MIN_DOCS:
+            print(f"\n{RED}ERROR: Only {indexed_count}/{MIN_DOCS} documents indexed. Exit 1.{RESET}")
             return 1
 
         # 4: Validation
@@ -834,7 +995,7 @@ async def _ingest_language(lang: str, hs: Any, splitter: Any) -> tuple[int, int,
         follow_redirects=True,
     ) as http_client:
         for celex, regulation_id, topic in tqdm(
-            DOCUMENTS, desc=f"Seeding [{label}]", unit="doc"
+            _active_docs(), desc=f"Seeding [{label}]", unit="doc"
         ):
             # doc_id includes lang to prevent collision with EN entries
             doc_id = f"eurlex-{celex}-{lang}"
@@ -883,6 +1044,10 @@ async def _ingest_language(lang: str, hs: Any, splitter: Any) -> tuple[int, int,
             if not chunks:
                 failed.append(celex)
                 continue
+
+            # Credit-safety: cap chunks/doc on Cloud (each retain is billed).
+            if MAX_CHUNKS_PER_DOC:
+                chunks = chunks[:MAX_CHUNKS_PER_DOC]
 
             metadata: dict[str, str] = {
                 "source_url": EURLEX_HTML_LANG.format(lang=lang.upper(), celex=celex),
@@ -1110,28 +1275,30 @@ def _save_recall_report(
 
 async def run_multilingual() -> int:
     """DE + FR seeding pass. Returns 0 on success (≥50 docs per language), 1 on failure."""
+    docs = _active_docs()
     print(f"\n{BOLD}EvidenceEU — Multilingual Corpus Seeder (DE + FR){RESET}")
     print(f"  Hindsight : {HINDSIGHT_URL}")
     print(f"  Bank      : {BANK_ID}")
+    print(f"  Auth      : {'Bearer (Cloud)' if ACCESS_KEY else 'none (self-hosted)'}")
     print(f"  Languages : {', '.join(lang.upper() for lang in LANGUAGES)}")
-    print(f"  Documents : {len(DOCUMENTS)} per language ({len(DOCUMENTS) * len(LANGUAGES)} total)")
+    print(f"  Documents : {len(docs)} per language ({len(docs) * len(LANGUAGES)} total)")
+    if MAX_CHUNKS_PER_DOC:
+        print(f"  Chunk cap : {MAX_CHUNKS_PER_DOC}/doc")
     if DRY_RUN:
         print(f"  {YELLOW}Mode      : DRY RUN (no ingest){RESET}")
     _hr()
 
-    # Health check
-    print("\n[0] Health check ...")
-    with httpx.Client(follow_redirects=True) as hc:
-        try:
-            r = hc.get(f"{HINDSIGHT_URL}/health", timeout=10)
-            r.raise_for_status()
-            print(f"  {GREEN}OK{RESET}  {r.json()}")
-        except Exception as exc:
-            print(f"  {RED}FAIL{RESET}  {exc}")
-            print("       Run: docker-compose up hindsight -d")
-            return 1
+    # Reachability check (Cloud has no public /health; probe the bank instead)
+    print("\n[0] Reachability check ...")
+    ok, detail = _cloud_reachable()
+    if ok:
+        print(f"  {GREEN}OK{RESET}  {detail}")
+    else:
+        print(f"  {RED}FAIL{RESET}  {detail}")
+        print("       Local: docker-compose up hindsight -d  |  Cloud: check HINDSIGHT_ACCESS_KEY")
+        return 1
 
-    hs = Hindsight(base_url=HINDSIGHT_URL)
+    hs = _CloudSeeder(HINDSIGHT_URL, api_key=ACCESS_KEY, bank_id=BANK_ID)
 
     try:
         # Ensure bank
@@ -1163,7 +1330,7 @@ async def run_multilingual() -> int:
 
         for lang in LANGUAGES:
             label = _LANG_LABEL[lang]
-            print(f"\n[2-{label}] Processing {len(DOCUMENTS)} documents in {label} ...")
+            print(f"\n[2-{label}] Processing {len(docs)} documents in {label} ...")
             indexed, skipped, failed = await _ingest_language(lang, hs, splitter)
             index_counts[lang] = indexed
 
@@ -1174,9 +1341,9 @@ async def run_multilingual() -> int:
             if failed:
                 print(f"  [{label}] Failed IDs: {', '.join(failed[:15])}")
 
-            if indexed < 50:
+            if indexed < MIN_DOCS:
                 print(
-                    f"\n{RED}ERROR: [{label}] Only {indexed}/50 documents indexed. Exit 1.{RESET}"
+                    f"\n{RED}ERROR: [{label}] Only {indexed}/{MIN_DOCS} documents indexed. Exit 1.{RESET}"
                 )
                 exit_code = 1
 
