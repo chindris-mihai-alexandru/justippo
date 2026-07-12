@@ -9,15 +9,15 @@ interface SidebarProps {
 }
 
 const NAV_ITEMS = [
-  { href: "/", label: "Home", icon: "home" },
+  { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
   { href: "/search", label: "Search", icon: "search" },
+  { href: "/chat", label: "Chat", icon: "chat" },
   { href: "/upload", label: "Upload", icon: "upload" },
   { href: "/translation", label: "Translate", icon: "translate" },
   { href: "/compare", label: "Compare", icon: "compare" },
 ] as const;
 
 const AUTH_ITEMS = [
-  { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
   { href: "/exchange", label: "Exchange", icon: "exchange" },
   { href: "/settings", label: "Settings", icon: "settings" },
 ] as const;

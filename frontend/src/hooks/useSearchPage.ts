@@ -16,6 +16,10 @@ interface UseSearchPageOptions {
 interface UseSearchPageResult {
   readonly viewState: SearchPageState;
   readonly corpusLabel: string;
+  readonly isAuthenticated: boolean;
+  readonly searchPlaceholder: string;
+  readonly emptyText: string;
+  readonly emptyHintSuffix: string | null;
   readonly results: readonly SSEResult[];
   readonly error: string | null;
   readonly retry: () => void;
@@ -36,11 +40,27 @@ export function useSearchPage({
     ? "Personal documents + public corpus"
     : "Public corpus — EUR-Lex";
 
+  const searchPlaceholder = isAuthenticated
+    ? "Search your documents…"
+    : "Search EU legal documents…";
+
+  const emptyText = isAuthenticated
+    ? "Search across your uploaded documents and the public EU corpus."
+    : "Search public EU legal documents from EUR-Lex and official sources.";
+
+  const emptyHintSuffix = isAuthenticated
+    ? null
+    : "to include your uploaded documents in search results.";
+
   return useMemo(() => {
     if (!forcedState) {
       return {
         viewState: live.status,
         corpusLabel,
+        isAuthenticated,
+        searchPlaceholder,
+        emptyText,
+        emptyHintSuffix,
         results: live.results,
         error: live.error,
         retry: live.retry,
@@ -58,6 +78,10 @@ export function useSearchPage({
         return {
           viewState: "loading" as const,
           corpusLabel,
+          isAuthenticated,
+          searchPlaceholder,
+          emptyText,
+          emptyHintSuffix,
           results: [],
           error: null,
           retry: noop,
@@ -69,6 +93,10 @@ export function useSearchPage({
         return {
           viewState: "error" as const,
           corpusLabel,
+          isAuthenticated,
+          searchPlaceholder,
+          emptyText,
+          emptyHintSuffix,
           results: [],
           error: EMPTY_ERROR,
           retry: noop,
@@ -80,6 +108,10 @@ export function useSearchPage({
         return {
           viewState: "success" as const,
           corpusLabel,
+          isAuthenticated,
+          searchPlaceholder,
+          emptyText,
+          emptyHintSuffix,
           results: SEARCH_SAMPLE_RESULTS,
           error: null,
           retry: noop,
@@ -92,6 +124,10 @@ export function useSearchPage({
         return {
           viewState: "empty" as const,
           corpusLabel,
+          isAuthenticated,
+          searchPlaceholder,
+          emptyText,
+          emptyHintSuffix,
           results: [],
           error: null,
           retry: noop,
@@ -100,5 +136,13 @@ export function useSearchPage({
           handleSubmit: noopSubmit,
         };
     }
-  }, [forcedState, corpusLabel, live]);
+  }, [
+    forcedState,
+    corpusLabel,
+    isAuthenticated,
+    searchPlaceholder,
+    emptyText,
+    emptyHintSuffix,
+    live,
+  ]);
 }
