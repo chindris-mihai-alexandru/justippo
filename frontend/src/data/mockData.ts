@@ -300,6 +300,17 @@ export const UPLOAD_SAMPLE_RESULT = {
 
 export const UPLOAD_PREVIEW_CHAR_LIMIT = 120;
 
+export const UPLOAD_ERROR_COPY = {
+  unavailable: "Upload could not be completed. Check your connection and try again.",
+} as const;
+
+export const UPLOAD_LOW_QUALITY_WARNING =
+  "Scan quality is below recommended thresholds — review extracted text carefully.";
+
+export function formatUploadPreviewNotice(charLimit: number): string {
+  return `Preview limited to first ${charLimit} characters per page.`;
+}
+
 export const UPLOAD_GDPR_CONSENT_LABEL =
   "I consent to processing this document for OCR and translation. Data is handled ephemerally under GDPR Article 6(1)(a).";
 
