@@ -45,7 +45,7 @@ test.describe("Cross-Border Document Comparison", () => {
     await injectCompareData(page);
     await page.goto("/compare");
 
-    await expect(page.locator("h1:has-text('Document Comparison')")).toBeVisible();
+    await expect(page.locator("h1:has-text('Document comparison')")).toBeVisible();
 
     const blocks = page.getByTestId("compare-block");
     await expect(blocks.first()).toBeVisible();
@@ -80,7 +80,7 @@ test.describe("Cross-Border Document Comparison", () => {
     const main = page.locator("main, [role=main]");
     await expect(main).toBeAttached();
 
-    const heading = page.getByRole("heading", { level: 1, name: "Document Comparison" });
+    const heading = page.getByRole("heading", { level: 1, name: "Document comparison" });
     await expect(heading).toBeVisible();
   });
 });

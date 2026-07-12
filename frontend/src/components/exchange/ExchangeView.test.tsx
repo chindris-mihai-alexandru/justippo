@@ -3,13 +3,26 @@ import { describe, it, expect } from "vitest";
 import { ExchangeView } from "./ExchangeView";
 
 describe("ExchangeView", () => {
-  it("renders heading", () => {
-    render(<ExchangeView />);
-    expect(screen.getByText("Exchange Room")).toBeDefined();
+  it("renders empty state with create room form", () => {
+    render(<ExchangeView forcedState="empty" />);
+    expect(screen.getByText("Document exchange")).toBeDefined();
+    expect(screen.getByTestId("exchange-create")).toBeDefined();
   });
 
-  it("shows participants", () => {
-    render(<ExchangeView />);
+  it("renders success state with room details", () => {
+    render(<ExchangeView forcedState="success" />);
+    expect(screen.getByTestId("exchange-room-name").textContent).toContain("Residence permit");
+    expect(screen.getByTestId("exchange-room-status").textContent).toBe("Active");
     expect(screen.getByText("Participants")).toBeDefined();
+  });
+
+  it("renders error state", () => {
+    render(<ExchangeView forcedState="error" />);
+    expect(screen.getByTestId("exchange-error")).toBeDefined();
+  });
+
+  it("renders loading state", () => {
+    render(<ExchangeView forcedState="loading" />);
+    expect(screen.getByLabelText("Creating exchange room")).toBeDefined();
   });
 });
