@@ -117,7 +117,7 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
                   className={styles.pageText}
                   data-testid={`viewer-panel-translated-text-${page.page}`}
                 >
-                  {page.text.replace(/\[truncated for demo\]/g, "")}
+                  {page.text.replace(/\[truncated\]/g, "")}
                 </p>
               </div>
             </div>
