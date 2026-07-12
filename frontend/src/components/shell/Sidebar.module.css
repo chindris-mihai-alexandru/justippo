@@ -24,7 +24,9 @@
   transform: translateX(-100%);
   visibility: hidden;
   pointer-events: none;
-  transition: transform var(--stitch-transition-base), visibility var(--stitch-transition-base);
+  transition:
+    transform var(--stitch-transition-base),
+    visibility var(--stitch-transition-base);
 }
 
 .sidebar.open {
