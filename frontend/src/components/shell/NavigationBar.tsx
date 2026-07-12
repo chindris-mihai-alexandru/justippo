@@ -1,10 +1,8 @@
 "use client";
 
-import { useState } from "react";
 import styles from "./NavigationBar.module.css";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/atoms";
-import { MatrixLoginModal } from "@/components/matrix-login";
 
 interface NavigationBarProps {
   readonly onMenuToggle?: () => void;
@@ -12,7 +10,6 @@ interface NavigationBarProps {
 
 export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
   const { isAuthenticated, logout } = useAuth();
-  const [loginOpen, setLoginOpen] = useState(false);
 
   return (
     <header className={styles.nav}>
@@ -67,18 +64,12 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
               Sign out
             </Button>
           ) : (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setLoginOpen(true)}
-              data-testid="nav-btn-login"
-            >
+            <a href="/login" className={styles.signInButton} data-testid="nav-btn-login">
               Sign in
-            </Button>
+            </a>
           )}
         </div>
       </div>
-      <MatrixLoginModal isOpen={loginOpen} onClose={() => setLoginOpen(false)} />
     </header>
   );
 }

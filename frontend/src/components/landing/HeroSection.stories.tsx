@@ -12,7 +12,11 @@ type Story = StoryObj<typeof HeroSection>;
 
 export const Default: Story = {
   args: {
-    headline: "Cross-border documents, understood.",
-    subheadline: "Upload, translate, search.",
+    headline: "Document intelligence for a borderless Europe.",
+    subheadline: "Upload, translate, and search cross-border documents.",
+    primaryCta: "Get started free",
+    primaryHref: "/register",
+    secondaryCta: "See how it works",
+    secondaryHref: "#how-it-works",
   },
 };
