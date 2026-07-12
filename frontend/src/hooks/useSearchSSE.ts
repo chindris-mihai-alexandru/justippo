@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
+import { SEARCH_ERROR_COPY } from "@/data/mockData";
 import { API_BASE } from "@/lib/config";
 import type { SearchSSEEvent } from "@/lib/api-generated";
 
@@ -101,7 +102,7 @@ export function useSearchSSE(): SearchSSEState {
           }, delay);
         } else {
           setStatus("error");
-          setError("Search failed after multiple attempts. Please try again.");
+          setError(SEARCH_ERROR_COPY.unavailable);
           retriesRef.current = 0;
         }
       });
@@ -116,7 +117,7 @@ export function useSearchSSE(): SearchSSEState {
         if (retriesRef.current < MAX_RETRIES) {
           const delay = BACKOFF_MS[retriesRef.current] ?? 8000;
           retriesRef.current++;
-          setError("Search is temporarily unavailable — retrying…");
+          setError(SEARCH_ERROR_COPY.retrying);
           setTimeout(() => {
             if (mountedRef.current) {
               startSearch(queryRef.current);
@@ -124,7 +125,7 @@ export function useSearchSSE(): SearchSSEState {
           }, delay);
         } else {
           setStatus("error");
-          setError("Search is temporarily unavailable — please try again.");
+          setError(SEARCH_ERROR_COPY.unavailable);
           retriesRef.current = 0;
         }
       };
