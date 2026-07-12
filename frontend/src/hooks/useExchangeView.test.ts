@@ -1,5 +1,6 @@
 import { renderHook, act } from "@testing-library/react";
-import { describe, it, expect, vi, afterEach, type FormEvent } from "vitest";
+import type { FormEvent } from "react";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { useExchangeView } from "./useExchangeView";
 
 describe("useExchangeView", () => {
