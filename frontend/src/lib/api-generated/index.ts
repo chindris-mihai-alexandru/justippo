@@ -122,7 +122,7 @@ export async function uploadDocument(
     },
     headers: mergeHeaders(headers),
   });
-  return assertOk(result, "Upload failed") as UploadResponse;
+  return assertOk(result, "Upload failed") as unknown as UploadResponse;
 }
 
 export async function getDocument(
