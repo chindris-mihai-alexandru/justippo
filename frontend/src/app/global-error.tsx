@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: MIT
 
 import * as Sentry from "@sentry/nextjs";
-import NextError from "next/error";
 import { useEffect } from "react";
+import { ErrorView } from "@/components/system";
 
 export default function GlobalError({ error }: { error: Error & { digest?: string } }) {
   useEffect(() => {
@@ -14,8 +14,8 @@ export default function GlobalError({ error }: { error: Error & { digest?: strin
 
   return (
     <html lang="en">
-      <body>
-        <NextError statusCode={0} />
+      <body className="min-h-screen bg-surface font-sans antialiased">
+        <ErrorView />
       </body>
     </html>
   );

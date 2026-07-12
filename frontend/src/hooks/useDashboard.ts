@@ -19,7 +19,6 @@ interface DashboardStatusCard {
 
 interface UseDashboardResult {
   readonly viewState: DashboardViewState;
-  readonly showSampleBanner: boolean;
   readonly statusCards: readonly DashboardStatusCard[];
   readonly activity: readonly ActivityItem[];
   readonly errorMessage: string | null;
@@ -29,7 +28,7 @@ interface UseDashboardResult {
 export function useDashboard({
   forcedState,
 }: Readonly<UseDashboardOptions> = {}): UseDashboardResult {
-  const { status, isDemoMode, retry } = useDemo();
+  const { status, retry } = useDemo();
 
   return useMemo(() => {
     if (forcedState) {
@@ -43,7 +42,6 @@ export function useDashboard({
 
       return {
         viewState: forcedState,
-        showSampleBanner: forcedState === "success" && isDemoMode,
         statusCards: forcedCards,
         activity: forcedState === "empty" ? [] : MOCK_ACTIVITY,
         errorMessage:
@@ -55,7 +53,6 @@ export function useDashboard({
     if (status === "connecting") {
       return {
         viewState: "loading" as const,
-        showSampleBanner: false,
         statusCards: [],
         activity: [],
         errorMessage: null,
@@ -66,7 +63,6 @@ export function useDashboard({
     if (status === "error") {
       return {
         viewState: "error" as const,
-        showSampleBanner: false,
         statusCards: [],
         activity: [],
         errorMessage: "Unable to load dashboard data. Please try again.",
@@ -79,7 +75,6 @@ export function useDashboard({
 
     return {
       viewState: isEmpty ? ("empty" as const) : ("success" as const),
-      showSampleBanner: isDemoMode,
       statusCards: [
         {
           label: "API",
@@ -92,5 +87,5 @@ export function useDashboard({
       errorMessage: null,
       retry,
     };
-  }, [forcedState, status, isDemoMode, retry]);
+  }, [forcedState, status, retry]);
 }

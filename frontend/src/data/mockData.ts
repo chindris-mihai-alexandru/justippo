@@ -435,3 +435,22 @@ export const SETTINGS_LANGUAGE_OPTIONS = [
   { code: "de", label: "German" },
   { code: "fr", label: "French" },
 ] as const;
+
+export const OFFLINE_BANNER_MESSAGE = "You're viewing sample data.";
+
+export const NOT_FOUND_COPY = {
+  title: "Page not found",
+  description:
+    "The page you requested does not exist or may have moved. Check the address or return to the workspace.",
+  homeLabel: "Go to home",
+  homeHref: "/",
+} as const;
+
+export const ERROR_PAGE_COPY = {
+  title: "Something went wrong",
+  description:
+    "An unexpected error occurred. You can try again or return to the home page while we investigate.",
+  retryLabel: "Try again",
+  homeLabel: "Go to home",
+  homeHref: "/",
+} as const;
