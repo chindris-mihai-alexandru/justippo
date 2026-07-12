@@ -1,0 +1,268 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import type { ChangeEvent, DragEvent, FormEvent } from "react";
+import { useDragAndDrop } from "./useDragAndDrop";
+import { useFileValidation } from "./useFileValidation";
+import { useUploadHistory } from "./useUploadHistory";
+import { useUploadState } from "./useUploadState";
+import {
+  UPLOAD_GDPR_CONSENT_LABEL,
+  UPLOAD_PREVIEW_CHAR_LIMIT,
+  UPLOAD_SAMPLE_RESULT,
+  type UploadHistoryItem,
+} from "@/data/mockData";
+import type { UploadResponse } from "@/lib/api-generated";
+import {
+  averageConfidence,
+  formatConfidencePercent,
+  getConfidenceBadgeVariant,
+  type ConfidenceBadgeVariant,
+} from "@/lib/upload-confidence";
+
+export type UploadViewState = "loading" | "success" | "error" | "empty";
+
+interface UseUploadViewOptions {
+  readonly forcedState?: UploadViewState;
+}
+
+interface UploadPageRow {
+  readonly page: number;
+  readonly confidenceLabel: string;
+  readonly confidenceVariant: ConfidenceBadgeVariant;
+  readonly previewText: string;
+}
+
+interface UseUploadViewResult {
+  readonly viewState: UploadViewState;
+  readonly result: UploadResponse | null;
+  readonly error: string | null;
+  readonly history: readonly UploadHistoryItem[];
+  readonly isDragging: boolean;
+  readonly file: File | null;
+  readonly fileError: string | null;
+  readonly gdprConsent: boolean;
+  readonly gdprConsentLabel: string;
+  readonly consentError: string | null;
+  readonly targetLang: string;
+  readonly canSubmit: boolean;
+  readonly previewLimit: number;
+  readonly previewNotice: string | null;
+  readonly averageConfidenceLabel: string;
+  readonly averageConfidenceVariant: ConfidenceBadgeVariant;
+  readonly pageRows: readonly UploadPageRow[];
+  readonly lowQualityWarning: string | null;
+  readonly setGdprConsent: (value: boolean) => void;
+  readonly setTargetLang: (value: string) => void;
+  readonly onDragEnter: (event: DragEvent<HTMLDivElement>) => void;
+  readonly onDragLeave: (event: DragEvent<HTMLDivElement>) => void;
+  readonly onDragOver: (event: DragEvent<HTMLDivElement>) => void;
+  readonly onDrop: (event: DragEvent<HTMLDivElement>) => void;
+  readonly onBrowseClick: () => void;
+  readonly onFileInputChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  readonly onReset: () => void;
+  readonly onClearFile: () => void;
+  readonly fileInputRef: RefObject<HTMLInputElement>;
+}
+
+const LOW_QUALITY_WARNING =
+  "Scan quality is below recommended thresholds — review extracted text carefully.";
+
+function buildPageRows(result: UploadResponse, previewLimit: number): readonly UploadPageRow[] {
+  return result.pages.map((page) => {
+    const confidence = page.confidence ?? 0;
+    const rawText = page.text ?? "";
+    const truncated = rawText.length > previewLimit;
+    const previewText = truncated ? `${rawText.slice(0, previewLimit)}…` : rawText;
+
+    return {
+      page: page.page,
+      confidenceLabel: page.confidence != null ? formatConfidencePercent(confidence) : "—",
+      confidenceVariant:
+        page.confidence != null ? getConfidenceBadgeVariant(confidence) : "warning",
+      previewText,
+    };
+  });
+}
+
+function buildPreviewNotice(result: UploadResponse, previewLimit: number): string | null {
+  const truncatedPages = result.pages.filter((page) => (page.text?.length ?? 0) > previewLimit).length;
+  if (truncatedPages === 0) {
+    return null;
+  }
+  return `Preview limited to first ${previewLimit} characters per page.`;
+}
+
+export function useUploadView({
+  forcedState,
+}: Readonly<UseUploadViewOptions> = {}): UseUploadViewResult {
+  const uploadState = useUploadState();
+  const drag = useDragAndDrop();
+  const { fileError, validate } = useFileValidation();
+  const { history, recordUpload } = useUploadHistory();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const lastRecordedDocIdRef = useRef<string | null>(null);
+
+  const [gdprConsent, setGdprConsent] = useState(false);
+  const [consentError, setConsentError] = useState<string | null>(null);
+  const [targetLang, setTargetLang] = useState("de");
+
+  const applyFile = useCallback(
+    (candidate: File) => {
+      if (validate(candidate)) {
+        drag.onFileSelect(candidate);
+      }
+    },
+    [drag, validate]
+  );
+
+  const onDrop = useCallback(
+    (event: DragEvent<HTMLDivElement>) => {
+      drag.onDrop(event);
+      const dropped = event.dataTransfer.files[0];
+      if (dropped) {
+        applyFile(dropped);
+      }
+    },
+    [applyFile, drag]
+  );
+
+  const onFileInputChange = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const selected = event.target.files?.[0];
+      if (selected) {
+        applyFile(selected);
+      }
+    },
+    [applyFile]
+  );
+
+  const onBrowseClick = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
+
+  const onSubmit = useCallback(
+    (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      if (!drag.file) {
+        return;
+      }
+      if (!gdprConsent) {
+        setConsentError("GDPR consent is required before uploading.");
+        return;
+      }
+      setConsentError(null);
+      uploadState.upload(drag.file, targetLang);
+    },
+    [drag.file, gdprConsent, targetLang, uploadState]
+  );
+
+  const onReset = useCallback(() => {
+    uploadState.reset();
+    drag.clearFile();
+    setConsentError(null);
+    setGdprConsent(false);
+    lastRecordedDocIdRef.current = null;
+  }, [drag, uploadState]);
+
+  const onClearFile = useCallback(() => {
+    drag.clearFile();
+    setConsentError(null);
+  }, [drag]);
+
+  useEffect(() => {
+    if (forcedState) {
+      return;
+    }
+    if (uploadState.status === "success" && uploadState.result && drag.file) {
+      if (lastRecordedDocIdRef.current !== uploadState.result.doc_id) {
+        recordUpload(drag.file.name, uploadState.result, targetLang);
+        lastRecordedDocIdRef.current = uploadState.result.doc_id;
+      }
+      return;
+    }
+    if (uploadState.status === "empty") {
+      lastRecordedDocIdRef.current = null;
+    }
+  }, [
+    forcedState,
+    uploadState.status,
+    uploadState.result,
+    drag.file,
+    targetLang,
+    recordUpload,
+  ]);
+
+  const liveViewState: UploadViewState =
+    uploadState.status === "empty" ? "empty" : uploadState.status;
+
+  const viewState = forcedState ?? liveViewState;
+  const result =
+    forcedState === "success" ? (UPLOAD_SAMPLE_RESULT as UploadResponse) : uploadState.result;
+  const error =
+    forcedState === "error"
+      ? "Upload could not be completed. Check your connection and try again."
+      : uploadState.error;
+
+  const successMetrics = useMemo(() => {
+    if (!result || viewState !== "success") {
+      return {
+        averageConfidenceLabel: "—",
+        averageConfidenceVariant: "warning" as ConfidenceBadgeVariant,
+        pageRows: [] as UploadPageRow[],
+        previewNotice: null as string | null,
+        lowQualityWarning: null as string | null,
+      };
+    }
+
+    const avg = averageConfidence(result.pages);
+    return {
+      averageConfidenceLabel: formatConfidencePercent(avg),
+      averageConfidenceVariant: getConfidenceBadgeVariant(avg),
+      pageRows: buildPageRows(result, UPLOAD_PREVIEW_CHAR_LIMIT),
+      previewNotice: buildPreviewNotice(result, UPLOAD_PREVIEW_CHAR_LIMIT),
+      lowQualityWarning: avg < 0.7 ? LOW_QUALITY_WARNING : null,
+    };
+  }, [result, viewState]);
+
+  const canSubmit = Boolean(drag.file && gdprConsent && !fileError);
+
+  return {
+    viewState,
+    result: viewState === "success" ? result : uploadState.result,
+    error,
+    history,
+    isDragging: drag.isDragging,
+    file: drag.file,
+    fileError,
+    gdprConsent,
+    gdprConsentLabel: UPLOAD_GDPR_CONSENT_LABEL,
+    consentError,
+    targetLang,
+    canSubmit,
+    previewLimit: UPLOAD_PREVIEW_CHAR_LIMIT,
+    previewNotice: successMetrics.previewNotice,
+    averageConfidenceLabel: successMetrics.averageConfidenceLabel,
+    averageConfidenceVariant: successMetrics.averageConfidenceVariant,
+    pageRows: successMetrics.pageRows,
+    lowQualityWarning: successMetrics.lowQualityWarning,
+    setGdprConsent: (value: boolean) => {
+      setGdprConsent(value);
+      if (value) {
+        setConsentError(null);
+      }
+    },
+    setTargetLang,
+    onDragEnter: drag.onDragEnter,
+    onDragLeave: drag.onDragLeave,
+    onDragOver: drag.onDragOver,
+    onDrop,
+    onBrowseClick,
+    onFileInputChange,
+    onSubmit,
+    onReset,
+    onClearFile,
+    fileInputRef,
+  };
+}
