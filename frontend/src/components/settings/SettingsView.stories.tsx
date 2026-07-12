@@ -10,4 +10,7 @@ const meta: Meta<typeof SettingsView> = {
 export default meta;
 type Story = StoryObj<typeof SettingsView>;
 
-export const Default: Story = {};
+export const Success: Story = { args: { forcedState: "success" } };
+export const Loading: Story = { args: { forcedState: "loading" } };
+export const Empty: Story = { args: { forcedState: "empty" } };
+export const Error: Story = { args: { forcedState: "error" } };
