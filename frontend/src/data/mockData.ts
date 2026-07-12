@@ -316,6 +316,13 @@ export const UPLOAD_GDPR_CONSENT_LABEL =
 
 export const TRANSLATION_SAMPLE_FILENAME = "residence-permit-application.pdf";
 
+export const TRANSLATION_ERROR_COPY = {
+  unavailable: "Translation could not be completed. Check your connection and try again.",
+} as const;
+
+export const TRANSLATION_TRUNCATION_NOTICE =
+  "Preview limited to the first pages of this document.";
+
 export const TRANSLATION_SAMPLE_SOURCE_PAGES = [
   {
     page: 1,
