@@ -641,12 +641,9 @@ class OCRService:
 
     async def detect_language(self, text_sample: str) -> str:
         """Detect the primary language of a text sample (returns ISO 639-1 code)."""
-        try:
-            from langdetect import detect
+        from app.core.lang_detect import detect_language
 
-            return str(detect(text_sample))
-        except Exception:
-            return "en"  # fallback default
+        return detect_language(text_sample, default="en")
 
 
 # ---------------------------------------------------------------------------

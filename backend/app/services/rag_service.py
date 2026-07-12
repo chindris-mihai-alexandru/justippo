@@ -133,12 +133,9 @@ class RAGService:
             SearchResult with grounded answer and source citations
         """
         if not language:
-            try:
-                from langdetect import detect
+            from app.core.lang_detect import detect_language
 
-                language = detect(query)
-            except Exception:
-                language = "en"
+            language = detect_language(query, default="en")
 
         rag = HindsightRAGService()
         results = await rag.query(q=query, top_k=top_k, lang=language)

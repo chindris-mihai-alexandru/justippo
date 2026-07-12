@@ -22,6 +22,7 @@ import httpx
 from pydantic import BaseModel, Field
 
 from app.core.config import settings
+from app.core.lang_detect import detect_language
 from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_gateway_url
 
 logger = logging.getLogger(__name__)
@@ -282,14 +283,7 @@ def _settings_str(name: str, default: str = "") -> str:
 
 def _detect_language_fallback(text: str) -> str:
     """Tiny dependency-free EN/DE/FR fallback for disabled/unavailable propella."""
-    sample = f" {text[:4000].lower()} "
-    if re.search(r"\b(der|die|das|und|nicht|eine|einen|aufenthalt|bescheinigung)\b", sample):
-        return "de"
-    if re.search(r"\b(le|la|les|des|une|pour|avec|séjour|attestation)\b", sample):
-        return "fr"
-    if re.search(r"\b(the|and|of|to|certificate|permit|application)\b", sample):
-        return "en"
-    return "und"
+    return detect_language(text)
 
 
 def default_classification(text: str = "") -> DocumentClassification:

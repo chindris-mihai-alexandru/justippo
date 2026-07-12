@@ -22,7 +22,6 @@ dependencies = [
     "passlib",
     "sqlmodel",
     "aiosqlite",
-    "langdetect>=1.0.9",
 ]
 
 [project.optional-dependencies]

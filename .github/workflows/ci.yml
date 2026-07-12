@@ -613,8 +613,16 @@ jobs:
         run: |
           rm -rf backend/.venv-workers backend/python_modules
           (cd backend && uv run --group workers pywrangler deploy) &
+          BACKEND_PID=$!
           (cd worker && npx wrangler deploy --env production) &
-          wait
+          PROXY_PID=$!
+          # Capture each deploy's exit code independently. A bare `wait` returns
+          # only the LAST job's status, which previously masked a failed backend
+          # deploy behind a successful proxy deploy (stale API Worker shipped green).
+          FAIL=0
+          wait "$BACKEND_PID" || { echo "::error title=Backend deploy failed::pywrangler deploy (evidence-eu-api) exited non-zero"; FAIL=1; }
+          wait "$PROXY_PID"   || { echo "::error title=Proxy deploy failed::wrangler deploy (evidence-eu-worker) exited non-zero"; FAIL=1; }
+          exit $FAIL
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
