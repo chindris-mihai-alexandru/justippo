@@ -1,1 +1,0 @@
-export { MatrixLoginModal } from "./MatrixLoginModal";

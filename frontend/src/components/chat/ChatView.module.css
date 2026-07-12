@@ -1,3 +1,50 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--stitch-spacing-sm);
+  margin-bottom: var(--stitch-spacing-md);
+}
+
+.emptyState,
+.errorState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--stitch-spacing-md);
+  padding: var(--stitch-spacing-xl);
+  text-align: center;
+}
+
+.emptyText,
+.errorText {
+  margin: 0;
+  color: var(--stitch-on-surface-variant);
+  font-size: var(--stitch-text-base);
+}
+
+.inputLabel {
+  display: block;
+  margin-bottom: var(--stitch-spacing-xs);
+  font-size: var(--stitch-text-sm);
+  font-weight: 700;
+  color: var(--stitch-on-surface);
+  text-align: left;
+}
+
+.chatInput {
+  width: 100%;
+  padding: var(--stitch-spacing-xs) var(--stitch-spacing-sm);
+  margin-bottom: var(--stitch-spacing-sm);
+  font-size: var(--stitch-text-base);
+  font-family: var(--stitch-font-sans);
+  color: var(--stitch-on-surface);
+  background-color: var(--stitch-surface-container-lowest);
+  border: 1px solid var(--stitch-outline-variant);
+  border-radius: var(--stitch-radius-xl);
+}
+
 .container {
   max-width: 720px;
   margin: 0 auto;
