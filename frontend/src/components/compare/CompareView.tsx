@@ -2,17 +2,32 @@
 
 import { GitCompare } from "lucide-react";
 import styles from "./CompareView.module.css";
-import { useCompareView } from "@/hooks/useCompareView";
+import { useCompareView, type CompareViewState } from "@/hooks/useCompareView";
 import { Badge, Button, Skeleton, SkeletonText } from "@/components/atoms";
 
 interface CompareViewProps {
   readonly className?: string;
+  readonly forcedState?: CompareViewState;
 }
 
-export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
-  const { status, blocks, reset } = useCompareView();
+const BLOCK_LABELS = {
+  unchanged: "Unchanged",
+  added: "Added",
+  removed: "Removed",
+  modified: "Modified",
+} as const;
 
-  if (status === "loading") {
+function blockBadgeVariant(type: keyof typeof BLOCK_LABELS) {
+  if (type === "unchanged") return "default";
+  if (type === "added") return "success";
+  if (type === "removed") return "error";
+  return "warning";
+}
+
+export function CompareView({ className = "", forcedState }: Readonly<CompareViewProps>) {
+  const compare = useCompareView({ forcedState });
+
+  if (compare.viewState === "loading") {
     return (
       <div className={`${styles.container} ${className}`}>
         <Skeleton height="1.5rem" width="240px" />
@@ -28,45 +43,46 @@ export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
     );
   }
 
-  if (status === "error") {
+  if (compare.viewState === "error") {
     return (
       <div className={`${styles.container} ${className}`}>
         <div className={styles.centerState} role="alert">
-          <h1 className={styles.heading}>Compare Documents</h1>
-          <p className={styles.stateText}>Comparison failed. Please try again.</p>
-          <Button variant="primary" onClick={reset}>
-            Try Again
+          <h1 className={styles.heading}>Compare documents</h1>
+          <p className={styles.stateText} data-testid="compare-error">
+            {compare.error}
+          </p>
+          <Button variant="primary" onClick={compare.reset}>
+            Try again
           </Button>
         </div>
       </div>
     );
   }
 
-  if (status === "success" && blocks.length > 0) {
+  if (compare.viewState === "success" && compare.blocks.length > 0) {
     return (
       <div className={`${styles.container} ${className}`}>
-        <h1 className={styles.heading}>Document Comparison</h1>
+        <div className={styles.header}>
+          <h1 className={styles.heading}>Document comparison</h1>
+          {compare.filename && (
+            <p className={styles.filename} data-testid="compare-filename">
+              {compare.filename}
+            </p>
+          )}
+        </div>
         <div className={styles.diffList}>
-          {blocks.map((block, i) => (
+          {compare.blocks.map((block, index) => (
             <div
-              key={i}
+              key={index}
               className={`${styles.block} ${styles[block.type]}`}
               data-testid="compare-block"
               tabIndex={0}
             >
               <Badge
-                variant={
-                  block.type === "unchanged"
-                    ? "default"
-                    : block.type === "added"
-                      ? "success"
-                      : block.type === "removed"
-                        ? "error"
-                        : "warning"
-                }
+                variant={blockBadgeVariant(block.type)}
                 data-testid={`compare-badge-${block.type}`}
               >
-                {block.type}
+                {BLOCK_LABELS[block.type]}
               </Badge>
               <p className={styles.blockText}>{block.sourceText}</p>
               {block.targetText && <p className={styles.targetText}>{block.targetText}</p>}
@@ -80,7 +96,7 @@ export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
   return (
     <div className={`${styles.container} ${className}`}>
       <div className={styles.centerState}>
-        <h1 className={styles.heading}>Compare Documents</h1>
+        <h1 className={styles.heading}>Compare documents</h1>
         <div className={styles.emptyIcon} aria-hidden="true">
           <GitCompare size="1em" strokeWidth={1.5} />
         </div>
