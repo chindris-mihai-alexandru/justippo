@@ -10,9 +10,7 @@ interface SettingsViewProps {
   readonly forcedState?: SettingsViewState;
 }
 
-function SettingsPanel({
-  settings,
-}: Readonly<{ settings: ReturnType<typeof useSettingsView> }>) {
+function SettingsPanel({ settings }: Readonly<{ settings: ReturnType<typeof useSettingsView> }>) {
   if (!settings.activeSection) {
     return (
       <div className={styles.centerState}>
@@ -40,9 +38,7 @@ function SettingsPanel({
               id="settings-language"
               data-testid="settings-language"
               value={settings.language}
-              onChange={(event) =>
-                settings.setLanguage(event.target.value as "en" | "de" | "fr")
-              }
+              onChange={(event) => settings.setLanguage(event.target.value as "en" | "de" | "fr")}
               className={styles.select}
             >
               {settings.languageOptions.map((option) => (
@@ -89,8 +85,8 @@ function SettingsPanel({
       <div className={styles.panel}>
         <h2 className={styles.panelTitle}>Compliance & governance</h2>
         <p className={styles.panelDescription}>
-          EvidenceEU is audited across eight GDPR and security domains. All domains must remain in
-          a passing state for production use.
+          EvidenceEU is audited across eight GDPR and security domains. All domains must remain in a
+          passing state for production use.
         </p>
 
         <ul className={styles.domainList} data-testid="settings-gdpr-domains">

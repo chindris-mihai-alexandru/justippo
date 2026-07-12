@@ -82,10 +82,7 @@ export function useSettingsView({
     void changeLanguage(settingsState.settings.language);
 
     try {
-      window.localStorage.setItem(
-        "evidenceeu_accessibility",
-        JSON.stringify({ reducedMotion })
-      );
+      window.localStorage.setItem("evidenceeu_accessibility", JSON.stringify({ reducedMotion }));
       document.documentElement.classList.toggle("reduce-motion", reducedMotion);
     } catch {
       // localStorage unavailable — preferences stay in memory for this session.
@@ -102,8 +99,7 @@ export function useSettingsView({
 
   return useMemo(() => {
     if (forcedState) {
-      const forcedSection: SettingsSectionId | null =
-        forcedState === "empty" ? null : "compliance";
+      const forcedSection: SettingsSectionId | null = forcedState === "empty" ? null : "compliance";
 
       return {
         viewState: forcedState,

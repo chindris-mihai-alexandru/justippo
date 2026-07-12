@@ -36,8 +36,7 @@ export function useSearch(): SearchState {
   const mountedRef = useRef(true);
 
   const fallbackResults = fallbackData?.search;
-  const useFallback =
-    isDemoMode && Array.isArray(fallbackResults) && fallbackResults.length > 0;
+  const useFallback = isDemoMode && Array.isArray(fallbackResults) && fallbackResults.length > 0;
 
   useEffect(() => {
     mountedRef.current = true;

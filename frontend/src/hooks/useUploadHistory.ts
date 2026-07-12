@@ -7,11 +7,7 @@ import { averageConfidence } from "@/lib/upload-confidence";
 
 interface UseUploadHistoryResult {
   readonly history: readonly UploadHistoryItem[];
-  readonly recordUpload: (
-    filename: string,
-    result: UploadResponse,
-    targetLang: string
-  ) => void;
+  readonly recordUpload: (filename: string, result: UploadResponse, targetLang: string) => void;
 }
 
 export function useUploadHistory(): UseUploadHistoryResult {

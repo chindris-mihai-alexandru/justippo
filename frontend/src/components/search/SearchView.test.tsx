@@ -35,9 +35,7 @@ describe("SearchView", () => {
 
   it("shows public corpus badge", () => {
     render(<SearchView forcedState="empty" />);
-    expect(screen.getByTestId("search-corpus-badge")).toHaveTextContent(
-      "Public corpus — EUR-Lex"
-    );
+    expect(screen.getByTestId("search-corpus-badge")).toHaveTextContent("Public corpus — EUR-Lex");
   });
 
   it("shows empty state text", () => {
