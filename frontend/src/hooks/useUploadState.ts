@@ -34,6 +34,19 @@ export function useUploadState(): UploadState {
       if (mountedRef.current) {
         setResult(res);
         setStatus("success");
+        try {
+          sessionStorage.setItem(
+            "evidence-eu-document-data",
+            JSON.stringify({
+              filename: file.name,
+              sourcePages: res.pages.map((p) => ({ page: p.page, text: p.text })),
+              documentId: res.doc_id,
+              sourceLang: res.classification?.language_code || "en",
+            })
+          );
+        } catch (e) {
+          console.error("Failed to save document data", e);
+        }
       }
     } catch (err) {
       if (mountedRef.current) {

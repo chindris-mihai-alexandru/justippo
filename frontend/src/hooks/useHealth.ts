@@ -74,6 +74,7 @@ export function useHealth(): HealthState {
 
     return () => {
       cancelledRef.current = true;
+      attempted.current = false;
     };
   }, [runCheck]);
 
