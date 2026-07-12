@@ -191,17 +191,29 @@ export const PUBLIC_CORPUS_DOCUMENTS: readonly PublicCorpusDocument[] = [
   },
 ] as const;
 
+/** Seeded query for capstone demo — guaranteed results on live deploy (§1.4). */
+export const SEARCH_SEEDED_QUERY = "residence permit extension Germany";
+
+export const SEARCH_ERROR_COPY = {
+  unavailable: "Search is temporarily unavailable — please try again.",
+  retrying: "Search is temporarily unavailable — retrying…",
+} as const;
+
 export const SEARCH_SAMPLE_RESULTS = [
   {
-    id: "result-1",
-    text: "A residence permit shall be extended if the conditions for its issuance continue to be met and there is no reason to assume that the purpose of stay has changed.",
-    type: "regulation",
+    id: "chunk-demo-001",
+    text: "Die Verlängerung eines Aufenthaltstitels richtet sich nach §8 AufenthG. Der Antrag muss mindestens 6 Wochen vor Ablauf der Gültigkeit gestellt werden.",
+    type: "world",
+    chunk_id: "chunk-demo-001",
+    entities: ["Aufenthaltstitel", "§8 AufenthG"],
     rank: 1,
   },
   {
-    id: "result-2",
-    text: "The application for extension must be submitted at least six weeks before the permit expires at the competent foreigners authority.",
-    type: "guidance",
+    id: "chunk-demo-002",
+    text: "Section 18 of the German Residence Act (Aufenthaltsgesetz) grants residence permits for qualified professional employment. Holders are entitled to work without a separate work permit.",
+    type: "world",
+    chunk_id: "chunk-demo-002",
+    entities: ["Aufenthaltsgesetz", "Section 18"],
     rank: 2,
   },
 ] as const;
