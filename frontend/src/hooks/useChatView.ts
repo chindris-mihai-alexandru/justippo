@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { CHAT_EMPTY_PROMPT, CHAT_MESSAGES } from "@/data/mockData";
+import { useAuth } from "@/context/AuthContext";
+import { CHAT_AUTH_PROMPT, CHAT_EMPTY_PROMPT, CHAT_MESSAGES } from "@/data/mockData";
 
 export type ChatViewState = "loading" | "success" | "error" | "empty";
 
@@ -21,7 +22,11 @@ interface UseChatViewResult {
   readonly heading: string;
   readonly corpusLabel: string;
   readonly placeholder: string;
-  readonly signInPrompt: string;
+  readonly isAuthenticated: boolean;
+  readonly isInputEnabled: boolean;
+  readonly showSignInPrompt: boolean;
+  readonly inputHint: string | null;
+  readonly emptyText: string;
   readonly messages: readonly ChatMessage[];
   readonly errorMessage: string | null;
 }
@@ -29,14 +34,22 @@ interface UseChatViewResult {
 export function useChatView({
   forcedState,
 }: Readonly<UseChatViewOptions> = {}): UseChatViewResult {
+  const { isAuthenticated } = useAuth();
   const viewState: ChatViewState = forcedState ?? "success";
 
   return useMemo(() => {
+    const prompt = isAuthenticated ? CHAT_AUTH_PROMPT : CHAT_EMPTY_PROMPT;
     const base = {
-      heading: CHAT_EMPTY_PROMPT.heading,
-      corpusLabel: CHAT_EMPTY_PROMPT.corpusLabel,
-      placeholder: CHAT_EMPTY_PROMPT.placeholder,
-      signInPrompt: CHAT_EMPTY_PROMPT.signInPrompt,
+      heading: prompt.heading,
+      corpusLabel: prompt.corpusLabel,
+      placeholder: prompt.placeholder,
+      isAuthenticated,
+      isInputEnabled: isAuthenticated,
+      showSignInPrompt: !isAuthenticated,
+      inputHint: isAuthenticated ? CHAT_AUTH_PROMPT.inputHint : null,
+      emptyText: isAuthenticated
+        ? "Ask a question about your uploaded documents or EU legal sources."
+        : "Ask a question about EU regulations, directives, or cross-border legal requirements.",
     };
 
     if (viewState === "loading") {
@@ -69,8 +82,8 @@ export function useChatView({
     return {
       ...base,
       viewState,
-      messages: CHAT_MESSAGES,
+      messages: isAuthenticated || viewState === "success" ? CHAT_MESSAGES : [],
       errorMessage: null,
     };
-  }, [viewState]);
+  }, [viewState, isAuthenticated]);
 }
