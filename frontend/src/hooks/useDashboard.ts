@@ -1,8 +1,12 @@
 "use client";
 
 import { useMemo } from "react";
-import { useDemo } from "@/context/DemoContext";
-import { MOCK_ACTIVITY } from "@/data/mockData";
+import { useOfflineMode } from "@/context/OfflineModeContext";
+import {
+  DASHBOARD_ERROR_COPY,
+  DASHBOARD_STATUS_BADGES,
+  MOCK_ACTIVITY,
+} from "@/data/mockData";
 import type { ActivityItem } from "@/data/mockData";
 
 export type DashboardViewState = "loading" | "success" | "error" | "empty";
@@ -28,15 +32,19 @@ interface UseDashboardResult {
 export function useDashboard({
   forcedState,
 }: Readonly<UseDashboardOptions> = {}): UseDashboardResult {
-  const { status, retry } = useDemo();
+  const { status, retry } = useOfflineMode();
 
   return useMemo(() => {
     if (forcedState) {
       const forcedCards: readonly DashboardStatusCard[] =
         forcedState === "success" || forcedState === "empty"
           ? [
-              { label: "API", badgeText: "Online", badgeVariant: "success" },
-              { label: "Languages", badgeText: "EN · DE · FR", badgeVariant: "info" },
+              { label: "API", badgeText: DASHBOARD_STATUS_BADGES.online, badgeVariant: "success" },
+              {
+                label: "Languages",
+                badgeText: DASHBOARD_STATUS_BADGES.languages,
+                badgeVariant: "info",
+              },
             ]
           : [];
 
@@ -44,10 +52,7 @@ export function useDashboard({
         viewState: forcedState,
         statusCards: forcedCards,
         activity: forcedState === "empty" ? [] : MOCK_ACTIVITY,
-        errorMessage:
-          forcedState === "error"
-            ? "Unable to load dashboard data. Please try again."
-            : null,
+        errorMessage: forcedState === "error" ? DASHBOARD_ERROR_COPY.unavailable : null,
         retry,
       };
     }
@@ -67,7 +72,7 @@ export function useDashboard({
         viewState: "error" as const,
         statusCards: [],
         activity: [],
-        errorMessage: "Unable to load dashboard data. Please try again.",
+        errorMessage: DASHBOARD_ERROR_COPY.unavailable,
         retry,
       };
     }
@@ -80,10 +85,15 @@ export function useDashboard({
       statusCards: [
         {
           label: "API",
-          badgeText: status === "healthy" ? "Online" : "Sample data",
+          badgeText:
+            status === "healthy" ? DASHBOARD_STATUS_BADGES.online : DASHBOARD_STATUS_BADGES.sample,
           badgeVariant: status === "healthy" ? "success" : "warning",
         },
-        { label: "Languages", badgeText: "EN · DE · FR", badgeVariant: "info" },
+        {
+          label: "Languages",
+          badgeText: DASHBOARD_STATUS_BADGES.languages,
+          badgeVariant: "info",
+        },
       ],
       activity,
       errorMessage: null,

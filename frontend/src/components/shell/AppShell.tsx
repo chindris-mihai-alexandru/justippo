@@ -5,7 +5,7 @@ import { AnonymousLayout, AuthenticatedLayout } from "@/components/layouts";
 import { OfflineBanner } from "@/components/system";
 import { shouldUseAnonymousLayout } from "@/lib/anonymous-routes";
 import { useAuth } from "@/context/AuthContext";
-import { useDemo } from "@/context/DemoContext";
+import { useOfflineMode } from "@/context/OfflineModeContext";
 
 interface AppShellProps {
   readonly children: React.ReactNode;
@@ -14,11 +14,11 @@ interface AppShellProps {
 export function AppShell({ children }: Readonly<AppShellProps>) {
   const pathname = usePathname();
   const { isAuthenticated } = useAuth();
-  const { isDemoMode } = useDemo();
+  const { isOfflineMode } = useOfflineMode();
 
   const content = (
     <>
-      {isDemoMode && <OfflineBanner />}
+      {isOfflineMode && <OfflineBanner />}
       {children}
     </>
   );

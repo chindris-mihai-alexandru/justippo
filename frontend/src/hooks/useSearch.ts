@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { useDemo } from "@/context/DemoContext";
+import { useOfflineMode } from "@/context/OfflineModeContext";
 import type { SearchSSEEvent } from "@/lib/api-generated";
 import { useSearchSSE } from "./useSearchSSE";
 
@@ -24,7 +24,7 @@ const DEMO_STREAM_DELAY_MS = 300;
  * when sample-data mode is active (§1.5 — search always returns results offline).
  */
 export function useSearch(): SearchState {
-  const { isDemoMode, fallbackData } = useDemo();
+  const { isOfflineMode, fallbackData } = useOfflineMode();
   const live = useSearchSSE();
 
   const [demoResults, setDemoResults] = useState<SSEResult[]>([]);
@@ -37,7 +37,7 @@ export function useSearch(): SearchState {
 
   const fallbackResults = fallbackData?.search;
   const useFallback =
-    isDemoMode && Array.isArray(fallbackResults) && fallbackResults.length > 0;
+    isOfflineMode && Array.isArray(fallbackResults) && fallbackResults.length > 0;
 
   useEffect(() => {
     mountedRef.current = true;
