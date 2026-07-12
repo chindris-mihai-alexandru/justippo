@@ -3,6 +3,7 @@
 import styles from "./DashboardView.module.css";
 import { useDashboard, type DashboardViewState } from "@/hooks/useDashboard";
 import { Badge, Button, Skeleton, SkeletonCard } from "@/components/atoms";
+import { FileText, Mail, Search, Upload } from "lucide-react";
 
 interface DashboardViewProps {
   readonly className?: string;
@@ -53,7 +54,8 @@ export function DashboardView({ className = "", forcedState }: Readonly<Dashboar
 
       {dashboard.viewState === "empty" && (
         <div className={styles.emptyState}>
-          <p className={styles.emptyText}>No recent activity yet.</p>
+          <Upload aria-hidden="true" />
+          <p className={styles.emptyText}>Upload your first document to get started.</p>
           <a href="/upload" className={styles.emptyAction}>
             Upload your first document
           </a>
@@ -62,6 +64,64 @@ export function DashboardView({ className = "", forcedState }: Readonly<Dashboar
 
       {dashboard.viewState === "success" && (
         <>
+          <section className={styles.statsGrid} aria-label="Workspace statistics">
+            {dashboard.stats.map((stat) => (
+              <div key={stat.label} className={styles.statCard}>
+                <strong>{stat.value}</strong>
+                <span>{stat.label}</span>
+              </div>
+            ))}
+          </section>
+
+          <section className={styles.quickSection}>
+            <h2 className={styles.sectionTitle}>Quick actions</h2>
+            <div className={styles.quickGrid}>
+              <a href="/upload" className={styles.quickAction}>
+                <Upload aria-hidden="true" />
+                Upload document
+              </a>
+              <a href="/search" className={styles.quickAction}>
+                <Search aria-hidden="true" />
+                Search
+              </a>
+              <a href="/exchange" className={styles.quickAction}>
+                <Mail aria-hidden="true" />
+                Exchange
+              </a>
+            </div>
+          </section>
+
+          <section className={styles.documentsSection}>
+            <h2 className={styles.sectionTitle}>Recent documents</h2>
+            <div className={styles.documentGrid}>
+              {dashboard.documents.map((document) => (
+                <a
+                  key={document.id}
+                  href={`/viewer/${document.id}`}
+                  className={styles.documentCard}
+                >
+                  <FileText aria-hidden="true" />
+                  <strong>{document.name}</strong>
+                  <Badge variant="info">{document.languagePair}</Badge>
+                  <span>{document.date}</span>
+                </a>
+              ))}
+            </div>
+          </section>
+
+          <section className={styles.searchesSection}>
+            <h2 className={styles.sectionTitle}>Recent searches</h2>
+            <ul className={styles.activityList}>
+              {dashboard.searches.map((search) => (
+                <li key={search.id} className={styles.activityItem}>
+                  <Search aria-hidden="true" />
+                  <span className={styles.document}>{search.query}</span>
+                  <span className={styles.time}>{search.time}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+
           <section className={styles.statusSection}>
             <h2 className={styles.sectionTitle}>System Status</h2>
             <div className={styles.statusGrid}>

@@ -10,6 +10,7 @@
     "start": "next start",
     "lint": "eslint src --ext .ts,.tsx",
     "typecheck": "tsc --noEmit",
+    "generate:api": "openapi-ts --input src/lib/openapi.json --output src/lib/api-generated/schema --client @hey-api/client-fetch",
     "format": "prettier --write src",
     "test:storybook": "test-storybook -c .storybook",
     "test": "vitest run",
@@ -37,6 +38,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.12.1",
+    "@hey-api/openapi-ts": "^0.99.0",
     "@playwright/test": "^1.44.0",
     "@storybook/addon-a11y": "8.6.14",
     "@storybook/addon-essentials": "8.6.14",

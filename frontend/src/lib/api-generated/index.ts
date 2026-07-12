@@ -6,66 +6,55 @@
  */
 
 import { API_BASE } from "@/lib/config";
+import { client as generatedClient } from "./schema/client.gen";
+import type {
+  DocumentClassification as GeneratedDocumentClassification,
+  DocumentUploadResponse,
+  HealthStatus as GeneratedHealthStatus,
+  LivenessStatus as GeneratedLivenessStatus,
+  PipelineStatus as GeneratedPipelineStatus,
+  SearchRequest as GeneratedSearchRequest,
+  SearchResult as GeneratedSearchResult,
+  TranslationRequest as GeneratedTranslationRequest,
+  TranslationResponse as GeneratedTranslationResponse,
+} from "./schema";
 
 const GDPR_HEADERS = { "X-GDPR-Consent": "demo" } as const;
 
+generatedClient.setConfig({ baseUrl: API_BASE });
+
 // ─── Types ──────────────────────────────────────────────────────────────────
 
-export interface OCRPage {
+export interface PageResult {
   readonly page: number;
   readonly text: string;
   readonly confidence: number | null;
 }
+
+export type OCRPage = PageResult;
 
 export interface TranslatedPage {
   readonly page: number;
   readonly text: string;
 }
 
-export interface UploadResponse {
-  readonly doc_id: string;
-  readonly status: string;
-  readonly ephemeral: boolean;
-  readonly page_count: number;
-  readonly pages: readonly OCRPage[];
-  readonly classification: DocumentClassification;
-}
+export type UploadResponse = Omit<DocumentUploadResponse, "pages"> & {
+  readonly pages: readonly PageResult[];
+};
 
-export interface DocumentClassification {
-  readonly document_type: string;
-  readonly language_code: string;
-  readonly quality_score: number;
-  readonly confidence: number;
-}
+export type DocumentClassification = GeneratedDocumentClassification;
 
-export interface TranslateRequest {
-  readonly document_id: string;
-  readonly source_language?: string;
-  readonly target_language: "en" | "de" | "fr";
-  readonly preserve_layout?: boolean;
-  readonly pages?: readonly { page: number; text: string }[];
-}
+export type TranslateRequest = Omit<GeneratedTranslationRequest, "pages"> & {
+  readonly pages?: readonly { readonly page: number; readonly text: string }[];
+};
 
-export interface TranslateResponse {
-  readonly job_id: string;
-  readonly status: string;
+export type TranslateResponse = Omit<GeneratedTranslationResponse, "translated_pages"> & {
   readonly translated_pages?: readonly TranslatedPage[];
-  readonly error?: string | null;
-}
+};
 
-export interface SearchRequest {
-  readonly query: string;
-  readonly language?: string;
-  readonly document_types?: readonly string[];
-  readonly max_results?: number;
-}
-
-export interface SearchResult {
-  readonly answer: string;
-  readonly sources: readonly Record<string, string>[];
-  readonly query_language: string;
-  readonly result_languages: readonly string[];
-}
+export type SearchRequest = GeneratedSearchRequest;
+export type SearchResult = GeneratedSearchResult;
+export type SearchResponse = GeneratedSearchResult;
 
 export interface SearchSSEEvent {
   readonly id: string;
@@ -91,21 +80,10 @@ export interface DemoFallbackData {
   readonly search?: readonly SearchSSEEvent[];
 }
 
-export interface HealthStatus {
-  readonly status: string;
-  readonly version: string;
-  readonly dependencies: Record<string, string>;
-}
-
-export interface LivenessStatus {
-  readonly status: string;
-  readonly version: string;
-  readonly sprint: number;
-}
-
-export interface PipelineStatus {
-  readonly [key: string]: unknown;
-}
+export type HealthStatus = GeneratedHealthStatus;
+export type HealthResponse = GeneratedLivenessStatus;
+export type LivenessStatus = GeneratedLivenessStatus;
+export type PipelineStatus = GeneratedPipelineStatus;
 
 // ─── Client Functions ───────────────────────────────────────────────────────
 
@@ -221,7 +199,7 @@ export function searchStream(query: string, headers?: Record<string, string>): E
   return es;
 }
 
-export async function checkHealth(headers?: Record<string, string>): Promise<HealthStatus> {
+export async function checkHealth(headers?: Record<string, string>): Promise<HealthResponse> {
   const res = await fetch(`${API_BASE}/api/v1/health/`, {
     signal: AbortSignal.timeout(5000),
     headers: { ...headers },

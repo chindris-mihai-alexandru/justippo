@@ -19,7 +19,8 @@
   width: 260px;
   height: 100dvh;
   padding: var(--stitch-spacing-xl) var(--stitch-spacing-md);
-  background-color: var(--stitch-surface-container-lowest);
+  background: var(--stitch-glass-bg);
+  backdrop-filter: blur(var(--stitch-blur-md));
   border-right: 1px solid var(--stitch-outline-variant);
   transform: translateX(-100%);
   visibility: hidden;
@@ -27,6 +28,13 @@
   transition:
     transform var(--stitch-transition-base),
     visibility var(--stitch-transition-base);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .sidebar {
+    background: var(--stitch-surface);
+    backdrop-filter: none;
+  }
 }
 
 .sidebar.open {

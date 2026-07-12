@@ -65,6 +65,49 @@
   margin: 0 auto;
   padding: var(--stitch-spacing-lg) 0;
 }
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(180px, 240px) minmax(0, 720px);
+  gap: var(--stitch-spacing-lg);
+  justify-content: center;
+}
+.contextPanel {
+  padding: var(--stitch-spacing-md);
+  background: var(--stitch-surface-container-lowest);
+  border: 1px solid var(--stitch-outline-variant);
+  border-radius: var(--stitch-radius-xl);
+  align-self: start;
+}
+.contextPanel h2 {
+  margin: 0 0 var(--stitch-spacing-md);
+  font-size: var(--stitch-text-md);
+}
+.contextPanel label {
+  display: block;
+  font-size: var(--stitch-text-xs);
+  margin-bottom: var(--stitch-spacing-xs);
+}
+.contextSelect {
+  width: 100%;
+  padding: var(--stitch-spacing-xs);
+  border: 1px solid var(--stitch-outline-variant);
+  border-radius: var(--stitch-radius-xl);
+  background: var(--stitch-surface);
+  color: var(--stitch-on-surface);
+}
+.contextItem {
+  display: flex;
+  align-items: center;
+  gap: var(--stitch-spacing-xs);
+  margin-top: var(--stitch-spacing-sm);
+  font-size: var(--stitch-text-xs);
+  color: var(--stitch-on-surface-variant);
+}
+@media (max-width: 767px) {
+  .workspace {
+    grid-template-columns: 1fr;
+  }
+}
 
 .heading {
   font-size: 1.5rem;

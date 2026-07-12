@@ -10,14 +10,68 @@
   margin: 0 0 var(--stitch-spacing-lg);
 }
 
-.demoBanner {
-  padding: var(--stitch-spacing-sm) var(--stitch-spacing-md);
-  background-color: var(--stitch-warning);
-  color: var(--stitch-on-surface);
+.statsGrid,
+.quickGrid,
+.documentGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--stitch-spacing-md);
+  margin-bottom: var(--stitch-spacing-xl);
+}
+.statCard,
+.documentCard,
+.quickAction {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stitch-spacing-xs);
+  padding: var(--stitch-spacing-md);
+  background: var(--stitch-surface-container-lowest);
+  border: 1px solid var(--stitch-outline-variant);
   border-radius: var(--stitch-radius-xl);
-  font-size: var(--stitch-text-sm);
-  font-weight: var(--stitch-weight-medium);
-  margin-bottom: var(--stitch-spacing-lg);
+  color: var(--stitch-on-surface);
+  text-decoration: none;
+}
+.statCard strong {
+  font-size: var(--stitch-text-xl);
+  color: var(--stitch-primary);
+}
+.statCard span,
+.documentCard span {
+  color: var(--stitch-on-surface-variant);
+  font-size: var(--stitch-text-xs);
+}
+.quickAction {
+  flex-direction: row;
+  align-items: center;
+  font-weight: var(--stitch-weight-semibold);
+}
+.quickAction:hover,
+.documentCard:hover {
+  border-color: var(--stitch-primary);
+}
+.quickSection,
+.documentsSection,
+.searchesSection {
+  margin-bottom: var(--stitch-spacing-xl);
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--stitch-spacing-md);
+  padding: var(--stitch-spacing-xl);
+  text-align: center;
+}
+
+.emptyAction {
+  color: var(--stitch-primary);
+  font-weight: var(--stitch-weight-semibold);
+  text-decoration: none;
+}
+
+.emptyAction:hover {
+  text-decoration: underline;
 }
 
 .sampleBanner {

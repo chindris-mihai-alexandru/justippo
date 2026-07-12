@@ -10,12 +10,12 @@ import type { Page } from "@playwright/test";
 
 const SEARCH_RESULT = {
   answer:
-    "EU Directive 2011/24 grants patients the right to receive healthcare in any EU member state.",
+    "Section 8 of the German Residence Act governs residence permit extensions.",
   sources: [
     {
-      title: "Directive 2011/24/EU on patients' rights in cross-border healthcare",
-      url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32011L0024",
-      excerpt: "The directive facilitates access to safe and high-quality cross-border healthcare.",
+      title: "German Residence Act — Section 8",
+      url: "https://www.gesetze-im-internet.de/aufenthg_2004/__8.html",
+      excerpt: "A residence permit may be extended under the rules applicable to its issue.",
       language: "en",
     },
   ],
@@ -48,9 +48,7 @@ const TRANSLATE_RESULT = {
 export async function mockSearchSuccess(page: Page): Promise<void> {
   await page.route("**/api/v1/search/**", (route) => {
     const sseBody =
-      `event: result\ndata: {"text": "EU Directive 2011/24 "}\n\n` +
-      `event: result\ndata: {"text": "grants patients the right "}\n\n` +
-      `event: result\ndata: {"text": "to receive healthcare in any EU member state."}\n\n` +
+      `event: result\ndata: {"id": "result-1", "type": "legal", "rank": 1, "text": "German Residence Act Section 8 governs residence permit extensions."}\n\n` +
       `event: source\ndata: ${JSON.stringify(SEARCH_RESULT.sources[0])}\n\n` +
       `event: done\ndata: {}\n\n`;
 
