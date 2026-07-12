@@ -3,16 +3,9 @@
 import styles from "./UploadView.module.css";
 import { useUploadState } from "@/hooks/useUploadState";
 import { useDragAndDrop } from "@/hooks/useDragAndDrop";
+import { useFileValidation } from "@/hooks/useFileValidation";
 import { Button, Spinner, Badge, Skeleton } from "@/components/atoms";
-import { useRef, useState, useCallback } from "react";
-
-const MAX_SIZE_BYTES = 15 * 1024 * 1024;
-const ALLOWED_TYPES = [
-  "application/pdf",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "image/png",
-  "image/jpeg",
-];
+import { useRef, useCallback } from "react";
 
 interface UploadViewProps {
   readonly className?: string;
@@ -32,27 +25,15 @@ export function UploadView({ className = "" }: Readonly<UploadViewProps>) {
   } = useDragAndDrop();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const langRef = useRef<HTMLSelectElement>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
-
-  const validateFile = useCallback((f: File): string | null => {
-    if (f.size > MAX_SIZE_BYTES) {
-      return `File size is ${Math.round(f.size / 1024 / 1024)} MB, which is above the 15 MB limit.`;
-    }
-    if (!ALLOWED_TYPES.includes(f.type)) {
-      return `"${f.name}" is not a supported file type. Please upload PDF, DOCX, PNG, or JPEG.`;
-    }
-    return null;
-  }, []);
+  const { fileError, validate } = useFileValidation();
 
   const handleFileSelect = useCallback(
     (f: File) => {
-      const err = validateFile(f);
-      setFileError(err);
-      if (!err) {
+      if (validate(f)) {
         onFileSelect(f);
       }
     },
-    [validateFile, onFileSelect]
+    [validate, onFileSelect]
   );
 
   const handleUpload = () => {

@@ -2,43 +2,15 @@
 
 import { GitCompare } from "lucide-react";
 import styles from "./CompareView.module.css";
-import { useCompareState } from "@/hooks/useCompareState";
+import { useCompareView } from "@/hooks/useCompareView";
 import { Badge, Button, Skeleton, SkeletonText } from "@/components/atoms";
-import { useEffect, useState } from "react";
 
 interface CompareViewProps {
   readonly className?: string;
 }
 
 export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
-  const { status, blocks, compare, reset } = useCompareState();
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  useEffect(() => {
-    if (isClient && status === "empty") {
-      try {
-        const raw = sessionStorage.getItem("evidence-eu-compare-data");
-        if (raw) {
-          const data = JSON.parse(raw);
-          if (data.blocks && data.blocks.length > 0) {
-            const source = data.blocks
-              .map((b: { sourceText: string }) => b.sourceText)
-              .join("\n\n");
-            const target = data.blocks
-              .map((b: { targetText: string }) => b.targetText)
-              .join("\n\n");
-            compare(source, target);
-          }
-        }
-      } catch {
-        // ignore parse errors
-      }
-    }
-  }, [isClient, status, compare]);
+  const { status, blocks, reset } = useCompareView();
 
   if (status === "loading") {
     return (

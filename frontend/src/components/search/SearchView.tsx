@@ -1,41 +1,15 @@
 "use client";
 
 import styles from "./SearchView.module.css";
-import { useSearchSSE } from "@/hooks/useSearchSSE";
+import { useSearchView } from "@/hooks/useSearchView";
 import { Button, Spinner, Badge } from "@/components/atoms";
-import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
 
 interface SearchViewProps {
   readonly className?: string;
 }
 
 export function SearchView({ className = "" }: Readonly<SearchViewProps>) {
-  const { results, status, error, retry, search, reset } = useSearchSSE();
-  const searchParams = useSearchParams();
-  const [isClient, setIsClient] = useState(false);
-  const [query, setQuery] = useState("");
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  useEffect(() => {
-    if (isClient) {
-      const q = searchParams.get("q");
-      if (q) {
-        setQuery(q);
-        search(q);
-      }
-    }
-  }, [isClient, searchParams, search]);
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (query.trim()) {
-      search(query);
-    }
-  };
+  const { results, status, error, retry, query, setQuery, handleSubmit } = useSearchView();
 
   return (
     <div className={`${styles.container} ${className}`}>
