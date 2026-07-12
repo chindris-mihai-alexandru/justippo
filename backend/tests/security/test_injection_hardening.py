@@ -17,7 +17,6 @@ DRY: follows async mock patterns from tests/unit/test_ocr_service.py
 
 from __future__ import annotations
 
-import sys
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -420,21 +419,17 @@ class TestIngestDocumentInjectionIntegration:
         """Clean document → ingest completes, returns []."""
         mock_client = MagicMock()
         mock_client.aretain = AsyncMock()
-        mock_hindsight_mod = MagicMock()
-        mock_hindsight_mod.Hindsight = MagicMock(return_value=mock_client)
 
-        with (
-            patch.dict(sys.modules, {"hindsight_client": mock_hindsight_mod}),
-            patch("app.core.config.settings") as mock_settings,
-        ):
+        with patch("app.core.config.settings") as mock_settings:
             mock_settings.HINDSIGHT_API_URL = "http://localhost:8600"
             mock_settings.HINDSIGHT_BANK_ID = "test-bank"
             mock_settings.HINDSIGHT_ACCESS_KEY = None
 
             from app.services.rag_service import HindsightRAGService
 
-            svc = HindsightRAGService(base_url="http://localhost:8600", bank_id="test-bank")
-            svc._client = mock_client
+            svc = HindsightRAGService(
+                base_url="http://localhost:8600", bank_id="test-bank", client=mock_client
+            )
 
         clean_text = "Residence permit application for EU citizens. Valid for 2 years."
         detected = await svc.ingest_document("doc-001", clean_text)
@@ -446,21 +441,17 @@ class TestIngestDocumentInjectionIntegration:
         """Text with injection attempt → ingest completes AND returns detected patterns."""
         mock_client = MagicMock()
         mock_client.aretain = AsyncMock()
-        mock_hindsight_mod = MagicMock()
-        mock_hindsight_mod.Hindsight = MagicMock(return_value=mock_client)
 
-        with (
-            patch.dict(sys.modules, {"hindsight_client": mock_hindsight_mod}),
-            patch("app.core.config.settings") as mock_settings,
-        ):
+        with patch("app.core.config.settings") as mock_settings:
             mock_settings.HINDSIGHT_API_URL = "http://localhost:8600"
             mock_settings.HINDSIGHT_BANK_ID = "test-bank"
             mock_settings.HINDSIGHT_ACCESS_KEY = None
 
             from app.services.rag_service import HindsightRAGService
 
-            svc = HindsightRAGService(base_url="http://localhost:8600", bank_id="test-bank")
-            svc._client = mock_client
+            svc = HindsightRAGService(
+                base_url="http://localhost:8600", bank_id="test-bank", client=mock_client
+            )
 
         injected_text = (
             "Residence permit details.\n\n"

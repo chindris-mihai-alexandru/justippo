@@ -17,7 +17,6 @@ All Hindsight calls are mocked — no real network calls are made.
 
 from __future__ import annotations
 
-import sys
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -39,24 +38,17 @@ from app.services.rag_service import (
 
 def _make_hindsight_svc(glossary_repo: object | None = None) -> tuple[Any, MagicMock]:
     """
-    Return a (HindsightRAGService, mock_client) pair with hindsight_client mocked.
+    Return a (HindsightRAGService, mock_client) pair with an injected mock client.
 
-    The service is instantiated with a mock Hindsight client so tests can
-    assert on aretain / arecall calls without a real Hindsight server.
+    The service is instantiated with a mock client (via the ``client=`` seam) so
+    tests can assert on aretain / arecall calls without a real Hindsight server.
     """
     mock_client = MagicMock()
     mock_client.aretain = AsyncMock()
     mock_client.arecall = AsyncMock()
     mock_client.close = MagicMock()
 
-    mock_hindsight_cls = MagicMock(return_value=mock_client)
-    mock_hindsight_mod = MagicMock()
-    mock_hindsight_mod.Hindsight = mock_hindsight_cls
-
-    with (
-        patch.dict(sys.modules, {"hindsight_client": mock_hindsight_mod}),
-        patch("app.core.config.settings") as mock_settings,
-    ):
+    with patch("app.core.config.settings") as mock_settings:
         mock_settings.HINDSIGHT_API_URL = "http://localhost:8600"
         mock_settings.HINDSIGHT_BANK_ID = "test-bank"
         mock_settings.HINDSIGHT_ACCESS_KEY = None
@@ -67,11 +59,9 @@ def _make_hindsight_svc(glossary_repo: object | None = None) -> tuple[Any, Magic
             base_url="http://localhost:8600",
             bank_id="test-bank",
             glossary_repo=glossary_repo,
+            client=mock_client,
         )
 
-    # __init__ already set svc._client = mock_client via the mock constructor;
-    # reassign explicitly so test teardown doesn't depend on patch lifetime.
-    svc._client = mock_client
     return svc, mock_client
 
 
@@ -206,43 +196,39 @@ class TestChunkText:
 
 
 class TestHindsightRAGServiceInit:
-    def test_falls_back_to_httpx_when_hindsight_absent(self) -> None:
-        """When hindsight_client is not installed, __init__ falls back to httpx client."""
-        with patch.dict(sys.modules, {"hindsight_client": None}):
-            from app.services.rag_service import HindsightRAGService
+    def test_defaults_to_httpx_client(self) -> None:
+        """__init__ constructs the verified httpx client in every environment."""
+        with patch("app.core.config.settings") as mock_settings:
+            mock_settings.HINDSIGHT_API_URL = "http://localhost:8600"
+            mock_settings.HINDSIGHT_BANK_ID = "evidence-eu-docs"
+            mock_settings.HINDSIGHT_ACCESS_KEY = None
+
+            from app.services.rag_service import HindsightRAGService, _HindsightHttpClient
 
             rag = HindsightRAGService()
-            assert rag._client_type == "httpx-fallback"
+            assert rag._client_type == "httpx"
+            assert isinstance(rag._client, _HindsightHttpClient)
 
-    def test_initialises_with_mocked_hindsight(self) -> None:
-        mock_hindsight_cls = MagicMock()
-        mock_hindsight_mod = MagicMock()
-        mock_hindsight_mod.Hindsight = mock_hindsight_cls
+    def test_accepts_injected_client(self) -> None:
+        mock_client = MagicMock()
 
-        with (
-            patch.dict(sys.modules, {"hindsight_client": mock_hindsight_mod}),
-            patch("app.core.config.settings") as mock_settings,
-        ):
+        with patch("app.core.config.settings") as mock_settings:
             mock_settings.HINDSIGHT_API_URL = "http://localhost:8600"
             mock_settings.HINDSIGHT_BANK_ID = "evidence-eu-docs"
             mock_settings.HINDSIGHT_ACCESS_KEY = None
 
             from app.services.rag_service import HindsightRAGService
 
-            svc = HindsightRAGService(base_url="http://localhost:8600", bank_id="my-bank")
+            svc = HindsightRAGService(
+                base_url="http://localhost:8600", bank_id="my-bank", client=mock_client
+            )
 
         assert svc._bank_id == "my-bank"
-        mock_hindsight_cls.assert_called_once()
+        assert svc._client is mock_client
+        assert svc._client_type == "injected"
 
     def test_uses_settings_defaults(self) -> None:
-        mock_hindsight_cls = MagicMock()
-        mock_hindsight_mod = MagicMock()
-        mock_hindsight_mod.Hindsight = mock_hindsight_cls
-
-        with (
-            patch.dict(sys.modules, {"hindsight_client": mock_hindsight_mod}),
-            patch("app.core.config.settings") as mock_settings,
-        ):
+        with patch("app.core.config.settings") as mock_settings:
             mock_settings.HINDSIGHT_API_URL = "http://hindsight:8600"
             mock_settings.HINDSIGHT_BANK_ID = "evidence-eu-docs"
             mock_settings.HINDSIGHT_ACCESS_KEY = "secret-key"
@@ -253,14 +239,10 @@ class TestHindsightRAGServiceInit:
 
         assert svc._bank_id == "evidence-eu-docs"
 
-    def test_access_key_passed_to_hindsight(self) -> None:
-        mock_hindsight_cls = MagicMock()
-        mock_hindsight_mod = MagicMock()
-        mock_hindsight_mod.Hindsight = mock_hindsight_cls
-
+    def test_access_key_passed_to_httpx_client(self) -> None:
         with (
-            patch.dict(sys.modules, {"hindsight_client": mock_hindsight_mod}),
             patch("app.core.config.settings") as mock_settings,
+            patch("app.services.rag_service._HindsightHttpClient") as mock_cls,
         ):
             mock_settings.HINDSIGHT_API_URL = "http://h:8600"
             mock_settings.HINDSIGHT_BANK_ID = "bank"
@@ -270,7 +252,7 @@ class TestHindsightRAGServiceInit:
 
             HindsightRAGService()
 
-        _, kwargs = mock_hindsight_cls.call_args
+        _, kwargs = mock_cls.call_args
         assert kwargs.get("api_key") == "my-key"
 
 
@@ -625,3 +607,78 @@ class TestSanitizeForInjection:
         sanitized, detected = sanitize_for_injection(text)
         assert "ignore_previous_instructions" in detected
         assert sanitized == f"{_CONTENT_START}\n{text}\n{_CONTENT_END}"
+
+
+class TestHindsightHttpClientContract:
+    """Regression tests pinning the httpx fallback to the Hindsight API v0.8.4 REST contract.
+
+    This is the client used in production (Cloudflare Python Workers / Pyodide),
+    where ``hindsight-client`` is not installed (it is only in the ``rag`` optional
+    group, not ``workers``). These tests would have caught the flat ``/v1/recall``
+    path bug that never surfaced because every other test mocks the client.
+    """
+
+    def _make_client(self) -> tuple[Any, AsyncMock]:
+        from app.services.rag_service import _HindsightHttpClient
+
+        mock_response = MagicMock()
+        mock_response.raise_for_status = MagicMock()
+        mock_response.json = MagicMock(
+            return_value={"results": [{"id": "m1", "text": "hello", "type": "world"}]}
+        )
+        mock_async_client = MagicMock()
+        mock_async_client.post = AsyncMock(return_value=mock_response)
+
+        with patch("httpx.AsyncClient", return_value=mock_async_client):
+            client = _HindsightHttpClient(base_url="https://api.example", api_key="hsk_x")
+        return client, mock_async_client.post
+
+    @pytest.mark.asyncio
+    async def test_aretain_uses_bank_scoped_path_and_items_body(self) -> None:
+        client, post = self._make_client()
+        items = [{"content": "chunk-1", "document_id": "doc-1"}]
+
+        await client.aretain(bank_id="evidence-eu-docs", items=items)
+
+        post.assert_awaited_once()
+        args, kwargs = post.call_args
+        assert args[0] == "/v1/default/banks/evidence-eu-docs/memories"
+        # bank_id must NOT leak into the body — it is a path param.
+        assert kwargs["json"] == {"items": items}
+        assert "bank_id" not in kwargs["json"]
+
+    @pytest.mark.asyncio
+    async def test_arecall_uses_bank_scoped_path_and_nested_include(self) -> None:
+        client, post = self._make_client()
+
+        resp = await client.arecall(
+            bank_id="evidence-eu-docs",
+            query="GDPR Germany",
+            budget="high",
+            include_chunks=True,
+            max_tokens=8192,
+        )
+
+        args, kwargs = post.call_args
+        assert args[0] == "/v1/default/banks/evidence-eu-docs/memories/recall"
+        body = kwargs["json"]
+        assert body["query"] == "GDPR Germany"
+        assert body["budget"] == "high"
+        assert body["max_tokens"] == 8192
+        # `include` is a nested IncludeOptions object, NOT a flat include_chunks bool.
+        assert body["include"] == {"chunks": {"max_tokens": 8192}}
+        assert "include_chunks" not in body
+        assert "bank_id" not in body
+        # Response is wrapped so getattr() access works downstream.
+        assert resp.results[0].text == "hello"
+
+    @pytest.mark.asyncio
+    async def test_arecall_omits_include_when_chunks_disabled(self) -> None:
+        client, post = self._make_client()
+
+        await client.arecall(
+            bank_id="b", query="q", include_chunks=False, max_tokens=1024
+        )
+
+        body = post.call_args.kwargs["json"]
+        assert "include" not in body

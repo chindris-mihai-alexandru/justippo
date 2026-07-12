@@ -546,12 +546,16 @@ def _chunk_text(text: str, size: int = _CHUNK_SIZE, overlap: int = _CHUNK_OVERLA
 
 
 class _HindsightHttpClient:
-    """Minimal httpx-based client that mirrors the ``hindsight-client`` interface.
+    """httpx-based client for the Hindsight REST API (validated against v0.8.4).
 
-    Used as a fallback when ``hindsight-client`` is not installed (e.g. in
-    Cloudflare Python Workers / Pyodide where the package may have
-    incompatible C extensions).  Implements only the methods ``HindsightRAGService``
-    actually calls: ``aretain`` and ``arecall``.
+    This is the single client used in every environment (local dev, CI, and
+    Cloudflare Python Workers / Pyodide).  It uses only ``httpx`` — which is
+    Pyodide-safe — and implements the batched interface ``HindsightRAGService``
+    relies on (``aretain(items=...)`` / ``arecall(...)``), translating each call
+    to the bank-scoped REST endpoints:
+
+      * retain → ``POST /v1/default/banks/{bank_id}/memories``
+      * recall → ``POST /v1/default/banks/{bank_id}/memories/recall``
     """
 
     def __init__(self, base_url: str, api_key: str | None = None) -> None:
@@ -563,7 +567,13 @@ class _HindsightHttpClient:
         self._client = httpx.AsyncClient(base_url=base_url, headers=headers, timeout=30.0)
 
     async def aretain(self, *, bank_id: str, items: list[dict[str, Any]]) -> None:
-        await self._client.post("/v1/memories", json={"bank_id": bank_id, "items": items})
+        # Hindsight API v0.8.4: bank_id is a PATH param; body is a RetainRequest
+        # whose sole required field is `items` (a list of MemoryItem).
+        resp = await self._client.post(
+            f"/v1/default/banks/{bank_id}/memories",
+            json={"items": items},
+        )
+        resp.raise_for_status()
 
     async def arecall(
         self,
@@ -574,21 +584,26 @@ class _HindsightHttpClient:
         include_chunks: bool = True,
         max_tokens: int = 8192,
     ) -> Any:
+        # Hindsight API v0.8.4: bank_id is a PATH param; `include` is a nested
+        # IncludeOptions object (chunks disabled unless set to an options object),
+        # NOT a flat `include_chunks` boolean.
+        payload: dict[str, Any] = {
+            "query": query,
+            "budget": budget,
+            "max_tokens": max_tokens,
+        }
+        if include_chunks:
+            payload["include"] = {"chunks": {"max_tokens": max_tokens}}
+
         resp = await self._client.post(
-            "/v1/recall",
-            json={
-                "bank_id": bank_id,
-                "query": query,
-                "budget": budget,
-                "include_chunks": include_chunks,
-                "max_tokens": max_tokens,
-            },
+            f"/v1/default/banks/{bank_id}/memories/recall",
+            json=payload,
         )
         resp.raise_for_status()
         data = resp.json()
 
-        # Wrap dict results in _ResultItem so getattr() works
-        # (matches hindsight_client.Hindsight response interface).
+        # Wrap raw RecallResult dicts so downstream getattr() access works
+        # (results[].text / .type / .chunk_id / .entities per the REST schema).
         return _RecallResponse(results=[_ResultItem(r) for r in data.get("results", [])])
 
     def close(self) -> None:
@@ -599,7 +614,7 @@ class _HindsightHttpClient:
 
 
 class _ResultItem:
-    """Thin wrapper around a raw dict to match ``hindsight-client`` result item attrs."""
+    """Thin wrapper exposing a raw RecallResult dict via attribute access."""
 
     def __init__(self, data: dict[str, Any]) -> None:
         self._data = data
@@ -609,7 +624,7 @@ class _ResultItem:
 
 
 class _RecallResponse:
-    """Mirrors ``hindsight_client`` recall response shape (a ``results`` list)."""
+    """Mirrors the Hindsight recall response shape (a ``results`` list)."""
 
     def __init__(self, results: list[_ResultItem]) -> None:
         self.results = results
@@ -640,6 +655,7 @@ class HindsightRAGService:
         bank_id: str | None = None,
         access_key: str | None = None,
         glossary_repo: object | None = None,
+        client: Any | None = None,
     ) -> None:
         from app.core.config import settings  # local import avoids circular deps
 
@@ -647,23 +663,19 @@ class HindsightRAGService:
         resolved_bank = bank_id or getattr(settings, "HINDSIGHT_BANK_ID", "evidence-eu-docs")
         resolved_key = access_key or getattr(settings, "HINDSIGHT_ACCESS_KEY", None) or None
 
-        # Lazy import: prefer hindsight-client, fall back to httpx-based stub.
-        # The httpx fallback ensures RAG works in Pyodide/Cloudflare Workers
-        # where hindsight-client's C extensions may be unavailable.
-        try:
-            from hindsight_client import Hindsight
-
-            self._client: Any = Hindsight(
-                base_url=resolved_url,
-                api_key=resolved_key if resolved_key else None,
-            )
-            self._client_type = "hindsight-client"
-        except ImportError:
-            self._client = _HindsightHttpClient(
-                base_url=resolved_url,
-                api_key=resolved_key,
-            )
-            self._client_type = "httpx-fallback"
+        # Single, verified HTTP client for every environment — local dev, CI, and
+        # Cloudflare Python Workers (Pyodide).  We deliberately do NOT use the
+        # ``hindsight-client`` SDK: it exposes a different surface
+        # (``retain(content=...)`` rather than the batched ``aretain(items=...)`` this
+        # service relies on) and pulls in C extensions that fail to import under
+        # Pyodide/WASM.  Standardising on ``_HindsightHttpClient`` — validated against
+        # the Hindsight REST API v0.8.4 — keeps one code path (DRY) that behaves
+        # identically everywhere.  ``client`` may be injected for testing.
+        self._client: Any = client or _HindsightHttpClient(
+            base_url=resolved_url,
+            api_key=resolved_key,
+        )
+        self._client_type = "injected" if client is not None else "httpx"
 
         self._bank_id: str = str(resolved_bank)
         # GlossaryRepo for multilingual query expansion (ADR-005, ADR-010).

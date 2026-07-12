@@ -207,7 +207,7 @@ async def search_stream(
     """
     SSE streaming search — yields typed events as results arrive from HindsightRAGService.
 
-    Uses httpx-based fallback when hindsight-client is not installed (Pyodide/Workers).
+    Uses the httpx-based Hindsight REST client (Pyodide/Workers-safe).
     Delegates to HindsightRAGService.query() for 4-way hybrid search (dense + BM25 +
     semantic reranking + graph).
 
