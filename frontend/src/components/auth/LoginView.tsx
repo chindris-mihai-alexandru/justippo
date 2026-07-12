@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { Button, Input, Spinner } from "@/components/atoms";
 import { useLogin } from "@/hooks/useLogin";
@@ -12,9 +12,14 @@ interface LoginViewProps {
 
 export function LoginView({ forcedState }: Readonly<LoginViewProps>) {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const redirect = searchParams.get("redirect");
   const login = useLogin({
     forcedState,
-    onSuccess: () => router.push("/dashboard"),
+    onSuccess: () => {
+      const destination = redirect?.startsWith("/") ? redirect : "/dashboard";
+      router.push(destination);
+    },
   });
 
   if (login.viewState === "loading") {
