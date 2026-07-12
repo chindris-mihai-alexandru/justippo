@@ -31,17 +31,27 @@ export function Sidebar({ isOpen, onClose }: Readonly<SidebarProps>) {
       <aside
         className={`${styles.sidebar} ${isOpen ? styles.open : ""}`}
         aria-label="Sidebar navigation"
-        {...(!isOpen ? { inert: "" as const } : {})}
+        aria-hidden={!isOpen}
       >
-        <nav className={styles.nav}>
+        <nav className={styles.nav} aria-hidden={!isOpen}>
           {NAV_ITEMS.map((item) => (
-            <a key={item.href} href={item.href} className={styles.link}>
+            <a
+              key={item.href}
+              href={item.href}
+              className={styles.link}
+              tabIndex={isOpen ? undefined : -1}
+            >
               {item.label}
             </a>
           ))}
           {isAuthenticated &&
             AUTH_ITEMS.map((item) => (
-              <a key={item.href} href={item.href} className={styles.link}>
+              <a
+                key={item.href}
+                href={item.href}
+                className={styles.link}
+                tabIndex={isOpen ? undefined : -1}
+              >
                 {item.label}
               </a>
             ))}

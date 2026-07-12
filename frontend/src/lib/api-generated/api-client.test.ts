@@ -25,7 +25,14 @@ describe("api-generated facade", () => {
 
   it("uploadDocument sends GDPR header and file body", async () => {
     mockUpload.mockResolvedValue({
-      data: { doc_id: "doc-1", status: "processed", ephemeral: true, page_count: 1, pages: [], classification: {} },
+      data: {
+        doc_id: "doc-1",
+        status: "processed",
+        ephemeral: true,
+        page_count: 1,
+        pages: [],
+        classification: {},
+      },
       response: { ok: true, status: 200 },
     });
     const file = new File(["pdf"], "test.pdf", { type: "application/pdf" });

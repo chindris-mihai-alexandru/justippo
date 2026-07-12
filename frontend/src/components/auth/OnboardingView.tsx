@@ -2,7 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { Button, Spinner } from "@/components/atoms";
-import { useOnboarding, type OnboardingLanguage, type OnboardingUseCase } from "@/hooks/useOnboarding";
+import {
+  useOnboarding,
+  type OnboardingLanguage,
+  type OnboardingUseCase,
+} from "@/hooks/useOnboarding";
 import styles from "./AuthScreens.module.css";
 
 interface OnboardingViewProps {
@@ -132,7 +136,11 @@ export function OnboardingView({ forcedState }: Readonly<OnboardingViewProps>) {
               <Button variant="secondary" onClick={onboarding.goBack}>
                 Back
               </Button>
-              <Button variant="primary" onClick={onboarding.complete} data-testid="onboarding-finish">
+              <Button
+                variant="primary"
+                onClick={onboarding.complete}
+                data-testid="onboarding-finish"
+              >
                 Go to dashboard
               </Button>
             </div>

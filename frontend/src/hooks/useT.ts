@@ -19,7 +19,7 @@ export function useT(): UseTResult {
 
   return {
     t,
-    language: tolgee.getLanguage(),
+    language: tolgee.getLanguage() ?? "en",
     changeLanguage: async (language: AppLanguage) => {
       await tolgee.changeLanguage(language);
     },

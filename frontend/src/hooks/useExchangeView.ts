@@ -50,7 +50,7 @@ function buildRoom(name: string): ExchangeRoom {
     createdAt: new Date().toISOString(),
     documentName: null,
     encryptionLabel: "End-to-end encrypted",
-    participants: [{ id: "owner", name: "You", role: "Owner" }],
+    participants: [{ id: "p1", name: "Mihai C.", role: "Owner" }],
   };
 }
 
