@@ -1,44 +1,40 @@
-import { Shield, Code2, Globe, type LucideIcon } from "lucide-react";
+import { FileText, Lock, Users, type LucideIcon } from "lucide-react";
 import styles from "./TrustSection.module.css";
 
 interface TrustItem {
-  readonly label: string;
+  readonly id: string;
+  readonly title: string;
   readonly description: string;
-  readonly Icon: LucideIcon;
+  readonly icon: "Lock" | "FileText" | "Users";
 }
 
-const TRUST_ITEMS: readonly TrustItem[] = [
-  {
-    label: "GDPR Compliant",
-    description: "All data processed ephemerally — no disk writes, no data retention.",
-    Icon: Shield,
-  },
-  {
-    label: "Open Source",
-    description: "MIT licensed and fully auditable — transparent by design.",
-    Icon: Code2,
-  },
-  {
-    label: "EU-Hosted",
-    description: "Infrastructure on Cloudflare's EU data centers. Data never leaves the EU.",
-    Icon: Globe,
-  },
-];
+interface TrustSectionProps {
+  readonly items: readonly TrustItem[];
+}
 
-export function TrustSection() {
+const ICONS: Record<TrustItem["icon"], LucideIcon> = {
+  Lock,
+  FileText,
+  Users,
+};
+
+export function TrustSection({ items }: Readonly<TrustSectionProps>) {
   return (
     <section className={styles.section} aria-label="Trust and compliance">
-      <h2 className={styles.heading}>Built for Trust</h2>
+      <h2 className={styles.heading}>Built for EU compliance</h2>
       <div className={styles.grid}>
-        {TRUST_ITEMS.map((item) => (
-          <div key={item.label} className={styles.card}>
-            <span className={styles.icon} aria-hidden="true">
-              <item.Icon size="1em" strokeWidth={1.75} />
-            </span>
-            <h3 className={styles.cardTitle}>{item.label}</h3>
-            <p className={styles.cardDescription}>{item.description}</p>
-          </div>
-        ))}
+        {items.map((item) => {
+          const Icon = ICONS[item.icon];
+          return (
+            <div key={item.id} className={styles.card}>
+              <span className={styles.icon} aria-hidden="true">
+                <Icon size="1.25rem" strokeWidth={1.75} />
+              </span>
+              <h3 className={styles.cardTitle}>{item.title}</h3>
+              <p className={styles.cardDescription}>{item.description}</p>
+            </div>
+          );
+        })}
       </div>
     </section>
   );
