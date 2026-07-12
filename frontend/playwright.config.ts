@@ -30,7 +30,7 @@ export default defineConfig({
     : [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: BASE_URL.startsWith("http://localhost")
     ? {
-        command: "bun run dev",
+        command: "npm run dev",
         url: BASE_URL,
         reuseExistingServer: !CI,
         timeout: 120_000,

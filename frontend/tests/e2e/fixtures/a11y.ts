@@ -1,49 +1,44 @@
 import { test as base } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] as const;
+
+type A11yScanOptions = {
+  exclude?: string[];
+  include?: string[];
+  disabledRules?: string[];
+};
+
+function buildAxe(page: import("@playwright/test").Page, options: A11yScanOptions = {}) {
+  const builder = new AxeBuilder({ page }).withTags([...WCAG_TAGS]);
+  if (options.exclude) builder.exclude(options.exclude);
+  if (options.include) builder.include(options.include);
+  if (options.disabledRules) {
+    options.disabledRules.forEach((rule) => builder.disableRules(rule));
+  }
+  return builder;
+}
+
 type AccessibilityFixture = {
-  scan: (options?: {
-    exclude?: string[];
-    include?: string[];
-    disabledRules?: string[];
-  }) => Promise<any>;
-  assertNoViolations: (options?: {
-    exclude?: string[];
-    include?: string[];
-    disabledRules?: string[];
-  }) => Promise<void>;
+  scan: (options?: A11yScanOptions) => Promise<import("axe-core").AxeResults>;
+  assertNoViolations: (options?: A11yScanOptions) => Promise<void>;
 };
 
 export const test = base.extend<AccessibilityFixture>({
   scan: async ({ page }, use) => {
-    await use(async (options = {}) => {
-      const builder = new AxeBuilder({ page });
-      if (options.exclude) builder.exclude(options.exclude);
-      if (options.include) builder.include(options.include);
-      if (options.disabledRules) {
-        options.disabledRules.forEach((rule) => builder.disableRules(rule));
-      }
-      return await builder.analyze();
-    });
+    await use(async (options = {}) => buildAxe(page, options).analyze());
   },
   assertNoViolations: async ({ page }, use) => {
     await use(async (options = {}) => {
-      const builder = new AxeBuilder({ page });
-      if (options.exclude) builder.exclude(options.exclude);
-      if (options.include) builder.include(options.include);
-      if (options.disabledRules) {
-        options.disabledRules.forEach((rule) => builder.disableRules(rule));
-      }
-      const results = await builder.analyze();
-      // Only fail on critical and serious violations; allow minor/moderate for now
-      const violations = results.violations.filter(
-        (v) => v.impact === "critical" || v.impact === "serious"
-      );
-      if (violations.length > 0) {
-        const details = violations
-          .map((v) => `${v.id} (${v.impact}): ${v.description}\n  Nodes: ${v.nodes.length}`)
+      const results = await buildAxe(page, options).analyze();
+      if (results.violations.length > 0) {
+        const details = results.violations
+          .map(
+            (v) =>
+              `${v.id} (${v.impact ?? "unknown"}): ${v.description}\n  Help: ${v.helpUrl}\n  Nodes: ${v.nodes.length}`
+          )
           .join("\n");
-        throw new Error(`Critical/serious accessibility violations found:\n${details}`);
+        throw new Error(`WCAG 2.1 AA accessibility violations found:\n${details}`);
       }
     });
   },

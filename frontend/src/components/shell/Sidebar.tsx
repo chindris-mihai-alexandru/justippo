@@ -31,7 +31,7 @@ export function Sidebar({ isOpen, onClose }: Readonly<SidebarProps>) {
       <aside
         className={`${styles.sidebar} ${isOpen ? styles.open : ""}`}
         aria-label="Sidebar navigation"
-        aria-hidden={!isOpen}
+        {...(!isOpen ? { inert: "" as const } : {})}
       >
         <nav className={styles.nav}>
           {NAV_ITEMS.map((item) => (
