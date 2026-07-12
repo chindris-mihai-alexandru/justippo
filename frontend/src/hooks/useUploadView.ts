@@ -89,7 +89,9 @@ function buildPageRows(result: UploadResponse, previewLimit: number): readonly U
 }
 
 function buildPreviewNotice(result: UploadResponse, previewLimit: number): string | null {
-  const truncatedPages = result.pages.filter((page) => (page.text?.length ?? 0) > previewLimit).length;
+  const truncatedPages = result.pages.filter(
+    (page) => (page.text?.length ?? 0) > previewLimit
+  ).length;
   if (truncatedPages === 0) {
     return null;
   }
@@ -187,14 +189,7 @@ export function useUploadView({
     if (uploadState.status === "empty") {
       lastRecordedDocIdRef.current = null;
     }
-  }, [
-    forcedState,
-    uploadState.status,
-    uploadState.result,
-    drag.file,
-    targetLang,
-    recordUpload,
-  ]);
+  }, [forcedState, uploadState.status, uploadState.result, drag.file, targetLang, recordUpload]);
 
   const liveViewState: UploadViewState =
     uploadState.status === "empty" ? "empty" : uploadState.status;
@@ -202,8 +197,7 @@ export function useUploadView({
   const viewState = forcedState ?? liveViewState;
   const result =
     forcedState === "success" ? (UPLOAD_SAMPLE_RESULT as UploadResponse) : uploadState.result;
-  const error =
-    forcedState === "error" ? UPLOAD_ERROR_COPY.unavailable : uploadState.error;
+  const error = forcedState === "error" ? UPLOAD_ERROR_COPY.unavailable : uploadState.error;
 
   const successMetrics = useMemo(() => {
     if (!result || viewState !== "success") {

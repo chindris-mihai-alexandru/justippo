@@ -45,9 +45,7 @@ export function useDashboard({
         statusCards: forcedCards,
         activity: forcedState === "empty" ? [] : MOCK_ACTIVITY,
         errorMessage:
-          forcedState === "error"
-            ? "Unable to load dashboard data. Please try again."
-            : null,
+          forcedState === "error" ? "Unable to load dashboard data. Please try again." : null,
         retry,
       };
     }

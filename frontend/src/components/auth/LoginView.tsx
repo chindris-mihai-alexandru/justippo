@@ -110,7 +110,12 @@ export function LoginView({ forcedState }: Readonly<LoginViewProps>) {
             {login.passwordError && <p className={styles.fieldError}>{login.passwordError}</p>}
           </div>
 
-          <Button type="submit" variant="primary" disabled={login.isSubmitDisabled} data-testid="login-submit">
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={login.isSubmitDisabled}
+            data-testid="login-submit"
+          >
             Sign in
           </Button>
         </form>

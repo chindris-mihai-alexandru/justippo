@@ -136,5 +136,13 @@ export function useSearchPage({
           handleSubmit: noopSubmit,
         };
     }
-  }, [forcedState, corpusLabel, isAuthenticated, searchPlaceholder, emptyText, emptyHintSuffix, live]);
+  }, [
+    forcedState,
+    corpusLabel,
+    isAuthenticated,
+    searchPlaceholder,
+    emptyText,
+    emptyHintSuffix,
+    live,
+  ]);
 }
