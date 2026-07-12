@@ -13,19 +13,19 @@
   --color-primary: #005796;
   --color-on-primary: #ffffff;
   --color-primary-container: #1d70b8;
-  --color-error: #D4351C;
-  --color-warning: #F47738;
-  --color-success: #00703C;
+  --color-error: #d4351c;
+  --color-warning: #f47738;
+  --color-success: #00703c;
   --color-surface: #faf9f8;
   --color-on-surface: #1a1c1c;
   --color-on-surface-variant: #414751;
   --color-outline: #717782;
   --color-outline-variant: #c1c7d2;
-  --color-focus: #FFDD00;
+  --color-focus: #ffdd00;
 
   /* Typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), "Segoe UI", system-ui,
-    sans-serif;
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, var(--font-inter), "Segoe UI", system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), "Fira Code", monospace;
 
   /* Type Scale */
