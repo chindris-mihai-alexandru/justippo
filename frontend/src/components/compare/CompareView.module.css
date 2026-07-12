@@ -7,7 +7,17 @@
   font-size: var(--stitch-text-xl);
   font-weight: var(--stitch-weight-bold);
   color: var(--stitch-on-surface);
-  margin: 0 0 var(--stitch-spacing-lg);
+  margin: 0;
+}
+
+.header {
+  margin-bottom: var(--stitch-spacing-lg);
+}
+
+.filename {
+  margin: var(--stitch-spacing-xs) 0 0;
+  font-size: var(--stitch-text-sm);
+  color: var(--stitch-on-surface-variant);
 }
 
 .centerState {
