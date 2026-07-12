@@ -1,41 +1,91 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useCompareState } from "./useCompareState";
 import { useIsClient } from "./useIsClient";
+import {
+  COMPARE_SAMPLE_BLOCKS,
+  COMPARE_SAMPLE_FILENAME,
+  COMPARE_SAMPLE_SOURCE_TEXT,
+  COMPARE_SAMPLE_TARGET_TEXT,
+} from "@/data/mockData";
+import type { DiffBlock } from "@/lib/diff";
 
-type CompareViewState = Pick<ReturnType<typeof useCompareState>, "status" | "blocks" | "reset">;
+export type CompareViewState = "loading" | "success" | "error" | "empty";
+
+interface UseCompareViewOptions {
+  readonly forcedState?: CompareViewState;
+}
+
+interface CompareViewResult {
+  readonly viewState: CompareViewState;
+  readonly blocks: readonly DiffBlock[];
+  readonly filename: string | null;
+  readonly error: string | null;
+  readonly reset: () => void;
+}
+
+const FORCED_ERROR_MESSAGE = "Comparison could not be completed. Please try again.";
 
 /**
- * Controller hook for CompareView: composes useCompareState and, once hydrated,
- * loads the source/target document pair from sessionStorage and kicks off the
- * client-side diff.
+ * Controller hook for CompareView: loads source/target text from sessionStorage
+ * after hydration and runs the client-side diff, or serves forced Storybook states.
  */
-export function useCompareView(): CompareViewState {
+export function useCompareView({
+  forcedState,
+}: Readonly<UseCompareViewOptions> = {}): CompareViewResult {
   const { status, blocks, compare, reset } = useCompareState();
   const isClient = useIsClient();
 
   useEffect(() => {
-    if (isClient && status === "empty") {
-      try {
-        const raw = sessionStorage.getItem("evidence-eu-compare-data");
-        if (raw) {
-          const data = JSON.parse(raw);
-          if (data.blocks && data.blocks.length > 0) {
-            const source = data.blocks
-              .map((b: { sourceText: string }) => b.sourceText)
-              .join("\n\n");
-            const target = data.blocks
-              .map((b: { targetText: string }) => b.targetText)
-              .join("\n\n");
-            compare(source, target);
-          }
-        }
-      } catch {
-        // ignore parse errors — stay in the empty state
-      }
+    if (forcedState || !isClient || status !== "empty") {
+      return;
     }
-  }, [isClient, status, compare]);
 
-  return { status, blocks, reset };
+    try {
+      const raw = sessionStorage.getItem("evidence-eu-compare-data");
+      if (!raw) {
+        return;
+      }
+
+      const data = JSON.parse(raw) as {
+        blocks?: readonly { sourceText: string; targetText?: string }[];
+        filename?: string;
+      };
+
+      if (!data.blocks || data.blocks.length === 0) {
+        return;
+      }
+
+      const source = data.blocks.map((block) => block.sourceText).join("\n\n");
+      const target = data.blocks
+        .map((block) => block.targetText ?? block.sourceText)
+        .join("\n\n");
+      compare(source, target);
+    } catch {
+      // Stay in empty state when session data is invalid.
+    }
+  }, [forcedState, isClient, status, compare]);
+
+  return useMemo(() => {
+    if (forcedState) {
+      return {
+        viewState: forcedState,
+        blocks: forcedState === "success" ? COMPARE_SAMPLE_BLOCKS : [],
+        filename: forcedState === "success" ? COMPARE_SAMPLE_FILENAME : null,
+        error: forcedState === "error" ? FORCED_ERROR_MESSAGE : null,
+        reset,
+      };
+    }
+
+    const liveViewState: CompareViewState = status === "empty" ? "empty" : status;
+
+    return {
+      viewState: liveViewState,
+      blocks,
+      filename: liveViewState === "success" ? COMPARE_SAMPLE_FILENAME : null,
+      error: liveViewState === "error" ? FORCED_ERROR_MESSAGE : null,
+      reset,
+    };
+  }, [forcedState, status, blocks, reset]);
 }
