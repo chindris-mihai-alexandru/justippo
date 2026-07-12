@@ -159,6 +159,7 @@ Map to Storybook stories + a11y (WCAG 2.1 AA) + Playwright. Reference: the *Buil
 - **S4 — Anonymous public screens + Matrix removal.** `AnonymousLayout` extended to `/search`, `/chat`, `/public`. Search and chat show public corpus badge; `PublicCorpusView` catalogues EUR-Lex sources. `RequireAuth` redirects to `/login?redirect=`; Matrix login modal and `useMatrixLoginState` deleted.
 - **S5 — Authenticated workspace.** `AuthenticatedLayout` (sidebar + nav + footer) for logged-in and protected routes; `/search` and `/chat` switch layout by auth. `useDashboard` four-state dashboard without demo-mode copy; logged-in search/chat corpus badges and enabled chat input.
 - **S6 — Upload + history.** `useUploadView` with visible GDPR consent, OCR confidence badges (≥0.9 success / ≥0.7 warning / &lt;0.7 error), recent uploads history, neutral preview truncation copy.
+- **S7 — Viewer + translated.** `DocumentViewer` shell with split panels, `LanguagePairBadge` (e.g. DE → EN), `useTranslationView` four-state support via `forcedState`, neutral truncation banner, and sample translation data in `mockData.ts`.
 
 - New Stitch-derived UI is the **only** UI in `frontend/src`; old UI fully removed.
 - Built from `16375579204261083556` (not Karen's legacy ID); screens picked to cover anonymous **and** logged-in modes.
