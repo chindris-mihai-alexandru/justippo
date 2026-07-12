@@ -93,7 +93,12 @@ def mock_chat_completion_response():
     """Mock OpenAI-compatible chat completion response."""
     return {
         "choices": [
-            {"message": {"role": "assistant", "content": "This document is about EU residence permits."}}
+            {
+                "message": {
+                    "role": "assistant",
+                    "content": "This document is about EU residence permits.",
+                }
+            }
         ]
     }
 
@@ -455,9 +460,7 @@ async def test_generate_answer_strips_special_tokens_from_output(
     mock_resp = MagicMock()
     mock_resp.status_code = 200
     mock_resp.json.return_value = {
-        "choices": [
-            {"message": {"content": "<|assistant_end|>Answer here.<|user_start|>"}}
-        ]
+        "choices": [{"message": {"content": "<|assistant_end|>Answer here.<|user_start|>"}}]
     }
 
     mock_client = MagicMock()

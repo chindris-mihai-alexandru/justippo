@@ -244,8 +244,7 @@ async def generate_answer(prompt: str) -> ApertusResponse | None:
 
     if route is None:
         logger.debug(
-            "Apertus answer generation skipped — neither PUBLICAI_API_KEY nor "
-            "HF_API_TOKEN set"
+            "Apertus answer generation skipped — neither PUBLICAI_API_KEY nor HF_API_TOKEN set"
         )
         return None
 
@@ -314,9 +313,7 @@ async def generate_answer(prompt: str) -> ApertusResponse | None:
         logger.error("Apertus request timed out after %ds — model=%s", timeout_s, model)
         raise RuntimeError(f"Apertus request timed out after {timeout_s}s") from exc
     except httpx.ConnectError as exc:
-        logger.error(
-            "Cannot connect to Apertus route %s — url=%s", route.name, url
-        )
+        logger.error("Cannot connect to Apertus route %s — url=%s", route.name, url)
         raise RuntimeError(f"Cannot connect to Apertus route {route.name}: {exc}") from exc
     except httpx.HTTPError as exc:
         logger.error("Apertus HTTP error — model=%s: %s", model, exc)
@@ -353,8 +350,7 @@ async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
 
     if route is None:
         logger.debug(
-            "Apertus streaming generation skipped — neither PUBLICAI_API_KEY nor "
-            "HF_API_TOKEN set"
+            "Apertus streaming generation skipped — neither PUBLICAI_API_KEY nor HF_API_TOKEN set"
         )
         return
 
@@ -412,9 +408,7 @@ async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
         logger.error("Apertus streaming request timed out after %ds — model=%s", timeout_s, model)
         raise RuntimeError(f"Apertus request timed out after {timeout_s}s") from exc
     except httpx.ConnectError as exc:
-        logger.error(
-            "Cannot connect to Apertus route %s — url=%s", route.name, url
-        )
+        logger.error("Cannot connect to Apertus route %s — url=%s", route.name, url)
         raise RuntimeError(f"Cannot connect to Apertus route {route.name}: {exc}") from exc
     except httpx.HTTPError as exc:
         logger.error("Apertus HTTP error — model=%s: %s", model, exc)
