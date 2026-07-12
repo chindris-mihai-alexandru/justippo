@@ -3,11 +3,14 @@
 import { useState, useEffect, useCallback } from "react";
 
 const AUTH_STORAGE_KEY = "evidenceeu_auth";
+const DEMO_EMAIL = "test@test.com";
+const DEMO_PASSWORD = "test123";
 
 interface AuthState {
   readonly isAuthenticated: boolean;
   readonly isLoading: boolean;
   readonly login: () => void;
+  readonly loginWithCredentials: (email: string, password: string) => boolean;
   readonly logout: () => void;
 }
 
@@ -36,6 +39,18 @@ export function useAuthState(): AuthState {
     }
   }, []);
 
+  const loginWithCredentials = useCallback(
+    (email: string, password: string): boolean => {
+      const normalizedEmail = email.trim().toLowerCase();
+      if (normalizedEmail === DEMO_EMAIL && password === DEMO_PASSWORD) {
+        login();
+        return true;
+      }
+      return false;
+    },
+    [login]
+  );
+
   const logout = useCallback(() => {
     setIsAuthenticated(false);
     try {
@@ -45,5 +60,5 @@ export function useAuthState(): AuthState {
     }
   }, []);
 
-  return { isAuthenticated, isLoading, login, logout };
+  return { isAuthenticated, isLoading, login, loginWithCredentials, logout };
 }
