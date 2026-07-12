@@ -1,5 +1,6 @@
 "use client";
 
+import { GitCompare } from "lucide-react";
 import styles from "./CompareView.module.css";
 import { useCompareState } from "@/hooks/useCompareState";
 import { Badge, Button, Skeleton, SkeletonText } from "@/components/atoms";
@@ -109,7 +110,7 @@ export function CompareView({ className = "" }: Readonly<CompareViewProps>) {
       <div className={styles.centerState}>
         <h1 className={styles.heading}>Compare Documents</h1>
         <div className={styles.emptyIcon} aria-hidden="true">
-          {"\u{1F4CA}"}
+          <GitCompare size="1em" strokeWidth={1.5} />
         </div>
         <p className={styles.stateText}>
           No documents selected for comparison. Upload and translate a document first, then return

@@ -125,8 +125,8 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
         {renderToolbar()}
 
         {isTruncated && (
-          <div className={styles.truncationBanner} data-testid="truncated-banner" role="alert">
-            Document was truncated for demo.
+          <div className={styles.truncationBanner} data-testid="truncated-banner" role="status">
+            Preview limited to the first pages of this document.
           </div>
         )}
 

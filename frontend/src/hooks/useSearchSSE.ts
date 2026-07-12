@@ -116,7 +116,7 @@ export function useSearchSSE(): SearchSSEState {
         if (retriesRef.current < MAX_RETRIES) {
           const delay = BACKOFF_MS[retriesRef.current] ?? 8000;
           retriesRef.current++;
-          setError("Connection lost, retrying...");
+          setError("Search is temporarily unavailable — retrying…");
           setTimeout(() => {
             if (mountedRef.current) {
               startSearch(queryRef.current);
@@ -124,7 +124,7 @@ export function useSearchSSE(): SearchSSEState {
           }, delay);
         } else {
           setStatus("error");
-          setError("Connection lost. Please check your network and try again.");
+          setError("Search is temporarily unavailable — please try again.");
           retriesRef.current = 0;
         }
       };
