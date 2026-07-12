@@ -5,11 +5,14 @@ import type { ChangeEvent, DragEvent, FormEvent } from "react";
 import { useDragAndDrop } from "./useDragAndDrop";
 import { useFileValidation } from "./useFileValidation";
 import { useUploadHistory } from "./useUploadHistory";
-import { useUploadState } from "./useUploadState";
+import { useUpload } from "./useUpload";
 import {
   UPLOAD_GDPR_CONSENT_LABEL,
+  UPLOAD_ERROR_COPY,
+  UPLOAD_LOW_QUALITY_WARNING,
   UPLOAD_PREVIEW_CHAR_LIMIT,
   UPLOAD_SAMPLE_RESULT,
+  formatUploadPreviewNotice,
   type UploadHistoryItem,
 } from "@/data/mockData";
 import type { UploadResponse } from "@/lib/api-generated";
@@ -66,8 +69,7 @@ interface UseUploadViewResult {
   readonly fileInputRef: RefObject<HTMLInputElement>;
 }
 
-const LOW_QUALITY_WARNING =
-  "Scan quality is below recommended thresholds — review extracted text carefully.";
+const LOW_QUALITY_WARNING = UPLOAD_LOW_QUALITY_WARNING;
 
 function buildPageRows(result: UploadResponse, previewLimit: number): readonly UploadPageRow[] {
   return result.pages.map((page) => {
@@ -91,13 +93,13 @@ function buildPreviewNotice(result: UploadResponse, previewLimit: number): strin
   if (truncatedPages === 0) {
     return null;
   }
-  return `Preview limited to first ${previewLimit} characters per page.`;
+  return formatUploadPreviewNotice(previewLimit);
 }
 
 export function useUploadView({
   forcedState,
 }: Readonly<UseUploadViewOptions> = {}): UseUploadViewResult {
-  const uploadState = useUploadState();
+  const uploadState = useUpload();
   const drag = useDragAndDrop();
   const { fileError, validate } = useFileValidation();
   const { history, recordUpload } = useUploadHistory();
@@ -201,9 +203,7 @@ export function useUploadView({
   const result =
     forcedState === "success" ? (UPLOAD_SAMPLE_RESULT as UploadResponse) : uploadState.result;
   const error =
-    forcedState === "error"
-      ? "Upload could not be completed. Check your connection and try again."
-      : uploadState.error;
+    forcedState === "error" ? UPLOAD_ERROR_COPY.unavailable : uploadState.error;
 
   const successMetrics = useMemo(() => {
     if (!result || viewState !== "success") {
