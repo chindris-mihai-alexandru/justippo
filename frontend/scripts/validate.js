@@ -18,6 +18,7 @@ const path = require("path");
 const fs = require("fs");
 
 const SRC_DIR = path.resolve(__dirname, "../src");
+const GENERATED_API_DIR = path.resolve(SRC_DIR, "lib/api-generated/schema");
 const EXEMPT_FILES = ["tokens.css", "styles/tokens.css"];
 
 // Infrastructure KEEP files — exempt from logic/placeholder rules
@@ -38,6 +39,7 @@ function getAllFiles(dir, exts) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) {
+      if (full === GENERATED_API_DIR) continue;
       results.push(...getAllFiles(full, exts));
     } else if (exts.some((e) => entry.name.endsWith(e))) {
       results.push(full);
@@ -103,11 +105,15 @@ function checkReadonlyProps(sourceFile, file) {
   function visit(node) {
     // Look for function declarations/expressions that are components (PascalCase, return JSX)
     if (
-      (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node)) &&
+      (ts.isFunctionDeclaration(node) ||
+        ts.isFunctionExpression(node) ||
+        ts.isArrowFunction(node)) &&
       node.parameters &&
       node.parameters.length > 0
     ) {
-      const name = node.name?.text || (node.parent && ts.isVariableDeclaration(node.parent) ? node.parent.name?.text : "");
+      const name =
+        node.name?.text ||
+        (node.parent && ts.isVariableDeclaration(node.parent) ? node.parent.name?.text : "");
       // PascalCase check for component names
       if (name && /^[A-Z][a-zA-Z0-9]*$/.test(name)) {
         const firstParam = node.parameters[0];
@@ -143,9 +149,13 @@ function checkNoLogicInComponents(sourceFile, file) {
 
   function visit(node) {
     if (
-      (ts.isFunctionDeclaration(node) || ts.isFunctionExpression(node) || ts.isArrowFunction(node))
+      ts.isFunctionDeclaration(node) ||
+      ts.isFunctionExpression(node) ||
+      ts.isArrowFunction(node)
     ) {
-      const name = node.name?.text || (node.parent && ts.isVariableDeclaration(node.parent) ? node.parent.name?.text : "");
+      const name =
+        node.name?.text ||
+        (node.parent && ts.isVariableDeclaration(node.parent) ? node.parent.name?.text : "");
       if (name && /^[A-Z][a-zA-Z0-9]*$/.test(name)) {
         // Check for useState/useEffect calls
         const bodyText = node.body ? node.body.getText(sourceFile) : "";
