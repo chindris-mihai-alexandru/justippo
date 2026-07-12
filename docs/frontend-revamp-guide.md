@@ -153,6 +153,9 @@ Map to Storybook stories + a11y (WCAG 2.1 AA) + Playwright. Reference: the *Buil
 ---
 
 ## 7. Success criteria / Definition of Done
+
+- **S2 — Token reconciliation complete:** `#005796` canonical primary; `#1d70b8` repurposed as `primary-container`. Tokens live in `frontend/src/styles/tokens.css`; Tailwind maps via CSS variables only (zero hardcoded hex in components).
+
 - New Stitch-derived UI is the **only** UI in `frontend/src`; old UI fully removed.
 - Built from `16375579204261083556` (not Karen's legacy ID); screens picked to cover anonymous **and** logged-in modes.
 - Landing page has a deliberate scroll-driven (social-scrubbing) narrative per §4, with reduced-motion fallback.
