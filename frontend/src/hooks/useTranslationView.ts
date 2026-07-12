@@ -78,10 +78,7 @@ export function useTranslationView({
 
   const documentData = readDocumentData(isClient);
   const liveFilename = documentData.filename || "Document";
-  const liveSourcePages = useMemo(
-    () => documentData.sourcePages || [],
-    [documentData.sourcePages]
-  );
+  const liveSourcePages = useMemo(() => documentData.sourcePages || [], [documentData.sourcePages]);
   const documentId = documentData.documentId || "";
   const liveSourceLang = documentData.sourceLang || "en";
 
@@ -122,8 +119,7 @@ export function useTranslationView({
   const viewState = forcedState ?? liveViewState;
 
   const filename = forcedState === "success" ? TRANSLATION_SAMPLE_FILENAME : liveFilename;
-  const sourcePages =
-    forcedState === "success" ? TRANSLATION_SAMPLE_SOURCE_PAGES : liveSourcePages;
+  const sourcePages = forcedState === "success" ? TRANSLATION_SAMPLE_SOURCE_PAGES : liveSourcePages;
   const sourceLang = forcedState === "success" ? "de" : liveSourceLang;
   const resolvedTargetLang = forcedState === "success" ? "en" : targetLang;
   const resolvedResult =
