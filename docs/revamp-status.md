@@ -67,7 +67,7 @@
 - [x] G4 A11y (axe-core, keyboard, e2e) — iteration 3 (2026-07-12)
 - [x] G5 Backend wiring (upload/translate/SSE/retry/GDPR/fallback) — iteration 3 (2026-07-12)
 - [x] G6 Four states per screen — iteration 3 (2026-07-12)
-- [ ] G7 Scroll narrative (≥3 sections, reduced-motion, Lighthouse ≥85) — iteration 3: live=72/100 (LCP 5.5s); **remediation applied (self-hosted fonts + deferred New Relic) — awaiting live re-measure post-deploy**
+- [ ] G7 Scroll narrative (≥3 sections, reduced-motion, Lighthouse ≥85) — iteration 3: live=72/100 (LCP 5.5s); **remediation applied (self-hosted fonts + deferred New Relic; local throttled perf 96→97, FCP 1.6s→0.9s) — awaiting live re-measure post-deploy, now automated via `lighthouse` CI job**
 - [x] G8 Mobile (375×812, 768×1024) — iteration 3: no horizontal overflow on any route at either viewport (live)
 
 ## Phase 5 — Reviewer (read-only)
@@ -582,6 +582,10 @@ NavigationBar, Matrix login modal unverifiable.
     - After:  perf **97**, FCP **0.9 s**, LCP 2.7 s, SI **0.9 s**; external font/NR requests: **none**.
   - Note: local runs don't include New Relic (prod-only, env-gated) and lack real CDN latency, so
     the **live ≥85 gate must be re-measured after the next Pages deploy** to confirm closure.
+  - **CI automation added:** a non-blocking `lighthouse` job (`.github/workflows/ci.yml`) now runs
+    Lighthouse (performance + accessibility) against the deployed Pages URL on every main-branch
+    deploy, emits a `::warning::` when perf < 85, and uploads the HTML/JSON report as an artifact —
+    so G7 re-measurement is captured automatically on each deploy rather than manually.
 
 ### G8 Mobile — PASS (was PARTIAL)
 - Read-only Playwright probe across all 10 routes at 375×812 and 768×1024 (live Pages):

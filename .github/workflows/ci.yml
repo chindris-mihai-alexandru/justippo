@@ -702,6 +702,70 @@ jobs:
             "$LIVE_API_URL" \
             "$LIVE_FRONTEND_URL"
 
+  # ── Lighthouse performance audit (G7 / NFR-09) ───────────────────────────────
+  # Runs Lighthouse against the deployed Pages URL after a successful deploy
+  # (main-branch push only). Non-blocking (continue-on-error) — perf scores are
+  # environment-sensitive; this captures G7/NFR-09 evidence without gating the
+  # pipeline. Uses the Chrome preinstalled on GitHub-hosted ubuntu runners.
+  lighthouse:
+    name: Lighthouse (performance)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [deploy]
+    if: |
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' &&
+      needs.deploy.result == 'success'
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Run Lighthouse against deployed frontend
+        run: |
+          # Warm the CDN edge cache first so the audit reflects steady state,
+          # not a cold-start fetch (all-miss waterfall inflates FCP/LCP).
+          curl -s -o /dev/null "$LIVE_FRONTEND_URL" || true
+          sleep 3
+          npx -y lighthouse "$LIVE_FRONTEND_URL" \
+            --only-categories=performance,accessibility \
+            --chrome-flags="--headless=new --no-sandbox --disable-gpu" \
+            --output=json --output=html --output-path=./lighthouse \
+            --quiet --max-wait-for-load=60000
+
+      - name: Report scores (perf target ≥85, non-blocking)
+        run: |
+          node -e '
+            const d = require("./lighthouse.report.json");
+            const perf = Math.round(d.categories.performance.score * 100);
+            const a11y = Math.round(d.categories.accessibility.score * 100);
+            const m = d.audits;
+            console.log("Lighthouse — Performance: " + perf + " | Accessibility: " + a11y);
+            ["first-contentful-paint", "largest-contentful-paint", "total-blocking-time", "cumulative-layout-shift", "speed-index"]
+              .forEach((k) => m[k] && console.log("  " + k + " = " + m[k].displayValue));
+            if (perf < 85) {
+              console.log("::warning::Lighthouse Performance " + perf + " is below the ≥85 target (G7 / NFR-09)");
+            } else {
+              console.log("::notice::Lighthouse Performance " + perf + " meets the ≥85 target (G7 / NFR-09)");
+            }
+          '
+
+      - name: Upload Lighthouse report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-report-${{ github.sha }}
+          path: |
+            ./lighthouse.report.html
+            ./lighthouse.report.json
+          if-no-files-found: warn
+
   # ── BrowserStack cross-browser E2E ───────────────────────────────────────────
   # Runs Firefox + WebKit on real BrowserStack devices (main-branch push only).
   # Chromium is already covered in the frontend job above (every push).
