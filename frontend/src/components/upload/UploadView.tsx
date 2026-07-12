@@ -77,9 +77,7 @@ export function UploadView({ className = "", forcedState }: Readonly<UploadViewP
             {upload.lowQualityWarning}
           </p>
         )}
-        {upload.previewNotice && (
-          <p className={styles.previewNotice}>{upload.previewNotice}</p>
-        )}
+        {upload.previewNotice && <p className={styles.previewNotice}>{upload.previewNotice}</p>}
         <table className={styles.pagesTable}>
           <thead>
             <tr>
