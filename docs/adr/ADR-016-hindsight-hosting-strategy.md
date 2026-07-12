@@ -1,0 +1,193 @@
+# ADR-016: Hindsight Hosting Strategy — Managed Cloud (reversible to BYOC / EU self-host)
+
+**Date:** 2026-07-12
+**Status:** Accepted
+**Decider:** Mihai Chindriș (PO/Dev)
+**Extends:** ADR-007 (Hindsight as the single RAG/memory layer), ADR-001 (RAG vector store), ADR-004 (Cloudflare infrastructure)
+**Context source:** Production-wiring blocker (`docs/infrastructure/hindsight-prod-wiring-issue.md`) + hosting research, July 2026.
+
+---
+
+## Context
+
+ADR-007 decided **which** memory/RAG vendor EvidenceEU uses (Hindsight). It did
+**not** decide **where** Hindsight runs in production. That gap is the current
+blocker: the deployed API Worker points `HINDSIGHT_API_URL` at
+`http://localhost:8600`, which is unreachable from the Cloudflare edge, so live
+`GET /api/v1/search/` returns nothing (see the wiring issue + runbook).
+
+Hindsight (`ghcr.io/vectorize-io/hindsight:latest`) is a stateful, ~9 GB Docker
+image: PyTorch + local ML embeddings, an embedded PostgreSQL (`.pg0`) with
+pgvector, disk I/O, and threading. This is the **same class of workload** that
+`sentry-sdk`, `ddtrace`, `newrelic`, and BabelDOC fall into — none can run inside
+Cloudflare Workers (Pyodide/WASM). See the `AGENTS.md` NEVER list and ADR-012.
+
+So the question is narrow: **what host serves the Hindsight HTTP API that our
+Pyodide backend calls over `httpx`?**
+
+### Hosting options evaluated
+
+| Option | What it is | Verdict |
+|--------|-----------|---------|
+| **Cloudflare Workers (Pyodide)** | Run Hindsight in the API Worker | ❌ Impossible — 9 GB image, torch, embedded Postgres, threading, disk. Same constraint as sentry-sdk/babeldoc. |
+| **Cloudflare Containers** | CF's GA container runtime (Worker + Durable Object) | ❌ Not viable for the default `pg0` mode. The image *fits* (`standard-3/4`, 16–20 GB disk), but **CF Container disks are ephemeral** — on scale-to-zero or host restart the disk is wiped, destroying the seeded corpus. Making it durable requires an **external** Postgres (Neon/Supabase) + the slim image + an external embedding provider — i.e. it does not remove the external dependency, it relocates it and adds a re-architecture. |
+| **External always-on host** (Render / Fly.io / VPS) | Run the full image with a persistent volume | 🟡 Works, matches `docker-compose` exactly. But it is the **only** self-managed, stateful, always-on box in an otherwise 100% serverless/managed stack — architecturally inconsistent (see DRY argument), and pays for 24/7 compute regardless of usage. |
+| **Hindsight Cloud** (managed SaaS) | Vectorize-hosted API, pay-as-you-go on tokens | ✅ **Chosen.** Pure HTTP wiring, zero infra, scales to zero cost when idle. Fits EvidenceEU's established integration pattern exactly. |
+
+---
+
+## Decision
+
+**Use Hindsight Cloud (managed SaaS) as the production host for the Hindsight
+RAG API.** The integration is pure configuration — no `rag_service.py` code
+change — and the hosting choice remains **reversible** (see below).
+
+### Why this is the DRY / "most native" choice
+
+The instinct to avoid Render because it "isn't native" is correct — but the
+thing to be native **to** is EvidenceEU's own architecture, not Cloudflare
+specifically. EvidenceEU is already a **constellation of managed APIs called over
+`httpx` from Pyodide**, every one following the identical pattern
+`managed cloud API + httpx forwarder + transparent no-op when the key is absent`:
+
+- CF AI Gateway (`app/integrations/cloudflare/gateway.py`)
+- Sentry (`app/integrations/sentry.py`)
+- Datadog (`app/integrations/datadog.py`)
+- Laminar (`app/integrations/laminar.py`)
+- Langfuse (`app/integrations/langfuse.py`)
+- Not Diamond (`app/integrations/routing/not_diamond.py`)
+
+Hindsight Cloud fits that pattern precisely. Self-hosting (Render/Fly/CF
+Containers + Postgres) would be the **only** self-managed stateful component in
+the entire system — the un-DRY, architecturally inconsistent option. The
+"purest" integration is the managed API.
+
+### Why the decision is low-risk: it is reversible
+
+`rag_service.py`'s `_HindsightHttpClient` abstracts the host behind a single
+base URL + optional bearer token. Because the Hindsight **API is identical**
+across managed Cloud, self-hosted Docker, and Enterprise BYOC/on-prem,
+migrating between them later is a **config swap, not a code change**. Vectorize
+also offers assisted Cloud → self-host data migration. This is the payoff of
+ADR-007's single-vendor discipline: we are not locked in.
+
+---
+
+## Cost analysis (Hindsight Cloud)
+
+**There is no perpetual free tier.** Billing is pay-as-you-go with **free
+starting credits** granted at signup (1 credit = $1). When the balance reaches
+$0, API operations return `HTTP 402` until credits are topped up ($5–$1,000 via
+Stripe). Rates effective 2026-07-06:
+
+| Operation | Unit | Rate | Relevance to EvidenceEU |
+|-----------|------|------|--------------------------|
+| **Retain** (store memories) | per M **input** tokens | $10.00 | The cost driver — runs LLM extraction on ingest |
+| **Recall** (retrieve) | per M **output** tokens | $0.75 | Per-query — negligible |
+| **Reflect** | per call | $0.05 | Not on the core search path — negligible |
+| **File Conversion (Iris)** | per M output tokens | $7.50 | **Opt-in.** Use Standard (Markitdown) extraction = no extra charge |
+| **Storage** | per M tokens / month | $0.25 | First **30 days free**; memories never deleted |
+
+### Does current usage fit the free credits? Yes — effectively $0 for the capstone.
+
+EvidenceEU's corpus is a small **synthetic** EU-reference set. Retaining on the
+order of ~500K tokens of documents ≈ ~$5 one-time; recall on demo queries is
+effectively free. Using **Standard** (not Iris) extraction keeps it trivial. The
+free starting credits cover the capstone with room to spare.
+
+**Long-run cost driver = Retain volume.** At production scale, ingesting many /
+large user documents accrues cost at $10/M input tokens (recall stays cheap).
+This is the trigger to revisit hosting (self-host / BYOC) or negotiate volume /
+startup credits — see below.
+
+---
+
+## GDPR caveat (the real long-run constraint)
+
+Vectorize is **US-headquartered** (Dover, Delaware). Hindsight Cloud is SOC 2
+Type II certified and encrypts data in transit and at rest, **but** a US
+provider carries CLOUD Act exposure, which triggers a Schrems II analysis for
+EU personal data regardless of processing region.
+
+- **Capstone / now:** Acceptable. The corpus is synthetic public EU regulation
+  text (no PII), and query text is never logged (only a truncated SHA-256
+  `q_hash`, per `rag_service.py`). Low risk.
+- **Production with real user documents:** EvidenceEU's actual use case is
+  cross-border migrants' documents — which **contain PII**. Sending that content
+  to a US-managed service for retain/extraction is a genuine data-residency
+  problem. The mitigation is the **Enterprise BYOC / on-prem tier** (EU region),
+  or EU self-hosting (e.g. Fly Frankfurt / CF Containers `weur` + EU Postgres).
+  Same Hindsight API → no application rewrite.
+
+Cross-reference: ADR-007 already records that Hindsight Cloud's **$15K startup
+program** is deferred to post-incorporation (3-month credit clock, "incorporated
+company" eligibility), with a **direct student accommodation request to Chris
+Latimer (Vectorize)** as the interim path. The BYOC/EU-residency conversation
+belongs in that same outreach.
+
+---
+
+## Consequences
+
+### Positive
+- **$0 for the capstone** (free starting credits cover a small synthetic corpus).
+- **Pure wiring** — zero `rag_service.py` change; only `HINDSIGHT_API_URL` +
+  a `HINDSIGHT_ACCESS_KEY` secret.
+- **DRY / architecturally consistent** — identical to every other managed-API
+  integration; no self-managed stateful infra introduced.
+- **Scales to zero cost** when idle (no 24/7 VM bill).
+- **Managed reliability** — 99.9% uptime SLA, daily backups, usage analytics.
+- **Reversible** — Cloud → self-host → BYOC is a config swap, not a rewrite.
+
+### Negative / risks
+- **No perpetual free tier** — beyond free credits it is pay-as-you-go; Retain
+  volume is the cost driver at scale.
+- **GDPR data residency** — US provider; acceptable for synthetic-corpus capstone,
+  requires BYOC/EU-residency before onboarding real PII documents.
+- **External dependency** — a Cloud outage degrades search. Mitigated: the
+  pipeline already degrades gracefully (no 500s) when Hindsight is unreachable
+  (`rag_service.py` — returns chunks-only / empty rather than erroring).
+
+### Neutral
+- Secret handling: `HINDSIGHT_ACCESS_KEY` is a **Cloudflare Worker secret**
+  (`wrangler secret put`), never a `wrangler.toml` var or a tracked file, and
+  must be added to `_ENV_BINDINGS` in `worker.py`.
+
+---
+
+## What we explicitly do NOT do
+
+- ❌ Run Hindsight in Cloudflare Workers (Pyodide) — architecturally impossible.
+- ❌ Run Hindsight in Cloudflare Containers on `pg0` mode — ephemeral disk wipes
+  the corpus on restart.
+- ❌ Switch `VECTOR_DB_PROVIDER` to `cloudflare` as a shortcut — the Vectorize
+  path is intentionally not implemented in `rag_service.py` (see ADR-001/ADR-007).
+- ❌ Store the access key anywhere except a Worker secret.
+
+---
+
+## Implementation (config only — see runbook for full steps)
+
+1. Sign up at `ui.hindsight.vectorize.io/signup` → obtain API base URL +
+   `HINDSIGHT_ACCESS_KEY`.
+2. `backend/wrangler.toml` `[vars]` → `HINDSIGHT_API_URL` = Cloud endpoint.
+   **⚠️ ASK-FIRST file per `AGENTS.md`.**
+3. `cd backend && uv run --group workers pywrangler secret put HINDSIGHT_ACCESS_KEY`.
+4. Add `"HINDSIGHT_ACCESS_KEY"` to `_ENV_BINDINGS` in `backend/app/worker.py`.
+5. Seed the corpus (Standard extraction) into bank `evidence-eu-docs`.
+6. Deploy + verify a live `GDPR Germany` query returns ≥1 real source.
+
+Full procedure: `docs/infrastructure/hindsight-production-runbook.md`.
+
+---
+
+## References
+
+- `docs/infrastructure/hindsight-production-runbook.md` — operational steps
+- `docs/infrastructure/hindsight-prod-wiring-issue.md` — the blocker this resolves
+- ADR-007 — Hindsight as single RAG/memory layer; startup-program deferral
+- ADR-012 — BabelDOC sidecar (same Pyodide-can't-host-it constraint class)
+- Hindsight Cloud pricing — https://vectorize.io/pricing
+- Hindsight Cloud billing docs — https://docs.hindsight.vectorize.io/billing
+- Hindsight (MIT, self-host) — https://github.com/vectorize-io/hindsight
+- Cloudflare Containers (GA, ephemeral disk) — https://developers.cloudflare.com/containers/

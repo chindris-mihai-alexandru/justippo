@@ -636,6 +636,7 @@ jobs:
           printf '%s' "$SENTRY_DSN_WORKER"  | wrangler secret put SENTRY_DSN --name evidence-eu-worker &
           printf '%s' "$DATADOG_API_KEY"     | wrangler secret put DATADOG_API_KEY --name evidence-eu-api &
           printf '%s' "$HF_API_TOKEN"       | wrangler secret put HF_API_TOKEN --name evidence-eu-api &
+          printf '%s' "${HINDSIGHT_ACCESS_KEY:-}" | wrangler secret put HINDSIGHT_ACCESS_KEY --name evidence-eu-api &
           printf '%s' "${NOT_DIAMOND_API_KEY:-}" | wrangler secret put NOT_DIAMOND_API_KEY --name evidence-eu-api &
           printf '%s' "${NOT_DIAMOND_PREFERENCE_ID:-}" | wrangler secret put NOT_DIAMOND_PREFERENCE_ID --name evidence-eu-api &
           printf '%s' "${NOT_DIAMOND_ENABLED:-}" | wrangler secret put NOT_DIAMOND_ENABLED --name evidence-eu-api &
@@ -663,6 +664,7 @@ jobs:
           SENTRY_DSN_WORKER: ${{ secrets.SENTRY_DSN_WORKER || '' }}
           DATADOG_API_KEY: ${{ secrets.DATADOG_API_KEY || '' }}
           HF_API_TOKEN: ${{ secrets.HF_API_TOKEN || '' }}
+          HINDSIGHT_ACCESS_KEY: ${{ secrets.HINDSIGHT_ACCESS_KEY || '' }}
           NOT_DIAMOND_API_KEY: ${{ secrets.NOT_DIAMOND_API_KEY || '' }}
           NOT_DIAMOND_PREFERENCE_ID: ${{ secrets.NOT_DIAMOND_PREFERENCE_ID || '' }}
           NOT_DIAMOND_ENABLED: ${{ secrets.NOT_DIAMOND_ENABLED || 'false' }}

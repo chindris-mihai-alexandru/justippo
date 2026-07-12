@@ -48,6 +48,10 @@ class Settings(BaseSettings):
     VECTOR_DB_PROVIDER: str = "chromadb"
     CHROMADB_URL: str = "http://chromadb:8500"
     HINDSIGHT_API_URL: str = "http://localhost:8600"
+    # Hindsight Cloud bearer token (ADR-016). Empty = no auth header (self-hosted
+    # local dev). Set as a Worker secret in prod — never a wrangler.toml var.
+    HINDSIGHT_ACCESS_KEY: str = ""
+    HINDSIGHT_BANK_ID: str = "evidence-eu-docs"
     EMBEDDING_MODEL: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
     # ── RAG Answer Generation (Apertus 8B via HuggingFace Serverless API) ──

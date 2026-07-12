@@ -39,7 +39,7 @@ To fix: **host a Hindsight instance → point the Worker at it → seed the corp
 3. `worker.py` copies `HINDSIGHT_API_URL` from Worker env into `os.environ` — `backend/app/worker.py:54` (`_ENV_BINDINGS`).
 4. The prod Worker env value comes from **`backend/wrangler.toml` `[vars]` line 14**, which is still `localhost:8600`. ← the thing that must change.
 
-Note: `HINDSIGHT_ACCESS_KEY` is **not** currently in `_ENV_BINDINGS`; add it if the hosted instance needs auth.
+Note: `HINDSIGHT_ACCESS_KEY` is now wired end to end (GitHub secret → CI `wrangler secret put` → `_ENV_BINDINGS` in `worker.py` → `config.py` field). The only remaining prod gap is the `HINDSIGHT_API_URL` value in `wrangler.toml` (ASK-FIRST) plus corpus seeding.
 
 ---
 
@@ -47,9 +47,13 @@ Note: `HINDSIGHT_ACCESS_KEY` is **not** currently in `_ENV_BINDINGS`; add it if 
 
 > ⚠️ `backend/wrangler.toml` is an **ASK-FIRST** file per `AGENTS.md` — get sign-off before editing.
 
-- [ ] **Host Hindsight** on a public HTTPS URL reachable from the Cloudflare edge
-      (Fly.io / Render / VPS). It must expose `/v1/recall` and `/v1/memories`
-      (see `_HindsightHttpClient` in `rag_service.py`). Confirm:
+- [x] **Hosting decided → Hindsight Cloud** (managed SaaS) — see
+      [ADR-016](../adr/ADR-016-hindsight-hosting-strategy.md). Not CF Workers
+      (Pyodide can't host a 9 GB stateful image) and not CF Containers on `pg0`
+      (ephemeral disk wipes the corpus). Reversible to self-host / EU BYOC later.
+- [ ] **Provision the instance** — sign up at `ui.hindsight.vectorize.io/signup`,
+      copy the API base URL + create an API key. It exposes `/v1/recall` and
+      `/v1/memories` (see `_HindsightHttpClient` in `rag_service.py`). Confirm:
       ```bash
       curl -sS https://<hindsight-host>/v1/recall \
         -H "Content-Type: application/json" \
@@ -62,11 +66,10 @@ Note: `HINDSIGHT_ACCESS_KEY` is **not** currently in `_ENV_BINDINGS`; add it if 
       # was: HINDSIGHT_API_URL = "http://localhost:8600"
       HINDSIGHT_API_URL = "https://<hindsight-host>"
       ```
-- [ ] **If the instance requires auth**, add the key as a **secret** (not a var) and bind it:
-      ```bash
-      cd backend && uv run --group workers pywrangler secret put HINDSIGHT_ACCESS_KEY
-      ```
-      then add `"HINDSIGHT_ACCESS_KEY"` to `_ENV_BINDINGS` in `backend/app/worker.py`.
+- [x] **Access key wired** — GitHub secret `HINDSIGHT_ACCESS_KEY` set; CI pushes
+      it (`.github/workflows/ci.yml`); bound in `_ENV_BINDINGS`
+      (`backend/app/worker.py`) + `HINDSIGHT_ACCESS_KEY` field in
+      `backend/app/core/config.py`. Reaches the live Worker on next deploy.
 - [ ] **Seed the corpus** so the demo query returns ≥1 result (master brief §1.4).
       Ingest via `HindsightRAGService.ingest_document()` into bank `evidence-eu-docs`
       (e.g. an EU residence-permit excerpt or GDPR Art. 17 text so `GDPR Germany` hits).
