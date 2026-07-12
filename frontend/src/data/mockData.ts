@@ -363,3 +363,70 @@ export const EXCHANGE_SAMPLE_ROOM = {
 } as const;
 
 export type ExchangeParticipant = (typeof EXCHANGE_SAMPLE_ROOM.participants)[number];
+
+export const SETTINGS_SECTIONS = [
+  { id: "profile", label: "Profile & security", icon: "User" as const },
+  { id: "compliance", label: "Compliance", icon: "Shield" as const },
+  { id: "accessibility", label: "Accessibility", icon: "Accessibility" as const },
+] as const;
+
+export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]["id"];
+
+export const SETTINGS_GDPR_DOMAINS = [
+  {
+    id: "domain-1",
+    title: "Ephemeral processing",
+    description: "Document bytes stay in memory only — no server-side persistence.",
+    status: "pass" as const,
+  },
+  {
+    id: "domain-2",
+    title: "AI Gateway routing",
+    description: "All model calls route through the Cloudflare AI Gateway.",
+    status: "pass" as const,
+  },
+  {
+    id: "domain-3",
+    title: "GDPR consent middleware",
+    description: "Protected endpoints require explicit consent headers.",
+    status: "pass" as const,
+  },
+  {
+    id: "domain-4",
+    title: "Feature flag gate security",
+    description: "Optional integrations are disabled unless explicitly enabled.",
+    status: "pass" as const,
+  },
+  {
+    id: "domain-5",
+    title: "Secrets hygiene",
+    description: "API keys and tokens are injected at deploy time, never committed.",
+    status: "pass" as const,
+  },
+  {
+    id: "domain-6",
+    title: "Dependency license audit",
+    description: "Third-party licenses are reviewed on every dependency change.",
+    status: "pass" as const,
+  },
+  {
+    id: "domain-7",
+    title: "Input validation",
+    description: "Language codes and document identifiers are validated at the API boundary.",
+    status: "pass" as const,
+  },
+  {
+    id: "domain-8",
+    title: "Translation pipeline boundary",
+    description: "Layout-preserving translation runs in an isolated sidecar over HTTP.",
+    status: "pass" as const,
+  },
+] as const;
+
+export type SettingsGdprDomain = (typeof SETTINGS_GDPR_DOMAINS)[number];
+
+export const SETTINGS_LANGUAGE_OPTIONS = [
+  { code: "en", label: "English" },
+  { code: "de", label: "German" },
+  { code: "fr", label: "French" },
+] as const;
