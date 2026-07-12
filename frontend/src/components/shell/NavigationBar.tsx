@@ -41,6 +41,9 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
           <a href="/search" className={styles.navLink}>
             Search
           </a>
+          <a href="/chat" className={styles.navLink}>
+            Chat
+          </a>
           <a href="/upload" className={styles.navLink}>
             Upload
           </a>
