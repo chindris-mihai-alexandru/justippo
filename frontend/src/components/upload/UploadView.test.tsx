@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { UploadView } from "./UploadView";
+import { UPLOAD_HISTORY } from "@/data/mockData";
 
 vi.mock("@/hooks/useUploadState", () => ({
   useUploadState: () => ({
@@ -25,14 +26,41 @@ vi.mock("@/hooks/useDragAndDrop", () => ({
   }),
 }));
 
+vi.mock("@/hooks/useUploadHistory", () => ({
+  useUploadHistory: () => ({
+    history: UPLOAD_HISTORY,
+    recordUpload: vi.fn(),
+  }),
+}));
+
 describe("UploadView", () => {
   it("renders dropzone in empty state", () => {
     render(<UploadView />);
-    expect(screen.getByText("Drag & drop your document here")).toBeDefined();
+    expect(screen.getByText("Drag and drop your document here")).toBeDefined();
   });
 
-  it("shows file type hint", () => {
+  it("shows GDPR consent checkbox", () => {
     render(<UploadView />);
-    expect(screen.getByText(/PDF, DOCX, PNG/)).toBeDefined();
+    expect(screen.getByTestId("upload-gdpr-consent")).toBeDefined();
+  });
+
+  it("shows upload history", () => {
+    render(<UploadView />);
+    expect(screen.getByText("Recent uploads")).toBeDefined();
+    expect(screen.getAllByTestId("upload-history-item").length).toBe(UPLOAD_HISTORY.length);
+  });
+
+  it("renders success state with confidence badges", () => {
+    render(<UploadView forcedState="success" />);
+    expect(screen.getByTestId("upload-avg-confidence")).toBeDefined();
+    expect(screen.getByText(/Preview limited to first 120 characters/)).toBeDefined();
+    expect(screen.getAllByText("96%").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("58%").length).toBeGreaterThan(0);
+  });
+
+  it("renders error state without demo copy", () => {
+    render(<UploadView forcedState="error" />);
+    expect(screen.getByRole("alert")).toBeDefined();
+    expect(screen.queryByText(/demo/i)).toBeNull();
   });
 });
