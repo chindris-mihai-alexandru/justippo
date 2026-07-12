@@ -123,7 +123,9 @@ export function useTranslationView({
   const sourceLang = forcedState === "success" ? "de" : liveSourceLang;
   const resolvedTargetLang = forcedState === "success" ? "en" : targetLang;
   const resolvedResult =
-    forcedState === "success" ? (TRANSLATION_SAMPLE_RESULT as TranslateResponse) : result;
+    forcedState === "success"
+      ? (TRANSLATION_SAMPLE_RESULT as unknown as TranslateResponse)
+      : result;
   const resolvedError = forcedState === "error" ? FORCED_ERROR_MESSAGE : error;
   const resolvedTruncated =
     forcedState === "success"
