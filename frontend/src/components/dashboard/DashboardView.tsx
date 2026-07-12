@@ -36,12 +36,6 @@ export function DashboardView({ className = "", forcedState }: Readonly<Dashboar
     <div className={`${styles.container} ${className}`}>
       <h1 className={styles.heading}>Dashboard</h1>
 
-      {dashboard.showSampleBanner && (
-        <div className={styles.sampleBanner} role="status">
-          You&apos;re viewing sample data
-        </div>
-      )}
-
       {dashboard.viewState === "loading" && (
         <div className={styles.loadingState} aria-busy="true" aria-label="Loading dashboard">
           <DashboardSkeleton />
