@@ -1,0 +1,163 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSettingsState } from "./useSettingsState";
+import { useT } from "./useT";
+import {
+  SETTINGS_GDPR_DOMAINS,
+  SETTINGS_LANGUAGE_OPTIONS,
+  SETTINGS_SECTIONS,
+  type SettingsGdprDomain,
+  type SettingsSectionId,
+} from "@/data/mockData";
+
+export type SettingsViewState = "loading" | "success" | "error" | "empty";
+
+interface UseSettingsViewOptions {
+  readonly forcedState?: SettingsViewState;
+}
+
+interface UseSettingsViewResult {
+  readonly viewState: SettingsViewState;
+  readonly sections: typeof SETTINGS_SECTIONS;
+  readonly activeSection: SettingsSectionId | null;
+  readonly gdprDomains: readonly SettingsGdprDomain[];
+  readonly languageOptions: typeof SETTINGS_LANGUAGE_OPTIONS;
+  readonly theme: "light" | "dark" | "system";
+  readonly language: "en" | "de" | "fr";
+  readonly notifications: boolean;
+  readonly reducedMotion: boolean;
+  readonly saved: boolean;
+  readonly error: string | null;
+  readonly setActiveSection: (section: SettingsSectionId) => void;
+  readonly setTheme: (theme: "light" | "dark" | "system") => void;
+  readonly setLanguage: (language: "en" | "de" | "fr") => void;
+  readonly setNotifications: (enabled: boolean) => void;
+  readonly setReducedMotion: (enabled: boolean) => void;
+  readonly onSave: () => void;
+  readonly onRetry: () => void;
+}
+
+const FORCED_ERROR_MESSAGE = "Settings could not be loaded. Please try again.";
+
+export function useSettingsView({
+  forcedState,
+}: Readonly<UseSettingsViewOptions> = {}): UseSettingsViewResult {
+  const settingsState = useSettingsState();
+  const { changeLanguage } = useT();
+  const [activeSection, setActiveSection] = useState<SettingsSectionId | null>("profile");
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (forcedState) {
+      return;
+    }
+    if (settingsState.status === "error") {
+      setLoadError(FORCED_ERROR_MESSAGE);
+    }
+  }, [forcedState, settingsState.status]);
+
+  useEffect(() => {
+    if (forcedState || typeof window === "undefined") {
+      return;
+    }
+    const stored = window.localStorage.getItem("evidenceeu_accessibility");
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored) as { reducedMotion?: boolean };
+        setReducedMotion(Boolean(parsed.reducedMotion));
+      } catch {
+        // Ignore invalid accessibility preferences.
+      }
+    }
+  }, [forcedState]);
+
+  const onSave = useCallback(() => {
+    if (forcedState) {
+      return;
+    }
+
+    settingsState.save();
+    void changeLanguage(settingsState.settings.language);
+
+    try {
+      window.localStorage.setItem("evidenceeu_accessibility", JSON.stringify({ reducedMotion }));
+      document.documentElement.classList.toggle("reduce-motion", reducedMotion);
+    } catch {
+      // localStorage unavailable — preferences stay in memory for this session.
+    }
+  }, [forcedState, settingsState, changeLanguage, reducedMotion]);
+
+  const onRetry = useCallback(() => {
+    if (forcedState) {
+      return;
+    }
+    setLoadError(null);
+    window.location.reload();
+  }, [forcedState]);
+
+  return useMemo(() => {
+    if (forcedState) {
+      const forcedSection: SettingsSectionId | null = forcedState === "empty" ? null : "compliance";
+
+      return {
+        viewState: forcedState,
+        sections: SETTINGS_SECTIONS,
+        activeSection: forcedSection,
+        gdprDomains: SETTINGS_GDPR_DOMAINS,
+        languageOptions: SETTINGS_LANGUAGE_OPTIONS,
+        theme: "system",
+        language: "en",
+        notifications: true,
+        reducedMotion: false,
+        saved: forcedState === "success",
+        error: forcedState === "error" ? FORCED_ERROR_MESSAGE : null,
+        setActiveSection,
+        setTheme: () => undefined,
+        setLanguage: () => undefined,
+        setNotifications: () => undefined,
+        setReducedMotion: () => undefined,
+        onSave: () => undefined,
+        onRetry: () => undefined,
+      };
+    }
+
+    const liveViewState: SettingsViewState =
+      settingsState.status === "loading"
+        ? "loading"
+        : settingsState.status === "error" || loadError
+          ? "error"
+          : "success";
+
+    return {
+      viewState: liveViewState,
+      sections: SETTINGS_SECTIONS,
+      activeSection,
+      gdprDomains: SETTINGS_GDPR_DOMAINS,
+      languageOptions: SETTINGS_LANGUAGE_OPTIONS,
+      theme: settingsState.settings.theme,
+      language: settingsState.settings.language,
+      notifications: settingsState.settings.notifications,
+      reducedMotion,
+      saved: settingsState.saved,
+      error: loadError ?? (settingsState.status === "error" ? FORCED_ERROR_MESSAGE : null),
+      setActiveSection,
+      setTheme: (theme) => settingsState.updateSettings({ theme }),
+      setLanguage: (language) => settingsState.updateSettings({ language }),
+      setNotifications: (enabled) => settingsState.updateSettings({ notifications: enabled }),
+      setReducedMotion,
+      onSave,
+      onRetry,
+    };
+  }, [
+    forcedState,
+    settingsState,
+    activeSection,
+    reducedMotion,
+    loadError,
+    setActiveSection,
+    onSave,
+    onRetry,
+  ]);
+}
