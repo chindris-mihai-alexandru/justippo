@@ -1,7 +1,3 @@
-/**
- * Mock data for screens without backend endpoints (Chat, Matrix Login, Landing copy)
- */
-
 export const LANDING_SECTIONS = [
   {
     id: "hero",
@@ -34,6 +30,73 @@ export const LANDING_SECTIONS = [
     statLabel: "p95 Latency",
   },
 ] as const;
+
+export const LANDING_HERO = {
+  headline: "Document intelligence for a borderless Europe.",
+  subheadline:
+    "Search, translate, and exchange cross-border documents with EU-grade compliance and formatting preserved.",
+  primaryCta: "Get started free",
+  primaryHref: "/register",
+  secondaryCta: "See how it works",
+  secondaryHref: "#how-it-works",
+} as const;
+
+export const LANDING_PROBLEM = {
+  headline: "Cross-border documents shouldn't be this hard",
+  points: [
+    "40M+ people live and work across EU borders — yet their documents stay trapped in single-language silos.",
+    "Legal complexity multiplies with every jurisdiction. Generic tools miss terminology, tables, and signatures.",
+    "DeepL breaks tables. English-only incumbents ignore multilingual corpora. Neither was built for regulated EU work.",
+  ],
+} as const;
+
+export const LANDING_SOLUTION_PILLARS = [
+  {
+    id: "search",
+    title: "Search",
+    description: "Query in German, find answers from French regulations.",
+    icon: "Search" as const,
+  },
+  {
+    id: "translation",
+    title: "Translation",
+    description: "Upload a PDF, get it back with tables and signatures intact.",
+    icon: "Globe" as const,
+  },
+  {
+    id: "exchange",
+    title: "Exchange",
+    description: "Share documents securely across borders.",
+    icon: "Shield" as const,
+  },
+] as const;
+
+export const LANDING_TRUST_ITEMS = [
+  {
+    id: "compliance",
+    title: "GDPR-native processing",
+    description: "Edge processing on EU infrastructure with consent on every request.",
+    icon: "Lock" as const,
+  },
+  {
+    id: "documents",
+    title: "Formatting preserved",
+    description: "OCR and translation pipelines keep tables, signatures, and legal structure intact.",
+    icon: "FileText" as const,
+  },
+  {
+    id: "teams",
+    title: "Built for professionals",
+    description: "Designed for migrants, legal teams, and HR workflows crossing EU borders.",
+    icon: "Users" as const,
+  },
+] as const;
+
+export const LANDING_CTA = {
+  headline: "Start for free. No credit card required.",
+  buttonLabel: "Create your account",
+  href: "/register",
+} as const;
 
 export const CHAT_MESSAGES = [
   {
