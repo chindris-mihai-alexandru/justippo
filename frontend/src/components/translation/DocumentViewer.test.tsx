@@ -23,7 +23,9 @@ describe("DocumentViewer", () => {
       />
     );
     expect(screen.getByTestId("viewer-upload-cta")).toBeDefined();
-    expect(screen.getByText("No document loaded. Upload a document first to translate it.")).toBeDefined();
+    expect(
+      screen.getByText("No document loaded. Upload a document first to translate it.")
+    ).toBeDefined();
   });
 
   it("renders success state with language pair badge and split panels", () => {
@@ -68,7 +70,9 @@ describe("DocumentViewer", () => {
         onUploadClick={vi.fn()}
       />
     );
-    expect(screen.getByTestId("viewer-error").textContent).toContain("Translation could not be completed.");
+    expect(screen.getByTestId("viewer-error").textContent).toContain(
+      "Translation could not be completed."
+    );
     expect(screen.getByText("Try again")).toBeDefined();
   });
 

@@ -58,9 +58,7 @@ export function useCompareView({
       }
 
       const source = data.blocks.map((block) => block.sourceText).join("\n\n");
-      const target = data.blocks
-        .map((block) => block.targetText ?? block.sourceText)
-        .join("\n\n");
+      const target = data.blocks.map((block) => block.targetText ?? block.sourceText).join("\n\n");
       compare(source, target);
     } catch {
       // Stay in empty state when session data is invalid.

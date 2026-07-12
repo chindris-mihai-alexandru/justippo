@@ -31,11 +31,7 @@ describe("formatConfidencePercent", () => {
 describe("averageConfidence", () => {
   it("ignores null confidence values", () => {
     expect(
-      averageConfidence([
-        { confidence: 0.9 },
-        { confidence: null },
-        { confidence: 0.8 },
-      ])
+      averageConfidence([{ confidence: 0.9 }, { confidence: null }, { confidence: 0.8 }])
     ).toBeCloseTo(0.85);
   });
 });

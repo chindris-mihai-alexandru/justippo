@@ -33,7 +33,10 @@ function isValidEmail(email: string): boolean {
   return EMAIL_PATTERN.test(email.trim());
 }
 
-export function useLogin({ onSuccess, forcedState }: Readonly<UseLoginOptions> = {}): UseLoginResult {
+export function useLogin({
+  onSuccess,
+  forcedState,
+}: Readonly<UseLoginOptions> = {}): UseLoginResult {
   const { loginWithCredentials } = useAuth();
   const [viewState, setViewState] = useState<LoginViewState>("empty");
   const [email, setEmail] = useState("");
@@ -92,7 +95,14 @@ export function useLogin({ onSuccess, forcedState }: Readonly<UseLoginOptions> =
       setViewState("error");
       setFormError("Email or password is incorrect. Please try again.");
     }, 600);
-  }, [email, password, loginWithCredentials, onSuccess, validateEmailOnBlur, validatePasswordOnBlur]);
+  }, [
+    email,
+    password,
+    loginWithCredentials,
+    onSuccess,
+    validateEmailOnBlur,
+    validatePasswordOnBlur,
+  ]);
 
   if (forcedState) {
     return {

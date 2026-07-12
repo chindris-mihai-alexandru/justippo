@@ -2,7 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { Button, Spinner } from "@/components/atoms";
-import { useOnboarding, type OnboardingLanguage, type OnboardingUseCase } from "@/hooks/useOnboarding";
+import {
+  useOnboarding,
+  type OnboardingLanguage,
+  type OnboardingUseCase,
+} from "@/hooks/useOnboarding";
 import styles from "./AuthScreens.module.css";
 
 interface OnboardingViewProps {
@@ -45,7 +49,10 @@ export function OnboardingView({ forcedState }: Readonly<OnboardingViewProps>) {
   return (
     <div className={styles.page}>
       <div className={styles.card}>
-        <div className={styles.progress} aria-label={`Step ${onboarding.step} of ${onboarding.totalSteps}`}>
+        <div
+          className={styles.progress}
+          aria-label={`Step ${onboarding.step} of ${onboarding.totalSteps}`}
+        >
           {Array.from({ length: onboarding.totalSteps }).map((_, index) => (
             <span
               key={index}
@@ -128,7 +135,11 @@ export function OnboardingView({ forcedState }: Readonly<OnboardingViewProps>) {
               <Button variant="secondary" onClick={onboarding.goBack}>
                 Back
               </Button>
-              <Button variant="primary" onClick={onboarding.complete} data-testid="onboarding-finish">
+              <Button
+                variant="primary"
+                onClick={onboarding.complete}
+                data-testid="onboarding-finish"
+              >
                 Go to dashboard
               </Button>
             </div>

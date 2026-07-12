@@ -1,20 +1,14 @@
 "use client";
 
 import { DocumentViewer } from "./DocumentViewer";
-import {
-  useTranslationView,
-  type DocumentViewerState,
-} from "@/hooks/useTranslationView";
+import { useTranslationView, type DocumentViewerState } from "@/hooks/useTranslationView";
 
 interface TranslationViewProps {
   readonly className?: string;
   readonly forcedState?: DocumentViewerState;
 }
 
-export function TranslationView({
-  className = "",
-  forcedState,
-}: Readonly<TranslationViewProps>) {
+export function TranslationView({ className = "", forcedState }: Readonly<TranslationViewProps>) {
   const viewer = useTranslationView({ forcedState });
 
   return (

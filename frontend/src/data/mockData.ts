@@ -81,7 +81,8 @@ export const LANDING_TRUST_ITEMS = [
   {
     id: "documents",
     title: "Formatting preserved",
-    description: "OCR and translation pipelines keep tables, signatures, and legal structure intact.",
+    description:
+      "OCR and translation pipelines keep tables, signatures, and legal structure intact.",
     icon: "FileText" as const,
   },
   {

@@ -53,9 +53,7 @@ export function PublicCorpusView({ className = "", forcedState }: Readonly<Publi
           <Badge variant="info" data-testid="public-corpus-source">
             Powered by {corpus.meta.source}
           </Badge>
-          <Badge variant="default">
-            {corpus.meta.languages.join(" · ")}
-          </Badge>
+          <Badge variant="default">{corpus.meta.languages.join(" · ")}</Badge>
         </div>
       </div>
 
@@ -92,9 +90,7 @@ export function PublicCorpusView({ className = "", forcedState }: Readonly<Publi
       )}
 
       <div className={styles.cta}>
-        <p className={styles.ctaText}>
-          Need to search or translate your own documents?
-        </p>
+        <p className={styles.ctaText}>Need to search or translate your own documents?</p>
         <a href="/register" className={styles.ctaLink}>
           Create a free account
         </a>
