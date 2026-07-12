@@ -295,3 +295,39 @@ export const UPLOAD_PREVIEW_CHAR_LIMIT = 120;
 
 export const UPLOAD_GDPR_CONSENT_LABEL =
   "I consent to processing this document for OCR and translation. Data is handled ephemerally under GDPR Article 6(1)(a).";
+
+export const TRANSLATION_SAMPLE_FILENAME = "residence-permit-application.pdf";
+
+export const TRANSLATION_SAMPLE_SOURCE_PAGES = [
+  {
+    page: 1,
+    text: "Antrag auf Verlängerung der Aufenthaltserlaubnis gemäß § 8 Aufenthaltsgesetz.",
+  },
+  {
+    page: 2,
+    text: "Der Antragsteller legt Nachweise über Erwerbstätigkeit und Krankenversicherung vor. Zusätzlich sind Meldebescheinigung, aktueller Reisepass und biometrisches Passfoto erforderlich. Die Ausländerbehörde prüft die Voraussetzungen gemäß den geltenden Verwaltungsvorschriften.",
+  },
+  {
+    page: 3,
+    text: "Unterschrift und Datum der zuständigen Ausländerbehörde.",
+  },
+] as const;
+
+export const TRANSLATION_SAMPLE_RESULT = {
+  job_id: "job-sample-translation-001",
+  status: "completed",
+  translated_pages: [
+    {
+      page: 1,
+      text: "Application for extension of residence permit pursuant to Section 8 of the Residence Act.",
+    },
+    {
+      page: 2,
+      text: "The applicant submits proof of employment and health insurance. In addition, a registration certificate, current passport, and biometric passport photo are required. The immigration authority reviews the requirements in accordance with applicable administrative regulations.[truncated]",
+    },
+    {
+      page: 3,
+      text: "Signature and date of the competent immigration authority.",
+    },
+  ],
+} as const;
