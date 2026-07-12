@@ -38,6 +38,20 @@
   margin-bottom: var(--stitch-spacing-lg);
 }
 
+.toolbarStart {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--stitch-spacing-md);
+}
+
+.toolbarEnd {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--stitch-spacing-sm);
+}
+
 .title {
   font-size: var(--stitch-text-lg);
   font-weight: var(--stitch-weight-bold);
