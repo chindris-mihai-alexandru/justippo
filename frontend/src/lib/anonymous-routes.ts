@@ -1,26 +1,14 @@
-export const PUBLIC_ONLY_ROUTES = [
-  "/",
-  "/login",
-  "/register",
-  "/onboarding",
-  "/public",
-] as const;
+export const PUBLIC_ONLY_ROUTES = ["/", "/login", "/register", "/onboarding", "/public"] as const;
 
 export const AUTH_AWARE_PUBLIC_ROUTES = ["/search", "/chat"] as const;
 
-export const ANONYMOUS_ROUTES = [
-  ...PUBLIC_ONLY_ROUTES,
-  ...AUTH_AWARE_PUBLIC_ROUTES,
-] as const;
+export const ANONYMOUS_ROUTES = [...PUBLIC_ONLY_ROUTES, ...AUTH_AWARE_PUBLIC_ROUTES] as const;
 
 export function isPublicOnlyRoute(pathname: string): boolean {
   return (PUBLIC_ONLY_ROUTES as readonly string[]).includes(pathname);
 }
 
-export function shouldUseAnonymousLayout(
-  pathname: string,
-  isAuthenticated: boolean
-): boolean {
+export function shouldUseAnonymousLayout(pathname: string, isAuthenticated: boolean): boolean {
   if (isPublicOnlyRoute(pathname)) {
     return true;
   }

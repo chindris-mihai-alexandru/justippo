@@ -31,7 +31,9 @@ interface UseRegisterResult {
   readonly setPassword: (value: string) => void;
   readonly setConfirmPassword: (value: string) => void;
   readonly toggleShowPassword: () => void;
-  readonly validateFieldOnBlur: (field: "fullName" | "email" | "password" | "confirmPassword") => void;
+  readonly validateFieldOnBlur: (
+    field: "fullName" | "email" | "password" | "confirmPassword"
+  ) => void;
   readonly submit: () => void;
 }
 
