@@ -22,11 +22,15 @@
   background-color: var(--stitch-surface-container-lowest);
   border-right: 1px solid var(--stitch-outline-variant);
   transform: translateX(-100%);
-  transition: transform var(--stitch-transition-base);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform var(--stitch-transition-base), visibility var(--stitch-transition-base);
 }
 
 .sidebar.open {
   transform: translateX(0);
+  visibility: visible;
+  pointer-events: auto;
 }
 
 @media (min-width: 768px) {
@@ -34,6 +38,8 @@
     position: sticky;
     top: 0;
     transform: none;
+    visibility: visible;
+    pointer-events: auto;
     height: calc(100dvh - 57px);
     flex-shrink: 0;
   }
