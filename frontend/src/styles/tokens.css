@@ -24,9 +24,9 @@
   --color-focus: #FFDD00;
 
   /* Typography */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui,
+  --font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), "Segoe UI", system-ui,
     sans-serif;
-  --font-mono: "JetBrains Mono", "Fira Code", monospace;
+  --font-mono: var(--font-jetbrains-mono), "Fira Code", monospace;
 
   /* Type Scale */
   --text-headline-xl: 2.25rem; /* 36px */
