@@ -7,22 +7,22 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
 }));
 
-const mockUseDemo = vi.fn(() => ({
+const mockUseOfflineMode = vi.fn(() => ({
   status: "healthy" as const,
-  isDemoMode: false,
+  isOfflineMode: false,
   fallbackData: null,
   retry: vi.fn(),
 }));
 
-vi.mock("@/context/DemoContext", () => ({
-  useDemo: () => mockUseDemo(),
+vi.mock("@/context/OfflineModeContext", () => ({
+  useOfflineMode: () => mockUseOfflineMode(),
 }));
 
 describe("AppShell", () => {
   beforeEach(() => {
-    mockUseDemo.mockReturnValue({
+    mockUseOfflineMode.mockReturnValue({
       status: "healthy",
-      isDemoMode: false,
+      isOfflineMode: false,
       fallbackData: null,
       retry: vi.fn(),
     });
@@ -62,9 +62,9 @@ describe("AppShell", () => {
   });
 
   it("shows offline banner when viewing sample data", () => {
-    mockUseDemo.mockReturnValue({
-      status: "demo-mode",
-      isDemoMode: true,
+    mockUseOfflineMode.mockReturnValue({
+      status: "offline",
+      isOfflineMode: true,
       fallbackData: null,
       retry: vi.fn(),
     });

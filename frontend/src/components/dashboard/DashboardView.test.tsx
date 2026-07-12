@@ -2,10 +2,10 @@ import { render, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { DashboardView } from "./DashboardView";
 
-vi.mock("@/context/DemoContext", () => ({
-  useDemo: () => ({
+vi.mock("@/context/OfflineModeContext", () => ({
+  useOfflineMode: () => ({
     status: "healthy",
-    isDemoMode: false,
+    isOfflineMode: false,
     fallbackData: null,
     retry: vi.fn(),
   }),

@@ -6,18 +6,18 @@ import { checkHealth, type DemoFallbackData } from "@/lib/api-generated";
 const MAX_RETRIES = 3;
 const RETRY_DELAY_MS = 2000;
 
-export type HealthStatus = "connecting" | "healthy" | "demo-mode" | "error";
+export type HealthStatus = "connecting" | "healthy" | "offline" | "error";
 
 interface HealthState {
   readonly status: HealthStatus;
-  readonly isDemoMode: boolean;
+  readonly isOfflineMode: boolean;
   readonly fallbackData: DemoFallbackData | null;
   readonly retry: () => void;
 }
 
 export function useHealth(): HealthState {
   const [status, setStatus] = useState<HealthStatus>("connecting");
-  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [isOfflineMode, setIsOfflineMode] = useState(false);
   const [fallbackData, setFallbackData] = useState<DemoFallbackData | null>(null);
   const attempted = useRef(false);
   const cancelledRef = useRef(false);
@@ -32,7 +32,7 @@ export function useHealth(): HealthState {
         await checkHealth();
         if (!cancelledRef.current) {
           setStatus("healthy");
-          setIsDemoMode(false);
+          setIsOfflineMode(false);
           setFallbackData(null);
         }
         return;
@@ -58,8 +58,8 @@ export function useHealth(): HealthState {
 
     if (!cancelledRef.current) {
       if (fallback) {
-        setStatus("demo-mode");
-        setIsDemoMode(true);
+        setStatus("offline");
+        setIsOfflineMode(true);
         setFallbackData(fallback);
       } else {
         setStatus("error");
@@ -83,5 +83,5 @@ export function useHealth(): HealthState {
     runCheck();
   }, [runCheck]);
 
-  return { status, isDemoMode, fallbackData, retry };
+  return { status, isOfflineMode, fallbackData, retry };
 }

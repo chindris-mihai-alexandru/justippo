@@ -6,9 +6,9 @@ vi.mock("./useUploadState", () => ({
   useUploadState: () => mockUseUploadState(),
 }));
 
-const mockUseDemo = vi.fn();
-vi.mock("@/context/DemoContext", () => ({
-  useDemo: () => mockUseDemo(),
+const mockUseOfflineMode = vi.fn();
+vi.mock("@/context/OfflineModeContext", () => ({
+  useOfflineMode: () => mockUseOfflineMode(),
 }));
 
 import { useUpload } from "./useUpload";
@@ -52,8 +52,8 @@ describe("useUpload", () => {
   beforeEach(() => {
     vi.useFakeTimers();
     sessionStorage.clear();
-    mockUseDemo.mockReturnValue({
-      isDemoMode: false,
+    mockUseOfflineMode.mockReturnValue({
+      isOfflineMode: false,
       fallbackData: null,
       status: "healthy",
       retry: vi.fn(),
@@ -85,10 +85,10 @@ describe("useUpload", () => {
 
   it("serves demo-fallback upload without calling live API", () => {
     const { liveUpload } = mockLive();
-    mockUseDemo.mockReturnValue({
-      isDemoMode: true,
+    mockUseOfflineMode.mockReturnValue({
+      isOfflineMode: true,
       fallbackData: { fallbackMode: true, upload: FALLBACK_UPLOAD },
-      status: "demo-mode",
+      status: "offline",
       retry: vi.fn(),
     });
 
@@ -113,10 +113,10 @@ describe("useUpload", () => {
 
   it("persists fallback upload to session storage", () => {
     mockLive();
-    mockUseDemo.mockReturnValue({
-      isDemoMode: true,
+    mockUseOfflineMode.mockReturnValue({
+      isOfflineMode: true,
       fallbackData: { fallbackMode: true, upload: FALLBACK_UPLOAD },
-      status: "demo-mode",
+      status: "offline",
       retry: vi.fn(),
     });
 
@@ -135,10 +135,10 @@ describe("useUpload", () => {
 
   it("reset clears demo fallback state", () => {
     mockLive();
-    mockUseDemo.mockReturnValue({
-      isDemoMode: true,
+    mockUseOfflineMode.mockReturnValue({
+      isOfflineMode: true,
       fallbackData: { fallbackMode: true, upload: FALLBACK_UPLOAD },
-      status: "demo-mode",
+      status: "offline",
       retry: vi.fn(),
     });
 

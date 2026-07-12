@@ -6,9 +6,9 @@ vi.mock("./useTranslationState", () => ({
   useTranslationState: () => mockUseTranslationState(),
 }));
 
-const mockUseDemo = vi.fn();
-vi.mock("@/context/DemoContext", () => ({
-  useDemo: () => mockUseDemo(),
+const mockUseOfflineMode = vi.fn();
+vi.mock("@/context/OfflineModeContext", () => ({
+  useOfflineMode: () => mockUseOfflineMode(),
 }));
 
 import { useTranslate } from "./useTranslate";
@@ -51,8 +51,8 @@ function mockLive(overrides: Partial<ReturnType<typeof mockUseTranslationState>>
 describe("useTranslate", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    mockUseDemo.mockReturnValue({
-      isDemoMode: false,
+    mockUseOfflineMode.mockReturnValue({
+      isOfflineMode: false,
       fallbackData: null,
       status: "healthy",
       retry: vi.fn(),
@@ -85,10 +85,10 @@ describe("useTranslate", () => {
 
   it("serves demo-fallback translation without calling live API", () => {
     const { liveTranslate } = mockLive();
-    mockUseDemo.mockReturnValue({
-      isDemoMode: true,
+    mockUseOfflineMode.mockReturnValue({
+      isOfflineMode: true,
       fallbackData: { fallbackMode: true, translate: FALLBACK_TRANSLATE },
-      status: "demo-mode",
+      status: "offline",
       retry: vi.fn(),
     });
 
@@ -113,10 +113,10 @@ describe("useTranslate", () => {
 
   it("detects truncation suffix in demo-fallback results", () => {
     mockLive();
-    mockUseDemo.mockReturnValue({
-      isDemoMode: true,
+    mockUseOfflineMode.mockReturnValue({
+      isOfflineMode: true,
       fallbackData: { fallbackMode: true, translate: TRUNCATED_FALLBACK },
-      status: "demo-mode",
+      status: "offline",
       retry: vi.fn(),
     });
 
@@ -132,10 +132,10 @@ describe("useTranslate", () => {
 
   it("reset clears demo fallback state", () => {
     mockLive();
-    mockUseDemo.mockReturnValue({
-      isDemoMode: true,
+    mockUseOfflineMode.mockReturnValue({
+      isOfflineMode: true,
       fallbackData: { fallbackMode: true, translate: FALLBACK_TRANSLATE },
-      status: "demo-mode",
+      status: "offline",
       retry: vi.fn(),
     });
 

@@ -463,6 +463,16 @@ export const SETTINGS_LANGUAGE_OPTIONS = [
 
 export const OFFLINE_BANNER_MESSAGE = "You're viewing sample data.";
 
+export const DASHBOARD_STATUS_BADGES = {
+  online: "Online",
+  sample: "Sample data",
+  languages: "EN · DE · FR",
+} as const;
+
+export const DASHBOARD_ERROR_COPY = {
+  unavailable: "Unable to load dashboard data. Please try again.",
+} as const;
+
 export const NOT_FOUND_COPY = {
   title: "Page not found",
   description:
