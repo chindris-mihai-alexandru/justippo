@@ -10,9 +10,7 @@ describe("ChatView", () => {
 
   it("renders public corpus badge", () => {
     render(<ChatView forcedState="success" />);
-    expect(screen.getByTestId("chat-corpus-badge")).toHaveTextContent(
-      "Public corpus — EUR-Lex"
-    );
+    expect(screen.getByTestId("chat-corpus-badge")).toHaveTextContent("Public corpus — EUR-Lex");
   });
 
   it("renders conversation messages in success state", () => {
