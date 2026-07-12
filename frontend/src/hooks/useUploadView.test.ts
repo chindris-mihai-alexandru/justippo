@@ -2,8 +2,8 @@ import { renderHook, act } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { useUploadView } from "./useUploadView";
 
-vi.mock("./useUploadState", () => ({
-  useUploadState: () => ({
+vi.mock("./useUpload", () => ({
+  useUpload: () => ({
     status: "empty",
     result: null,
     error: null,

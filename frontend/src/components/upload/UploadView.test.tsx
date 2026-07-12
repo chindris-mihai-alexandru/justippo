@@ -3,8 +3,8 @@ import { describe, it, expect, vi } from "vitest";
 import { UploadView } from "./UploadView";
 import { UPLOAD_HISTORY } from "@/data/mockData";
 
-vi.mock("@/hooks/useUploadState", () => ({
-  useUploadState: () => ({
+vi.mock("@/hooks/useUpload", () => ({
+  useUpload: () => ({
     status: "empty",
     result: null,
     error: null,
