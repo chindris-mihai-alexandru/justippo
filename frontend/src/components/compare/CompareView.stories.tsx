@@ -10,4 +10,7 @@ const meta: Meta<typeof CompareView> = {
 export default meta;
 type Story = StoryObj<typeof CompareView>;
 
-export const Default: Story = {};
+export const Empty: Story = { args: { forcedState: "empty" } };
+export const Loading: Story = { args: { forcedState: "loading" } };
+export const Success: Story = { args: { forcedState: "success" } };
+export const Error: Story = { args: { forcedState: "error" } };
