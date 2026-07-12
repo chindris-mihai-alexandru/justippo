@@ -49,8 +49,7 @@ test.describe("Matrix Login Modal & Auth Guard", () => {
       "<dialog> showModal() unreliable in WebKit on BrowserStack"
     );
 
-    await page.goto("/");
-    await authPage.openFromNav();
+    await page.goto("/upload");
     await authPage.fillForm("bob@example.com");
     await authPage.submit();
 
@@ -67,8 +66,7 @@ test.describe("Matrix Login Modal & Auth Guard", () => {
       "<dialog> showModal() unreliable in WebKit on BrowserStack"
     );
 
-    await page.goto("/");
-    await authPage.openFromNav();
+    await page.goto("/upload");
     await authPage.fillForm("charlie@example.com");
     await authPage.submit();
 
@@ -83,8 +81,7 @@ test.describe("Matrix Login Modal & Auth Guard", () => {
   });
 
   test("authenticated user goes directly to /upload without modal", async ({ page }) => {
-    await page.goto("/");
-    await authPage.openFromNav();
+    await page.goto("/upload");
     await authPage.fillForm("dave@example.com");
     await authPage.submit();
 
