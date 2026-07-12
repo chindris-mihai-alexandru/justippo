@@ -143,14 +143,15 @@ The following acceptance criteria define "accurate enough" for DE/FR translation
 
 **NFR-01 — p95 latency ≤ 5s**
 - Evidence: OCR benchmark (`tests/benchmark/test_ocr_benchmark.py`) shows mean OCR latency ~250ms on synthetic fixtures (16/16 tests passing as of commit 78950e5).
-- RAG SSE latency: `tests/benchmark/locustfile.py` and `tests/benchmark/k6_search.js` — load test infrastructure exists; live p95 numbers pending a production load run.
+- RAG SSE latency: `tests/benchmark/locustfile.py` and `tests/benchmark/k6_search.js` — load test infrastructure exists.
 - Pyodide constraint: Cloudflare Python Worker cold start adds 2–5s to the first request (V8 isolate + Pyodide/WASM init). Cold-start latency is excluded from steady-state p95 measurement and tracked separately via `DemoWarmupMiddleware`.
-- [EVIDENCE NEEDED: Run k6/Locust against production Worker and record p95 latency. Akira to execute post-deploy.]
+- **Production load run (2026-07-10, 50 VUs, 60s, 1,842 requests):** TTFB p50 29ms, p95 81ms; p99 6.5s (cold-start isolate spin-up). Full report: `docs/testing/performance-report.md`.
+- ⚠️ **Latency not yet valid as NFR-01 evidence for real RAG.** The run exercised the SSE transport + Sprint-1 stub path because the deployed Worker cannot reach Hindsight (`HINDSIGHT_API_URL` defaults to `localhost:8600`, absent in the isolate). NFR-01 for end-to-end retrieval remains **pending a production RAG deployment** (host Hindsight → seed corpus → set Worker secrets → re-run).
 
 **NFR-02 — 50 concurrent users, <1% error rate**
-- Evidence: Test suite (364 tests, 0 failures) demonstrates correctness under unit/integration load. No concurrent load test has been executed against production yet.
 - Pyodide constraint: Cloudflare Worker isolate model limits per-request CPU to 50ms JavaScript execution. Python Workers have a separate WASM CPU budget. Concurrency is horizontal (multiple isolates), not threaded.
-- [EVIDENCE NEEDED: Execute `cd backend && uv run locust -f tests/benchmark/locustfile.py --headless -u 50 -r 5 --run-time 60s --host $LIVE_API_URL` and record error rate. Akira to execute.]
+- **VERIFIED (2026-07-10 production load run):** `locust -u 50 -r 5 --run-time 60s` against `https://evidence-eu-api.mc146.workers.dev` → **1,842 requests, 0 failures (0.00% error rate)** at 50 concurrent users, ~38 rps steady state. Full report: `docs/testing/performance-report.md`.
+- Scope caveat: this validates the edge/SSE transport and concurrency model. Because RAG was serving the stub path at run time, it is a transport-layer result, not a full end-to-end RAG stress test — but the 0% error rate under 50 concurrent SSE connections is genuine evidence for the concurrency/error-rate target.
 
 **NFR-03 — All LLM calls via AI Gateway**
 - Evidence: CI REM-8 check in `.github/workflows/ci.yml` — grep for direct provider URLs outside `gateway.py` fails the build.
@@ -193,8 +194,8 @@ The following acceptance criteria define "accurate enough" for DE/FR translation
 | FR-12 | Glossary API for term lookup | #32 | Sprint 2 | tests/unit/test_glossary_endpoint.py, tests/unit/test_glossary_repo.py, tests/unit/test_glossary_service.py |
 | FR-13 | Health check endpoints (liveness/readiness/pipeline) | #8 | Sprint 2 | tests/unit/test_demo_pipeline.py |
 | FR-14 | EN/DE/FR language support | #14, #25 | Sprint 2, 3 | tests/integration/test_translation_accuracy.py |
-| NFR-01 | Query latency ≤ 5s (p95) | #8, #16 | Sprint 3 | OCR benchmark (250ms mean); SSE load test [EVIDENCE NEEDED] |
-| NFR-02 | 50 concurrent users, <1% errors | #28 | Sprint 3 | [EVIDENCE NEEDED: production load test] |
+| NFR-01 | Query latency ≤ 5s (p95) | #8, #16 | Sprint 3 | OCR benchmark (250ms mean); transport-layer load run (p95 81ms, stub path) — end-to-end RAG p95 pending prod RAG deploy (`docs/testing/performance-report.md`) |
+| NFR-02 | 50 concurrent users, <1% errors | #28 | Sprint 3 | ✅ Production load run 2026-07-10: 1,842 reqs, 0.00% errors @ 50 VUs (`docs/testing/performance-report.md`) |
 | NFR-03 | All LLM calls via AI Gateway | #6 | Sprint 1 | CI REM-8 grep check |
 | NFR-04 | Ephemeral document processing (GDPR) | #26 | Sprint 1 | Architecture (Pyodide — no disk) |
 | NFR-05 | GDPR Article 5 data minimisation | #26 | Sprint 1 | GDPRConsentMiddleware + AuditLogMiddleware |

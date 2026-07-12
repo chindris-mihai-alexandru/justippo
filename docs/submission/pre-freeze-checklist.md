@@ -2,7 +2,14 @@
 **Status:** 🔄 IN PROGRESS — updated incrementally as sprints close
 **Hard deadline:** July 12, 2026
 **Owner:** Mihai (PO/lead dev)
-**Last updated:** 2026-06-03
+**Last updated:** 2026-07-10
+
+> **Canonical status lives elsewhere.** For the live sprint/issue status and submission
+> artifacts, `docs/planning/sprints/sprint-3-final.md` and `docs/submission/manifest.md` are
+> the source of truth (Sprint 3 complete, `v1.0.0` tagged 2026-06-27). This checklist is the
+> final pre-freeze verification pass; the sprint sign-off table at the bottom has been
+> reconciled to match those canonical docs. Operational checkboxes above remain unticked until
+> personally verified during the final pass — do not tick speculatively.
 
 ---
 
@@ -100,5 +107,9 @@ The final pass of this checklist runs the week of July 7–12 before tagging `v1
 | Sprint | Dates | Status |
 |--------|-------|--------|
 | Sprint 1 | May 18 – Jun 14 | ✅ Complete |
-| Sprint 2 | Jun 15 – Jun 28 | 🔄 In progress |
-| Sprint 3 | Jun 29 – Jul 12 | ⏳ Not started |
+| Sprint 2 | Jun 15 – Jun 28 | ✅ Complete |
+| Sprint 3 | Jun 29 – Jul 12 | ✅ Complete (`v1.0.0` tagged 2026-06-27; see `sprint-3-final.md`) |
+
+> Reconciled 2026-07-10 to match `docs/planning/sprints/sprint-3-final.md`. Remaining open items
+> before final close are tracked there: demo video recording (#29) and Quantic dashboard
+> submission (#30).

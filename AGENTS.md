@@ -351,8 +351,8 @@ The HTTP boundary is what keeps AGPL from propagating to EvidenceEU's MIT codeba
 | NFR | Evidence file | Result | Commit |
 |-----|--------------|--------|--------|
 | NFR-01 (p95 ≤ 5s) | `tests/benchmark/test_ocr_benchmark.py` | OCR mean ~250ms, 16/16 benchmark tests pass | 78950e5 |
-| NFR-01 (p95 ≤ 5s) | `tests/benchmark/locustfile.py` + `tests/benchmark/k6_search.js` | Load test infra present; **[EVIDENCE NEEDED: production run]** | — |
-| NFR-02 (50 users, <1% err) | `tests/benchmark/locustfile.py` | **[EVIDENCE NEEDED: `locust -u 50` against $LIVE_API_URL]** | — |
+| NFR-01 (p95 ≤ 5s) | `tests/benchmark/locustfile.py` + `docs/testing/performance-report.md` | Transport-layer load run 2026-07-10: p95 81ms (stub path); **end-to-end RAG p95 still pending prod Hindsight deploy** | — |
+| NFR-02 (50 users, <1% err) | `tests/benchmark/locustfile.py` + `docs/testing/performance-report.md` | ✅ Production run 2026-07-10: 1,842 reqs, 0.00% errors @ 50 VUs | — |
 | NFR-03 (AI Gateway) | `.github/workflows/ci.yml` REM-8 grep | CI-enforced on every push (grep exits 1 on direct URLs) | 78950e5 |
 | NFR-04 (ephemeral) | Architecture: Pyodide = no disk | Verified by constraint — disk writes architecturally impossible | N/A |
 | NFR-05 (GDPR Art. 5) | `backend/app/core/middleware.py` GDPRConsentMiddleware | 451 on missing header; audit log metadata-only | 78950e5 |
