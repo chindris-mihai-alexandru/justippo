@@ -165,6 +165,7 @@ Map to Storybook stories + a11y (WCAG 2.1 AA) + Playwright. Reference: the *Buil
 - **S10 — System screens.** `not-found.tsx` and `error.tsx` with production copy; Sentry logging without raw errors; `ConnectingOverlay` silent health check; global `OfflineBanner` with neutral sample-data copy.
 - **S11 — SSE Search wiring.** `useSearch.ts` composes live SSE with `demo-fallback.json` search results in sample-data mode; `SEARCH_ERROR_COPY` and `SEARCH_SEEDED_QUERY` in `mockData.ts`; `SEARCH_SAMPLE_RESULTS` aligned to `SearchSSEEvent` shape.
 - **S12 — Upload + OCR wiring.** `useUpload.ts` composes live OCR API with `demo-fallback.json` upload result in sample-data mode; `UPLOAD_ERROR_COPY`, `formatUploadPreviewNotice`, and `UPLOAD_LOW_QUALITY_WARNING` centralized in `mockData.ts`.
+- **S13 — Translation wiring.** `useTranslate.ts` composes live translation API with `demo-fallback.json` translate result in sample-data mode; `TRANSLATION_ERROR_COPY` and `TRANSLATION_TRUNCATION_NOTICE` centralized in `mockData.ts`.
 
 - New Stitch-derived UI is the **only** UI in `frontend/src`; old UI fully removed.
 - Built from `16375579204261083556` (not Karen's legacy ID); screens picked to cover anonymous **and** logged-in modes.
