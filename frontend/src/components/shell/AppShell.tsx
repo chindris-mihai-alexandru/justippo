@@ -1,9 +1,12 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import styles from "./AppShell.module.css";
 import { NavigationBar } from "./NavigationBar";
 import { Footer } from "./Footer";
 import { BottomNav } from "./BottomNav";
+import { AnonymousLayout } from "@/components/layouts";
+import { isAnonymousRoute } from "@/lib/anonymous-routes";
 import { useSidebarState } from "@/hooks/useSidebarState";
 
 interface AppShellProps {
@@ -11,7 +14,12 @@ interface AppShellProps {
 }
 
 export function AppShell({ children }: Readonly<AppShellProps>) {
+  const pathname = usePathname();
   const { toggle } = useSidebarState();
+
+  if (isAnonymousRoute(pathname)) {
+    return <AnonymousLayout>{children}</AnonymousLayout>;
+  }
 
   return (
     <div className={styles.shell}>

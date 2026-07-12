@@ -57,4 +57,26 @@ describe("useAuthState", () => {
     expect(result.current.isAuthenticated).toBe(false);
     expect(localStorageMock.removeItem).toHaveBeenCalledWith("evidenceeu_auth");
   });
+
+  it("loginWithCredentials accepts demo credentials", async () => {
+    const { result } = renderHook(() => useAuthState());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    let ok = false;
+    act(() => {
+      ok = result.current.loginWithCredentials("test@test.com", "test123");
+    });
+    expect(ok).toBe(true);
+    expect(result.current.isAuthenticated).toBe(true);
+  });
+
+  it("loginWithCredentials rejects invalid credentials", async () => {
+    const { result } = renderHook(() => useAuthState());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    let ok = true;
+    act(() => {
+      ok = result.current.loginWithCredentials("wrong@example.eu", "bad");
+    });
+    expect(ok).toBe(false);
+    expect(result.current.isAuthenticated).toBe(false);
+  });
 });
