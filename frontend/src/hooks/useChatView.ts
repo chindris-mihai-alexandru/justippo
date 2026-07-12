@@ -26,9 +26,7 @@ interface UseChatViewResult {
   readonly errorMessage: string | null;
 }
 
-export function useChatView({
-  forcedState,
-}: Readonly<UseChatViewOptions> = {}): UseChatViewResult {
+export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}): UseChatViewResult {
   const viewState: ChatViewState = forcedState ?? "success";
 
   return useMemo(() => {
