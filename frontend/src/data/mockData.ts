@@ -331,3 +331,40 @@ export const TRANSLATION_SAMPLE_RESULT = {
     },
   ],
 } as const;
+
+export const COMPARE_SAMPLE_FILENAME = "residence-permit-application.pdf";
+
+export const COMPARE_SAMPLE_SOURCE_TEXT =
+  "EU-Aufenthaltstitel-Antragsformular.\n\nName: Johann Doe.\n\nNationalität: Deutsch.";
+
+export const COMPARE_SAMPLE_TARGET_TEXT =
+  "EU-Aufenthaltstitel-Antragsformular.\n\nName: Jean Doe.\n\nNationalité: Française.";
+
+export const COMPARE_SAMPLE_BLOCKS = [
+  {
+    type: "unchanged" as const,
+    sourceText: "EU-Aufenthaltstitel-Antragsformular.",
+  },
+  {
+    type: "modified" as const,
+    sourceText: "Name: Johann Doe.\n\nNationalität: Deutsch.",
+    targetText: "Name: Jean Doe.\n\nNationalité: Française.",
+  },
+];
+
+export const EXCHANGE_ROOM_NAME_PLACEHOLDER = "e.g. Residence permit review";
+
+export const EXCHANGE_SAMPLE_ROOM = {
+  id: "room-eu-2024-0891",
+  name: "Residence permit review",
+  status: "active" as const,
+  createdAt: "2026-07-10T14:32:01Z",
+  documentName: "residence-permit-application.pdf",
+  encryptionLabel: "End-to-end encrypted",
+  participants: [
+    { id: "p1", name: "Mihai C.", role: "Owner" },
+    { id: "p2", name: "Ahmed H.", role: "Member" },
+  ],
+} as const;
+
+export type ExchangeParticipant = (typeof EXCHANGE_SAMPLE_ROOM.participants)[number];
