@@ -45,6 +45,21 @@
   border-radius: var(--stitch-radius-xl);
 }
 
+.chatInput:disabled {
+  opacity: 0.72;
+  cursor: not-allowed;
+}
+
+.inputHint {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--stitch-on-surface-variant);
+}
+
+.sendButton {
+  margin-top: var(--stitch-spacing-sm);
+}
+
 .container {
   max-width: 720px;
   margin: 0 auto;
