@@ -7,7 +7,12 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
 }));
 
-const mockUseOfflineMode = vi.fn(() => ({
+const mockUseOfflineMode = vi.fn<[], {
+  status: "healthy" | "offline" | "connecting" | "error";
+  isOfflineMode: boolean;
+  fallbackData: null;
+  retry: ReturnType<typeof vi.fn>;
+}>(() => ({
   status: "healthy" as const,
   isOfflineMode: false,
   fallbackData: null,
