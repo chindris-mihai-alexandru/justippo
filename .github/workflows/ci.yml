@@ -735,10 +735,10 @@ jobs:
   # Runs Lighthouse against the deployed Pages URL after a successful deploy
   # (main-branch push only). Non-blocking (continue-on-error) — perf scores are
   # environment-sensitive; this captures G7/NFR-09 evidence without gating the
-  # pipeline. Uses the Chrome preinstalled on GitHub-hosted ubuntu runners.
+  # pipeline. Runs on self-hosted runner to avoid GitHub-hosted billing limits.
   lighthouse:
     name: Lighthouse (performance)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 10
     needs: [deploy]
     if: |
