@@ -16,7 +16,7 @@ const DEFAULT_SETTINGS: Settings = {
   notifications: true,
 };
 
-type SettingsStatus = "loading" | "success";
+type SettingsStatus = "loading" | "success" | "error";
 
 interface SettingsState {
   readonly status: SettingsStatus;
@@ -35,12 +35,13 @@ export function useSettingsState(): SettingsState {
     try {
       const stored = localStorage.getItem(SETTINGS_KEY);
       if (stored) {
-        setSettings({ ...DEFAULT_SETTINGS, ...JSON.parse(stored) });
+        const parsed = JSON.parse(stored) as Partial<Settings>;
+        setSettings({ ...DEFAULT_SETTINGS, ...parsed });
       }
+      setStatus("success");
     } catch {
-      // localStorage unavailable
+      setStatus("error");
     }
-    setStatus("success");
   }, []);
 
   const updateSettings = useCallback((partial: Partial<Settings>) => {
