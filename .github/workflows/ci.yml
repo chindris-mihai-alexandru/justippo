@@ -60,7 +60,7 @@ jobs:
   # ── Change detection (<5s) ───────────────────────────────────────────────────
   changes:
     name: Detect changes
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 2
     permissions:
       contents: read
@@ -93,7 +93,7 @@ jobs:
     name: BabelDOC Sidecar
     needs: changes
     if: needs.changes.outputs.sidecar == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 12
     permissions:
       contents: read
@@ -123,7 +123,7 @@ jobs:
     if: |
       needs.changes.outputs.backend == 'true' ||
       (github.ref == 'refs/heads/main' && github.event_name == 'push')
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
     permissions:
       contents: read
@@ -208,7 +208,7 @@ jobs:
     if: |
       needs.changes.outputs.frontend == 'true' ||
       (github.ref == 'refs/heads/main' && github.event_name == 'push')
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 20
     permissions:
       contents: read
@@ -321,7 +321,7 @@ jobs:
       needs.frontend.result == 'success' &&
       (needs.changes.outputs.frontend == 'true' ||
        (github.ref == 'refs/heads/main' && github.event_name == 'push'))
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
     permissions:
       contents: read
@@ -408,7 +408,7 @@ jobs:
       needs.frontend.result == 'success' &&
       (needs.changes.outputs.frontend == 'true' ||
        (github.ref == 'refs/heads/main' && github.event_name == 'push'))
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 45
     permissions:
       contents: read
@@ -468,7 +468,7 @@ jobs:
   # Matrix: success/skipped → pass. failure/cancelled → fail.
   ci-ok:
     name: CI OK
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 1
     needs: [backend, frontend, babeldoc_sidecar]
     if: always()
@@ -482,7 +482,7 @@ jobs:
           echo "backend:  $BACKEND"
           echo "frontend: $FRONTEND"
           echo "babeldoc-sidecar: $BABELDOC_SIDECAR"
-          # BabelDOC sidecar is non-blocking (secondary, runs on ubuntu-latest)
+          # BabelDOC sidecar is non-blocking (secondary, self-hosted runner)
           for result in "$BACKEND" "$FRONTEND"; do
             if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
               echo "❌ CI failed — see job logs above"
@@ -494,7 +494,7 @@ jobs:
   # ── Deploy ───────────────────────────────────────────────────────────────────
   deploy:
     name: Deploy to Cloudflare
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 12
     permissions:
       contents: read
@@ -710,7 +710,7 @@ jobs:
   # No BROWSERSTACK_LOCAL tunnel needed — we test the public deployed URL.
   e2e-browserstack:
     name: BrowserStack E2E (Firefox + WebKit)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 20
     needs: [deploy]
     if: |
@@ -796,7 +796,7 @@ jobs:
   # Runs weekly or on workflow_dispatch — NOT on every push (slow ~3 min).
   eval-multilingual:
     name: Multilingual RAG Eval (EN/DE/FR)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 20
     permissions:
       contents: read
