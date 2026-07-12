@@ -162,6 +162,7 @@ Map to Storybook stories + a11y (WCAG 2.1 AA) + Playwright. Reference: the *Buil
 - **S7 — Viewer + translated.** `DocumentViewer` shell with split panels, `LanguagePairBadge` (e.g. DE → EN), `useTranslationView` four-state support via `forcedState`, neutral truncation banner, and sample translation data in `mockData.ts`.
 - **S8 — Compare + Exchange.** `useCompareView` and `useExchangeView` with `forcedState`; compare diff blocks from `COMPARE_SAMPLE_*`; exchange room UI with create/leave flow, end-to-end encryption label, no sprint/mock copy.
 - **S9 — Settings.** `SettingsLayout` with section navigation; GDPR eight-domain compliance panel; interface language switcher wired through `useT` / Tolgee on save; four-state `useSettingsView`.
+- **S10 — System screens.** `not-found.tsx` and `error.tsx` with production copy; Sentry logging without raw errors; `ConnectingOverlay` silent health check; global `OfflineBanner` with neutral sample-data copy.
 
 - New Stitch-derived UI is the **only** UI in `frontend/src`; old UI fully removed.
 - Built from `16375579204261083556` (not Karen's legacy ID); screens picked to cover anonymous **and** logged-in modes.
