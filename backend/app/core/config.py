@@ -62,16 +62,28 @@ class Settings(BaseSettings):
     #       "402 Insufficient wholesale credits" error that HF Serverless
     #       Inference (Apertus) now hits after HF deprecated its legacy
     #       serverless API (Cloudflare error 1016 = origin DNS failure).
-    #   "huggingface"         → Apertus 8B via HF Serverless Inference API.
-    #       Requires HF_API_TOKEN + PAID AI Gateway wholesale credits.
+    #   "huggingface"         → Apertus 8B (Swiss sovereign LLM) via Public AI.
+    #       Preferred route: the DIRECT Public AI platform (api.publicai.co) when
+    #       PUBLICAI_API_KEY is set — genuinely free, sovereign, no HF metering.
+    #       Fallback route: the HF Inference Providers router (router.huggingface.co)
+    #       when only HF_API_TOKEN is set (note: HF meters this against the account's
+    #       monthly included credits and returns 402 once depleted).
+    #       Model auto-resolves to swiss-ai/apertus-8b-instruct (direct) or
+    #       swiss-ai/Apertus-8B-Instruct-2509:publicai (HF router).
     RAG_LLM_PROVIDER: str = "workers-ai"
     # Default model for the active provider. For workers-ai this is a current,
     # multilingual, free-tier Cloudflare model (proven via the BAML glossary
     # client in this repo). For huggingface, override to the Apertus model.
     RAG_LLM_MODEL: str = "@cf/meta/llama-4-scout-17b-16e-instruct"
-    # HF / Apertus settings — only used when RAG_LLM_PROVIDER == "huggingface".
-    # No-op contract: if HF_API_TOKEN is empty, answer generation is skipped
-    # and search returns chunks only (graceful degradation, same as Sentry/Datadog).
+    # Apertus settings — only used when RAG_LLM_PROVIDER == "huggingface".
+    # Two routes to Apertus, resolved in this priority order:
+    #   1. PUBLICAI_API_KEY set → DIRECT Public AI platform (api.publicai.co).
+    #      Preferred: genuinely free sovereign utility, no HuggingFace metering.
+    #   2. HF_API_TOKEN set     → HF Inference Providers router (:publicai suffix).
+    #      Fallback: metered against HF monthly included credits (402 when depleted).
+    # No-op contract: if BOTH are empty, answer generation is skipped and search
+    # returns chunks only (graceful degradation, same as Sentry/Datadog/D1Client).
+    PUBLICAI_API_KEY: str = ""
     HF_API_TOKEN: str = ""
     RAG_LLM_MAX_TOKENS: int = 512
     RAG_LLM_TIMEOUT_S: int = 30
