@@ -10,4 +10,7 @@ const meta: Meta<typeof ChatView> = {
 export default meta;
 type Story = StoryObj<typeof ChatView>;
 
-export const Default: Story = {};
+export const Empty: Story = { args: { forcedState: "empty" } };
+export const Loading: Story = { args: { forcedState: "loading" } };
+export const Success: Story = { args: { forcedState: "success" } };
+export const Error: Story = { args: { forcedState: "error" } };
