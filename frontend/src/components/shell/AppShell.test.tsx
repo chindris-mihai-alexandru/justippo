@@ -7,7 +7,15 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/dashboard",
 }));
 
-const mockUseDemo = vi.fn(() => ({
+const mockUseDemo = vi.fn<
+  [],
+  {
+    status: "healthy" | "demo-mode" | "connecting" | "error";
+    isDemoMode: boolean;
+    fallbackData: null;
+    retry: ReturnType<typeof vi.fn>;
+  }
+>(() => ({
   status: "healthy" as const,
   isDemoMode: false,
   fallbackData: null,
