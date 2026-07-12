@@ -1,7 +1,11 @@
 import { render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { AppShell } from "./AppShell";
 import { AuthProvider } from "@/context/AuthContext";
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/dashboard",
+}));
 
 describe("AppShell", () => {
   it("renders main content area", () => {
@@ -26,7 +30,7 @@ describe("AppShell", () => {
     expect(document.getElementById("main-content")).toBeDefined();
   });
 
-  it("has aria-live region for SSE", () => {
+  it("has aria-live region for SSE on authenticated routes", () => {
     render(
       <AuthProvider>
         <AppShell>
