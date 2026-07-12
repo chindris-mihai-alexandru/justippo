@@ -558,7 +558,13 @@ class _HindsightHttpClient:
     def __init__(self, base_url: str, api_key: str | None = None) -> None:
         import httpx
 
-        headers: dict[str, str] = {"Content-Type": "application/json"}
+        # Accept-Encoding: identity — Pyodide's httpx build cannot decompress the
+        # br/gzip responses Hindsight Cloud returns (raises "Error -3 while
+        # decompressing data: incorrect header check"). Request uncompressed data.
+        headers: dict[str, str] = {
+            "Content-Type": "application/json",
+            "Accept-Encoding": "identity",
+        }
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
         self._client = httpx.AsyncClient(base_url=base_url, headers=headers, timeout=30.0)
