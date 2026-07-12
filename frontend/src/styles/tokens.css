@@ -15,7 +15,9 @@
  * ╚══════════════════════════════════════════════════════════════╝
  */
 
-@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+/* Fonts are self-hosted via next/font in app/layout.tsx (Inter + JetBrains Mono),
+ * exposing --font-inter / --font-jetbrains-mono. This replaces the previous
+ * render-blocking cross-origin @import of the Google Fonts stylesheet. */
 
 /* ─── Color Tokens (Material Design Roles) ───────────────────────────────── */
 :root {
@@ -95,8 +97,8 @@
   --stitch-container-max: 1280px;
 
   /* ── Typography ──────────────────────────────────────────────────────────── */
-  --stitch-font-sans: -apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif;
-  --stitch-font-mono: "JetBrains Mono", "Courier New", monospace;
+  --stitch-font-sans: -apple-system, BlinkMacSystemFont, var(--font-inter), system-ui, sans-serif;
+  --stitch-font-mono: var(--font-jetbrains-mono), "JetBrains Mono", "Courier New", monospace;
 
   /* Font size scale (Material Design type scale) */
   --stitch-text-xs: 0.75rem;
