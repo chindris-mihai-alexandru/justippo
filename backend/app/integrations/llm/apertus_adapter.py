@@ -2,25 +2,42 @@
 """
 Apertus 8B Adapter — Sovereign LLM for RAG Answer Generation
 
-Architecture: Apertus (Swiss sovereign LLM, Apache 2.0) is accessed via the
-HuggingFace Serverless Inference API, routed through the Cloudflare AI Gateway
-(huggingface provider). No direct HF URLs — all requests go through
-``app/integrations/cloudflare/gateway.py`` (CI-enforced by REM-8).
+Architecture: Apertus (Swiss sovereign LLM, Apache 2.0) is accessed **free** via
+the **Public AI Inference Utility** over two OpenAI-compatible routes, resolved
+by ``_resolve_route()`` in priority order:
+
+  1. **Direct** (preferred) — the Public AI platform at ``api.publicai.co/v1``
+     when ``PUBLICAI_API_KEY`` is set. Genuinely free sovereign utility, no
+     HuggingFace metering. Model id ``swiss-ai/apertus-8b-instruct``.
+  2. **HF router** (fallback) — ``router.huggingface.co/v1`` with the
+     ``:publicai`` model suffix when only ``HF_API_TOKEN`` is set. Public AI is
+     the sole free provider here, but HF meters it against the account's monthly
+     included credits (``402 depleted your monthly included credits`` once used up).
+
+Both URLs are centralized in ``app/integrations/cloudflare/gateway.py``
+(REM-8 compliant — no direct provider URLs in this module). See
+``gateway.get_publicai_url()`` and ``gateway.get_hf_router_url()`` for rationale.
+
+Why NOT the CF AI Gateway huggingface provider: it proxies HuggingFace's legacy
+Serverless Inference API, which HF deprecated and now bills as paid wholesale
+(the ``402 Insufficient wholesale credits`` / CF 1016 errors).
 
 HTTP boundary: Uses httpx only (Pyodide-safe). No HuggingFace SDK import —
 same isolation principle as the BabelDOC adapter (ADR-012).
 
-No-op contract: If ``HF_API_TOKEN`` is unset or empty, ``generate_answer()``
-returns ``None`` and the caller skips answer generation. Same graceful-
-degradation pattern as Sentry, Datadog, and D1Client.
+No-op contract: If BOTH ``PUBLICAI_API_KEY`` and ``HF_API_TOKEN`` are unset,
+``generate_answer()`` returns ``None`` and the caller skips answer generation.
+Same graceful-degradation pattern as Sentry, Datadog, and D1Client.
 
 Prompt injection safety: Callers MUST pass retrieved chunks through
 ``build_rag_prompt()`` (Layer 2 defense) before sending to this adapter.
-This adapter wraps the prompt in Apertus's chat template and forwards it.
+This adapter forwards that prompt as a single OpenAI ``user`` message; the
+router applies Apertus's chat template server-side.
 
 References:
   - Apertus model: https://huggingface.co/swiss-ai/Apertus-8B-Instruct-2509
-  - CF AI Gateway HF provider: gateway.ai.cloudflare.com/v1/{acct}/{gw}/huggingface
+  - Public AI (direct): https://platform.publicai.co
+  - Public AI (HF router): https://huggingface.co/docs/inference-providers/providers/publicai
   - ADR-014 (candidate): Apertus integration strategy
 """
 
@@ -33,7 +50,7 @@ from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from typing import Any
 
-from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_gateway_url
+from app.integrations.cloudflare.gateway import get_hf_router_url, get_publicai_url
 
 logger = logging.getLogger(__name__)
 
@@ -56,7 +73,32 @@ class ApertusResponse:
 # Configuration
 # ---------------------------------------------------------------------------
 
-_HF_PROVIDER = "huggingface"
+# Public AI = the only free public inference provider on the HF router.
+_PUBLICAI_PROVIDER = "publicai"
+# Model id on the DIRECT Public AI platform (api.publicai.co) — no provider suffix.
+_PUBLICAI_DIRECT_MODEL = "swiss-ai/apertus-8b-instruct"
+# Model id on the HF Inference Providers router — carries the ``:publicai`` suffix
+# to force the free Public AI provider. Used when only HF_API_TOKEN is set.
+_DEFAULT_APERTUS_MODEL = f"swiss-ai/Apertus-8B-Instruct-2509:{_PUBLICAI_PROVIDER}"
+# Public AI's platform requires a non-empty User-Agent header on every request.
+_USER_AGENT = "EvidenceEU/1.0 (+https://github.com/evidence-eu)"
+
+# System message — grounds Apertus for factual, document-based answers.
+_SYSTEM_MSG = (
+    "You are Apertus, a helpful multilingual assistant created by the Swiss AI "
+    "initiative. Answer strictly from the provided context. If the context does "
+    "not contain the answer, say so."
+)
+
+
+@dataclass(frozen=True)
+class _Route:
+    """A resolved Apertus inference route: where to POST, how to auth, which model."""
+
+    name: str
+    url: str
+    headers: dict[str, str]
+    model: str
 
 
 def _get_settings() -> Any:
@@ -66,78 +108,88 @@ def _get_settings() -> Any:
     return settings
 
 
+def _resolve_hf_model() -> str:
+    """Resolve the Apertus model id for the HF router, ensuring a ``:publicai`` suffix.
+
+    ``RAG_LLM_MODEL`` is shared with the Workers AI answer-gen provider, so when
+    ``RAG_LLM_PROVIDER == "huggingface"`` it may still hold a ``@cf/...`` default.
+    In that case (or when empty) fall back to the Apertus model on Public AI.
+    An explicit HF model without a provider suffix gets ``:publicai`` appended so
+    inference stays on the free tier.
+    """
+    model = (_get_settings().RAG_LLM_MODEL or "").strip()
+    if not model or model.startswith("@cf/"):
+        return _DEFAULT_APERTUS_MODEL
+    if ":" not in model:
+        return f"{model}:{_PUBLICAI_PROVIDER}"
+    return model
+
+
+def _resolve_route() -> _Route | None:
+    """Resolve the active Apertus route in priority order, or None if disabled.
+
+    Priority:
+      1. ``PUBLICAI_API_KEY`` → direct Public AI platform (preferred, unmetered).
+      2. ``HF_API_TOKEN``     → HF Inference Providers router (metered fallback).
+
+    No-op contract: returns ``None`` when neither credential is set.
+    """
+    settings = _get_settings()
+
+    publicai_key = settings.PUBLICAI_API_KEY.strip()
+    if publicai_key:
+        return _Route(
+            name="publicai-direct",
+            url=get_publicai_url(),
+            headers={
+                "Authorization": f"Bearer {publicai_key}",
+                "Content-Type": "application/json",
+                "User-Agent": _USER_AGENT,
+            },
+            model=_PUBLICAI_DIRECT_MODEL,
+        )
+
+    hf_token = settings.HF_API_TOKEN.strip()
+    if hf_token:
+        return _Route(
+            name="hf-router",
+            url=get_hf_router_url(),
+            headers={
+                "Authorization": f"Bearer {hf_token}",
+                "Content-Type": "application/json",
+            },
+            model=_resolve_hf_model(),
+        )
+
+    return None
+
+
 def is_enabled() -> bool:
     """Return True if Apertus answer generation is configured.
 
-    No-op contract: returns False when HF_API_TOKEN is empty.
-    Callers check this before calling ``generate_answer()``.
+    No-op contract: returns False when neither PUBLICAI_API_KEY nor HF_API_TOKEN
+    is set. Callers check this before calling ``generate_answer()``.
     """
-    token = _get_settings().HF_API_TOKEN.strip()
-    return bool(token)
+    return _resolve_route() is not None
 
 
-def _build_gateway_url(model: str) -> str:
-    """Construct the CF AI Gateway URL for a HuggingFace model.
-
-    Result format:
-        https://gateway.ai.cloudflare.com/v1/{account}/{gateway}/huggingface/{model}
-
-    The model path (e.g. ``swiss-ai/Apertus-8B-Instruct-2509``) is appended
-    after the ``huggingface`` provider segment.
-    """
-    return get_gateway_url(provider=_HF_PROVIDER, model=model)
-
-
-def _build_headers(hf_token: str) -> dict[str, str]:
-    """Build request headers: HF auth + CF gateway auth (if configured)."""
-    headers: dict[str, str] = {
-        "Authorization": f"Bearer {hf_token}",
-        "Content-Type": "application/json",
+def _build_payload(prompt: str, model: str, max_tokens: int, *, stream: bool) -> dict[str, Any]:
+    """Build the OpenAI-compatible chat-completions payload for Apertus."""
+    return {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": _SYSTEM_MSG},
+            {"role": "user", "content": prompt},
+        ],
+        "max_tokens": max_tokens,
+        "temperature": 0.3,  # Low temp for factual grounded answers
+        "top_p": 0.9,  # Model card recommends 0.9
+        "stream": stream,
     }
-    headers.update(get_gateway_auth_headers())
-    return headers
 
 
-def _apply_chat_template(prompt: str) -> str:
-    """Wrap a RAG prompt in Apertus's chat template.
-
-    Apertus-8B-Instruct uses custom role tokens (NOT Qwen-style <|im_start|>).
-    The canonical template is defined in the apertus-omni-tokenizer repo:
-      https://github.com/swiss-ai/apertus-omni-tokenizer
-
-    Token reference (from chat_template.jinja):
-      <|system_start|>...<|system_end|>
-      <|developer_start|>...<|developer_end|>
-      <|user_start|>...<|user_end|>
-      <|assistant_start|>  (generation prompt — no closing token)
-
-    The prompt arriving here already contains the full ``build_rag_prompt()``
-    output (SYSTEM instruction + retrieved context + user query), so we wrap
-    it as a single user turn. We include the default system + developer
-    messages that the template always injects, since the model was trained
-    with them present.
-
-    Note: BOS token is omitted — HF Serverless Inference API (TGI) prepends
-    it automatically when processing raw ``inputs``.
-    """
-    # Default system message (matches template's fallback when no system role)
-    system_msg = (
-        "You are Apertus, a helpful assistant created by the SwissAI initiative.\n"
-        "Knowledge cutoff: 2024-04"
-    )
-    # Developer message — deliberation disabled, no tools
-    developer_msg = "Deliberation: disabled\nTool Capabilities: disabled"
-
-    return (
-        f"<|system_start|>{system_msg}<|system_end|>"
-        f"<|developer_start|>{developer_msg}<|developer_end|>"
-        f"<|user_start|>{prompt}<|user_end|>"
-        f"<|assistant_start|>"
-    )
-
-
-# Special tokens that Apertus may echo in generated output. Stripped so the
-# frontend never sees raw control tokens. Sourced from chat_template.jinja.
+# Special tokens Apertus may echo in output. The OpenAI router normally strips
+# these, but we defensively clean them so the frontend never sees control tokens.
 _APERTUS_SPECIAL_TOKENS: tuple[str, ...] = (
     "<|system_start|>",
     "<|system_end|>",
@@ -158,12 +210,7 @@ _APERTUS_SPECIAL_TOKENS: tuple[str, ...] = (
 
 
 def _strip_special_tokens(text: str) -> str:
-    """Remove Apertus special tokens from generated text.
-
-    With ``return_full_text=False``, TGI omits the input prompt, but the model
-    may still emit its own role delimiters (e.g. ``<|assistant_end|>`` at the
-    end of its response). Strip all known special tokens and collapse whitespace.
-    """
+    """Remove any Apertus special tokens from generated text and trim whitespace."""
     cleaned = text
     for token in _APERTUS_SPECIAL_TOKENS:
         cleaned = cleaned.replace(token, "")
@@ -176,7 +223,7 @@ def _strip_special_tokens(text: str) -> str:
 
 
 async def generate_answer(prompt: str) -> ApertusResponse | None:
-    """Generate a grounded answer via Apertus 8B through the CF AI Gateway.
+    """Generate a grounded answer via Apertus 8B on Public AI (free tier).
 
     No-op contract: returns ``None`` if ``HF_API_TOKEN`` is not set.
 
@@ -188,37 +235,26 @@ async def generate_answer(prompt: str) -> ApertusResponse | None:
         ApertusResponse with the generated answer, or ``None`` if disabled.
 
     Raises:
-        RuntimeError: If the gateway request fails or returns a non-200 status.
+        RuntimeError: If the router request fails or returns a non-200 status.
             Callers should catch this and degrade gracefully (return chunks
             without an answer).
     """
     settings = _get_settings()
-    hf_token = settings.HF_API_TOKEN.strip()
+    route = _resolve_route()
 
-    if not hf_token:
-        logger.debug("Apertus answer generation skipped — HF_API_TOKEN not set")
+    if route is None:
+        logger.debug(
+            "Apertus answer generation skipped — neither PUBLICAI_API_KEY nor HF_API_TOKEN set"
+        )
         return None
 
-    model = settings.RAG_LLM_MODEL
+    model = route.model
     max_tokens = settings.RAG_LLM_MAX_TOKENS
     timeout_s = settings.RAG_LLM_TIMEOUT_S
 
-    gateway_url = _build_gateway_url(model)
-    headers = _build_headers(hf_token)
-
-    # Apply chat template for instruction-tuned generation
-    templated_prompt = _apply_chat_template(prompt)
-
-    payload = {
-        "inputs": templated_prompt,
-        "parameters": {
-            "max_new_tokens": max_tokens,
-            "temperature": 0.3,  # Low temp for factual grounded answers
-            "top_p": 0.9,  # Nucleus sampling — model card recommends 0.9
-            "do_sample": True,
-            "return_full_text": False,  # Only return the generated answer
-        },
-    }
+    url = route.url
+    headers = route.headers
+    payload = _build_payload(prompt, model, max_tokens, stream=False)
 
     try:
         import httpx
@@ -228,7 +264,7 @@ async def generate_answer(prompt: str) -> ApertusResponse | None:
     try:
         async with httpx.AsyncClient(timeout=timeout_s) as client:
             start = time.perf_counter()
-            resp = await client.post(gateway_url, json=payload, headers=headers)
+            resp = await client.post(url, json=payload, headers=headers)
             elapsed_ms = (time.perf_counter() - start) * 1000
 
         if resp.status_code != 200:
@@ -245,7 +281,6 @@ async def generate_answer(prompt: str) -> ApertusResponse | None:
         try:
             data = resp.json()
         except ValueError as exc:
-            # Non-JSON response (e.g., HTML error page from Cloudflare edge)
             logger.error(
                 "Apertus returned non-JSON response — status=%d body=%s",
                 resp.status_code,
@@ -255,23 +290,11 @@ async def generate_answer(prompt: str) -> ApertusResponse | None:
                 f"Apertus returned non-JSON response (HTTP {resp.status_code})"
             ) from exc
 
-        # HF Serverless text-generation returns [{"generated_text": "..."}]
-        if isinstance(data, list) and data:
-            answer_text = data[0].get("generated_text", "").strip()
-        elif isinstance(data, dict) and "generated_text" in data:
-            answer_text = data["generated_text"].strip()
-        else:
-            logger.warning("Apertus returned unexpected response shape: %s", str(data)[:200])
-            answer_text = ""
-
-        # Strip Apertus special tokens if the model echoes its own delimiters.
-        # With return_full_text=False, TGI should omit the prompt, but the model
-        # may still generate <|assistant_end|> or <|user_start|> tokens in its
-        # output. Clean them so the frontend never sees raw control tokens.
+        answer_text = _parse_chat_completion(data)
         answer_text = _strip_special_tokens(answer_text)
 
         if not answer_text:
-            logger.warning("Apertus returned empty generated_text — model=%s", model)
+            logger.warning("Apertus returned empty content — model=%s", model)
 
         logger.info(
             "Apertus answer generated — model=%s tokens=%d time_ms=%.0f",
@@ -290,16 +313,29 @@ async def generate_answer(prompt: str) -> ApertusResponse | None:
         logger.error("Apertus request timed out after %ds — model=%s", timeout_s, model)
         raise RuntimeError(f"Apertus request timed out after {timeout_s}s") from exc
     except httpx.ConnectError as exc:
-        logger.error("Cannot connect to CF AI Gateway for Apertus — url=%s", gateway_url)
-        raise RuntimeError(f"Cannot connect to AI Gateway: {exc}") from exc
+        logger.error("Cannot connect to Apertus route %s — url=%s", route.name, url)
+        raise RuntimeError(f"Cannot connect to Apertus route {route.name}: {exc}") from exc
     except httpx.HTTPError as exc:
-        # Catch-all for other httpx errors (ReadError, ProtocolError, etc.)
         logger.error("Apertus HTTP error — model=%s: %s", model, exc)
         raise RuntimeError(f"Apertus HTTP error: {exc}") from exc
 
 
+def _parse_chat_completion(data: Any) -> str:
+    """Extract assistant content from an OpenAI-compatible chat completion body."""
+    if isinstance(data, dict):
+        choices = data.get("choices")
+        if isinstance(choices, list) and choices:
+            message = choices[0].get("message") if isinstance(choices[0], dict) else None
+            if isinstance(message, dict):
+                content = message.get("content")
+                if isinstance(content, str):
+                    return content.strip()
+    logger.warning("Apertus returned unexpected response shape: %s", str(data)[:200])
+    return ""
+
+
 async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
-    """Generate a grounded answer via Apertus 8B through the CF AI Gateway, streaming tokens.
+    """Generate a grounded answer via Apertus 8B on Public AI, streaming tokens.
 
     No-op contract: yields nothing if ``HF_API_TOKEN`` is not set.
 
@@ -307,35 +343,24 @@ async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
         prompt: Full RAG prompt from ``build_rag_prompt()``.
 
     Yields:
-        Generated text tokens as they arrive.
+        Generated text deltas as they arrive.
     """
     settings = _get_settings()
-    hf_token = settings.HF_API_TOKEN.strip()
+    route = _resolve_route()
 
-    if not hf_token:
-        logger.debug("Apertus streaming generation skipped — HF_API_TOKEN not set")
+    if route is None:
+        logger.debug(
+            "Apertus streaming generation skipped — neither PUBLICAI_API_KEY nor HF_API_TOKEN set"
+        )
         return
 
-    model = settings.RAG_LLM_MODEL
+    model = route.model
     max_tokens = settings.RAG_LLM_MAX_TOKENS
     timeout_s = settings.RAG_LLM_TIMEOUT_S
 
-    gateway_url = _build_gateway_url(model)
-    headers = _build_headers(hf_token)
-
-    templated_prompt = _apply_chat_template(prompt)
-
-    payload = {
-        "inputs": templated_prompt,
-        "parameters": {
-            "max_new_tokens": max_tokens,
-            "temperature": 0.3,
-            "top_p": 0.9,
-            "do_sample": True,
-            "return_full_text": False,
-        },
-        "stream": True,
-    }
+    url = route.url
+    headers = route.headers
+    payload = _build_payload(prompt, model, max_tokens, stream=True)
 
     try:
         import httpx
@@ -345,7 +370,7 @@ async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
     try:
         async with (
             httpx.AsyncClient(timeout=timeout_s) as client,
-            client.stream("POST", gateway_url, json=payload, headers=headers) as resp,
+            client.stream("POST", url, json=payload, headers=headers) as resp,
         ):
             if resp.status_code != 200:
                 error_body = await resp.aread()
@@ -356,36 +381,48 @@ async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
                     error_body[:300],
                 )
                 raise RuntimeError(
-                    f"Apertus streaming generation failed (HTTP {resp.status_code}): {error_body[:200].decode(errors='ignore')}"
+                    f"Apertus streaming generation failed (HTTP {resp.status_code}): "
+                    f"{error_body[:200].decode(errors='ignore')}"
                 )
 
             async for line in resp.aiter_lines():
                 line = line.strip()
-                if not line:
+                if not line or not line.startswith("data:"):
                     continue
-                if line.startswith("data:"):
-                    data_str = line[5:].strip()
-                    if data_str == "[DONE]":
-                        continue
-                    try:
-                        data = json.loads(data_str)
-                        token_text = data.get("token", {}).get("text", "")
-                        if not token_text and "generated_text" in data:
-                            token_text = data["generated_text"]
+                data_str = line[5:].strip()
+                if data_str == "[DONE]":
+                    continue
+                try:
+                    data = json.loads(data_str)
+                except json.JSONDecodeError:
+                    logger.warning("Failed to decode SSE data line: %s", data_str[:100])
+                    continue
 
-                        if token_text:
-                            cleaned = _strip_special_tokens(token_text)
-                            if cleaned:
-                                yield cleaned
-                    except json.JSONDecodeError:
-                        logger.warning("Failed to decode SSE data line: %s", data_str[:100])
+                delta_text = _parse_stream_delta(data)
+                if delta_text:
+                    cleaned = _strip_special_tokens(delta_text)
+                    if cleaned:
+                        yield cleaned
 
     except httpx.TimeoutException as exc:
         logger.error("Apertus streaming request timed out after %ds — model=%s", timeout_s, model)
         raise RuntimeError(f"Apertus request timed out after {timeout_s}s") from exc
     except httpx.ConnectError as exc:
-        logger.error("Cannot connect to CF AI Gateway for Apertus — url=%s", gateway_url)
-        raise RuntimeError(f"Cannot connect to AI Gateway: {exc}") from exc
+        logger.error("Cannot connect to Apertus route %s — url=%s", route.name, url)
+        raise RuntimeError(f"Cannot connect to Apertus route {route.name}: {exc}") from exc
     except httpx.HTTPError as exc:
         logger.error("Apertus HTTP error — model=%s: %s", model, exc)
         raise RuntimeError(f"Apertus HTTP error: {exc}") from exc
+
+
+def _parse_stream_delta(data: Any) -> str:
+    """Extract the incremental content delta from an OpenAI-compatible SSE chunk."""
+    if isinstance(data, dict):
+        choices = data.get("choices")
+        if isinstance(choices, list) and choices and isinstance(choices[0], dict):
+            delta = choices[0].get("delta")
+            if isinstance(delta, dict):
+                content = delta.get("content")
+                if isinstance(content, str):
+                    return content
+    return ""

@@ -64,11 +64,11 @@
 - [x] G1 Legacy purge
 - [x] G2 Design system integrity
 - [x] G3 Test suite (≥80% hooks cov)
-- [ ] G4 A11y (axe-core, keyboard, e2e)
-- [ ] G5 Backend wiring (upload/translate/SSE/retry/GDPR/fallback)
-- [ ] G6 Four states per screen
-- [ ] G7 Scroll narrative (≥3 sections, reduced-motion, Lighthouse ≥85)
-- [ ] G8 Mobile (375×812, 768×1024)
+- [x] G4 A11y (axe-core, keyboard, e2e) — iteration 3 (2026-07-12)
+- [x] G5 Backend wiring (upload/translate/SSE/retry/GDPR/fallback) — iteration 3 (2026-07-12)
+- [x] G6 Four states per screen — iteration 3 (2026-07-12)
+- [ ] G7 Scroll narrative (≥3 sections, reduced-motion, Lighthouse ≥85) — iteration 3: live=72/100 (LCP 5.5s); **remediation applied (self-hosted fonts + deferred New Relic; local throttled perf 96→97, FCP 1.6s→0.9s) — awaiting live re-measure post-deploy, now automated via `lighthouse` CI job**
+- [x] G8 Mobile (375×812, 768×1024) — iteration 3: no horizontal overflow on any route at either viewport (live)
 
 ## Phase 5 — Reviewer (read-only)
 - [ ] diff check: only `frontend/` touched
@@ -530,6 +530,69 @@ Static export out/ builds: 12 routes, 200 OK via npx serve.
 Same 404 on /dashboard, /upload, /settings.
 NavigationBar, Matrix login modal unverifiable.
 ```
+
+## §Failures (Evaluator iteration 3 — 2026-07-12)
+
+**Verdict: PASS on G1–G6. G7/G8 PARTIAL (dev-server blocker removed; only visual/Lighthouse evidence remains).**
+
+> Context: the revamp has since **merged to `main`** (new component tree, atoms, tokens). This
+> iteration was run from branch `fix/ui-brief-copy-and-emojis` (main + copy/emoji cleanup +
+> hooks-extraction refactor). Several iteration-2 blockers were resolved in intervening commits.
+
+### G4 A11y — PASS (was FAIL)
+- `@axe-core/playwright` now present in `frontend/package.json` devDeps.
+- `tests/e2e/specs/a11y.spec.ts` scans all 11 screens with axe-core (critical rules).
+- Full Playwright run: **40 passed** (includes the 11 a11y specs). exit=0.
+
+### G5 Backend wiring — PASS (was PARTIAL)
+- SSE `top_k` bug fixed: `useSearchSSE.ts:66` no longer appends `top_k=5` (the `int_parsing`
+  `"5/"` 422 is gone). Retry/backoff (`onerror` + `BACKOFF_MS`) and GDPR (`gdpr_consent`) wired.
+- Live Worker upload now returns real OCR: `POST /api/v1/documents/` with a fixture PDF →
+  `page_count: 1`, extracted markdown text, `confidence: 0.975` (was `pages: []` on 2026-07-10).
+- Live `/api/v1/health/pipeline` → `ocr/translation/rag/glossary` all `healthy`.
+- Note: OCR in Pyodide relies **entirely** on Mistral OCR via AI Gateway — Tesseract/pypdfium2
+  cannot run in WASM, so empty `pages[]` only recurs if `MISTRAL_API_KEY`/gateway BYOK is missing.
+
+### G6 Four states per screen / E2E — PASS (was FAIL)
+- E2E suite rewritten with page objects; all selectors (`viewer-*`, `compare-*`, `search-*`,
+  `upload-*`, `nav-btn-*`, `truncated-banner`) map to current components.
+- Fixed 2 viewer specs: (1) truncation-banner assertion updated to the brief-compliant copy
+  ("Preview limited…"); (2) `unroute` race hardened with a wait-for-toolbar before re-routing.
+- Result: **40 passed (54.5s)**, exit=0 (chromium).
+
+### G7 Scroll narrative — FAIL on perf budget (dev-server unblocked)
+- `next.config.js` now gates `output:'export'` behind `NEXT_EXPORT`; `dev` sets it false, so the
+  iteration-2 dev-server 404 is gone and Playwright's `webServer` serves routes.
+- **Lighthouse Performance captured** against live `https://evidence-eu-frontend.pages.dev/`:
+  - **Performance = 72/100 — below the ≥85 target.**
+  - FCP = 3.1s, LCP = 5.5s, Speed Index = 4.5s, TBT = 40ms, CLS = 0.
+  - Diagnosis: bottleneck is load/paint (FCP/LCP), not JS execution (TBT/CLS are healthy).
+    Prime suspects: render-blocking analytics (New Relic `beforeInteractive`), First-Load JS
+    (~207 kB), web-font delivery, and unoptimized static-export images.
+  - Report: `/tmp/lh.report.html` (regenerate with `npx lighthouse <url> --only-categories=performance`).
+- **Remediation applied (this iteration):**
+  - Self-hosted Inter + JetBrains Mono via `next/font` (`app/layout.tsx`) and removed the
+    render-blocking cross-origin `@import` from `tokens.css`. Used `preload: false` (the sans/mono
+    stacks prefer system fonts first) so the text LCP paints on the system fallback and swaps.
+  - Deferred the New Relic browser agent from `beforeInteractive` → `afterInteractive` (moved out
+    of `<head>`), so the RUM loader no longer render-blocks before CSS. Trade-off: RUM inits
+    slightly later; Datadog RUM remains the primary NFR-09 Core-Web-Vitals source.
+  - **Local throttled Lighthouse (Slow-4G / 4× CPU, `serve out/`), median of 3:**
+    - Before: perf **96**, FCP 1.6 s, LCP 2.7 s, SI 1.6 s.
+    - After:  perf **97**, FCP **0.9 s**, LCP 2.7 s, SI **0.9 s**; external font/NR requests: **none**.
+  - Note: local runs don't include New Relic (prod-only, env-gated) and lack real CDN latency, so
+    the **live ≥85 gate must be re-measured after the next Pages deploy** to confirm closure.
+  - **CI automation added:** a non-blocking `lighthouse` job (`.github/workflows/ci.yml`) now runs
+    Lighthouse (performance + accessibility) against the deployed Pages URL on every main-branch
+    deploy, emits a `::warning::` when perf < 85, and uploads the HTML/JSON report as an artifact —
+    so G7 re-measurement is captured automatically on each deploy rather than manually.
+
+### G8 Mobile — PASS (was PARTIAL)
+- Read-only Playwright probe across all 10 routes at 375×812 and 768×1024 (live Pages):
+  - **No horizontal overflow on any route at either viewport** (`ANY_HORIZONTAL_OVERFLOW=false`).
+  - All routes return 200 and render their own content (`/viewer`→"Document Viewer",
+    `/chat`→"Ask a legal question", `/`→landing hero; auth routes render the login modal).
+  - Resolves the iteration-2 defect where every route rendered the landing hero.
 
 ## §Review-Summary
 (written by reviewer in Phase 5 — final output of the loop)

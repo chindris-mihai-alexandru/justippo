@@ -99,6 +99,10 @@ test.describe("Multilingual Output Viewer", () => {
     await injectSessionData(page);
     await page.goto(VIEWER_ROUTE);
 
+    // Wait for the initial auto-translate to finish rendering the toolbar before
+    // swapping the route, otherwise the in-flight request races with unroute().
+    await expect(page.getByTestId("viewer-lang")).toBeVisible({ timeout: 10000 });
+
     let gdprHeaderFound = false;
 
     await page.unroute("**/api/v1/translate/");
@@ -119,23 +123,40 @@ test.describe("Multilingual Output Viewer", () => {
     expect(gdprHeaderFound).toBe(true);
   });
 
-  test("keyboard navigation works (Tab through panels)", async ({ page }) => {
+  test("keyboard navigation reaches the language selector via Tab", async ({ page }) => {
     await injectSessionData(page);
     await page.goto(VIEWER_ROUTE);
 
     const selector = page.getByTestId("viewer-lang");
-    await selector.focus();
+
+    // WCAG 2.1.1 (Keyboard): a keyboard-only user must be able to Tab to the
+    // viewer's primary interactive control. We assert reachability by walking
+    // Tab from the document start rather than checking activeElement.tagName
+    // after a single Tab — WebKit/Safari deliberately excludes buttons and
+    // links from default Tab traversal (the OS "Full Keyboard Access" setting),
+    // so a single-Tab tag assertion is engine-dependent. A native <select> is
+    // tabbable in every engine, making this deterministic on Chromium, Firefox
+    // and WebKit alike.
+    let reached = false;
+    for (let i = 0; i < 20; i++) {
+      await page.keyboard.press("Tab");
+      if (await selector.evaluate((el) => el === document.activeElement)) {
+        reached = true;
+        break;
+      }
+    }
+
+    expect(reached).toBe(true);
     await expect(selector).toBeFocused();
-
-    await page.keyboard.press("Tab");
-
-    const focusedElement = await page.evaluate(() => document.activeElement?.tagName);
-    expect(["SELECT", "BUTTON", "A", "INPUT"]).toContain(focusedElement);
   });
 
   test("truncated banner appears when translation is partial", async ({ page }) => {
     await injectSessionData(page);
     await page.goto(VIEWER_ROUTE);
+
+    // Wait for the initial auto-translate to finish rendering the toolbar before
+    // swapping the route, otherwise the in-flight request races with unroute().
+    await expect(page.getByTestId("viewer-lang")).toBeVisible({ timeout: 10000 });
 
     await page.unroute("**/api/v1/translate/");
     await page.route("**/api/v1/translate/", async (route) => {
@@ -144,7 +165,7 @@ test.describe("Multilingual Output Viewer", () => {
         json: {
           job_id: "job-trunc-001",
           status: "done",
-          translated_pages: [{ page: 1, text: "Only page 1 translated. [truncated for demo]" }],
+          translated_pages: [{ page: 1, text: "Only page 1 translated. [truncated]" }],
         },
       });
     });
@@ -152,6 +173,6 @@ test.describe("Multilingual Output Viewer", () => {
     await page.getByTestId("viewer-lang").selectOption("fr");
 
     await expect(page.getByTestId("truncated-banner")).toBeVisible({ timeout: 10000 });
-    await expect(page.getByTestId("truncated-banner")).toContainText("truncated");
+    await expect(page.getByTestId("truncated-banner")).toContainText("Preview limited");
   });
 });

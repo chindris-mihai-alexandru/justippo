@@ -11,14 +11,6 @@ export function Footer() {
           <a href="/settings" className={styles.link}>
             Settings
           </a>
-          <a
-            href="https://github.com/mchindris/evidence-eu"
-            className={styles.link}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            GitHub
-          </a>
         </nav>
       </div>
     </footer>

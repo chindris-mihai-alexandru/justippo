@@ -1,9 +1,8 @@
 "use client";
 
 import styles from "./TranslationView.module.css";
-import { useTranslationState } from "@/hooks/useTranslationState";
+import { useTranslationView } from "@/hooks/useTranslationView";
 import { Button, Badge, Skeleton, SkeletonText } from "@/components/atoms";
-import { useState, useEffect, useCallback, useMemo } from "react";
 
 interface TranslationViewProps {
   readonly className?: string;
@@ -16,47 +15,17 @@ const LANGUAGES = [
 ] as const;
 
 export function TranslationView({ className = "" }: Readonly<TranslationViewProps>) {
-  const { status, result, error, isTruncated, reset, translate } = useTranslationState();
-  const [targetLang, setTargetLang] = useState("de");
-  const [isClient, setIsClient] = useState(false);
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  const isStaticGen = !isClient && typeof window === "undefined";
-  const documentData = isStaticGen
-    ? { filename: "Document", sourcePages: [], documentId: "", sourceLang: "en" }
-    : (() => {
-        try {
-          return typeof window !== "undefined"
-            ? JSON.parse(sessionStorage.getItem("evidence-eu-document-data") || "{}")
-            : {};
-        } catch {
-          return {};
-        }
-      })();
-  const filename = documentData.filename || "Document";
-  const sourcePages = useMemo(() => documentData.sourcePages || [], [documentData.sourcePages]);
-  const documentId = documentData.documentId || "";
-  const sourceLang = documentData.sourceLang || "en";
-
-  useEffect(() => {
-    if (isClient && documentId && sourcePages.length > 0 && status === "empty") {
-      translate(documentId, sourceLang, targetLang, sourcePages);
-    }
-  }, [isClient, documentId, sourcePages, sourceLang, targetLang, status, translate]);
-
-  const handleLanguageChange = useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      const newLang = e.target.value;
-      setTargetLang(newLang);
-      if (documentId && sourcePages.length > 0) {
-        translate(documentId, sourceLang, newLang, sourcePages);
-      }
-    },
-    [translate, documentId, sourceLang, sourcePages]
-  );
+  const {
+    status,
+    result,
+    error,
+    isTruncated,
+    reset,
+    filename,
+    sourcePages,
+    targetLang,
+    handleLanguageChange,
+  } = useTranslationView();
 
   const renderToolbar = () => (
     <div className={styles.toolbar} data-testid="viewer-toolbar">
@@ -125,8 +94,8 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
         {renderToolbar()}
 
         {isTruncated && (
-          <div className={styles.truncationBanner} data-testid="truncated-banner" role="alert">
-            Document was truncated for demo.
+          <div className={styles.truncationBanner} data-testid="truncated-banner" role="status">
+            Preview limited to the first pages of this document.
           </div>
         )}
 
@@ -148,7 +117,7 @@ export function TranslationView({ className = "" }: Readonly<TranslationViewProp
                   className={styles.pageText}
                   data-testid={`viewer-panel-translated-text-${page.page}`}
                 >
-                  {page.text.replace(/\[truncated for demo\]/g, "")}
+                  {page.text.replace(/\[truncated\]/g, "")}
                 </p>
               </div>
             </div>

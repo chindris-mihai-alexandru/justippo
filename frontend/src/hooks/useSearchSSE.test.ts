@@ -150,7 +150,7 @@ describe("useSearchSSE", () => {
       es.triggerTransportError();
     });
 
-    expect(result.current.error).toContain("Connection lost");
+    expect(result.current.error).toContain("temporarily unavailable");
     act(() => {
       vi.advanceTimersByTime(2000);
     });
@@ -197,7 +197,7 @@ describe("useSearchSSE", () => {
     });
 
     expect(result.current.status).toBe("error");
-    expect(result.current.error).toContain("Connection lost");
+    expect(result.current.error).toContain("temporarily unavailable");
   });
 
   it("reset clears all state", () => {

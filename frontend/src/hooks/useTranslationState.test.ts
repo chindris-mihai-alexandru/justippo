@@ -38,7 +38,7 @@ describe("useTranslationState", () => {
     mockTranslate.mockResolvedValue({
       job_id: "j2",
       status: "done",
-      translated_pages: [{ page: 1, text: "Text hier[truncated for demo]" }],
+      translated_pages: [{ page: 1, text: "Text hier[truncated]" }],
     });
     const { result } = renderHook(() => useTranslationState());
     act(() => {

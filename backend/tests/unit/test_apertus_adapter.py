@@ -2,18 +2,21 @@
 """
 Unit tests for Apertus 8B adapter.
 
+Apertus runs **free** via the Public AI utility over two routes, resolved by
+``_resolve_route()`` in priority order:
+  1. Direct Public AI platform (api.publicai.co) when PUBLICAI_API_KEY is set.
+  2. HF Inference Providers router (:publicai suffix) when only HF_API_TOKEN set.
+
 Tests verify:
-- No-op contract: returns None when HF_API_TOKEN is empty
-- is_enabled() reflects token presence correctly
-- Gateway URL construction routes through CF AI Gateway (not direct HF URL)
-- Chat template wraps prompt with im_start/im_end delimiters
-- Successful generation parses HF text-generation response
-- Handles list and dict response shapes
-- Raises RuntimeError on non-200 status
-- Raises RuntimeError on timeout
-- Raises RuntimeError on connection error
-- Headers include HF bearer token + CF gateway auth (when configured)
-- AST check: no direct HuggingFace API URLs outside gateway.py
+- No-op contract: returns None when BOTH credentials are empty
+- is_enabled() reflects credential presence correctly
+- Route resolution prefers the direct Public AI platform over the HF router
+- Direct route uses api.publicai.co, the bare model id, and a User-Agent header
+- HF route uses the Inference Providers router and appends the ``:publicai`` suffix
+- Successful generation parses OpenAI chat-completion responses
+- Raises RuntimeError on non-200 / timeout / connection / non-JSON
+- Special-token stripping cleans echoed control tokens
+- No direct/legacy HuggingFace API URLs live in the adapter
 """
 
 from __future__ import annotations
@@ -24,10 +27,12 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
 from app.integrations.llm.apertus_adapter import (
+    _DEFAULT_APERTUS_MODEL,
+    _PUBLICAI_DIRECT_MODEL,
     ApertusResponse,
-    _apply_chat_template,
-    _build_gateway_url,
-    _build_headers,
+    _parse_chat_completion,
+    _resolve_hf_model,
+    _resolve_route,
     generate_answer,
     is_enabled,
 )
@@ -39,8 +44,9 @@ from app.integrations.llm.apertus_adapter import (
 
 @pytest.fixture
 def mock_settings_with_token():
-    """Settings with HF_API_TOKEN set."""
+    """Settings with only HF_API_TOKEN set → HF router fallback route."""
     mock = MagicMock()
+    mock.PUBLICAI_API_KEY = ""
     mock.HF_API_TOKEN = "hf_test_token_123"
     mock.RAG_LLM_MODEL = "swiss-ai/Apertus-8B-Instruct-2509"
     mock.RAG_LLM_MAX_TOKENS = 512
@@ -49,9 +55,22 @@ def mock_settings_with_token():
 
 
 @pytest.fixture
-def mock_settings_no_token():
-    """Settings with HF_API_TOKEN empty (no-op)."""
+def mock_settings_with_publicai():
+    """Settings with PUBLICAI_API_KEY set → preferred direct Public AI route."""
     mock = MagicMock()
+    mock.PUBLICAI_API_KEY = "pai_test_key_456"
+    mock.HF_API_TOKEN = "hf_test_token_123"  # present but must be ignored
+    mock.RAG_LLM_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"
+    mock.RAG_LLM_MAX_TOKENS = 512
+    mock.RAG_LLM_TIMEOUT_S = 30
+    return mock
+
+
+@pytest.fixture
+def mock_settings_no_token():
+    """Settings with BOTH credentials empty (no-op)."""
+    mock = MagicMock()
+    mock.PUBLICAI_API_KEY = ""
     mock.HF_API_TOKEN = ""
     mock.RAG_LLM_MODEL = "swiss-ai/Apertus-8B-Instruct-2509"
     mock.RAG_LLM_MAX_TOKENS = 512
@@ -70,9 +89,18 @@ def sample_prompt() -> str:
 
 
 @pytest.fixture
-def mock_hf_success_response():
-    """Mock HF Serverless text-generation response (list shape)."""
-    return [{"generated_text": "This document is about EU residence permits."}]
+def mock_chat_completion_response():
+    """Mock OpenAI-compatible chat completion response."""
+    return {
+        "choices": [
+            {
+                "message": {
+                    "role": "assistant",
+                    "content": "This document is about EU residence permits.",
+                }
+            }
+        ]
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -81,8 +109,8 @@ def mock_hf_success_response():
 
 
 @pytest.mark.asyncio
-async def test_generate_answer_noop_when_token_empty(mock_settings_no_token):
-    """generate_answer returns None when HF_API_TOKEN is not set."""
+async def test_generate_answer_noop_when_both_credentials_empty(mock_settings_no_token):
+    """generate_answer returns None when neither credential is set."""
     with patch(
         "app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_no_token
     ):
@@ -90,15 +118,15 @@ async def test_generate_answer_noop_when_token_empty(mock_settings_no_token):
     assert result is None
 
 
-def test_is_enabled_false_when_token_empty(mock_settings_no_token):
-    """is_enabled returns False when HF_API_TOKEN is empty."""
+def test_is_enabled_false_when_both_credentials_empty(mock_settings_no_token):
+    """is_enabled returns False when neither credential is set."""
     with patch(
         "app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_no_token
     ):
         assert is_enabled() is False
 
 
-def test_is_enabled_true_when_token_set(mock_settings_with_token):
+def test_is_enabled_true_when_hf_token_set(mock_settings_with_token):
     """is_enabled returns True when HF_API_TOKEN is set."""
     with patch(
         "app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_with_token
@@ -106,67 +134,112 @@ def test_is_enabled_true_when_token_set(mock_settings_with_token):
         assert is_enabled() is True
 
 
+def test_is_enabled_true_when_publicai_key_set(mock_settings_with_publicai):
+    """is_enabled returns True when PUBLICAI_API_KEY is set."""
+    with patch(
+        "app.integrations.llm.apertus_adapter._get_settings",
+        return_value=mock_settings_with_publicai,
+    ):
+        assert is_enabled() is True
+
+
 # ---------------------------------------------------------------------------
-# URL & header construction tests
+# Route resolution tests
 # ---------------------------------------------------------------------------
 
 
-def test_build_gateway_url_routes_through_cf_gateway(mock_settings_with_token):
-    """Gateway URL must go through Cloudflare AI Gateway, not direct HF URL."""
+def test_route_prefers_direct_publicai_when_key_set(mock_settings_with_publicai):
+    """When PUBLICAI_API_KEY is set, the direct Public AI route is preferred."""
+    with patch(
+        "app.integrations.llm.apertus_adapter._get_settings",
+        return_value=mock_settings_with_publicai,
+    ):
+        route = _resolve_route()
+    assert route is not None
+    assert route.name == "publicai-direct"
+    assert route.url == "https://api.publicai.co/v1/chat/completions"
+    assert route.model == _PUBLICAI_DIRECT_MODEL == "swiss-ai/apertus-8b-instruct"
+    assert route.headers["Authorization"] == "Bearer pai_test_key_456"
+    assert route.headers["Content-Type"] == "application/json"
+    # Public AI's platform requires a non-empty User-Agent header.
+    assert route.headers["User-Agent"]
+    # Critical: the bare model id must NOT carry the HF-router-only suffix.
+    assert ":publicai" not in route.model
+
+
+def test_route_falls_back_to_hf_router_when_only_hf_token(mock_settings_with_token):
+    """When only HF_API_TOKEN is set, the HF Inference Providers router is used."""
+    with patch(
+        "app.integrations.llm.apertus_adapter._get_settings",
+        return_value=mock_settings_with_token,
+    ):
+        route = _resolve_route()
+    assert route is not None
+    assert route.name == "hf-router"
+    assert route.url == "https://router.huggingface.co/v1/chat/completions"
+    # Critical: never the deprecated/paid legacy serverless API.
+    assert "api-inference.huggingface.co" not in route.url
+    assert route.model == "swiss-ai/Apertus-8B-Instruct-2509:publicai"
+    assert route.headers["Authorization"] == "Bearer hf_test_token_123"
+    assert "User-Agent" not in route.headers
+
+
+def test_route_none_when_both_credentials_empty(mock_settings_no_token):
+    """_resolve_route returns None when neither credential is set."""
+    with patch(
+        "app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_no_token
+    ):
+        assert _resolve_route() is None
+
+
+def test_resolve_hf_model_appends_publicai_suffix(mock_settings_with_token):
+    """A bare HF model id gets the free ``:publicai`` provider suffix."""
     with patch(
         "app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_with_token
     ):
-        url = _build_gateway_url("swiss-ai/Apertus-8B-Instruct-2509")
-
-    assert "gateway.ai.cloudflare.com" in url
-    assert "huggingface" in url
-    assert "swiss-ai/Apertus-8B-Instruct-2509" in url
-    # Critical: no direct HF API URL
-    assert "api-inference.huggingface.co" not in url
+        model = _resolve_hf_model()
+    assert model == "swiss-ai/Apertus-8B-Instruct-2509:publicai"
 
 
-def test_build_headers_includes_hf_bearer_token(mock_settings_with_token):
-    """Headers must include HF bearer token for auth."""
-    headers = _build_headers("hf_test_token_123")
-    assert headers["Authorization"] == "Bearer hf_test_token_123"
-    assert headers["Content-Type"] == "application/json"
-
-
-def test_build_headers_includes_cf_gateway_auth_when_configured(mock_settings_with_token):
-    """Headers include CF gateway auth header when CF_AIG_AUTHORIZATION is set."""
+def test_resolve_hf_model_falls_back_when_cf_default(mock_settings_with_token):
+    """When RAG_LLM_MODEL holds a Workers AI @cf/ default, fall back to Apertus."""
+    mock_settings_with_token.RAG_LLM_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"
     with patch(
-        "app.integrations.llm.apertus_adapter.get_gateway_auth_headers",
-        return_value={"cf-aig-authorization": "Bearer cf_token"},
+        "app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_with_token
     ):
-        headers = _build_headers("hf_test_token_123")
-    assert headers["cf-aig-authorization"] == "Bearer cf_token"
+        model = _resolve_hf_model()
+    assert model == _DEFAULT_APERTUS_MODEL
+    assert model.endswith(":publicai")
+
+
+def test_resolve_hf_model_preserves_explicit_provider_suffix(mock_settings_with_token):
+    """An explicit provider suffix is preserved as-is."""
+    mock_settings_with_token.RAG_LLM_MODEL = "swiss-ai/Apertus-70B-Instruct-2509:publicai"
+    with patch(
+        "app.integrations.llm.apertus_adapter._get_settings", return_value=mock_settings_with_token
+    ):
+        model = _resolve_hf_model()
+    assert model == "swiss-ai/Apertus-70B-Instruct-2509:publicai"
 
 
 # ---------------------------------------------------------------------------
-# Chat template tests
+# Response parsing tests
 # ---------------------------------------------------------------------------
 
 
-def test_apply_chat_template_wraps_prompt():
-    """Chat template must wrap prompt in Apertus role tokens.
+def test_parse_chat_completion_extracts_content(mock_chat_completion_response):
+    """_parse_chat_completion pulls choices[0].message.content."""
+    assert (
+        _parse_chat_completion(mock_chat_completion_response)
+        == "This document is about EU residence permits."
+    )
 
-    Apertus uses custom tokens (<|user_start|>, <|assistant_start|>, etc.),
-    NOT Qwen-style <|im_start|>. See apertus-omni-tokenizer repo.
-    """
-    prompt = "What is this document?"
-    result = _apply_chat_template(prompt)
 
-    assert "<|user_start|>" in result
-    assert "<|user_end|>" in result
-    assert "<|assistant_start|>" in result
-    assert "<|system_start|>" in result
-    assert "<|developer_start|>" in result
-    assert prompt in result
-    # Assistant generation prompt must come after user turn
-    assert result.index("<|assistant_start|>") > result.index("<|user_end|>")
-    # Must NOT use Qwen-style tokens
-    assert "<|im_start|>" not in result
-    assert "<|im_end|>" not in result
+def test_parse_chat_completion_empty_on_unexpected_shape():
+    """_parse_chat_completion returns empty string for unexpected shapes."""
+    assert _parse_chat_completion({"unexpected_key": "value"}) == ""
+    assert _parse_chat_completion([]) == ""
+    assert _parse_chat_completion({"choices": []}) == ""
 
 
 # ---------------------------------------------------------------------------
@@ -175,13 +248,13 @@ def test_apply_chat_template_wraps_prompt():
 
 
 @pytest.mark.asyncio
-async def test_generate_answer_success_list_response(
-    mock_settings_with_token, sample_prompt, mock_hf_success_response
+async def test_generate_answer_success(
+    mock_settings_with_token, sample_prompt, mock_chat_completion_response
 ):
-    """generate_answer parses HF list-format response correctly."""
+    """generate_answer parses an OpenAI chat-completion response correctly."""
     mock_resp = MagicMock()
     mock_resp.status_code = 200
-    mock_resp.json.return_value = mock_hf_success_response
+    mock_resp.json.return_value = mock_chat_completion_response
 
     mock_client = MagicMock()
     mock_client.__aenter__ = AsyncMock(return_value=mock_client)
@@ -193,7 +266,6 @@ async def test_generate_answer_success_list_response(
             "app.integrations.llm.apertus_adapter._get_settings",
             return_value=mock_settings_with_token,
         ),
-        patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
         patch("httpx.AsyncClient", return_value=mock_client),
     ):
         result = await generate_answer(sample_prompt)
@@ -201,16 +273,18 @@ async def test_generate_answer_success_list_response(
     assert result is not None
     assert isinstance(result, ApertusResponse)
     assert "EU residence permits" in result.answer
-    assert result.model == "swiss-ai/Apertus-8B-Instruct-2509"
+    assert result.model == "swiss-ai/Apertus-8B-Instruct-2509:publicai"
     assert result.processing_time_ms > 0
 
 
 @pytest.mark.asyncio
-async def test_generate_answer_success_dict_response(mock_settings_with_token, sample_prompt):
-    """generate_answer handles dict-format response (alternative HF shape)."""
+async def test_generate_answer_success_via_direct_publicai(
+    mock_settings_with_publicai, sample_prompt, mock_chat_completion_response
+):
+    """generate_answer uses the direct Public AI route when PUBLICAI_API_KEY is set."""
     mock_resp = MagicMock()
     mock_resp.status_code = 200
-    mock_resp.json.return_value = {"generated_text": "Dict format answer."}
+    mock_resp.json.return_value = mock_chat_completion_response
 
     mock_client = MagicMock()
     mock_client.__aenter__ = AsyncMock(return_value=mock_client)
@@ -220,15 +294,18 @@ async def test_generate_answer_success_dict_response(mock_settings_with_token, s
     with (
         patch(
             "app.integrations.llm.apertus_adapter._get_settings",
-            return_value=mock_settings_with_token,
+            return_value=mock_settings_with_publicai,
         ),
-        patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
         patch("httpx.AsyncClient", return_value=mock_client),
     ):
         result = await generate_answer(sample_prompt)
 
     assert result is not None
-    assert result.answer == "Dict format answer."
+    assert result.model == "swiss-ai/apertus-8b-instruct"
+    # Verify the request went to the direct Public AI endpoint with a User-Agent.
+    _, kwargs = mock_client.post.call_args
+    assert kwargs["headers"]["Authorization"] == "Bearer pai_test_key_456"
+    assert kwargs["headers"]["User-Agent"]
 
 
 @pytest.mark.asyncio
@@ -250,7 +327,6 @@ async def test_generate_answer_empty_answer_on_unexpected_shape(
             "app.integrations.llm.apertus_adapter._get_settings",
             return_value=mock_settings_with_token,
         ),
-        patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
         patch("httpx.AsyncClient", return_value=mock_client),
     ):
         result = await generate_answer(sample_prompt)
@@ -281,7 +357,6 @@ async def test_generate_answer_raises_on_non200(mock_settings_with_token, sample
             "app.integrations.llm.apertus_adapter._get_settings",
             return_value=mock_settings_with_token,
         ),
-        patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
         patch("httpx.AsyncClient", return_value=mock_client),
         pytest.raises(RuntimeError, match="HTTP 503"),
     ):
@@ -303,7 +378,6 @@ async def test_generate_answer_raises_on_timeout(mock_settings_with_token, sampl
             "app.integrations.llm.apertus_adapter._get_settings",
             return_value=mock_settings_with_token,
         ),
-        patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
         patch("httpx.AsyncClient", return_value=mock_client),
         pytest.raises(RuntimeError, match="timed out"),
     ):
@@ -325,40 +399,113 @@ async def test_generate_answer_raises_on_connection_error(mock_settings_with_tok
             "app.integrations.llm.apertus_adapter._get_settings",
             return_value=mock_settings_with_token,
         ),
-        patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
         patch("httpx.AsyncClient", return_value=mock_client),
         pytest.raises(RuntimeError, match="Cannot connect"),
     ):
         await generate_answer(sample_prompt)
 
 
+@pytest.mark.asyncio
+async def test_generate_answer_raises_on_non_json_response(mock_settings_with_token, sample_prompt):
+    """generate_answer raises RuntimeError when response is not JSON (e.g. HTML error page)."""
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.text = "<html>Cloudflare error page</html>"
+    mock_resp.json.side_effect = ValueError("not JSON")
+
+    mock_client = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=None)
+    mock_client.post = AsyncMock(return_value=mock_resp)
+
+    with (
+        patch(
+            "app.integrations.llm.apertus_adapter._get_settings",
+            return_value=mock_settings_with_token,
+        ),
+        patch("httpx.AsyncClient", return_value=mock_client),
+        pytest.raises(RuntimeError, match="non-JSON"),
+    ):
+        await generate_answer(sample_prompt)
+
+
+@pytest.mark.asyncio
+async def test_generate_answer_raises_on_generic_http_error(
+    mock_settings_with_token, sample_prompt
+):
+    """generate_answer raises RuntimeError on generic httpx HTTPError (not just timeout/connect)."""
+    import httpx
+
+    mock_client = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=None)
+    mock_client.post = AsyncMock(side_effect=httpx.ReadError("read error"))
+
+    with (
+        patch(
+            "app.integrations.llm.apertus_adapter._get_settings",
+            return_value=mock_settings_with_token,
+        ),
+        patch("httpx.AsyncClient", return_value=mock_client),
+        pytest.raises(RuntimeError, match="HTTP error"),
+    ):
+        await generate_answer(sample_prompt)
+
+
+@pytest.mark.asyncio
+async def test_generate_answer_strips_special_tokens_from_output(
+    mock_settings_with_token, sample_prompt
+):
+    """Generated answer has special tokens stripped before returning."""
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.json.return_value = {
+        "choices": [{"message": {"content": "<|assistant_end|>Answer here.<|user_start|>"}}]
+    }
+
+    mock_client = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=None)
+    mock_client.post = AsyncMock(return_value=mock_resp)
+
+    with (
+        patch(
+            "app.integrations.llm.apertus_adapter._get_settings",
+            return_value=mock_settings_with_token,
+        ),
+        patch("httpx.AsyncClient", return_value=mock_client),
+    ):
+        result = await generate_answer(sample_prompt)
+
+    assert result is not None
+    assert result.answer == "Answer here."
+    assert "<|" not in result.answer
+
+
 # ---------------------------------------------------------------------------
-# AST check: no direct HuggingFace API URLs outside gateway.py
+# AST checks: no direct/legacy HuggingFace API URLs, no HF SDK imports
 # ---------------------------------------------------------------------------
 
 
-def test_no_direct_huggingface_urls_in_adapter():
-    """Apertus adapter must not contain direct HF API URLs.
+def test_no_legacy_huggingface_urls_in_adapter():
+    """Adapter must not contain the legacy/paid HF Serverless Inference API URL.
 
-    All HF requests must route through the CF AI Gateway via gateway.py.
-    This mirrors the REM-8 CI check for other LLM providers.
+    The router URL itself is centralized in gateway.py (REM-8), so no hardcoded
+    provider URLs should appear in the adapter at all.
     """
     adapter_path = (
         Path(__file__).resolve().parents[2] / "app" / "integrations" / "llm" / "apertus_adapter.py"
     )
     source = adapter_path.read_text()
 
-    # The adapter source code must not contain direct HF inference URLs.
-    # (Comments/docstrings referencing HF model pages are fine — only the
-    # api-inference endpoint is forbidden.)
     assert "api-inference.huggingface.co" not in source, (
-        "Direct HuggingFace Inference API URL found in adapter — "
-        "must route through CF AI Gateway via gateway.py"
+        "Legacy HuggingFace Serverless Inference API URL found in adapter — "
+        "Apertus must use the Inference Providers router via gateway.py"
     )
 
 
 def test_adapter_uses_httpx_not_hf_sdk():
-    """Adapter must use httpx (HTTP boundary), not HuggingFace SDK.
+    """Adapter must use httpx (HTTP boundary), not the HuggingFace SDK.
 
     Same isolation principle as BabelDOC adapter (ADR-012) —
     no SDK imports that could pull in incompatible dependencies.
@@ -368,7 +515,6 @@ def test_adapter_uses_httpx_not_hf_sdk():
     )
     source = adapter_path.read_text()
 
-    # Forbidden imports — HF SDK would pull in heavy deps incompatible with Pyodide
     forbidden_imports = [
         "from huggingface_hub",
         "import huggingface_hub",
@@ -419,88 +565,3 @@ def test_strip_special_tokens_preserves_normal_text():
 
     text = "This document explains EU residence permits in German."
     assert _strip_special_tokens(text) == text
-
-
-# ---------------------------------------------------------------------------
-# Additional edge-case tests (final validation round)
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_generate_answer_raises_on_non_json_response(mock_settings_with_token, sample_prompt):
-    """generate_answer raises RuntimeError when response is not JSON (e.g. HTML error page)."""
-    mock_resp = MagicMock()
-    mock_resp.status_code = 200
-    mock_resp.text = "<html>Cloudflare error page</html>"
-    mock_resp.json.side_effect = ValueError("not JSON")
-
-    mock_client = MagicMock()
-    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-    mock_client.__aexit__ = AsyncMock(return_value=None)
-    mock_client.post = AsyncMock(return_value=mock_resp)
-
-    with (
-        patch(
-            "app.integrations.llm.apertus_adapter._get_settings",
-            return_value=mock_settings_with_token,
-        ),
-        patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
-        patch("httpx.AsyncClient", return_value=mock_client),
-        pytest.raises(RuntimeError, match="non-JSON"),
-    ):
-        await generate_answer(sample_prompt)
-
-
-@pytest.mark.asyncio
-async def test_generate_answer_raises_on_generic_http_error(
-    mock_settings_with_token, sample_prompt
-):
-    """generate_answer raises RuntimeError on generic httpx HTTPError (not just timeout/connect)."""
-    import httpx
-
-    mock_client = MagicMock()
-    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-    mock_client.__aexit__ = AsyncMock(return_value=None)
-    mock_client.post = AsyncMock(side_effect=httpx.ReadError("read error"))
-
-    with (
-        patch(
-            "app.integrations.llm.apertus_adapter._get_settings",
-            return_value=mock_settings_with_token,
-        ),
-        patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
-        patch("httpx.AsyncClient", return_value=mock_client),
-        pytest.raises(RuntimeError, match="HTTP error"),
-    ):
-        await generate_answer(sample_prompt)
-
-
-@pytest.mark.asyncio
-async def test_generate_answer_strips_special_tokens_from_output(
-    mock_settings_with_token, sample_prompt
-):
-    """Generated answer has special tokens stripped before returning."""
-    mock_resp = MagicMock()
-    mock_resp.status_code = 200
-    mock_resp.json.return_value = [
-        {"generated_text": "<|assistant_end|>Answer here.<|user_start|>"}
-    ]
-
-    mock_client = MagicMock()
-    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-    mock_client.__aexit__ = AsyncMock(return_value=None)
-    mock_client.post = AsyncMock(return_value=mock_resp)
-
-    with (
-        patch(
-            "app.integrations.llm.apertus_adapter._get_settings",
-            return_value=mock_settings_with_token,
-        ),
-        patch("app.integrations.llm.apertus_adapter.get_gateway_auth_headers", return_value={}),
-        patch("httpx.AsyncClient", return_value=mock_client),
-    ):
-        result = await generate_answer(sample_prompt)
-
-    assert result is not None
-    assert result.answer == "Answer here."
-    assert "<|" not in result.answer

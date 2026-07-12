@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { MatrixLoginModal } from "@/components/matrix-login";
 
@@ -10,8 +9,7 @@ interface RequireAuthProps {
 }
 
 export function RequireAuth({ children, fallback }: Readonly<RequireAuthProps>) {
-  const { isAuthenticated, isLoading, login } = useAuth();
-  const [showLogin, setShowLogin] = useState(false);
+  const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
     return null;
@@ -21,12 +19,9 @@ export function RequireAuth({ children, fallback }: Readonly<RequireAuthProps>) 
     if (fallback) {
       return <>{fallback}</>;
     }
-    // Show Matrix login modal instead of redirecting
-    return (
-      <>
-        <MatrixLoginModal isOpen={true} onClose={() => setShowLogin(false)} />
-      </>
-    );
+    // Auth is required here, so the modal cannot be dismissed — successful
+    // login flips isAuthenticated and unmounts it.
+    return <MatrixLoginModal isOpen={true} onClose={() => undefined} />;
   }
 
   return <>{children}</>;

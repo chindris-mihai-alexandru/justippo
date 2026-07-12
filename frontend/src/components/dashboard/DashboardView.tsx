@@ -37,8 +37,8 @@ export function DashboardView({ className = "" }: Readonly<DashboardViewProps>) 
       <h1 className={styles.heading}>Dashboard</h1>
 
       {isDemoMode && (
-        <div className={styles.demoBanner} role="alert">
-          You&apos;re viewing sample data.
+        <div className={styles.demoBanner} role="status">
+          You&apos;re viewing sample data
         </div>
       )}
 

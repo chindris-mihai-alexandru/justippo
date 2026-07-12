@@ -8,12 +8,13 @@ sites (search.py, rag_service.py) stay DRY and ignorant of the active provider:
   - "workers-ai"  (default) → Cloudflare Workers AI free tier, no wholesale
         credits required. Uses ``CF_WORKERS_AI_API_TOKEN``. See
         ``workers_ai_adapter.py``.
-  - "huggingface"         → Apertus 8B via HF Serverless Inference API.
-        Requires ``HF_API_TOKEN`` + paid AI Gateway wholesale credits. See
+  - "huggingface"         → Apertus 8B (Swiss sovereign LLM) via the **Public
+        AI** provider on the HuggingFace Inference Providers router — free public
+        inference, no wholesale credits. Requires ``HF_API_TOKEN``. See
         ``apertus_adapter.py``.
 
-Provider is selected by ``settings.RAG_LLM_PROVIDER``. All calls route through
-the Cloudflare AI Gateway (REM-8 compliant — no direct provider URLs).
+Provider is selected by ``settings.RAG_LLM_PROVIDER``. All provider URLs are
+centralized in ``app/integrations/cloudflare/gateway.py`` (REM-8 compliant).
 
 No-op contract: ``is_enabled()`` is False when the active provider's token is
 unset; ``generate_answer`` returns ``None`` and callers degrade gracefully.

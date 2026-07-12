@@ -70,6 +70,50 @@ def get_gateway_url(provider: str, model: str) -> str:
     return base_url
 
 
+def get_hf_router_url() -> str:
+    """Return the HuggingFace Inference Providers router URL (OpenAI-compatible).
+
+    Centralized here to satisfy REM-8 (all LLM provider URLs live in gateway.py).
+
+    Why not the CF AI Gateway ``huggingface`` provider? That provider proxies the
+    LEGACY ``api-inference.huggingface.co/models/`` Serverless Inference API, which
+    HuggingFace has deprecated and now bills as paid wholesale — the source of the
+    ``402 Insufficient wholesale credits`` / Cloudflare 1016 errors seen with
+    Apertus. The new HF Inference Providers router (``router.huggingface.co/v1``)
+    is the only path to the **Public AI** provider, the sole *free* public
+    inference provider on HuggingFace, which hosts Apertus (Swiss sovereign LLM).
+
+    The route is OpenAI-compatible chat completions; callers append no path and
+    select Public AI via the ``:publicai`` model suffix (e.g.
+    ``swiss-ai/Apertus-8B-Instruct-2509:publicai``).
+
+    Reference: https://huggingface.co/docs/inference-providers/providers/publicai
+    """
+    return "https://router.huggingface.co/v1/chat/completions"
+
+
+def get_publicai_url() -> str:
+    """Return the Public AI Inference Utility URL (OpenAI-compatible chat completions).
+
+    Centralized here to satisfy REM-8 (all LLM provider URLs live in gateway.py).
+
+    This is the **direct** Public AI platform (``api.publicai.co``), a sovereign,
+    genuinely-free inference utility (Swiss AI initiative) hosting Apertus 8B. It
+    is the preferred Apertus route because it bypasses HuggingFace's monthly
+    included-credit metering on the Inference Providers router (which returns
+    ``402 You have depleted your monthly included credits`` once the HF account
+    allowance is exhausted — see ``get_hf_router_url``).
+
+    Auth: Bearer ``PUBLICAI_API_KEY`` plus a required ``User-Agent`` header.
+    Model id on this platform: ``swiss-ai/apertus-8b-instruct`` (no ``:publicai``
+    suffix — that suffix is HF-router-only). Free tier is rate-limited
+    (~20 req/min), sufficient for demo and capstone use.
+
+    Reference: https://platform.publicai.co (API keys via SSO → /settings/api-keys)
+    """
+    return "https://api.publicai.co/v1/chat/completions"
+
+
 def get_gateway_auth_headers() -> dict[str, str]:
     """Return auth headers for Cloudflare AI Gateway requests.
 
