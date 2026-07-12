@@ -1,13 +1,9 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import styles from "./AppShell.module.css";
-import { NavigationBar } from "./NavigationBar";
-import { Footer } from "./Footer";
-import { BottomNav } from "./BottomNav";
-import { AnonymousLayout } from "@/components/layouts";
-import { isAnonymousRoute } from "@/lib/anonymous-routes";
-import { useSidebarState } from "@/hooks/useSidebarState";
+import { AnonymousLayout, AuthenticatedLayout } from "@/components/layouts";
+import { shouldUseAnonymousLayout } from "@/lib/anonymous-routes";
+import { useAuth } from "@/context/AuthContext";
 
 interface AppShellProps {
   readonly children: React.ReactNode;
@@ -15,29 +11,11 @@ interface AppShellProps {
 
 export function AppShell({ children }: Readonly<AppShellProps>) {
   const pathname = usePathname();
-  const { toggle } = useSidebarState();
+  const { isAuthenticated } = useAuth();
 
-  if (isAnonymousRoute(pathname)) {
+  if (shouldUseAnonymousLayout(pathname, isAuthenticated)) {
     return <AnonymousLayout>{children}</AnonymousLayout>;
   }
 
-  return (
-    <div className={styles.shell}>
-      <NavigationBar onMenuToggle={toggle} />
-      <div className={styles.body}>
-        <main id="main-content" className={styles.main}>
-          {children}
-        </main>
-      </div>
-      <Footer />
-      <BottomNav />
-      {/* aria-live region for SSE streaming updates (TRACK B will populate) */}
-      <div
-        aria-live="polite"
-        aria-atomic="false"
-        className={styles.srOnly}
-        id="sse-announcements"
-      />
-    </div>
-  );
+  return <AuthenticatedLayout>{children}</AuthenticatedLayout>;
 }

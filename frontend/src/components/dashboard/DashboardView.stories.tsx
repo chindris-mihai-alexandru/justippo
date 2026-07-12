@@ -10,4 +10,7 @@ const meta: Meta<typeof DashboardView> = {
 export default meta;
 type Story = StoryObj<typeof DashboardView>;
 
-export const Default: Story = {};
+export const Success: Story = { args: { forcedState: "success" } };
+export const Loading: Story = { args: { forcedState: "loading" } };
+export const Empty: Story = { args: { forcedState: "empty" } };
+export const Error: Story = { args: { forcedState: "error" } };
