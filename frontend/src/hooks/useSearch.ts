@@ -25,7 +25,14 @@ const DEMO_STREAM_DELAY_MS = 300;
  */
 export function useSearch(): SearchState {
   const { isDemoMode, fallbackData } = useDemo();
-  const live = useSearchSSE();
+  const {
+    results: liveResults,
+    status: liveStatus,
+    error: liveError,
+    retry: retryLiveSearch,
+    search: runLiveSearch,
+    reset: resetLiveSearch,
+  } = useSearchSSE();
 
   const [demoResults, setDemoResults] = useState<SSEResult[]>([]);
   const [demoStatus, setDemoStatus] = useState<SearchStatus>("empty");
@@ -84,7 +91,7 @@ export function useSearch(): SearchState {
           setDemoResults([]);
           setDemoError(null);
         } else {
-          live.search("");
+          runLiveSearch("");
         }
         return;
       }
@@ -94,9 +101,9 @@ export function useSearch(): SearchState {
         return;
       }
 
-      live.search(query);
+      runLiveSearch(query);
     },
-    [useFallback, clearStreamTimer, runFallbackSearch, live]
+    [useFallback, clearStreamTimer, runFallbackSearch, runLiveSearch]
   );
 
   const retry = useCallback(() => {
@@ -107,8 +114,8 @@ export function useSearch(): SearchState {
       return;
     }
 
-    live.retry();
-  }, [useFallback, runFallbackSearch, live]);
+    retryLiveSearch();
+  }, [useFallback, runFallbackSearch, retryLiveSearch]);
 
   const reset = useCallback(() => {
     queryRef.current = "";
@@ -119,8 +126,8 @@ export function useSearch(): SearchState {
       setDemoError(null);
       return;
     }
-    live.reset();
-  }, [useFallback, clearStreamTimer, live]);
+    resetLiveSearch();
+  }, [useFallback, clearStreamTimer, resetLiveSearch]);
 
   if (useFallback) {
     return {
@@ -134,11 +141,11 @@ export function useSearch(): SearchState {
   }
 
   return {
-    results: live.results,
-    status: live.status,
-    error: live.error,
-    retry: live.retry,
+    results: liveResults,
+    status: liveStatus,
+    error: liveError,
+    retry: retryLiveSearch,
     search,
-    reset: live.reset,
+    reset: resetLiveSearch,
   };
 }

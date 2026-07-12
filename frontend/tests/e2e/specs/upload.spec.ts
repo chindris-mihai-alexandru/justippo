@@ -32,7 +32,8 @@ test.describe("Upload → OCR → translation flow", () => {
     await upload.goto();
     await setValidFile(page, "passport.pdf");
     await page.getByTestId("upload-lang-select").selectOption("de");
-    await expect(upload.submitBtn).toBeVisible();
+    await page.getByTestId("upload-gdpr-consent").check();
+    await expect(upload.submitBtn).toBeEnabled();
     await upload.submitBtn.click();
     await expect(upload.successHeading).toBeVisible({ timeout: 15_000 });
   });
@@ -51,6 +52,8 @@ test.describe("Upload → OCR → translation flow", () => {
     const upload = new UploadPage(page);
     await upload.goto();
     await setValidFile(page);
+    await page.getByTestId("upload-gdpr-consent").check();
+    await expect(upload.submitBtn).toBeEnabled();
     await upload.submitBtn.click();
     await expect(page.getByTestId("upload-error")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("upload-error")).toContainText("File processing failed");
