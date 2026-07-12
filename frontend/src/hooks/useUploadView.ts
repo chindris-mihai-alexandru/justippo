@@ -201,7 +201,7 @@ export function useUploadView({
 
   const viewState = forcedState ?? liveViewState;
   const result =
-    forcedState === "success" ? (UPLOAD_SAMPLE_RESULT as UploadResponse) : uploadState.result;
+    forcedState === "success" ? (UPLOAD_SAMPLE_RESULT as unknown as UploadResponse) : uploadState.result;
   const error =
     forcedState === "error" ? UPLOAD_ERROR_COPY.unavailable : uploadState.error;
 

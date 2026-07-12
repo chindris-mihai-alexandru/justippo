@@ -1,50 +1,55 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { useHealth } from "./useHealth";
+
+const mockCheckHealth = vi.fn();
+vi.mock("@/lib/api-generated", () => ({
+  checkHealth: (...args: unknown[]) => mockCheckHealth(...args),
+}));
 
 const mockFetch = vi.fn();
 global.fetch = mockFetch;
+
+import { useHealth } from "./useHealth";
 
 describe("useHealth", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("returns healthy on successful fetch", async () => {
-    mockFetch.mockResolvedValue({
-      ok: true,
-      json: () => Promise.resolve({ status: "ok" }),
-    });
+  it("returns healthy on successful health check", async () => {
+    mockCheckHealth.mockResolvedValue({ status: "ok", version: "1.0.0", sprint: 3 });
     const { result } = renderHook(() => useHealth());
     expect(result.current.status).toBe("connecting");
     await waitFor(() => expect(result.current.status).toBe("healthy"));
     expect(result.current.isOfflineMode).toBe(false);
+    expect(mockCheckHealth).toHaveBeenCalled();
   });
 
   it("returns offline mode after 3 failures and loads fallback", async () => {
     const fallbackData = { fallbackMode: true, upload: { doc_id: "test" } };
-    mockFetch
-      .mockRejectedValueOnce(new Error("network"))
-      .mockRejectedValueOnce(new Error("network"))
-      .mockRejectedValueOnce(new Error("network"))
-      .mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve(fallbackData),
-      });
+    mockCheckHealth.mockRejectedValue(new Error("network"));
+    mockFetch.mockResolvedValue({
+      ok: true,
+      json: () => Promise.resolve(fallbackData),
+    });
+
     const { result } = renderHook(() => useHealth());
     await waitFor(() => expect(result.current.status).toBe("offline"), { timeout: 10000 });
     expect(result.current.isOfflineMode).toBe(true);
     expect(result.current.fallbackData).toEqual(fallbackData);
+    expect(mockCheckHealth).toHaveBeenCalledTimes(3);
+    expect(mockFetch).toHaveBeenCalledWith("/demo-fallback.json");
   });
 
-  it("retries on non-ok response then returns error when fallback also fails", async () => {
+  it("returns error when health and fallback both fail", async () => {
+    mockCheckHealth.mockRejectedValue(new Error("network"));
     mockFetch.mockResolvedValue({ ok: false });
+
     const { result } = renderHook(() => useHealth());
     await waitFor(() => expect(result.current.status).toBe("error"), { timeout: 10000 });
     expect(result.current.isOfflineMode).toBe(false);
     expect(result.current.fallbackData).toBeNull();
-    // 3 retries + 1 fallback fetch = 4 calls
-    expect(mockFetch).toHaveBeenCalledTimes(4);
-    expect(mockFetch).toHaveBeenLastCalledWith("/demo-fallback.json");
+    expect(mockCheckHealth).toHaveBeenCalledTimes(3);
+    expect(mockFetch).toHaveBeenCalledTimes(1);
   });
 });

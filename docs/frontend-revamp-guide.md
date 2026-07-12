@@ -167,6 +167,7 @@ Map to Storybook stories + a11y (WCAG 2.1 AA) + Playwright. Reference: the *Buil
 - **S12 — Upload + OCR wiring.** `useUpload.ts` composes live OCR API with `demo-fallback.json` upload result in sample-data mode; `UPLOAD_ERROR_COPY`, `formatUploadPreviewNotice`, and `UPLOAD_LOW_QUALITY_WARNING` centralized in `mockData.ts`.
 - **S13 — Translation wiring.** `useTranslate.ts` composes live translation API with `demo-fallback.json` translate result in sample-data mode; `TRANSLATION_ERROR_COPY` and `TRANSLATION_TRUNCATION_NOTICE` centralized in `mockData.ts`.
 - **S14 — Health + offline fallback.** `OfflineModeContext` replaces ad-hoc demo wiring; silent health check via `ConnectingOverlay`; `useHealth` loads `demo-fallback.json` on API failure (`status: offline`); `useSearch` / `useUpload` / `useTranslate` consume fallback data as normal success UI; global `OfflineBanner` when `isOfflineMode`.
+- **S15 — Typed API client.** `@hey-api/openapi-ts` generates SDK + types from `docs/api/openapi.json` into `src/lib/api-generated/gen/`; `index.ts` facade preserves hook-facing exports (`uploadDocument`, `checkHealth`, GDPR headers, SSE helpers).
 
 - New Stitch-derived UI is the **only** UI in `frontend/src`; old UI fully removed.
 - Built from `16375579204261083556` (not Karen's legacy ID); screens picked to cover anonymous **and** logged-in modes.
