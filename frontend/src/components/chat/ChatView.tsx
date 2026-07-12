@@ -2,7 +2,7 @@
 
 import styles from "./ChatView.module.css";
 import { useChatView, type ChatViewState } from "@/hooks/useChatView";
-import { Badge } from "@/components/atoms";
+import { Badge, Button } from "@/components/atoms";
 import { SkeletonText } from "@/components/atoms";
 
 interface ChatViewProps {
@@ -53,9 +53,7 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
 
       {chat.viewState === "empty" && (
         <div className={styles.emptyState}>
-          <p className={styles.emptyText}>
-            Ask a question about EU regulations, directives, or cross-border legal requirements.
-          </p>
+          <p className={styles.emptyText}>{chat.emptyText}</p>
         </div>
       )}
 
@@ -95,15 +93,28 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
           type="text"
           className={styles.chatInput}
           placeholder={chat.placeholder}
-          disabled
-          aria-describedby="chat-sign-in-hint"
+          disabled={!chat.isInputEnabled}
+          aria-describedby={chat.showSignInPrompt ? "chat-sign-in-hint" : "chat-input-hint"}
         />
-        <p id="chat-sign-in-hint" className={styles.loginPrompt}>
-          <a href="/login" className={styles.loginLink}>
-            Sign in
-          </a>{" "}
-          to ask questions about your uploaded documents.
-        </p>
+        {chat.showSignInPrompt ? (
+          <p id="chat-sign-in-hint" className={styles.loginPrompt}>
+            <a href="/login" className={styles.loginLink}>
+              Sign in
+            </a>{" "}
+            to ask questions about your uploaded documents.
+          </p>
+        ) : (
+          <p id="chat-input-hint" className={styles.inputHint}>
+            {chat.inputHint}
+          </p>
+        )}
+        {chat.isInputEnabled && (
+          <div className={styles.sendButton}>
+            <Button type="button" variant="primary" disabled>
+              Send
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

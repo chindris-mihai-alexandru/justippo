@@ -11,8 +11,19 @@ interface SearchViewProps {
 }
 
 export function SearchView({ className = "", forcedState }: Readonly<SearchViewProps>) {
-  const { viewState, corpusLabel, results, error, retry, query, setQuery, handleSubmit } =
-    useSearchPage({ forcedState });
+  const {
+    viewState,
+    corpusLabel,
+    searchPlaceholder,
+    emptyText,
+    emptyHintSuffix,
+    results,
+    error,
+    retry,
+    query,
+    setQuery,
+    handleSubmit,
+  } = useSearchPage({ forcedState });
 
   if (viewState === "loading") {
     return (
@@ -60,7 +71,7 @@ export function SearchView({ className = "", forcedState }: Readonly<SearchViewP
           id="search-input"
           name="q"
           type="search"
-          placeholder="Search EU legal documents…"
+          placeholder={searchPlaceholder}
           aria-label="Search query"
           className={styles.searchInput}
           value={query}
@@ -73,15 +84,15 @@ export function SearchView({ className = "", forcedState }: Readonly<SearchViewP
 
       {viewState === "empty" && (
         <div className={styles.emptyState}>
-          <p className={styles.emptyText}>
-            Search public EU legal documents from EUR-Lex and official sources.
-          </p>
-          <p className={styles.emptyHint}>
-            <a href="/login" className={styles.signInLink}>
-              Sign in
-            </a>{" "}
-            to include your uploaded documents in search results.
-          </p>
+          <p className={styles.emptyText}>{emptyText}</p>
+          {emptyHintSuffix && (
+            <p className={styles.emptyHint}>
+              <a href="/login" className={styles.signInLink}>
+                Sign in
+              </a>{" "}
+              {emptyHintSuffix}
+            </p>
+          )}
         </div>
       )}
 
