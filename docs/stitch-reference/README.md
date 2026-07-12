@@ -134,9 +134,12 @@ The MCP server handles the conversion deterministically (no AI tokens).
 
 ## Design Tokens (from `tailwind.config.js`)
 
+> **Token reconciliation (2026-07-12):** Canonical primary is **`#005796`**. The legacy Karen/HolyStitch value **`#1D70B8`** is repurposed as **`primary-container`** only — never as primary. See `frontend/src/styles/tokens.css`.
+
 The Stitch design system uses:
 
-- **Primary:** `#1D70B8` (Government blue)
+- **Primary:** `#005796` (canonical brand blue)
+- **Primary Container:** `#1d70b8` (lighter accent — NOT primary)
 - **Error:** `#D4351C`
 - **Success:** `#00703C`
 - **Warning:** `#F47738`

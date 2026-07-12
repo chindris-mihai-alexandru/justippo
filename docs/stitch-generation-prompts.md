@@ -10,6 +10,8 @@
 
 ### Colors
 
+> **Token reconciliation (2026-07-12):** Primary is **`#005796`** (canonical). **`#1d70b8`** is `primary-container` only — the older `#1D70B8`-as-primary convention from Karen's legacy Stitch export is superseded.
+
 | Token | Hex | Description |
 |-------|-----|-------------|
 | Primary | #005796 | Brand blue |
