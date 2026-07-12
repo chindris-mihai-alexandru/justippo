@@ -38,7 +38,7 @@ export function DashboardView({ className = "" }: Readonly<DashboardViewProps>) 
 
       {isDemoMode && (
         <div className={styles.demoBanner} role="alert">
-          Demo mode — backend offline
+          You&apos;re viewing sample data.
         </div>
       )}
 
@@ -64,7 +64,7 @@ export function DashboardView({ className = "" }: Readonly<DashboardViewProps>) 
             <div className={styles.statusGrid}>
               <div className={styles.statusCard}>
                 <Badge variant={status === "healthy" ? "success" : "warning"}>
-                  {status === "healthy" ? "Online" : "Demo"}
+                  {status === "healthy" ? "Online" : "Sample"}
                 </Badge>
                 <span className={styles.statusLabel}>API</span>
               </div>
