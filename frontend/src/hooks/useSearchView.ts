@@ -2,27 +2,27 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import { useSearchSSE } from "./useSearchSSE";
+import { useSearch } from "./useSearch";
 import { useIsClient } from "./useIsClient";
 
-type SearchSSE = ReturnType<typeof useSearchSSE>;
+type SearchHook = ReturnType<typeof useSearch>;
 
 interface SearchViewState {
-  readonly results: SearchSSE["results"];
-  readonly status: SearchSSE["status"];
-  readonly error: SearchSSE["error"];
-  readonly retry: SearchSSE["retry"];
+  readonly results: SearchHook["results"];
+  readonly status: SearchHook["status"];
+  readonly error: SearchHook["error"];
+  readonly retry: SearchHook["retry"];
   readonly query: string;
   readonly setQuery: (value: string) => void;
   readonly handleSubmit: (e: FormEvent<HTMLFormElement>) => void;
 }
 
 /**
- * Controller hook for SearchView: composes useSearchSSE, seeds the query from
+ * Controller hook for SearchView: composes useSearch, seeds the query from
  * the `?q=` URL param after hydration, and exposes the submit handler.
  */
 export function useSearchView(): SearchViewState {
-  const { results, status, error, retry, search } = useSearchSSE();
+  const { results, status, error, retry, search } = useSearch();
   const searchParams = useSearchParams();
   const isClient = useIsClient();
   const [query, setQuery] = useState("");
