@@ -1,3 +1,35 @@
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--stitch-spacing-sm);
+  margin-bottom: var(--stitch-spacing-md);
+}
+
+.heading {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--stitch-on-surface);
+}
+
+.emptyHint {
+  margin: var(--stitch-spacing-xs) 0 0;
+  font-size: var(--stitch-text-sm);
+  color: var(--stitch-on-surface-variant);
+}
+
+.signInLink {
+  color: var(--stitch-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.signInLink:hover {
+  text-decoration: underline;
+}
+
 .container {
   max-width: var(--stitch-container-md);
   margin: 0 auto;

@@ -144,4 +144,71 @@ export const MOCK_ACTIVITY: readonly ActivityItem[] = [
   { id: "3", action: "Searched", document: "Aufenthaltstitel verlängern", time: "1 day ago" },
 ];
 
-export const MATRIX_HOMESERVER = "matrix.evidenceeu.org";
+export const PUBLIC_CORPUS_META = {
+  title: "EU Public Document Corpus",
+  description:
+    "Indexed regulations, directives, and official guidance from EUR-Lex and member-state sources. Available to all visitors without an account.",
+  source: "EUR-Lex",
+  languages: ["EN", "DE", "FR"] as const,
+} as const;
+
+export interface PublicCorpusDocument {
+  readonly id: string;
+  readonly title: string;
+  readonly jurisdiction: string;
+  readonly language: string;
+  readonly category: string;
+}
+
+export const PUBLIC_CORPUS_DOCUMENTS: readonly PublicCorpusDocument[] = [
+  {
+    id: "doc-gdpr",
+    title: "Regulation (EU) 2016/679 (General Data Protection Regulation)",
+    jurisdiction: "European Union",
+    language: "EN",
+    category: "Regulation",
+  },
+  {
+    id: "doc-aufenthg",
+    title: "Aufenthaltsgesetz (German Residence Act) — §8 Extension",
+    jurisdiction: "Germany",
+    language: "DE",
+    category: "National law",
+  },
+  {
+    id: "doc-labor-fr",
+    title: "Code du travail — Contrat de travail à durée indéterminée",
+    jurisdiction: "France",
+    language: "FR",
+    category: "Labour law",
+  },
+  {
+    id: "doc-mobility",
+    title: "Directive 2014/66/EU on intra-corporate transferees",
+    jurisdiction: "European Union",
+    language: "EN",
+    category: "Directive",
+  },
+] as const;
+
+export const SEARCH_SAMPLE_RESULTS = [
+  {
+    id: "result-1",
+    text: "A residence permit shall be extended if the conditions for its issuance continue to be met and there is no reason to assume that the purpose of stay has changed.",
+    type: "regulation",
+    rank: 1,
+  },
+  {
+    id: "result-2",
+    text: "The application for extension must be submitted at least six weeks before the permit expires at the competent foreigners authority.",
+    type: "guidance",
+    rank: 2,
+  },
+] as const;
+
+export const CHAT_EMPTY_PROMPT = {
+  heading: "Ask a legal question",
+  placeholder: "What would you like to know?",
+  corpusLabel: "Public corpus — EUR-Lex",
+  signInPrompt: "Sign in to ask questions about your uploaded documents.",
+} as const;

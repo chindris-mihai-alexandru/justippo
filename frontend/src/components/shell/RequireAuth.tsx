@@ -1,7 +1,8 @@
 "use client";
 
 import { useAuth } from "@/context/AuthContext";
-import { MatrixLoginModal } from "@/components/matrix-login";
+import { useRequireAuthRedirect } from "@/hooks/useRequireAuthRedirect";
+import { Spinner } from "@/components/atoms";
 
 interface RequireAuthProps {
   readonly children: React.ReactNode;
@@ -11,17 +12,18 @@ interface RequireAuthProps {
 export function RequireAuth({ children, fallback }: Readonly<RequireAuthProps>) {
   const { isAuthenticated, isLoading } = useAuth();
 
+  useRequireAuthRedirect({ enabled: !fallback && !isAuthenticated && !isLoading });
+
   if (isLoading) {
-    return null;
+    return (
+      <div role="status" aria-label="Checking session" style={{ padding: "2rem", textAlign: "center" }}>
+        <Spinner size="md" />
+      </div>
+    );
   }
 
   if (!isAuthenticated) {
-    if (fallback) {
-      return <>{fallback}</>;
-    }
-    // Auth is required here, so the modal cannot be dismissed — successful
-    // login flips isAuthenticated and unmounts it.
-    return <MatrixLoginModal isOpen={true} onClose={() => undefined} />;
+    return fallback ? <>{fallback}</> : null;
   }
 
   return <>{children}</>;
