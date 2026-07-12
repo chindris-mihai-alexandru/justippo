@@ -11,11 +11,7 @@ export function OfflineBanner({
   message = OFFLINE_BANNER_MESSAGE,
 }: Readonly<OfflineBannerProps>) {
   return (
-    <div
-      className={`${styles.banner} ${className}`}
-      role="status"
-      data-testid="offline-banner"
-    >
+    <div className={`${styles.banner} ${className}`} role="status" data-testid="offline-banner">
       {message}
     </div>
   );
