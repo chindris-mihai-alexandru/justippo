@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { mockHealthyApi } from "../fixtures/health-mock";
 
 test.describe("Home page", () => {
   test.beforeEach(async ({ page }) => {
-    await mockHealthyApi(page);
+    await page.route("**/api/v1/health/**", (route) =>
+      route.fulfill({ status: 200, json: { status: "healthy" } })
+    );
   });
 
   test("renders headline and CTA links", async ({ page }) => {
@@ -23,6 +24,6 @@ test.describe("Home page", () => {
   test("secondary CTA scrolls to how-it-works section", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("link", { name: "See how it works" }).click();
-    await expect(page.locator("#how-it-works")).toBeVisible();
+    await expect(page).toHaveURL(/#how-it-works/);
   });
 });

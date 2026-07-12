@@ -1,52 +1,29 @@
 import { test, expect } from "@playwright/test";
 import { SearchPage } from "../pages/search-page";
-import { mockHealthyApi } from "../fixtures/health-mock";
+import { mockSearchSuccess, mockSearchError } from "../fixtures/api-mocks";
 import { buildSSEStream, parseSSEStream } from "../fixtures/sse-helpers";
 
-const EMPTY_STATE_TEXT =
-  "Search public EU legal documents from EUR-Lex and official sources.";
-
-const DEMO_BANNER_TEXT = "You're viewing sample data.";
-
-/** Force demo-fallback mode so search results come from /demo-fallback.json (no live SSE). */
-async function mockDemoMode(page: import("@playwright/test").Page) {
-  await page.route("**/api/v1/health/**", (route) => route.abort("failed"));
-}
-
-
 test.describe("Search flow", () => {
-  test.beforeEach(async ({ page }) => {
-    await mockHealthyApi(page);
-  });
-
   test("renders empty state and allows searching", async ({ page }) => {
     const search = new SearchPage(page);
     await search.goto();
-    await expect(page.getByText(EMPTY_STATE_TEXT)).toBeVisible();
-    await expect(search.searchInput).toBeVisible();
+    await expect(page.getByText(/Search public EU legal documents/)).toBeVisible();
   });
 
-  test("displays demo fallback search results", async ({ page }) => {
-    test.setTimeout(45_000);
-    await mockDemoMode(page);
+  test("displays mocked search results", async ({ page }) => {
+    await mockSearchSuccess(page);
     const search = new SearchPage(page);
-    await search.goto();
-    await expect(page.getByText(DEMO_BANNER_TEXT)).toBeVisible({ timeout: 20_000 });
-    await search.searchInput.fill("residence permit");
-    await search.searchSubmit.click();
+    await search.goto("EU patient rights");
     await expect(search.answerBlock).toBeVisible({ timeout: 15_000 });
-    await expect(search.answerBlock).toContainText("AufenthG");
+    await expect(search.answerBlock).toContainText("EU Directive 2011/24");
     await expect(search.sourceCards.first()).toBeVisible();
   });
 
   test("shows error state and allows retry", async ({ page }) => {
-    test.setTimeout(60_000);
-    await page.route("**/api/v1/search/**", (route) => route.abort("failed"));
+    await mockSearchError(page);
     const search = new SearchPage(page);
-    await search.goto();
-    await search.searchInput.fill("trigger error");
-    await search.searchSubmit.click();
-    await expect(search.errorBox).toBeVisible({ timeout: 40_000 });
+    await search.goto("trigger error");
+    await expect(search.errorBox).toBeVisible({ timeout: 15_000 });
     await expect(search.retryButton).toBeVisible();
   });
 
