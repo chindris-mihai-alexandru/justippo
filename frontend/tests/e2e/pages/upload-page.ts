@@ -20,12 +20,12 @@ export class UploadPage {
     this.dropZone = page.getByTestId("upload-dropzone");
     this.fileInput = page.locator('input[type="file"]');
     this.langSelect = page.getByTestId("upload-lang-select");
-    this.submitBtn = page.locator('button:has-text("Upload for Analysis")');
+    this.submitBtn = page.locator('button:has-text("Upload for analysis")');
     this.cancelBtn = page.locator('button:has-text("Cancel")');
     this.errorText = page.getByTestId("upload-error");
     this.statusUploading = page.locator("text=Uploading and extracting text");
     this.statusTranslating = page.locator("text=Translating to DE");
-    this.successHeading = page.locator("text=Document Processed");
+    this.successHeading = page.locator("text=Document processed");
     this.pagesTable = page.locator("table");
     this.uploadAnotherBtn = page.locator('button:has-text("Upload Another")');
   }
