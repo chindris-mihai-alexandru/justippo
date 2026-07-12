@@ -1,11 +1,17 @@
 import { test, expect } from "@playwright/test";
 import { UploadPage } from "../pages/upload-page";
 import { mockUploadSuccess, mockUploadError } from "../fixtures/api-mocks";
+import { mockHealthyApi } from "../fixtures/health-mock";
 import { setOversizedFile, setUnsupportedFile, setValidFile } from "../fixtures/sample-files";
 import { injectAuthSession } from "../fixtures/auth";
 
+async function consentToUpload(page: import("@playwright/test").Page) {
+  await page.getByTestId("upload-gdpr-consent").check();
+}
+
 test.describe("Upload → OCR → translation flow", () => {
   test.beforeEach(async ({ page }) => {
+    await mockHealthyApi(page);
     await injectAuthSession(page);
   });
 
@@ -32,7 +38,8 @@ test.describe("Upload → OCR → translation flow", () => {
     await upload.goto();
     await setValidFile(page, "passport.pdf");
     await page.getByTestId("upload-lang-select").selectOption("de");
-    await expect(upload.submitBtn).toBeVisible();
+    await consentToUpload(page);
+    await expect(upload.submitBtn).toBeEnabled();
     await upload.submitBtn.click();
     await expect(upload.successHeading).toBeVisible({ timeout: 15_000 });
   });
@@ -51,6 +58,7 @@ test.describe("Upload → OCR → translation flow", () => {
     const upload = new UploadPage(page);
     await upload.goto();
     await setValidFile(page);
+    await consentToUpload(page);
     await upload.submitBtn.click();
     await expect(page.getByTestId("upload-error")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("upload-error")).toContainText("File processing failed");

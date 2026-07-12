@@ -44,31 +44,43 @@ const TRANSLATE_RESULT = {
   download_url: null,
 };
 
+const SEARCH_SSE_RESULT = {
+  id: "chunk-search-001",
+  text: "EU Directive 2011/24 grants patients the right to receive healthcare in any EU member state.",
+  type: "world",
+  chunk_id: "chunk-search-001",
+  entities: ["EU Directive 2011/24"],
+  rank: 1,
+};
+
 /** Mock GET /api/v1/search/ to return a successful canned SSE result */
 export async function mockSearchSuccess(page: Page): Promise<void> {
   await page.route("**/api/v1/search/**", (route) => {
     const sseBody =
-      `event: result\ndata: {"text": "EU Directive 2011/24 "}\n\n` +
-      `event: result\ndata: {"text": "grants patients the right "}\n\n` +
-      `event: result\ndata: {"text": "to receive healthcare in any EU member state."}\n\n` +
-      `event: source\ndata: ${JSON.stringify(SEARCH_RESULT.sources[0])}\n\n` +
+      `event: result\ndata: ${JSON.stringify({ ...SEARCH_SSE_RESULT, text: "EU Directive 2011/24 " })}\n\n` +
+      `event: result\ndata: ${JSON.stringify({ ...SEARCH_SSE_RESULT, id: "chunk-search-002", text: "grants patients the right ", rank: 2 })}\n\n` +
+      `event: result\ndata: ${JSON.stringify({ ...SEARCH_SSE_RESULT, id: "chunk-search-003", text: "to receive healthcare in any EU member state.", rank: 3 })}\n\n` +
       `event: done\ndata: {}\n\n`;
 
     route.fulfill({
       status: 200,
       contentType: "text/event-stream",
+      headers: { "Cache-Control": "no-cache", Connection: "keep-alive" },
       body: sseBody,
     });
   });
 }
 
-/** Mock GET /api/v1/search/ to return an SSE error */
+/** Mock GET /api/v1/search/ to return an SSE error on every connection */
 export async function mockSearchError(page: Page): Promise<void> {
   await page.route("**/api/v1/search/**", (route) => {
-    const sseBody = `event: error\ndata: {"message": "Search failed"}\n\n`;
+    const sseBody =
+      `event: error\ndata: ${JSON.stringify({ message: "Search failed" })}\n\n` +
+      `event: done\ndata: {}\n\n`;
     route.fulfill({
-      status: 200, // Even errors are often sent over active SSE with status 200
+      status: 200,
       contentType: "text/event-stream",
+      headers: { "Cache-Control": "no-cache", Connection: "keep-alive" },
       body: sseBody,
     });
   });

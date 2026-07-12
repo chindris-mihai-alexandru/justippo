@@ -1,29 +1,28 @@
 import { test, expect } from "@playwright/test";
+import { mockHealthyApi } from "../fixtures/health-mock";
 
 test.describe("Home page", () => {
   test.beforeEach(async ({ page }) => {
-    await page.route("**/api/v1/health/**", (route) =>
-      route.fulfill({ status: 200, json: { status: "healthy" } })
-    );
+    await mockHealthyApi(page);
   });
 
   test("renders headline and CTA links", async ({ page }) => {
     await page.goto("/");
     const headline = page.locator("h1");
     await expect(headline).toBeVisible();
-    await expect(page.getByRole("link", { name: "Upload a Document" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Search Corpus" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Get started free" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "See how it works" })).toBeVisible();
   });
 
-  test("Upload CTA navigates to /upload", async ({ page }) => {
+  test("primary CTA navigates to /register", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: "Upload a Document" }).click();
-    await expect(page).toHaveURL(/\/upload/);
+    await page.getByRole("link", { name: "Get started free" }).click();
+    await expect(page).toHaveURL(/\/register/);
   });
 
-  test("Search CTA navigates to /search", async ({ page }) => {
+  test("secondary CTA scrolls to how-it-works section", async ({ page }) => {
     await page.goto("/");
-    await page.getByRole("link", { name: "Search Corpus" }).click();
-    await expect(page).toHaveURL(/\/search/);
+    await page.getByRole("link", { name: "See how it works" }).click();
+    await expect(page.locator("#how-it-works")).toBeVisible();
   });
 });
