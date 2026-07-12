@@ -3,6 +3,13 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { useTranslationState } from "./useTranslationState";
 import { useIsClient } from "./useIsClient";
+import {
+  TRANSLATION_SAMPLE_FILENAME,
+  TRANSLATION_SAMPLE_RESULT,
+  TRANSLATION_SAMPLE_SOURCE_PAGES,
+} from "@/data/mockData";
+import type { TranslateResponse } from "@/lib/api-generated";
+import { TARGET_LANGUAGE_OPTIONS } from "@/lib/language-codes";
 
 interface SourcePage {
   page: number;
@@ -23,6 +30,9 @@ const EMPTY_DOCUMENT: DocumentData = {
   sourceLang: "en",
 };
 
+const FORCED_ERROR_MESSAGE =
+  "Translation could not be completed. Check your connection and try again.";
+
 function readDocumentData(isClient: boolean): DocumentData {
   if (!isClient || typeof window === "undefined") return EMPTY_DOCUMENT;
   try {
@@ -33,62 +43,111 @@ function readDocumentData(isClient: boolean): DocumentData {
   }
 }
 
-type TranslationState = ReturnType<typeof useTranslationState>;
+export type DocumentViewerState = "loading" | "success" | "error" | "empty";
+
+interface UseTranslationViewOptions {
+  readonly forcedState?: DocumentViewerState;
+}
 
 interface TranslationViewState {
-  readonly status: TranslationState["status"];
-  readonly result: TranslationState["result"];
-  readonly error: TranslationState["error"];
-  readonly isTruncated: TranslationState["isTruncated"];
-  readonly reset: TranslationState["reset"];
+  readonly viewState: DocumentViewerState;
+  readonly result: TranslateResponse | null;
+  readonly error: string | null;
+  readonly isTruncated: boolean;
+  readonly reset: () => void;
   readonly filename: string;
   readonly sourcePages: readonly SourcePage[];
+  readonly sourceLang: string;
   readonly targetLang: string;
+  readonly languageOptions: typeof TARGET_LANGUAGE_OPTIONS;
   readonly handleLanguageChange: (e: ChangeEvent<HTMLSelectElement>) => void;
+  readonly onUploadClick: () => void;
 }
 
 /**
- * Controller hook for TranslationView: reads the uploaded document from
- * sessionStorage after hydration, auto-translates it, and manages the
- * target-language selection.
+ * Controller hook for TranslationView / DocumentViewer: reads the uploaded
+ * document from sessionStorage after hydration, auto-translates it, and manages
+ * the target-language selection.
  */
-export function useTranslationView(): TranslationViewState {
+export function useTranslationView({
+  forcedState,
+}: Readonly<UseTranslationViewOptions> = {}): TranslationViewState {
   const { status, result, error, isTruncated, reset, translate } = useTranslationState();
   const isClient = useIsClient();
   const [targetLang, setTargetLang] = useState("de");
 
   const documentData = readDocumentData(isClient);
-  const filename = documentData.filename || "Document";
-  const sourcePages = useMemo(() => documentData.sourcePages || [], [documentData.sourcePages]);
+  const liveFilename = documentData.filename || "Document";
+  const liveSourcePages = useMemo(
+    () => documentData.sourcePages || [],
+    [documentData.sourcePages]
+  );
   const documentId = documentData.documentId || "";
-  const sourceLang = documentData.sourceLang || "en";
+  const liveSourceLang = documentData.sourceLang || "en";
 
   useEffect(() => {
-    if (isClient && documentId && sourcePages.length > 0 && status === "empty") {
-      translate(documentId, sourceLang, targetLang, sourcePages);
+    if (forcedState) {
+      return;
     }
-  }, [isClient, documentId, sourcePages, sourceLang, targetLang, status, translate]);
+    if (isClient && documentId && liveSourcePages.length > 0 && status === "empty") {
+      translate(documentId, liveSourceLang, targetLang, liveSourcePages);
+    }
+  }, [
+    forcedState,
+    isClient,
+    documentId,
+    liveSourcePages,
+    liveSourceLang,
+    targetLang,
+    status,
+    translate,
+  ]);
 
   const handleLanguageChange = useCallback(
     (e: ChangeEvent<HTMLSelectElement>) => {
       const newLang = e.target.value;
       setTargetLang(newLang);
-      if (documentId && sourcePages.length > 0) {
-        translate(documentId, sourceLang, newLang, sourcePages);
+      if (!forcedState && documentId && liveSourcePages.length > 0) {
+        translate(documentId, liveSourceLang, newLang, liveSourcePages);
       }
     },
-    [translate, documentId, sourceLang, sourcePages]
+    [forcedState, translate, documentId, liveSourceLang, liveSourcePages]
   );
 
+  const onUploadClick = useCallback(() => {
+    window.location.href = "/upload";
+  }, []);
+
+  const liveViewState: DocumentViewerState = status === "empty" ? "empty" : status;
+  const viewState = forcedState ?? liveViewState;
+
+  const filename = forcedState === "success" ? TRANSLATION_SAMPLE_FILENAME : liveFilename;
+  const sourcePages =
+    forcedState === "success" ? TRANSLATION_SAMPLE_SOURCE_PAGES : liveSourcePages;
+  const sourceLang = forcedState === "success" ? "de" : liveSourceLang;
+  const resolvedTargetLang = forcedState === "success" ? "en" : targetLang;
+  const resolvedResult =
+    forcedState === "success" ? (TRANSLATION_SAMPLE_RESULT as TranslateResponse) : result;
+  const resolvedError = forcedState === "error" ? FORCED_ERROR_MESSAGE : error;
+  const resolvedTruncated =
+    forcedState === "success"
+      ? (TRANSLATION_SAMPLE_RESULT.translated_pages?.some((page) =>
+          page.text.endsWith("[truncated]")
+        ) ?? false)
+      : isTruncated;
+
   return {
-    status,
-    result,
-    error,
-    isTruncated,
+    viewState,
+    result: resolvedResult,
+    error: resolvedError,
+    isTruncated: resolvedTruncated,
     reset,
     filename,
     sourcePages,
-    targetLang,
+    sourceLang,
+    targetLang: resolvedTargetLang,
+    languageOptions: TARGET_LANGUAGE_OPTIONS,
     handleLanguageChange,
+    onUploadClick,
   };
 }
