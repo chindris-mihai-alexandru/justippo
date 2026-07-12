@@ -1,6 +1,6 @@
 "use client";
 
-import { DemoProvider } from "@/context/DemoContext";
+import { OfflineModeProvider } from "@/context/OfflineModeContext";
 import { useHealth } from "@/hooks/useHealth";
 
 interface ConnectingOverlayProps {
@@ -12,11 +12,16 @@ interface ConnectingOverlayProps {
  * fallback context. Intentionally renders no visible overlay or connecting copy.
  */
 export function ConnectingOverlay({ children }: Readonly<ConnectingOverlayProps>) {
-  const { status, isDemoMode, fallbackData, retry } = useHealth();
+  const { status, isOfflineMode, fallbackData, retry } = useHealth();
 
   return (
-    <DemoProvider status={status} isDemoMode={isDemoMode} fallbackData={fallbackData} retry={retry}>
+    <OfflineModeProvider
+      status={status}
+      isOfflineMode={isOfflineMode}
+      fallbackData={fallbackData}
+      retry={retry}
+    >
       {children}
-    </DemoProvider>
+    </OfflineModeProvider>
   );
 }

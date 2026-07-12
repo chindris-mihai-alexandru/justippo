@@ -6,9 +6,9 @@ vi.mock("./useSearchSSE", () => ({
   useSearchSSE: () => mockUseSearchSSE(),
 }));
 
-const mockUseDemo = vi.fn();
-vi.mock("@/context/DemoContext", () => ({
-  useDemo: () => mockUseDemo(),
+const mockUseOfflineMode = vi.fn();
+vi.mock("@/context/OfflineModeContext", () => ({
+  useOfflineMode: () => mockUseOfflineMode(),
 }));
 
 import { useSearch } from "./useSearch";
@@ -44,8 +44,8 @@ function mockLive(overrides: Partial<ReturnType<typeof mockUseSearchSSE>> = {}) 
 describe("useSearch", () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    mockUseDemo.mockReturnValue({
-      isDemoMode: false,
+    mockUseOfflineMode.mockReturnValue({
+      isOfflineMode: false,
       fallbackData: null,
       status: "healthy",
       retry: vi.fn(),
@@ -76,10 +76,10 @@ describe("useSearch", () => {
 
   it("serves demo-fallback results without calling live SSE", () => {
     const { liveSearch } = mockLive();
-    mockUseDemo.mockReturnValue({
-      isDemoMode: true,
+    mockUseOfflineMode.mockReturnValue({
+      isOfflineMode: true,
       fallbackData: { fallbackMode: true, search: FALLBACK_RESULTS },
-      status: "demo-mode",
+      status: "offline",
       retry: vi.fn(),
     });
 
@@ -101,12 +101,12 @@ describe("useSearch", () => {
     expect(result.current.error).toBeNull();
   });
 
-  it("retry re-runs fallback search in demo mode", () => {
+  it("retry re-runs fallback search in offline mode", () => {
     mockLive();
-    mockUseDemo.mockReturnValue({
-      isDemoMode: true,
+    mockUseOfflineMode.mockReturnValue({
+      isOfflineMode: true,
       fallbackData: { fallbackMode: true, search: FALLBACK_RESULTS },
-      status: "demo-mode",
+      status: "offline",
       retry: vi.fn(),
     });
 
@@ -133,10 +133,10 @@ describe("useSearch", () => {
 
   it("reset clears demo fallback state", () => {
     mockLive();
-    mockUseDemo.mockReturnValue({
-      isDemoMode: true,
+    mockUseOfflineMode.mockReturnValue({
+      isOfflineMode: true,
       fallbackData: { fallbackMode: true, search: FALLBACK_RESULTS },
-      status: "demo-mode",
+      status: "offline",
       retry: vi.fn(),
     });
 

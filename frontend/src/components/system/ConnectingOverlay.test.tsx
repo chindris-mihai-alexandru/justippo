@@ -5,7 +5,7 @@ import { ConnectingOverlay } from "./ConnectingOverlay";
 vi.mock("@/hooks/useHealth", () => ({
   useHealth: () => ({
     status: "connecting",
-    isDemoMode: false,
+    isOfflineMode: false,
     fallbackData: null,
     retry: vi.fn(),
   }),
