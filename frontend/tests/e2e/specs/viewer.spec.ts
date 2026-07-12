@@ -99,6 +99,10 @@ test.describe("Multilingual Output Viewer", () => {
     await injectSessionData(page);
     await page.goto(VIEWER_ROUTE);
 
+    // Wait for the initial auto-translate to finish rendering the toolbar before
+    // swapping the route, otherwise the in-flight request races with unroute().
+    await expect(page.getByTestId("viewer-lang")).toBeVisible({ timeout: 10000 });
+
     let gdprHeaderFound = false;
 
     await page.unroute("**/api/v1/translate/");
@@ -137,6 +141,10 @@ test.describe("Multilingual Output Viewer", () => {
     await injectSessionData(page);
     await page.goto(VIEWER_ROUTE);
 
+    // Wait for the initial auto-translate to finish rendering the toolbar before
+    // swapping the route, otherwise the in-flight request races with unroute().
+    await expect(page.getByTestId("viewer-lang")).toBeVisible({ timeout: 10000 });
+
     await page.unroute("**/api/v1/translate/");
     await page.route("**/api/v1/translate/", async (route) => {
       await route.fulfill({
@@ -152,6 +160,6 @@ test.describe("Multilingual Output Viewer", () => {
     await page.getByTestId("viewer-lang").selectOption("fr");
 
     await expect(page.getByTestId("truncated-banner")).toBeVisible({ timeout: 10000 });
-    await expect(page.getByTestId("truncated-banner")).toContainText("truncated");
+    await expect(page.getByTestId("truncated-banner")).toContainText("Preview limited");
   });
 });

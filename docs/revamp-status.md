@@ -64,11 +64,11 @@
 - [x] G1 Legacy purge
 - [x] G2 Design system integrity
 - [x] G3 Test suite (≥80% hooks cov)
-- [ ] G4 A11y (axe-core, keyboard, e2e)
-- [ ] G5 Backend wiring (upload/translate/SSE/retry/GDPR/fallback)
-- [ ] G6 Four states per screen
-- [ ] G7 Scroll narrative (≥3 sections, reduced-motion, Lighthouse ≥85)
-- [ ] G8 Mobile (375×812, 768×1024)
+- [x] G4 A11y (axe-core, keyboard, e2e) — iteration 3 (2026-07-12)
+- [x] G5 Backend wiring (upload/translate/SSE/retry/GDPR/fallback) — iteration 3 (2026-07-12)
+- [x] G6 Four states per screen — iteration 3 (2026-07-12)
+- [ ] G7 Scroll narrative (≥3 sections, reduced-motion, Lighthouse ≥85) — dev-server unblocked; **Lighthouse perf ≥85 still unproven**
+- [ ] G8 Mobile (375×812, 768×1024) — dev-server unblocked; **visual mobile probe not re-run**
 
 ## Phase 5 — Reviewer (read-only)
 - [ ] diff check: only `frontend/` touched
@@ -530,6 +530,44 @@ Static export out/ builds: 12 routes, 200 OK via npx serve.
 Same 404 on /dashboard, /upload, /settings.
 NavigationBar, Matrix login modal unverifiable.
 ```
+
+## §Failures (Evaluator iteration 3 — 2026-07-12)
+
+**Verdict: PASS on G1–G6. G7/G8 PARTIAL (dev-server blocker removed; only visual/Lighthouse evidence remains).**
+
+> Context: the revamp has since **merged to `main`** (new component tree, atoms, tokens). This
+> iteration was run from branch `fix/ui-brief-copy-and-emojis` (main + copy/emoji cleanup +
+> hooks-extraction refactor). Several iteration-2 blockers were resolved in intervening commits.
+
+### G4 A11y — PASS (was FAIL)
+- `@axe-core/playwright` now present in `frontend/package.json` devDeps.
+- `tests/e2e/specs/a11y.spec.ts` scans all 11 screens with axe-core (critical rules).
+- Full Playwright run: **40 passed** (includes the 11 a11y specs). exit=0.
+
+### G5 Backend wiring — PASS (was PARTIAL)
+- SSE `top_k` bug fixed: `useSearchSSE.ts:66` no longer appends `top_k=5` (the `int_parsing`
+  `"5/"` 422 is gone). Retry/backoff (`onerror` + `BACKOFF_MS`) and GDPR (`gdpr_consent`) wired.
+- Live Worker upload now returns real OCR: `POST /api/v1/documents/` with a fixture PDF →
+  `page_count: 1`, extracted markdown text, `confidence: 0.975` (was `pages: []` on 2026-07-10).
+- Live `/api/v1/health/pipeline` → `ocr/translation/rag/glossary` all `healthy`.
+- Note: OCR in Pyodide relies **entirely** on Mistral OCR via AI Gateway — Tesseract/pypdfium2
+  cannot run in WASM, so empty `pages[]` only recurs if `MISTRAL_API_KEY`/gateway BYOK is missing.
+
+### G6 Four states per screen / E2E — PASS (was FAIL)
+- E2E suite rewritten with page objects; all selectors (`viewer-*`, `compare-*`, `search-*`,
+  `upload-*`, `nav-btn-*`, `truncated-banner`) map to current components.
+- Fixed 2 viewer specs: (1) truncation-banner assertion updated to the brief-compliant copy
+  ("Preview limited…"); (2) `unroute` race hardened with a wait-for-toolbar before re-routing.
+- Result: **40 passed (54.5s)**, exit=0 (chromium).
+
+### G7 Scroll narrative — PARTIAL (dev-server unblocked)
+- `next.config.js` now gates `output:'export'` behind `NEXT_EXPORT`; `dev` sets it false, so the
+  iteration-2 dev-server 404 is gone and Playwright's `webServer` serves routes.
+- **Still open:** Lighthouse Performance ≥85 not captured (needs a run on deployed Pages).
+
+### G8 Mobile — PARTIAL (dev-server unblocked)
+- Same dev-server fix unblocks `/dashboard`, `/upload`, `/settings`; E2E flows pass across routes.
+- **Still open:** explicit 375×812 / 768×1024 visual overflow probe not re-run this iteration.
 
 ## §Review-Summary
 (written by reviewer in Phase 5 — final output of the loop)
