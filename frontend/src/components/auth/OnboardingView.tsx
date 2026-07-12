@@ -51,6 +51,7 @@ export function OnboardingView({ forcedState }: Readonly<OnboardingViewProps>) {
       <div className={styles.card}>
         <div
           className={styles.progress}
+          role="group"
           aria-label={`Step ${onboarding.step} of ${onboarding.totalSteps}`}
         >
           {Array.from({ length: onboarding.totalSteps }).map((_, index) => (
