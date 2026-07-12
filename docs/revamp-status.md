@@ -67,8 +67,8 @@
 - [x] G4 A11y (axe-core, keyboard, e2e) — iteration 3 (2026-07-12)
 - [x] G5 Backend wiring (upload/translate/SSE/retry/GDPR/fallback) — iteration 3 (2026-07-12)
 - [x] G6 Four states per screen — iteration 3 (2026-07-12)
-- [ ] G7 Scroll narrative (≥3 sections, reduced-motion, Lighthouse ≥85) — dev-server unblocked; **Lighthouse perf ≥85 still unproven**
-- [ ] G8 Mobile (375×812, 768×1024) — dev-server unblocked; **visual mobile probe not re-run**
+- [ ] G7 Scroll narrative (≥3 sections, reduced-motion, Lighthouse ≥85) — iteration 3: **Lighthouse Performance = 72/100 on live landing (LCP 5.5s) — below ≥85 target**
+- [x] G8 Mobile (375×812, 768×1024) — iteration 3: no horizontal overflow on any route at either viewport (live)
 
 ## Phase 5 — Reviewer (read-only)
 - [ ] diff check: only `frontend/` touched
@@ -560,14 +560,23 @@ NavigationBar, Matrix login modal unverifiable.
   ("Preview limited…"); (2) `unroute` race hardened with a wait-for-toolbar before re-routing.
 - Result: **40 passed (54.5s)**, exit=0 (chromium).
 
-### G7 Scroll narrative — PARTIAL (dev-server unblocked)
+### G7 Scroll narrative — FAIL on perf budget (dev-server unblocked)
 - `next.config.js` now gates `output:'export'` behind `NEXT_EXPORT`; `dev` sets it false, so the
   iteration-2 dev-server 404 is gone and Playwright's `webServer` serves routes.
-- **Still open:** Lighthouse Performance ≥85 not captured (needs a run on deployed Pages).
+- **Lighthouse Performance captured** against live `https://evidence-eu-frontend.pages.dev/`:
+  - **Performance = 72/100 — below the ≥85 target.**
+  - FCP = 3.1s, LCP = 5.5s, Speed Index = 4.5s, TBT = 40ms, CLS = 0.
+  - Diagnosis: bottleneck is load/paint (FCP/LCP), not JS execution (TBT/CLS are healthy).
+    Prime suspects: render-blocking analytics (New Relic `beforeInteractive`), First-Load JS
+    (~207 kB), web-font delivery, and unoptimized static-export images.
+  - Report: `/tmp/lh.report.html` (regenerate with `npx lighthouse <url> --only-categories=performance`).
 
-### G8 Mobile — PARTIAL (dev-server unblocked)
-- Same dev-server fix unblocks `/dashboard`, `/upload`, `/settings`; E2E flows pass across routes.
-- **Still open:** explicit 375×812 / 768×1024 visual overflow probe not re-run this iteration.
+### G8 Mobile — PASS (was PARTIAL)
+- Read-only Playwright probe across all 10 routes at 375×812 and 768×1024 (live Pages):
+  - **No horizontal overflow on any route at either viewport** (`ANY_HORIZONTAL_OVERFLOW=false`).
+  - All routes return 200 and render their own content (`/viewer`→"Document Viewer",
+    `/chat`→"Ask a legal question", `/`→landing hero; auth routes render the login modal).
+  - Resolves the iteration-2 defect where every route rendered the landing hero.
 
 ## §Review-Summary
 (written by reviewer in Phase 5 — final output of the loop)
