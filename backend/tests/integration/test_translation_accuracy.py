@@ -70,6 +70,42 @@ def _make_glossary_term(
     return MagicMock(term_en=term_en, term_de=term_de, term_fr=term_fr, definition=definition)
 
 
+# Maps (source_lang, target_lang) → the GlossaryTerm field holding the target term.
+_TARGET_FIELD: dict[tuple[str, str], str] = {
+    ("en", "de"): "term_de",
+    ("en", "fr"): "term_fr",
+    ("de", "en"): "term_en",
+    ("de", "fr"): "term_fr",
+    ("fr", "en"): "term_en",
+    ("fr", "de"): "term_de",
+}
+
+
+def _baml_mock_from_expected(
+    expected_terms: list[ExpectedTermDef],
+    source_lang: str,
+    target_lang: str,
+) -> MagicMock:
+    """Build a BAML mock whose ExtractGlossaryTerms returns the case's expected terms.
+
+    Shared by the always-run mock suite (so ``translate()``'s glossary enforcement
+    applies the terms consistently across pages) and ``_check_glossary_enforcement``.
+    """
+    target_field = _TARGET_FIELD.get((source_lang, target_lang), "term_en")
+    mock_terms = []
+    for et in expected_terms:
+        kwargs: dict[str, str] = {
+            "term_en": "",
+            "term_de": "",
+            "term_fr": "",
+            "definition": f"Expected translation of {et.source}",
+        }
+        kwargs[f"term_{source_lang}"] = et.source
+        kwargs[target_field] = et.target
+        mock_terms.append(_make_glossary_term(**kwargs))
+    return _make_mock_baml_client(mock_terms)
+
+
 # ---------------------------------------------------------------------------
 # Reusable check functions — DRY: each check is a single function
 # ---------------------------------------------------------------------------
@@ -385,29 +421,7 @@ def _check_glossary_enforcement(
     """Verify that glossary_service extracts the expected terms from source text."""
     failures: list[str] = []
 
-    _TARGET_FIELD: dict[tuple[str, str], str] = {
-        ("en", "de"): "term_de",
-        ("en", "fr"): "term_fr",
-        ("de", "en"): "term_en",
-        ("de", "fr"): "term_fr",
-        ("fr", "en"): "term_en",
-        ("fr", "de"): "term_de",
-    }
-    target_field = _TARGET_FIELD.get((source_lang, target_lang), "term_en")
-
-    mock_terms = []
-    for et in expected_terms:
-        kwargs: dict[str, str] = {
-            "term_en": "",
-            "term_de": "",
-            "term_fr": "",
-            "definition": f"Expected translation of {et.source}",
-        }
-        kwargs[f"term_{source_lang}"] = et.source
-        kwargs[target_field] = et.target
-        mock_terms.append(_make_glossary_term(**kwargs))
-
-    mock_baml = _make_mock_baml_client(mock_terms)
+    mock_baml = _baml_mock_from_expected(expected_terms, source_lang, target_lang)
 
     try:
         with patch("app.services.glossary_service._get_baml_client", return_value=mock_baml):
@@ -479,29 +493,43 @@ async def test_translation_accuracy(
     translation_service: TranslationService,
 ) -> None:
     """Run all enabled checks for a single YAML test case using mocked m2m100."""
-    simulated_text_parts: list[str] = []
-    for page in tc.input_pages:
-        text = str(page.get("text", ""))
-        simulated = text
-        for et in tc.expected_terms:
-            simulated = re.sub(re.escape(et.source), et.target, simulated, flags=re.IGNORECASE)
-        simulated_text_parts.append(simulated)
 
-    call_idx = 0
+    def _simulate_translation(source_text: str) -> str:
+        """Apply each expected term's source→target substitution to the text."""
+        out = source_text
+        for et in tc.expected_terms:
+            out = re.sub(re.escape(et.source), et.target, out, flags=re.IGNORECASE)
+        return out
 
     async def fake_post(url: str, **kwargs: Any) -> MagicMock:
-        nonlocal call_idx
-        idx = min(call_idx, len(simulated_text_parts) - 1)
-        result = simulated_text_parts[idx] if simulated_text_parts else ""
-        call_idx += 1
-        return _make_mock_m2m100_response(result)
+        # Translate the ACTUAL payload text rather than indexing by call order:
+        # the Not Diamond routing layer issues its own POST per page on this same
+        # mocked client, so call-order indexing mismatches pages → target terms.
+        # The m2m100 payload carries the page text under "text"; other callers
+        # (routing) omit it and receive a harmless empty translation.
+        payload = kwargs.get("json") or {}
+        source_text = str(payload.get("text", "")) if isinstance(payload, dict) else ""
+        return _make_mock_m2m100_response(_simulate_translation(source_text))
 
     mock_client = AsyncMock()
     mock_client.__aenter__ = AsyncMock(return_value=mock_client)
     mock_client.__aexit__ = AsyncMock(return_value=False)
     mock_client.post = fake_post
 
-    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
+    with (
+        patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client),
+        # Glossary enforcement inside translate() calls extract_terms() → BAML.
+        # Mock the BAML client with THIS case's expected terms so the always-run
+        # mock suite never reaches a live LLM (would flake on credits/auth —
+        # 401/402 — in CI) AND so enforcement applies the terms consistently
+        # across pages (required by multi_page_consistency cases, e.g. TC-024).
+        patch(
+            "app.services.glossary_service._get_baml_client",
+            return_value=_baml_mock_from_expected(
+                tc.expected_terms, tc.source_lang, tc.target_lang
+            ),
+        ),
+    ):
         job = await translation_service.translate(
             document_id=f"test-{tc.id}",
             source_language=tc.source_lang,

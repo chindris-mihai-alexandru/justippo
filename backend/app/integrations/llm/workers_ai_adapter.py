@@ -1,0 +1,313 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""
+Workers AI Adapter — RAG Answer Generation (Cloudflare Workers AI free tier)
+
+Sovereign-free RAG answer generation routed through the Cloudflare AI Gateway
+``workers-ai`` provider. Uses Cloudflare Workers AI's **free tier** (daily
+Neuron allowance), which does NOT consume AI Gateway wholesale credits — this
+is the zero-cost mitigation for the "402 Insufficient wholesale credits" error
+that HF Serverless Inference (Apertus) now hits after HF deprecated its legacy
+serverless API.
+
+Architecture:
+  - Reuses ``app/integrations/cloudflare/gateway.get_gateway_url("workers-ai", model)``
+    — the same routing the translation service and BAML glossary client already
+    use (DRY). No direct provider URLs (CI-enforced by REM-8).
+  - Auth: ``Authorization: Bearer {CF_WORKERS_AI_API_TOKEN}`` + optional
+    CF gateway auth header. Same token the translation path uses.
+  - Uses httpx only (Pyodide-safe); no SDK imports.
+
+No-op contract: if ``CF_WORKERS_AI_API_TOKEN`` is unset/empty, ``generate_answer``
+returns ``None`` and callers skip answer generation (graceful degradation, same
+as Sentry/Datadog/Apertus).
+
+Response parsing is defensive: the AI Gateway workers-ai provider can return
+either the OpenAI-compatible ``{"choices":[{"message":{"content":...}}]}`` shape
+or the native Workers AI ``{"result":{"response":...}}`` shape depending on the
+gateway build. Both are handled.
+
+References:
+  - Workers AI: https://developers.cloudflare.com/workers-ai/
+  - Chat models use the ``messages`` schema (OpenAI-compatible) per Workers AI docs.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import time
+from collections.abc import AsyncGenerator
+from dataclasses import dataclass
+from typing import Any
+
+from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_gateway_url
+
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class AnswerResponse:
+    """Successful RAG answer generation response (provider-agnostic)."""
+
+    answer: str
+    model: str
+    processing_time_ms: float
+
+
+def _get_settings() -> Any:
+    """Lazy import settings to avoid circular deps at module load."""
+    from app.core.config import settings
+
+    return settings
+
+
+def is_enabled() -> bool:
+    """Return True if Workers AI answer generation is configured.
+
+    No-op contract: returns False when CF_WORKERS_AI_API_TOKEN is empty.
+    """
+    return bool(_get_settings().CF_WORKERS_AI_API_TOKEN.strip())
+
+
+def _build_url(model: str) -> str:
+    """Construct the AI Gateway workers-ai URL for a ``@cf/`` model."""
+    return get_gateway_url(provider="workers-ai", model=model)
+
+
+def _build_headers(token: str) -> dict[str, str]:
+    """Build request headers: Workers AI bearer token + CF gateway auth."""
+    headers: dict[str, str] = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+    }
+    headers.update(get_gateway_auth_headers())
+    return headers
+
+
+def _system_prompt() -> str:
+    return (
+        "You are a precise cross-border document assistant for EU citizens, "
+        "legal professionals, and HR teams. Answer STRICTLY using the retrieved "
+        "document context provided. If the context does not contain the answer, "
+        "say so. Respond in the same language as the user's question."
+    )
+
+
+def _extract_answer(data: dict[str, Any], *, strip: bool = True) -> str:
+    """Extract generated text from either OpenAI or native Workers AI shapes.
+
+    ``strip`` should be False for streaming tokens — stripping each incremental
+    delta would destroy inter-token whitespace when the client concatenates them.
+    """
+
+    def _clean(s: str) -> str:
+        return s.strip() if strip else s
+
+    # OpenAI-compatible chat-completions shape
+    choices = data.get("choices")
+    if isinstance(choices, list) and choices:
+        message = choices[0].get("message") or {}
+        if isinstance(message, dict):
+            content = message.get("content")
+            if isinstance(content, str) and content.strip():
+                return _clean(content)
+        delta = choices[0].get("delta") or {}
+        if isinstance(delta, dict):
+            delta_content = delta.get("content")
+            if isinstance(delta_content, str) and delta_content != "":
+                return _clean(delta_content)
+
+    # Native Workers AI run shape: {"result": {"response": "..."}}
+    result = data.get("result")
+    if isinstance(result, dict):
+        response = result.get("response")
+        if isinstance(response, str) and response != "":
+            return _clean(response)
+        translated = result.get("translated_text")
+        if isinstance(translated, str) and translated != "":
+            return _clean(translated)
+
+    # Bare shapes as a last resort
+    bare = data.get("response")
+    if isinstance(bare, str) and bare != "":
+        return _clean(bare)
+    return ""
+
+
+def _payload(prompt: str, *, stream: bool) -> dict[str, Any]:
+    settings = _get_settings()
+    return {
+        "model": settings.RAG_LLM_MODEL,
+        "messages": [
+            {"role": "system", "content": _system_prompt()},
+            {"role": "user", "content": prompt},
+        ],
+        "max_tokens": settings.RAG_LLM_MAX_TOKENS,
+        "temperature": 0.3,
+        "stream": stream,
+    }
+
+
+async def generate_answer(prompt: str) -> AnswerResponse | None:
+    """Generate a grounded answer via Cloudflare Workers AI (free tier).
+
+    No-op contract: returns ``None`` if ``CF_WORKERS_AI_API_TOKEN`` is not set.
+
+    Args:
+        prompt: Full RAG prompt from ``build_rag_prompt()`` — must include
+            SYSTEM instruction, retrieved context (delimited), and user query.
+
+    Returns:
+        AnswerResponse with the generated answer, or ``None`` if disabled.
+
+    Raises:
+        RuntimeError: If the gateway request fails or returns a non-200 status.
+            Callers should catch this and degrade gracefully.
+    """
+    settings = _get_settings()
+    token = settings.CF_WORKERS_AI_API_TOKEN.strip()
+
+    if not token:
+        logger.debug("Workers AI answer generation skipped — CF_WORKERS_AI_API_TOKEN not set")
+        return None
+
+    model = settings.RAG_LLM_MODEL
+    timeout_s = settings.RAG_LLM_TIMEOUT_S
+    url = _build_url(model)
+    headers = _build_headers(token)
+    payload = _payload(prompt, stream=False)
+
+    try:
+        import httpx
+    except ImportError as exc:
+        raise RuntimeError("httpx is required for Workers AI adapter") from exc
+
+    try:
+        async with httpx.AsyncClient(timeout=timeout_s) as client:
+            start = time.perf_counter()
+            resp = await client.post(url, json=payload, headers=headers)
+            elapsed_ms = (time.perf_counter() - start) * 1000
+
+        if resp.status_code != 200:
+            logger.error(
+                "Workers AI generation failed — status=%d model=%s body=%s",
+                resp.status_code,
+                model,
+                resp.text[:300],
+            )
+            raise RuntimeError(
+                f"Workers AI generation failed (HTTP {resp.status_code}): {resp.text[:200]}"
+            )
+
+        try:
+            data = resp.json()
+        except ValueError:
+            logger.error(
+                "Workers AI returned non-JSON response — status=%d body=%s",
+                resp.status_code,
+                resp.text[:200],
+            )
+            raise RuntimeError(
+                f"Workers AI returned non-JSON response (HTTP {resp.status_code})"
+            ) from None
+
+        answer_text = _extract_answer(data)
+        if not answer_text:
+            logger.warning(
+                "Workers AI returned empty answer — model=%s shape=%s", model, str(data)[:200]
+            )
+
+        logger.info(
+            "Workers AI answer generated — model=%s tokens=%d time_ms=%.0f",
+            model,
+            len(answer_text.split()),
+            elapsed_ms,
+        )
+        return AnswerResponse(answer=answer_text, model=model, processing_time_ms=elapsed_ms)
+
+    except httpx.TimeoutException as exc:
+        logger.error("Workers AI request timed out after %ds — model=%s", timeout_s, model)
+        raise RuntimeError(f"Workers AI request timed out after {timeout_s}s") from exc
+    except httpx.ConnectError as exc:
+        logger.error("Cannot connect to CF AI Gateway for Workers AI — url=%s", url)
+        raise RuntimeError(f"Cannot connect to AI Gateway: {exc}") from exc
+    except httpx.HTTPError as exc:
+        logger.error("Workers AI HTTP error — model=%s: %s", model, exc)
+        raise RuntimeError(f"Workers AI HTTP error: {exc}") from exc
+
+
+async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
+    """Stream a grounded answer via Cloudflare Workers AI (free tier).
+
+    No-op contract: yields nothing if ``CF_WORKERS_AI_API_TOKEN`` is not set.
+
+    Args:
+        prompt: Full RAG prompt from ``build_rag_prompt()``.
+
+    Yields:
+        Generated text tokens as they arrive.
+    """
+    settings = _get_settings()
+    token = settings.CF_WORKERS_AI_API_TOKEN.strip()
+
+    if not token:
+        logger.debug("Workers AI streaming generation skipped — CF_WORKERS_AI_API_TOKEN not set")
+        return
+
+    model = settings.RAG_LLM_MODEL
+    timeout_s = settings.RAG_LLM_TIMEOUT_S
+    url = _build_url(model)
+    headers = _build_headers(token)
+    payload = _payload(prompt, stream=True)
+
+    try:
+        import httpx
+    except ImportError as exc:
+        raise RuntimeError("httpx is required for Workers AI adapter") from exc
+
+    try:
+        async with (
+            httpx.AsyncClient(timeout=timeout_s) as client,
+            client.stream("POST", url, json=payload, headers=headers) as resp,
+        ):
+            if resp.status_code != 200:
+                error_body = await resp.aread()
+                logger.error(
+                    "Workers AI streaming generation failed — status=%d model=%s body=%s",
+                    resp.status_code,
+                    model,
+                    error_body[:300],
+                )
+                raise RuntimeError(
+                    f"Workers AI streaming generation failed (HTTP {resp.status_code}): "
+                    f"{error_body[:200].decode(errors='ignore')}"
+                )
+
+            async for line in resp.aiter_lines():
+                line = line.strip()
+                if not line or not line.startswith("data:"):
+                    continue
+                data_str = line[5:].strip()
+                if data_str == "[DONE]":
+                    continue
+                try:
+                    data = json.loads(data_str)
+                except json.JSONDecodeError:
+                    logger.warning("Failed to decode SSE data line: %s", data_str[:100])
+                    continue
+
+                token_text = _extract_answer(data, strip=False)
+                if token_text:
+                    yield token_text
+
+    except httpx.TimeoutException as exc:
+        logger.error(
+            "Workers AI streaming request timed out after %ds — model=%s", timeout_s, model
+        )
+        raise RuntimeError(f"Workers AI request timed out after {timeout_s}s") from exc
+    except httpx.ConnectError as exc:
+        logger.error("Cannot connect to CF AI Gateway for Workers AI — url=%s", url)
+        raise RuntimeError(f"Cannot connect to AI Gateway: {exc}") from exc
+    except httpx.HTTPError as exc:
+        logger.error("Workers AI HTTP error — model=%s: %s", model, exc)
+        raise RuntimeError(f"Workers AI HTTP error: {exc}") from exc

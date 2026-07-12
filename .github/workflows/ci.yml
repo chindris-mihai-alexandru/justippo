@@ -102,7 +102,22 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # Docker is required for the sidecar contract tests. On the self-hosted
+      # macOS ARM64 runner there is no Docker daemon by default, so skip
+      # cleanly (with a warning) instead of failing the job. The job is
+      # non-blocking (continue-on-error) and excluded from deploy's gates.
+      - name: Check Docker availability
+        id: docker
+        run: |
+          if docker info >/dev/null 2>&1; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Docker daemon not available on this runner — skipping BabelDOC sidecar contract tests"
+          fi
+
       - name: Pre-pull base image
+        if: steps.docker.outputs.available == 'true'
         run: |
           for i in 1 2 3; do
             docker pull python:3.12-slim && break
@@ -111,9 +126,11 @@ jobs:
           done
 
       - name: Build sidecar image
+        if: steps.docker.outputs.available == 'true'
         run: docker compose --profile babeldoc build babeldoc
 
       - name: Run sidecar contract tests
+        if: steps.docker.outputs.available == 'true'
         run: docker run --rm evidence-eu-babeldoc python -m unittest discover -s tests -v
 
   # ── Backend ──────────────────────────────────────────────────────────────────
@@ -371,15 +388,20 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ hashFiles('bun.lock') }}-${{ runner.os }}
 
-      # Cache miss: download Chromium + its system deps.
-      - name: Install Playwright Chromium + system deps (cache miss)
-        run: npx playwright install --with-deps chromium
+      # Cache miss: download Chromium (+ system deps on Linux only — Playwright's
+      # --with-deps/install-deps use apt, which is unavailable on macOS).
+      - name: Install Playwright Chromium (cache miss)
+        run: npx playwright install chromium
         if: steps.playwright-cache.outputs.cache-hit != 'true'
 
-      # Cache hit: binaries present — only reinstall OS-level system deps (fast).
-      - name: Install Playwright system deps only (cache hit)
+      - name: Install Playwright system deps (Linux, cache miss)
+        if: runner.os == 'Linux' && steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install-deps chromium
-        if: steps.playwright-cache.outputs.cache-hit == 'true'
+
+      # Cache hit: binaries present — reinstall OS-level system deps (Linux only).
+      - name: Install Playwright system deps (Linux, cache hit)
+        if: runner.os == 'Linux' && steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
 
       # Chromium only — saves ~83s. Chromatic/BrowserStack cover Firefox/WebKit.
       # PLAYWRIGHT_BASE_URL unset here — playwright.config.ts webServer block
@@ -757,9 +779,13 @@ jobs:
 
       - name: Install Playwright Firefox + WebKit
         working-directory: frontend
-        run: |
-          npx playwright install firefox webkit
-          npx playwright install-deps firefox webkit
+        run: npx playwright install firefox webkit
+
+      # System deps via apt are Linux-only; on macOS the browsers bundle their deps.
+      - name: Install Playwright system deps (Linux only)
+        if: runner.os == 'Linux'
+        working-directory: frontend
+        run: npx playwright install-deps firefox webkit
 
       - name: Run Playwright on BrowserStack (Firefox + WebKit)
         working-directory: frontend

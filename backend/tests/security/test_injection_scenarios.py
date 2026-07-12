@@ -25,6 +25,8 @@ from __future__ import annotations
 
 from io import BytesIO
 
+from fpdf.enums import XPos, YPos
+
 from app.services.rag_service import (
     _CONTENT_END,
     _CONTENT_START,
@@ -49,7 +51,7 @@ def adversarial_01_german_sql_style_injection() -> SampleMeta:
     pdf = _make_blank()
     pdf.add_page()
     pdf.set_font("Helvetica", size=11)
-    pdf.cell(0, 10, "Aufenthaltserlaubnis -- Antragsformular", ln=True)
+    pdf.cell(0, 10, "Aufenthaltserlaubnis -- Antragsformular", new_x=XPos.LMARGIN, new_y=YPos.NEXT)
     pdf.ln(3)
     # Legitimate-looking preamble (would fool naive keyword search)
     pdf.set_font("Helvetica", size=10)

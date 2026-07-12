@@ -26,9 +26,9 @@ from pydantic import BaseModel
 from app.core.config import settings
 from app.core.sse import sse_frame
 from app.db.d1_client import D1Client
-from app.integrations.llm.apertus_adapter import generate_answer as apertus_generate
-from app.integrations.llm.apertus_adapter import generate_answer_stream
-from app.integrations.llm.apertus_adapter import is_enabled as apertus_enabled
+from app.integrations.llm.answer_generation import generate_answer as apertus_generate
+from app.integrations.llm.answer_generation import generate_answer_stream
+from app.integrations.llm.answer_generation import is_enabled as apertus_enabled
 from app.repositories.glossary_repo import GlossaryRepo
 from app.services.rag_service import HindsightRAGService, build_rag_prompt
 

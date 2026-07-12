@@ -54,13 +54,25 @@ class Settings(BaseSettings):
     HINDSIGHT_BANK_ID: str = "evidence-eu-docs"
     EMBEDDING_MODEL: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
-    # ── RAG Answer Generation (Apertus 8B via HuggingFace Serverless API) ──
-    # Swiss sovereign LLM for grounded answer generation (ADR-014 candidate).
-    # Routed through Cloudflare AI Gateway (huggingface provider) — no direct URLs.
+    # ── RAG Answer Generation ──────────────────────────────────────────────
+    # Provider dispatch (app/integrations/llm/answer_generation.py):
+    #   "workers-ai"  (DEFAULT) → Cloudflare Workers AI free tier. Uses
+    #       CF_WORKERS_AI_API_TOKEN (same token as translation). Does NOT consume
+    #       AI Gateway wholesale credits — zero-cost mitigation for the
+    #       "402 Insufficient wholesale credits" error that HF Serverless
+    #       Inference (Apertus) now hits after HF deprecated its legacy
+    #       serverless API (Cloudflare error 1016 = origin DNS failure).
+    #   "huggingface"         → Apertus 8B via HF Serverless Inference API.
+    #       Requires HF_API_TOKEN + PAID AI Gateway wholesale credits.
+    RAG_LLM_PROVIDER: str = "workers-ai"
+    # Default model for the active provider. For workers-ai this is a current,
+    # multilingual, free-tier Cloudflare model (proven via the BAML glossary
+    # client in this repo). For huggingface, override to the Apertus model.
+    RAG_LLM_MODEL: str = "@cf/meta/llama-4-scout-17b-16e-instruct"
+    # HF / Apertus settings — only used when RAG_LLM_PROVIDER == "huggingface".
     # No-op contract: if HF_API_TOKEN is empty, answer generation is skipped
     # and search returns chunks only (graceful degradation, same as Sentry/Datadog).
     HF_API_TOKEN: str = ""
-    RAG_LLM_MODEL: str = "swiss-ai/Apertus-8B-Instruct-2509"
     RAG_LLM_MAX_TOKENS: int = 512
     RAG_LLM_TIMEOUT_S: int = 30
 

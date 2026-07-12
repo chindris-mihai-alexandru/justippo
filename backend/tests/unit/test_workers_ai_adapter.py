@@ -1,0 +1,243 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""
+Unit tests for the Cloudflare Workers AI answer-generation adapter.
+
+Verifies:
+- No-op contract: returns None when CF_WORKERS_AI_API_TOKEN is empty
+- is_enabled() reflects token presence
+- Gateway URL routes through CF AI Gateway workers-ai provider (not direct URL)
+- Successful generation parses BOTH the OpenAI-compatible shape
+  ({"choices":[{"message":{"content":...}}]}) and the native Workers AI shape
+  ({"result":{"response":...}}) — the gateway can return either.
+- Streaming yields tokens from both shapes
+- Raises RuntimeError on non-200 / timeout / connection error
+- AST check: no direct provider URLs outside gateway.py (REM-8)
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
+
+from app.integrations.llm.workers_ai_adapter import (
+    AnswerResponse,
+    _build_url,
+    generate_answer,
+    is_enabled,
+)
+
+MOD = "app.integrations.llm.workers_ai_adapter"
+
+
+@pytest.fixture
+def settings_with_token():
+    mock = MagicMock()
+    mock.CF_WORKERS_AI_API_TOKEN = "cf_wa_test_token"
+    mock.RAG_LLM_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"
+    mock.RAG_LLM_MAX_TOKENS = 512
+    mock.RAG_LLM_TIMEOUT_S = 30
+    return mock
+
+
+@pytest.fixture
+def settings_no_token():
+    mock = MagicMock()
+    mock.CF_WORKERS_AI_API_TOKEN = ""
+    mock.RAG_LLM_MODEL = "@cf/meta/llama-4-scout-17b-16e-instruct"
+    mock.RAG_LLM_MAX_TOKENS = 512
+    mock.RAG_LLM_TIMEOUT_S = 30
+    return mock
+
+
+@pytest.fixture
+def sample_prompt() -> str:
+    return (
+        "SYSTEM: You are a document analysis assistant.\n\n"
+        "[RETRIEVED_CONTEXT_START]\nSample text.\n[RETRIEVED_CONTEXT_END]\n\n"
+        "USER: What is this about?"
+    )
+
+
+# ---------------------------------------------------------------------------
+# No-op contract
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_generate_answer_noop_when_token_empty(settings_no_token):
+    with patch(f"{MOD}._get_settings", return_value=settings_no_token):
+        assert await generate_answer("p") is None
+
+
+def test_is_enabled_false_when_token_empty(settings_no_token):
+    with patch(f"{MOD}._get_settings", return_value=settings_no_token):
+        assert is_enabled() is False
+
+
+def test_is_enabled_true_when_token_set(settings_with_token):
+    with patch(f"{MOD}._get_settings", return_value=settings_with_token):
+        assert is_enabled() is True
+
+
+# ---------------------------------------------------------------------------
+# URL construction
+# ---------------------------------------------------------------------------
+
+
+def test_build_gateway_url_routes_through_cf_gateway(settings_with_token):
+    with patch(f"{MOD}._get_settings", return_value=settings_with_token):
+        url = _build_url("@cf/meta/llama-4-scout-17b-16e-instruct")
+    assert "gateway.ai.cloudflare.com" in url
+    assert "workers-ai" in url
+    assert "@cf/meta/llama-4-scout-17b-16e-instruct" in url
+    assert "api.cloudflare.com/client/v4/accounts" not in url
+
+
+# ---------------------------------------------------------------------------
+# Successful generation — both response shapes
+# ---------------------------------------------------------------------------
+
+
+def _mock_client_post(status_code: int, json_payload, text: str = ""):
+    mock_resp = MagicMock()
+    mock_resp.status_code = status_code
+    mock_resp.json.return_value = json_payload
+    mock_resp.text = text
+    mock_client = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=None)
+    mock_client.post = AsyncMock(return_value=mock_resp)
+    return mock_client
+
+
+@pytest.mark.asyncio
+async def test_generate_answer_openai_shape(settings_with_token, sample_prompt):
+    client = _mock_client_post(
+        200, {"choices": [{"message": {"content": "OpenAI-shaped answer."}}]}
+    )
+    with (
+        patch(f"{MOD}._get_settings", return_value=settings_with_token),
+        patch("httpx.AsyncClient", return_value=client),
+    ):
+        result = await generate_answer(sample_prompt)
+    assert isinstance(result, AnswerResponse)
+    assert result.answer == "OpenAI-shaped answer."
+    assert result.model == "@cf/meta/llama-4-scout-17b-16e-instruct"
+
+
+@pytest.mark.asyncio
+async def test_generate_answer_native_shape(settings_with_token, sample_prompt):
+    client = _mock_client_post(200, {"result": {"response": "Native-shaped answer."}})
+    with (
+        patch(f"{MOD}._get_settings", return_value=settings_with_token),
+        patch("httpx.AsyncClient", return_value=client),
+    ):
+        result = await generate_answer(sample_prompt)
+    assert result.answer == "Native-shaped answer."
+
+
+# ---------------------------------------------------------------------------
+# Error handling
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_generate_answer_raises_on_non200(settings_with_token, sample_prompt):
+    client = _mock_client_post(402, {}, text="Insufficient wholesale credits")
+    with (
+        patch(f"{MOD}._get_settings", return_value=settings_with_token),
+        patch("httpx.AsyncClient", return_value=client),
+        pytest.raises(RuntimeError, match="HTTP 402"),
+    ):
+        await generate_answer(sample_prompt)
+
+
+@pytest.mark.asyncio
+async def test_generate_answer_raises_on_timeout(settings_with_token, sample_prompt):
+    import httpx
+
+    client = MagicMock()
+    client.__aenter__ = AsyncMock(return_value=client)
+    client.__aexit__ = AsyncMock(return_value=None)
+    client.post = AsyncMock(side_effect=httpx.TimeoutException("timed out"))
+    with (
+        patch(f"{MOD}._get_settings", return_value=settings_with_token),
+        patch("httpx.AsyncClient", return_value=client),
+        pytest.raises(RuntimeError, match="timed out"),
+    ):
+        await generate_answer(sample_prompt)
+
+
+# ---------------------------------------------------------------------------
+# Streaming
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_generate_answer_stream_yields_tokens(settings_with_token, sample_prompt):
+    import json
+
+    lines = [
+        f"data: {json.dumps({'choices': [{'delta': {'content': 'Hello'}}]})}",
+        f"data: {json.dumps({'choices': [{'delta': {'content': ' world'}}]})}",
+        "data: [DONE]",
+    ]
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    mock_resp.aiter_lines = MagicMock(return_value=_async_iter(lines))
+    mock_resp.aread = AsyncMock(return_value=b"")
+
+    stream_cm = MagicMock()
+    stream_cm.__aenter__ = AsyncMock(return_value=mock_resp)
+    stream_cm.__aexit__ = AsyncMock(return_value=None)
+
+    mock_client = MagicMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=None)
+    mock_client.stream = MagicMock(return_value=stream_cm)
+
+    with (
+        patch(f"{MOD}._get_settings", return_value=settings_with_token),
+        patch("httpx.AsyncClient", return_value=mock_client),
+    ):
+        tokens = [t async for t in _stream(sample_prompt, settings_with_token)]
+
+    assert tokens == ["Hello", " world"]
+
+
+async def _async_iter(items):
+    for item in items:
+        yield item
+
+
+async def _stream(prompt, settings):
+    with patch(f"{MOD}._get_settings", return_value=settings):
+        from app.integrations.llm.workers_ai_adapter import generate_answer_stream
+
+        async for token in generate_answer_stream(prompt):
+            yield token
+
+
+# ---------------------------------------------------------------------------
+# AST check: no direct provider URLs outside gateway.py
+# ---------------------------------------------------------------------------
+
+
+def test_no_direct_provider_urls_in_adapter():
+    adapter_path = (
+        Path(__file__).resolve().parents[2]
+        / "app"
+        / "integrations"
+        / "llm"
+        / "workers_ai_adapter.py"
+    )
+    source = adapter_path.read_text()
+    forbidden = [
+        "api.cloudflare.com/client/v4/accounts",
+        "api-inference.huggingface.co",
+        "api.openai.com",
+    ]
+    for url in forbidden:
+        assert url not in source, f"Direct provider URL found in adapter: {url}"

@@ -34,10 +34,10 @@ from typing import Any
 
 from app.integrations.laminar import observe
 from app.integrations.langfuse import observe_generation
-from app.integrations.llm.apertus_adapter import (
+from app.integrations.llm.answer_generation import (
     generate_answer as apertus_generate,
 )
-from app.integrations.llm.apertus_adapter import (
+from app.integrations.llm.answer_generation import (
     is_enabled as apertus_enabled,
 )
 
@@ -191,7 +191,7 @@ class RAGService:
         Used by the /search/stream SSE endpoint.
         """
         from app.core.sse import sse_frame
-        from app.integrations.llm.apertus_adapter import generate_answer_stream, is_enabled
+        from app.integrations.llm.answer_generation import generate_answer_stream, is_enabled
 
         rag = HindsightRAGService()
         results = await rag.query(q=query, top_k=5, lang=language)

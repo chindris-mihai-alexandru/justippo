@@ -136,6 +136,14 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = [".", ".."]
 addopts = "--cov=app --cov-report=term-missing --cov-report=xml"
+# Suppress known-benign upstream warnings (no code-level fix available):
+#  - StarletteDeprecationWarning: FastAPI TestClient wants httpx2 (packaging/version).
+#  - ResourceWarning "unclosed database": SQLAlchemy sqlite engine GC'd on import
+#    of app.main with the default DATABASE_URL (not a leak in our test code).
+filterwarnings = [
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated",
+    "ignore:unclosed database:ResourceWarning",
+]
 
 [tool.coverage.run]
 omit = ["app/worker.py"]
