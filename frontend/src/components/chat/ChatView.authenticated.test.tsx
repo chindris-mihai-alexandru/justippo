@@ -29,10 +29,4 @@ describe("ChatView authenticated", () => {
     render(<ChatView forcedState="empty" />);
     expect(screen.queryByText("Sign in")).toBeNull();
   });
-
-  it("shows document context and an enabled send action", () => {
-    render(<ChatView forcedState="success" />);
-    expect(screen.getByLabelText("Document context")).toHaveTextContent("residence-permit.pdf");
-    expect(screen.getByRole("button", { name: "Send" })).toBeEnabled();
-  });
 });

@@ -114,30 +114,6 @@
   align-items: center;
   gap: var(--stitch-spacing-sm);
 }
-.languageSelect {
-  padding: var(--stitch-spacing-xs);
-  border: 1px solid var(--stitch-outline-variant);
-  border-radius: var(--stitch-radius-xl);
-  background: var(--stitch-surface-container-lowest);
-  color: var(--stitch-on-surface);
-}
-.avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 9999px;
-  background: var(--stitch-primary);
-  color: var(--stitch-on-primary);
-}
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-}
 
 .signInButton {
   display: inline-flex;

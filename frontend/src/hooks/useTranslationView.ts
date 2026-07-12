@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from "react";
-import { useTranslationState } from "./useTranslationState";
+import { useTranslate } from "./useTranslate";
 import { useIsClient } from "./useIsClient";
 import {
+  TRANSLATION_ERROR_COPY,
   TRANSLATION_SAMPLE_FILENAME,
   TRANSLATION_SAMPLE_RESULT,
   TRANSLATION_SAMPLE_SOURCE_PAGES,
@@ -30,8 +31,7 @@ const EMPTY_DOCUMENT: DocumentData = {
   sourceLang: "en",
 };
 
-const FORCED_ERROR_MESSAGE =
-  "Translation could not be completed. Check your connection and try again.";
+const FORCED_ERROR_MESSAGE = TRANSLATION_ERROR_COPY.unavailable;
 
 function readDocumentData(isClient: boolean): DocumentData {
   if (!isClient || typeof window === "undefined") return EMPTY_DOCUMENT;
@@ -72,7 +72,7 @@ interface TranslationViewState {
 export function useTranslationView({
   forcedState,
 }: Readonly<UseTranslationViewOptions> = {}): TranslationViewState {
-  const { status, result, error, isTruncated, reset, translate } = useTranslationState();
+  const { status, result, error, isTruncated, reset, translate } = useTranslate();
   const isClient = useIsClient();
   const [targetLang, setTargetLang] = useState("de");
 

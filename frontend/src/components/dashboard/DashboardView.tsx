@@ -3,7 +3,6 @@
 import styles from "./DashboardView.module.css";
 import { useDashboard, type DashboardViewState } from "@/hooks/useDashboard";
 import { Badge, Button, Skeleton, SkeletonCard } from "@/components/atoms";
-import { FileText, Mail, Search, Upload } from "lucide-react";
 
 interface DashboardViewProps {
   readonly className?: string;
@@ -54,8 +53,7 @@ export function DashboardView({ className = "", forcedState }: Readonly<Dashboar
 
       {dashboard.viewState === "empty" && (
         <div className={styles.emptyState}>
-          <Upload aria-hidden="true" />
-          <p className={styles.emptyText}>Upload your first document to get started.</p>
+          <p className={styles.emptyText}>No recent activity yet.</p>
           <a href="/upload" className={styles.emptyAction}>
             Upload your first document
           </a>
