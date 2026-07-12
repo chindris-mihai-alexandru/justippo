@@ -3,6 +3,7 @@
 import styles from "./NavigationBar.module.css";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/atoms";
+import { Menu, User } from "lucide-react";
 
 interface NavigationBarProps {
   readonly onMenuToggle?: () => void;
@@ -24,14 +25,7 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
             onClick={onMenuToggle}
             aria-label="Toggle navigation menu"
           >
-            <svg width={24} height={24} aria-hidden="true" viewBox="0 0 24 24">
-              <path
-                d="M3 6h18M3 12h18M3 18h18"
-                stroke="currentColor"
-                strokeWidth={2}
-                strokeLinecap="round"
-              />
-            </svg>
+            <Menu size={24} aria-hidden="true" />
           </button>
           <a href="/" className={styles.brand} aria-label="EvidenceEU home">
             EvidenceEU
@@ -62,6 +56,25 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
           )}
         </nav>
         <div className={styles.right}>
+          {isAuthenticated && (
+            <>
+              <label className={styles.languageLabel}>
+                <span className={styles.srOnly}>Interface language</span>
+                <select
+                  aria-label="Interface language"
+                  defaultValue="en"
+                  className={styles.languageSelect}
+                >
+                  <option value="en">EN</option>
+                  <option value="de">DE</option>
+                  <option value="fr">FR</option>
+                </select>
+              </label>
+              <span className={styles.avatar} aria-label="Signed-in user">
+                <User size={18} aria-hidden="true" />
+              </span>
+            </>
+          )}
           {isAuthenticated ? (
             <Button variant="ghost" size="sm" onClick={logout} data-testid="nav-btn-logout">
               Sign out

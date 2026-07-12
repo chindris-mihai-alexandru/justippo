@@ -13,9 +13,9 @@ test.describe("Search flow", () => {
   test("displays mocked search results", async ({ page }) => {
     await mockSearchSuccess(page);
     const search = new SearchPage(page);
-    await search.goto("EU patient rights");
+    await search.goto("GDPR Germany");
     await expect(search.answerBlock).toBeVisible({ timeout: 15_000 });
-    await expect(search.answerBlock).toContainText("EU Directive 2011/24");
+    await expect(search.answerBlock).toContainText("German Residence Act");
     await expect(search.sourceCards.first()).toBeVisible();
   });
 
