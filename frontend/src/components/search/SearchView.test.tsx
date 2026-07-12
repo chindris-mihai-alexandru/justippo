@@ -6,8 +6,8 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
 }));
 
-vi.mock("@/hooks/useSearchSSE", () => ({
-  useSearchSSE: () => ({
+vi.mock("@/hooks/useSearch", () => ({
+  useSearch: () => ({
     results: [],
     status: "empty",
     error: null,

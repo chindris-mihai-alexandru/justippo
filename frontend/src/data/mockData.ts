@@ -192,6 +192,14 @@ export const PUBLIC_CORPUS_DOCUMENTS: readonly PublicCorpusDocument[] = [
   },
 ] as const;
 
+/** Seeded query for capstone demo — guaranteed results on live deploy (§1.4). */
+export const SEARCH_SEEDED_QUERY = "residence permit extension Germany";
+
+export const SEARCH_ERROR_COPY = {
+  unavailable: "Search is temporarily unavailable — please try again.",
+  retrying: "Search is temporarily unavailable — retrying…",
+} as const;
+
 export const SEARCH_SAMPLE_RESULTS = [
   {
     id: "chunk-demo-001",

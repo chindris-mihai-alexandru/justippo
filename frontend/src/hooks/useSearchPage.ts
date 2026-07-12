@@ -3,9 +3,9 @@
 import { useMemo } from "react";
 import type { FormEvent } from "react";
 import { useAuth } from "@/context/AuthContext";
-import { SEARCH_SAMPLE_RESULTS } from "@/data/mockData";
+import { SEARCH_ERROR_COPY, SEARCH_SAMPLE_RESULTS } from "@/data/mockData";
 import { useSearchView } from "./useSearchView";
-import type { SSEResult } from "./useSearchSSE";
+import type { SSEResult } from "./useSearch";
 
 export type SearchPageState = "loading" | "success" | "error" | "empty";
 
@@ -28,7 +28,7 @@ interface UseSearchPageResult {
   readonly handleSubmit: (e: FormEvent<HTMLFormElement>) => void;
 }
 
-const EMPTY_ERROR = "Search is temporarily unavailable — please try again.";
+const EMPTY_ERROR = SEARCH_ERROR_COPY.unavailable;
 
 export function useSearchPage({
   forcedState,
