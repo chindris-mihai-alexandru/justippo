@@ -1,24 +1,66 @@
 "use client";
 
 import styles from "./SearchView.module.css";
-import { useSearchView } from "@/hooks/useSearchView";
+import { useSearchPage, type SearchPageState } from "@/hooks/useSearchPage";
 import { Button, Spinner, Badge } from "@/components/atoms";
+import { Skeleton, SkeletonText } from "@/components/atoms";
 
 interface SearchViewProps {
   readonly className?: string;
+  readonly forcedState?: SearchPageState;
 }
 
-export function SearchView({ className = "" }: Readonly<SearchViewProps>) {
-  const { results, status, error, retry, query, setQuery, handleSubmit } = useSearchView();
+export function SearchView({ className = "", forcedState }: Readonly<SearchViewProps>) {
+  const { viewState, corpusLabel, results, error, retry, query, setQuery, handleSubmit } =
+    useSearchPage({ forcedState });
+
+  if (viewState === "loading") {
+    return (
+      <div className={`${styles.container} ${className}`} aria-busy="true" aria-label="Searching">
+        <div className={styles.header}>
+          <Skeleton height="2rem" width="12rem" />
+        </div>
+        <Skeleton height="3rem" />
+        <SkeletonText lines={3} />
+      </div>
+    );
+  }
+
+  if (viewState === "error") {
+    return (
+      <div className={`${styles.container} ${className}`}>
+        <div className={styles.header}>
+          <Badge variant="info" data-testid="search-corpus-badge">
+            {corpusLabel}
+          </Badge>
+        </div>
+        <div className={styles.errorState} role="alert" data-testid="search-error-box">
+          <p className={styles.errorText}>{error}</p>
+          <span data-testid="search-retry">
+            <Button variant="primary" size="sm" onClick={retry}>
+              Retry
+            </Button>
+          </span>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`${styles.container} ${className}`}>
+      <div className={styles.header}>
+        <h1 className={styles.heading}>Search documents</h1>
+        <Badge variant="info" data-testid="search-corpus-badge">
+          {corpusLabel}
+        </Badge>
+      </div>
+
       <form onSubmit={handleSubmit} className={styles.searchForm} role="search">
         <input
           id="search-input"
           name="q"
           type="search"
-          placeholder="Search your documents..."
+          placeholder="Search EU legal documents…"
           aria-label="Search query"
           className={styles.searchInput}
           value={query}
@@ -29,37 +71,27 @@ export function SearchView({ className = "" }: Readonly<SearchViewProps>) {
         </Button>
       </form>
 
-      {status === "empty" && (
+      {viewState === "empty" && (
         <div className={styles.emptyState}>
-          <p className={styles.emptyText}>Start typing to search your legal document corpus.</p>
+          <p className={styles.emptyText}>
+            Search public EU legal documents from EUR-Lex and official sources.
+          </p>
+          <p className={styles.emptyHint}>
+            <a href="/login" className={styles.signInLink}>
+              Sign in
+            </a>{" "}
+            to include your uploaded documents in search results.
+          </p>
         </div>
       )}
 
-      {status === "loading" && (
-        <div className={styles.loadingState} role="status">
-          <Spinner size="md" aria-label="Searching" />
-          <p className={styles.loadingText}>Searching…</p>
-        </div>
-      )}
-
-      {status === "error" && (
-        <div className={styles.errorState} role="alert" data-testid="search-error-box">
-          <p className={styles.errorText}>{error}</p>
-          <span data-testid="search-retry">
-            <Button variant="primary" size="sm" onClick={retry}>
-              Retry
-            </Button>
-          </span>
-        </div>
-      )}
-
-      {status === "success" && results.length === 0 && (
+      {viewState === "success" && results.length === 0 && (
         <div className={styles.emptyState}>
           <p className={styles.emptyText}>No results found. Try different keywords.</p>
         </div>
       )}
 
-      {status === "success" && results.length > 0 && (
+      {viewState === "success" && results.length > 0 && (
         <div data-testid="search-answer">
           <ul
             className={styles.resultsList}
