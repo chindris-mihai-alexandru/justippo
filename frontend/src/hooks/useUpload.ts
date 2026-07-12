@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { useDemo } from "@/context/DemoContext";
+import { useOfflineMode } from "@/context/OfflineModeContext";
 import type { UploadResponse } from "@/lib/api-generated";
 import { useUploadState } from "./useUploadState";
 
@@ -38,7 +38,7 @@ function saveUploadSession(file: File, result: UploadResponse): void {
  * when sample-data mode is active (renders as normal success UI).
  */
 export function useUpload(): UploadHookState {
-  const { isDemoMode, fallbackData } = useDemo();
+  const { isOfflineMode, fallbackData } = useOfflineMode();
   const live = useUploadState();
 
   const [demoStatus, setDemoStatus] = useState<UploadStatus>("empty");
@@ -49,7 +49,7 @@ export function useUpload(): UploadHookState {
   const mountedRef = useRef(true);
 
   const fallbackUpload = fallbackData?.upload;
-  const useFallback = isDemoMode && fallbackUpload != null;
+  const useFallback = isOfflineMode && fallbackUpload != null;
 
   useEffect(() => {
     mountedRef.current = true;

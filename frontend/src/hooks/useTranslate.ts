@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { useDemo } from "@/context/DemoContext";
+import { useOfflineMode } from "@/context/OfflineModeContext";
 import type { TranslateResponse } from "@/lib/api-generated";
 import { useTranslationState } from "./useTranslationState";
 
@@ -32,7 +32,7 @@ function detectTruncation(result: TranslateResponse): boolean {
  * when sample-data mode is active (renders as normal success UI).
  */
 export function useTranslate(): TranslateHookState {
-  const { isDemoMode, fallbackData } = useDemo();
+  const { isOfflineMode, fallbackData } = useOfflineMode();
   const live = useTranslationState();
 
   const [demoStatus, setDemoStatus] = useState<TranslationStatus>("empty");
@@ -44,7 +44,7 @@ export function useTranslate(): TranslateHookState {
   const mountedRef = useRef(true);
 
   const fallbackTranslate = fallbackData?.translate;
-  const useFallback = isDemoMode && fallbackTranslate != null;
+  const useFallback = isOfflineMode && fallbackTranslate != null;
 
   useEffect(() => {
     mountedRef.current = true;

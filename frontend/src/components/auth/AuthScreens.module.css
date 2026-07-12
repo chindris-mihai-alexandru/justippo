@@ -65,8 +65,7 @@
 .link {
   color: var(--color-primary);
   font-size: var(--text-label-sm);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
+  text-decoration: none;
 }
 
 .link:focus-visible {
