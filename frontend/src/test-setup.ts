@@ -28,10 +28,7 @@ class MockIntersectionObserver implements IntersectionObserver {
   ) {}
 
   observe(target: Element): void {
-    this.callback(
-      [{ isIntersecting: true, target } as IntersectionObserverEntry],
-      this
-    );
+    this.callback([{ isIntersecting: true, target } as IntersectionObserverEntry], this);
   }
 
   unobserve(): void {}

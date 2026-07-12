@@ -81,7 +81,8 @@ export const LANDING_TRUST_ITEMS = [
   {
     id: "documents",
     title: "Formatting preserved",
-    description: "OCR and translation pipelines keep tables, signatures, and legal structure intact.",
+    description:
+      "OCR and translation pipelines keep tables, signatures, and legal structure intact.",
     icon: "FileText" as const,
   },
   {
@@ -320,8 +321,7 @@ export const TRANSLATION_ERROR_COPY = {
   unavailable: "Translation could not be completed. Check your connection and try again.",
 } as const;
 
-export const TRANSLATION_TRUNCATION_NOTICE =
-  "Preview limited to the first pages of this document.";
+export const TRANSLATION_TRUNCATION_NOTICE = "Preview limited to the first pages of this document.";
 
 export const TRANSLATION_SAMPLE_SOURCE_PAGES = [
   {
