@@ -14,7 +14,7 @@ env:
 jobs:
   translation-accuracy:
     name: Translation Accuracy (Real Model)
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 15
     permissions:
       contents: read
