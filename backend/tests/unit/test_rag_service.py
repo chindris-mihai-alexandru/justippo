@@ -676,9 +676,7 @@ class TestHindsightHttpClientContract:
     async def test_arecall_omits_include_when_chunks_disabled(self) -> None:
         client, post = self._make_client()
 
-        await client.arecall(
-            bank_id="b", query="q", include_chunks=False, max_tokens=1024
-        )
+        await client.arecall(bank_id="b", query="q", include_chunks=False, max_tokens=1024)
 
         body = post.call_args.kwargs["json"]
         assert "include" not in body
