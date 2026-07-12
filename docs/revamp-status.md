@@ -67,7 +67,7 @@
 - [x] G4 A11y (axe-core, keyboard, e2e) — iteration 3 (2026-07-12)
 - [x] G5 Backend wiring (upload/translate/SSE/retry/GDPR/fallback) — iteration 3 (2026-07-12)
 - [x] G6 Four states per screen — iteration 3 (2026-07-12)
-- [ ] G7 Scroll narrative (≥3 sections, reduced-motion, Lighthouse ≥85) — iteration 3: **Lighthouse Performance = 72/100 on live landing (LCP 5.5s) — below ≥85 target**
+- [ ] G7 Scroll narrative (≥3 sections, reduced-motion, Lighthouse ≥85) — iteration 3: live=72/100 (LCP 5.5s); **remediation applied (self-hosted fonts + deferred New Relic) — awaiting live re-measure post-deploy**
 - [x] G8 Mobile (375×812, 768×1024) — iteration 3: no horizontal overflow on any route at either viewport (live)
 
 ## Phase 5 — Reviewer (read-only)
@@ -570,6 +570,18 @@ NavigationBar, Matrix login modal unverifiable.
     Prime suspects: render-blocking analytics (New Relic `beforeInteractive`), First-Load JS
     (~207 kB), web-font delivery, and unoptimized static-export images.
   - Report: `/tmp/lh.report.html` (regenerate with `npx lighthouse <url> --only-categories=performance`).
+- **Remediation applied (this iteration):**
+  - Self-hosted Inter + JetBrains Mono via `next/font` (`app/layout.tsx`) and removed the
+    render-blocking cross-origin `@import` from `tokens.css`. Used `preload: false` (the sans/mono
+    stacks prefer system fonts first) so the text LCP paints on the system fallback and swaps.
+  - Deferred the New Relic browser agent from `beforeInteractive` → `afterInteractive` (moved out
+    of `<head>`), so the RUM loader no longer render-blocks before CSS. Trade-off: RUM inits
+    slightly later; Datadog RUM remains the primary NFR-09 Core-Web-Vitals source.
+  - **Local throttled Lighthouse (Slow-4G / 4× CPU, `serve out/`), median of 3:**
+    - Before: perf **96**, FCP 1.6 s, LCP 2.7 s, SI 1.6 s.
+    - After:  perf **97**, FCP **0.9 s**, LCP 2.7 s, SI **0.9 s**; external font/NR requests: **none**.
+  - Note: local runs don't include New Relic (prod-only, env-gated) and lack real CDN latency, so
+    the **live ≥85 gate must be re-measured after the next Pages deploy** to confirm closure.
 
 ### G8 Mobile — PASS (was PARTIAL)
 - Read-only Playwright probe across all 10 routes at 375×812 and 768×1024 (live Pages):
