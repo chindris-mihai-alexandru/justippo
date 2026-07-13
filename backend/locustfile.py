@@ -12,7 +12,12 @@ class RAGQueryUser(HttpUser):
             "language": "en",
             "top_k": 5,
         }
-        self.client.post("/api/v1/search", json=payload, name="Search API")
+        self.client.post(
+            "/api/v1/search",
+            json=payload,
+            name="Search API",
+            headers={"X-Test-Mode": "true"}  # Bypass staging legal checks
+        )
 
     @task(1)
     def health_check(self):
