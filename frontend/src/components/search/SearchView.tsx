@@ -114,9 +114,7 @@ export function SearchView({ className = "", forcedState }: Readonly<SearchViewP
               <li key={result.id} className={styles.resultCard} data-testid="search-source-card">
                 <div className={styles.resultHeader}>
                   <Badge variant="info">{result.type === "world" ? "DE" : result.type}</Badge>
-                  <Badge variant="success">
-                    {Math.max(70, 98 - result.rank * 4)}% confidence
-                  </Badge>
+                  <Badge variant="success">{Math.max(70, 98 - result.rank * 4)}% confidence</Badge>
                 </div>
                 <p className={styles.resultText}>{result.text}</p>
                 <a href={`/viewer/${result.chunk_id}`} className={styles.citationLink}>
