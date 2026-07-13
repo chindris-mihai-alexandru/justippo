@@ -17,7 +17,6 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:ci": "playwright test --project=chromium --project=firefox --project=webkit",
-    "generate:api": "openapi-ts",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build --webpack-stats-json",
     "test-storybook": "test-storybook"
