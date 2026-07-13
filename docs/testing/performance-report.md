@@ -2,20 +2,22 @@
 
 **Date:** 2026-06-16 (template)  
 **Latest load run:** 2026-07-10 — 50 VUs, 60s, against production (`https://evidence-eu-api.mc146.workers.dev`)  
+**Latest live RAG check:** 2026-07-13 — direct streamed request through the production proxy (`https://evidence-eu-worker.mc146.workers.dev`)
 **Author:** Mihai Chindriș  
 **Sprint:** 2  
 **Endpoint:** `GET /api/v1/search/?q={query}&top_k={top_k}`  
 **Protocol:** Server-Sent Events (SSE)  
 
-> ⚠️ **Read this before citing the numbers below.** The 2026-07-10 run exercised the
+> **Read this before citing the numbers below.** The 2026-07-10 run exercised the
 > **SSE transport + degraded search path**, not the full RAG pipeline. At run time the
 > production `/api/v1/search/` endpoint returned the Sprint-1 fallback stream (a canned
-> `result` + `done`), because the deployed Worker cannot reach a Hindsight RAG instance
-> (`HINDSIGHT_API_URL` defaults to `localhost:8600`, which does not exist in the Cloudflare
-> isolate). Therefore:
+> `result` + `done`). Hindsight has since been connected in production: a 2026-07-13 direct
+> check returned three retrieved Hindsight results followed by streamed answer events.
+> Therefore:
 > - **NFR-02** (50 concurrent users, <1% errors) **is validated** at the edge/transport layer.
 > - **NFR-01** (p95 latency ≤ 5s) is **not** validated for real retrieval — the latency below
->   reflects the near-instant stub, not Hindsight + Apertus. Re-run after RAG is wired in prod.
+>   reflects the near-instant stub, not Hindsight + answer generation. A controlled live load
+>   re-run is still required before claiming an end-to-end p95.
 
 ---
 
@@ -25,7 +27,7 @@
 |-----------|-------|
 | Target | `https://evidence-eu-api.mc146.workers.dev` (production) / `http://localhost:8000` (local) |
 | Backend | Cloudflare Python Worker (Pyodide) — FastAPI + StreamingResponse |
-| RAG Service | HindsightRAGService — **degraded/stub path at run time** (Hindsight unreachable from prod isolate) |
+| RAG Service | HindsightRAGService — degraded/stub path during the 2026-07-10 load run; live production retrieval verified 2026-07-13 |
 | Test Tools | Locust (Python) — run via `uv run --with locust`. k6 **not run** (binary not installed) |
 | Query Fixtures | `backend/tests/benchmark/queries.json` — 15 queries across 4 categories |
 | Concurrency | 50 VUs (virtual users), 5/s ramp, sustained for 60s |
@@ -68,12 +70,25 @@ measure of real RAG latency for **NFR-01**. The p99 of ~6.5s is the well-known P
 cold-start (isolates spinning up under the 50-VU ramp), which is excluded from steady-state
 p95 per the NFR definition.
 
-> ⚠️ **A re-run today would report a high failure rate** — after the latest deploy the endpoint
-> emits an application-level `error` event (`Client error '403 Forbidden' for
-> http://localhost:8600/v1/recall`), which the Locust harness counts as a failure. This is the
-> Hindsight-not-wired-in-prod blocker, not a load/concurrency regression.
+### 3.2 Direct live Hindsight verification — 2026-07-13
 
-### 3.2 k6 (Go — High-Throughput)
+A single controlled request was sent through the production proxy with the query
+`residence permit renewal`, `top_k=3`, and GDPR consent. The stream returned:
+
+| Metric | Observed |
+|--------|----------|
+| HTTP status | 200 |
+| Retrieval events | 3 real Hindsight `result` events referencing Directive 2004/38/EC |
+| Answer events | 12 streamed `answer_chunk` events |
+| Terminal event | One `done` event, last |
+| Time to first byte | 7.599 s |
+| Full stream | 8.185 s |
+
+This proves that production Hindsight retrieval and streamed answer delivery are functional.
+It is one sample, not a percentile, and its 7.599 s TTFB is above the NFR-01 threshold. It must
+not be cited as p95 evidence; the controlled 50-VU suite needs to be re-run against this live path.
+
+### 3.3 k6 (Go — High-Throughput)
 
 **Not run** — the `k6` binary is not installed in this environment. This run is redundant with
 the Locust run above (same endpoint, same fixtures). Install via `brew install k6` and use the
@@ -94,14 +109,15 @@ reproduction command in §7 if a second-tool cross-check is required.
 
 ## 4. SSE Event Structure Validation
 
-Observed via a direct `curl -N` smoke test of the production endpoint on 2026-07-10 (stub path):
+Observed via direct `curl -N` smoke tests of the production endpoint:
 
 | Check | Expected | Observed | Status |
 |-------|----------|----------|--------|
 | Content-Type header | `text/event-stream; charset=utf-8` | `text/event-stream` | ✅ |
-| `event: result` events present | ≥ 1 per stream | 1 (stub payload) | ✅ |
+| `event: result` events present | ≥ 1 per stream | 1 stub result (2026-07-10); 3 Hindsight results (2026-07-13) | ✅ |
 | `event: done` sentinel | Exactly 1, always last | 1, last | ✅ |
-| No `event: error` in success path | 0 | 0 (stub run) / 1 (post-deploy, RAG unreachable) | ⚠️ see warning |
+| Streamed answer events present | ≥ 1 on the live RAG path | 12 `answer_chunk` events (2026-07-13) | ✅ |
+| No `event: error` in success path | 0 | 0 in both recorded successful checks | ✅ |
 | Cache-Control: no-cache | Present | not captured this run | ⬜ |
 | X-Accel-Buffering: no | Present | not captured this run | ⬜ |
 
@@ -111,7 +127,7 @@ Observed via a direct `curl -N` smoke test of the production endpoint on 2026-07
 
 | Area | Finding | Severity | Recommendation |
 |------|---------|----------|----------------|
-| **RAG not wired in prod** | Deployed Worker calls `http://localhost:8600/v1/recall` → 403; `HINDSIGHT_API_URL` is unset on the production Worker and there is no hosted Hindsight instance | 🔴 **Blocker** | Host a Hindsight instance, seed the corpus, set `HINDSIGHT_API_URL`/`HINDSIGHT_BANK_ID`/`HINDSIGHT_ACCESS_KEY` as Worker secrets, then re-run this suite |
+| Live RAG load baseline missing | Hindsight is live, but only one direct production sample has been recorded; its TTFB was 7.599 s | High | Re-run the 50-VU Locust suite against the live path and record p50/p95/p99 separately from cold starts |
 | Pyodide Cold Start | p99 hit ~6.5s during the 50-VU ramp (isolate spin-up) | ⚠️ Medium | Excluded from steady-state p95 per NFR-01; mitigate with warm-up pings / cron keep-warm |
 | Measured path | 2026-07-10 numbers reflect the SSE transport + stub, not real retrieval | ⚠️ Medium | Latency is not NFR-01 evidence until RAG is wired; error-rate IS valid NFR-02 evidence |
 | SSE Backpressure | `SSE_CHUNK_DELAY_MS=0` (disabled) — no inter-event throttling | ℹ️ Info | Enable if frontend can't keep up |
@@ -120,7 +136,7 @@ Observed via a direct `curl -N` smoke test of the production endpoint on 2026-07
 
 ## 6. Recommendations
 
-1. **Re-baseline after Hindsight wiring** — Stub mode is <50ms; real RAG will be 200-2000ms
+1. **Re-baseline the now-live Hindsight path** — replace the 2026-07-10 stub baseline with controlled retrieval and answer-generation percentiles
 2. **Add Cloudflare Worker analytics** — Use `wrangler tail` or Analytics Engine for production percentiles
 3. **Cold start mitigation** — Schedule a cron trigger or use Cloudflare Cron Workers to keep instance warm
 4. **SSE timeout tuning** — Current 15s timeout may need increase for complex multilingual queries
@@ -153,12 +169,14 @@ the edge/SSE transport handled 50 concurrent users with a **0.00% error rate** �
 within the <1% target. The p99 cold-start spike (~6.5s) is a known Pyodide isolate behaviour and
 is excluded from steady-state p95.
 
-**NFR-01 (p95 ≤ 5s) remains unproven for the real feature.** The measured latencies reflect the
-stub SSE path, because RAG is not reachable from the production Worker (`HINDSIGHT_API_URL` →
-`localhost:8600`). Closing NFR-01 requires: (1) a hosted Hindsight instance, (2) a seeded corpus,
-(3) the Worker secrets set, then a re-run of this suite. Until then, NFR-01 should be cited only
-via the OCR benchmark (mean ~250ms) plus this transport-layer baseline — not as end-to-end RAG p95.
+**NFR-01 (p95 ≤ 5s) remains unproven for the real feature.** Hindsight is now reachable and a
+2026-07-13 production check returned real retrieval results plus streamed answer events. That
+single check took 7.599 s to first byte and 8.185 s for the full stream, so it demonstrates
+functionality but cannot establish a percentile. Closing NFR-01 requires a new controlled load
+run against the live path. Until then, cite the OCR benchmark (mean ~250ms), the 2026-07-10
+transport baseline, and the 2026-07-13 functional check separately.
 
 ---
 
-*Load run recorded 2026-07-10 against production. Next run: after Hindsight is wired in prod.*
+*Load run recorded 2026-07-10; live Hindsight functional check recorded 2026-07-13. Next run:
+controlled production load against the live Hindsight path.*

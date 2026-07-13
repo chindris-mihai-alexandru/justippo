@@ -29,3 +29,12 @@ For a commit whose changed paths are all under `docs/`:
 6. Record both workflow URLs and conclusions in the Issue #75 closure evidence.
 
 This proof deliberately changes no application, test, build, deployment, or workflow file.
+
+## Recorded proof
+
+| Event | Commit / PR | Workflow run | Result |
+| --- | --- | --- | --- |
+| Pull request | PR #156 | [29230362690](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/runs/29230362690) | Detect changes and CI OK succeeded; all heavy jobs and deployment skipped |
+| `main` push | `34bb20c` | [29230503019](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/runs/29230503019) | Detect changes and CI OK succeeded; backend, frontend, sidecar, E2E, visual, deployment, and post-deployment jobs skipped |
+
+The actual documentation-only `main` push therefore proves the corrected path-filter behavior.

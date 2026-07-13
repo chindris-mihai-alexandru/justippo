@@ -46,5 +46,12 @@ export class LoginPage {
 
   async logoutFromNav() {
     await this.navLogoutBtn.click();
+    await this.page.waitForFunction(
+      () => window.localStorage.getItem("evidenceeu_auth") === null,
+      undefined,
+      { timeout: 10_000 }
+    );
+    await this.page.waitForURL(/\/login(?:\?|$)/, { timeout: 10_000 });
+    await this.heading.waitFor({ state: "visible", timeout: 10_000 });
   }
 }

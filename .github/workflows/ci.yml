@@ -28,18 +28,14 @@ name: CI
 #   and explicitly NOT adopted — see docs/adal/ci-optimization-research.md §2.2/§2.3
 #   (Mercari production data: 10s cold-start negates short-task savings; Depot
 #   is $20/mo for private repos with no critical-path benefit here).
+#   Dormant activation scaffold and rollback notes:
+#   docs/adal/ci-optimization-implementation.md §2.
 # ── Expected critical path (warm cache) ───────────────────────────────────────
 #   backend:  ~35s  (venv hit 1s, ruff 1s, mypy hit 3s, pytest 27s)
 #   frontend: ~65s  (bun hit 2s, next hit 8s, sb hit 2s — E2E moved to its own job)
 #   e2e:      ~30s  (parallel to frontend's remaining steps; PW hit 12s, E2E chromium 15s)
 #   deploy:   ~35-40s (worker deploy parallel 25s, smoke parallel 12s, cached installs)
 #   Total = max(35, 65, e2e-parallel) + 35-40 ≈ 100-115s ≈ 1.7-1.9 min
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  # Always false — Sync ClickUp schedule fires every 30 min on same branch,
-  # causing deploy cancellations mid-flight (actions/toolkit#1238).
-  cancel-in-progress: false
 
 env:
   # DRY: single source of truth for the live frontend URL.
@@ -71,7 +67,7 @@ jobs:
       sidecar: ${{ steps.filter.outputs.sidecar }}
     steps:
       - uses: actions/checkout@v6
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
@@ -251,6 +247,9 @@ jobs:
         run: bun install --frozen-lockfile
         working-directory: .
 
+      - name: Validate frontend architecture
+        run: node scripts/validate.js
+
       - name: Cache Turborepo
         uses: actions/cache@v4
         with:
@@ -399,7 +398,7 @@ jobs:
         if: runner.os == 'Linux' && steps.playwright-cache.outputs.cache-hit == 'true'
         run: npx playwright install-deps chromium
 
-      # Persistent self-hosted runners can leak a `bun run dev` process on :3000
+      # Persistent self-hosted runners can leak a static server process on :3000
       # from a cancelled/failed prior run. Playwright's webServer uses
       # reuseExistingServer:false in CI and errors ("port already used"), so free
       # the port first. No-op when nothing is listening.
@@ -413,12 +412,13 @@ jobs:
         run: npx playwright test --project=chromium
 
       - name: Upload Playwright report
-        if: failure()
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ github.sha }}
           path: frontend/playwright-report/
-          retention-days: 7
+          retention-days: 30
+          if-no-files-found: warn
 
   # ── Chromatic visual testing ────────────────────────────────────────────────
   # Split out of `frontend` job to avoid blocking CI OK / deploy.
@@ -490,23 +490,21 @@ jobs:
   # Single required status check compatible with path-filter skipping.
   # Set "CI OK" in branch protection — not "Backend" or "Frontend".
   # Matrix: success/skipped → pass. failure/cancelled → fail.
+  # BabelDOC is intentionally absent: it is informational and non-blocking.
   ci-ok:
     name: CI OK
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 1
-    needs: [backend, frontend, babeldoc_sidecar]
+    needs: [backend, frontend]
     if: always()
     steps:
       - name: Check all jobs passed or were skipped
         env:
           BACKEND: ${{ needs.backend.result }}
           FRONTEND: ${{ needs.frontend.result }}
-          BABELDOC_SIDECAR: ${{ needs.babeldoc_sidecar.result }}
         run: |
           echo "backend:  $BACKEND"
           echo "frontend: $FRONTEND"
-          echo "babeldoc-sidecar: $BABELDOC_SIDECAR"
-          # BabelDOC sidecar is non-blocking (secondary, self-hosted runner)
           for result in "$BACKEND" "$FRONTEND"; do
             if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
               echo "❌ CI failed — see job logs above"
@@ -522,7 +520,7 @@ jobs:
     timeout-minutes: 12
     permissions:
       contents: read
-    needs: [ci-ok, backend, frontend, babeldoc_sidecar]
+    needs: [ci-ok, backend, frontend]
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
@@ -725,6 +723,67 @@ jobs:
           scripts/smoke.sh \
             "$LIVE_API_URL" \
             "$LIVE_FRONTEND_URL"
+
+  # ── Post-deployment live E2E ────────────────────────────────────────────────
+  # A separate deployed-browser suite with no request interception. It verifies
+  # the canonical email/password flow and the real OCR → translation → SSE path.
+  e2e-live:
+    name: Post-deploy live E2E
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    needs: [deploy]
+    if: |
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'push' &&
+      needs.deploy.result == 'success'
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: frontend/.bun-version
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Cache Playwright Chromium
+        id: playwright-live-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ hashFiles('bun.lock') }}-${{ runner.os }}
+
+      - name: Install Playwright Chromium
+        if: steps.playwright-live-cache.outputs.cache-hit != 'true'
+        working-directory: frontend
+        run: npx playwright install chromium
+
+      - name: Run live pipeline suite
+        working-directory: frontend
+        env:
+          LIVE_FRONTEND_URL: ${{ env.LIVE_FRONTEND_URL }}
+          LIVE_TEST_EMAIL: ${{ secrets.LIVE_TEST_EMAIL }}
+          LIVE_TEST_PASSWORD: ${{ secrets.LIVE_TEST_PASSWORD }}
+        run: npx playwright test --config=playwright.live.config.ts
+
+      - name: Upload live Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-live-report-${{ github.sha }}
+          path: frontend/playwright-live-report/
+          retention-days: 30
+          if-no-files-found: warn
 
   # ── Lighthouse performance audit (G7 / NFR-09) ───────────────────────────────
   # Runs Lighthouse against the deployed Pages URL after a successful deploy
