@@ -68,6 +68,25 @@ The 10-VU full-stream p95 improved by 1.449s (11.486s → 10.037s) but remains t
 Meeting NFR-02 now requires a Hindsight capacity or hosting-plan change; retries cannot create
 upstream capacity.
 
+### 2.4 Instrumented stage profile after PR #173
+
+PR [#173](https://github.com/chindris-mihai-alexandru/evidence-eu/pull/173)
+added event-aware Locust timings and privacy-safe Datadog metrics for
+`hindsight_recall` and `answer_generation`. A production rerun against deployed
+commit `8bf75bb` produced:
+
+| Run | Completed | Failures | First-result p95 | Answer TTFT p95 | Answer-stream p95 | Full-stream p95 |
+|-----|----------:|---------:|-----------------:|-----------------:|------------------:|-----------------:|
+| 10 VUs | 105 | 0 (0.00%) | 10.658s | 0.521s | 3.652s | 11.950s |
+| 50 VUs | 432 | 101 (23.38%) | 10.084s (331 successful recalls) | 1.087s | 4.717s | 12.354s |
+
+All 101 capacity-run failures were Hindsight Cloud HTTP 429 responses. The
+first-result boundary now proves that retrieval dominates the p95 slow tail;
+answer startup is not the primary NFR-01 blocker. Neither NFR is closed.
+
+Full archived evidence:
+[`docs/testing/evidence/issue-166/profiled-load-run-2026-07-13.md`](evidence/issue-166/profiled-load-run-2026-07-13.md).
+
 ## 3. Historical transport-only baseline — 2026-07-10
 
 The earlier production run completed 1,842 requests at 50 VUs with 0 failures, TTFB p95 81.0ms,
@@ -85,8 +104,9 @@ time was 8.185s. This verifies functionality but is not percentile evidence.
 
 | Finding | Severity | Next action |
 |---------|----------|-------------|
-| Post-fix 10-VU full-stream p95 is 10.037s | High | Deploy Issue [#166](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/166) stage metrics, then compare Hindsight recall p95 with answer-generation p95 before changing retrieval quality or the NFR |
-| Post-fix 50-VU error rate is 31.33%; all failures remain Hindsight 429s | High | Request managed/dedicated provider capacity; use ADR-016's EU self-host/BYOC fallback if the provider cannot meet the 50-VU acceptance run |
+| Instrumented 10-VU full-stream p95 is 11.950s; first-result p95 is 10.658s | High | Hindsight retrieval is the dominant slow-tail stage; obtain a managed/dedicated performance commitment before considering retrieval-quality changes |
+| Instrumented 50-VU error rate is 23.38%; all 101 failures are Hindsight 429s | High | Request managed/dedicated provider capacity; use ADR-016's EU self-host/BYOC fallback if the provider cannot meet the 50-VU acceptance run |
+| Backend-only deploy run cannot download a nonexistent frontend artifact | Medium | Make the frontend artifact download/deploy conditional on the frontend path-filter output in a separate CI fix |
 | Historical 0% error result used a stub | High | Label it transport-only everywhere |
 | Legal queries dominate the slow tail | Medium | Use category percentiles during stage-level profiling |
 
@@ -120,10 +140,11 @@ uv run --with locust locust -f tests/benchmark/locustfile.py \
 
 ## 7. Conclusion
 
-The production live-RAG path is functional but currently meets neither performance NFR after the
-application retry fix. NFR-01 fails at normal load with 10.037s full-stream p95. NFR-02 fails at
-capacity with 31.33% errors, all still diagnosed as Hindsight Cloud rate limiting. Issue #166 owns
-the provider-capacity and stage-level profiling remediation. Issue #75's separate authenticated
+The production live-RAG path is functional but currently meets neither performance NFR. The
+instrumented run shows NFR-01 failing at normal load with 11.950s full-stream p95 and isolates
+Hindsight retrieval at 10.658s first-result p95. NFR-02 fails at capacity with 23.38% errors; all
+101 failures are Hindsight Cloud rate limits. Issue #166 remains blocked on managed capacity or its
+documented BYOC/EU self-host fallback. Issue #75's separate authenticated
 observability evidence is now complete: Datadog RUM reports 1.56s p95 frontend loading time over the
 past day, and the production Sentry findings are explicitly triaged in
 `docs/testing/issue-75-closure-evidence.md`.
