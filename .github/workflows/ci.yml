@@ -529,8 +529,9 @@ jobs:
       github.ref == 'refs/heads/main' &&
       github.event_name == 'push' &&
       needs.ci-ok.result == 'success' &&
-      needs.backend.result == 'success' &&
-      needs.frontend.result == 'success'
+      (needs.backend.result == 'success' || needs.backend.result == 'skipped') &&
+      (needs.frontend.result == 'success' || needs.frontend.result == 'skipped') &&
+      (needs.backend.result == 'success' || needs.frontend.result == 'success')
     concurrency:
       group: deploy-production
       cancel-in-progress: false
