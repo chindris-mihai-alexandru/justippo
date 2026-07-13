@@ -23,6 +23,8 @@
 | No-interception production suite | Two live runs cover anonymous landing, email/password login, upload/OCR, translation, and SSE search | Pass |
 | Canonical authentication wording | Issue #75 uses email/password registration/login, not Matrix login | Pass |
 | Live Hindsight functionality | Real retrieval results, answer chunks, and terminal `done` recorded in `performance-report.md` | Functional pass; NFR remediation tracked in #166 |
+| Datadog RUM p95 | Production `evidence-eu-frontend` RUM Explorer, Views, p95 Loading Time, past 1 day, 279 measured views | **1.56 s; Pass** against NFR-09 ≤3 s |
+| Sentry production status | `is:unresolved environment:production`, 14-day window | Three unresolved frontend findings reviewed and accepted below |
 | Dormant cache decision | `ci.yml` points to `docs/adal/ci-optimization-implementation.md` §2 | Pass |
 
 Reconnect and application-error behavior remain deterministic isolated E2E cases because forcing
@@ -63,15 +65,34 @@ GitHub Actions retains the green reports from the warm attempt:
 | [`playwright-live-report-cb9a7ef...`](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/runs/29232406391/artifacts/8272261097) | `8272261097` | 30 days / 2026-08-12 | Production login → OCR → translation → SSE search passed |
 | [`lighthouse-report-cb9a7ef...`](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/runs/29232406391/artifacts/8272258681) | `8272258681` | 90 days / 2026-10-11 | Performance 77, accessibility 100, FCP 1.8 s, LCP 6.1 s |
 
-## Outstanding authenticated evidence
+## Authenticated observability evidence
 
-| Evidence | Current status | Required action |
+Authenticated dashboard evidence was captured on 2026-07-13 and archived with the submission
+material:
+
+- [Datadog RUM p95 screenshot](evidence/issue-75/datadog-rum-p95-2026-07-13.jpg)
+- [Sentry production unresolved screenshot](evidence/issue-75/sentry-production-unresolved-2026-07-13.jpg)
+
+### Datadog RUM
+
+The Datadog US5 RUM Explorer query selected application `evidence-eu-frontend`, event type `Views`,
+user sessions, p95 of `@view.loading_time`, and the past-one-day window (UTC+02:00). The application
+configuration declares `env: production`. The result was **1.56 seconds across 279 measured views**,
+which passes NFR-09's ≤3-second threshold.
+
+### Sentry production triage
+
+Sentry was filtered to `is:unresolved environment:production` over 14 days. The rendered result
+contained three issues; none is represented as a zero-error result or silently resolved:
+
+| Sentry issue | Observed production evidence | Triage / acceptance |
 | --- | --- | --- |
-| Datadog RUM p95 | Not captured; team invitation is pending | Capture the production application, environment, percentile, time window, and value |
-| Sentry production error status | Not captured; Sentry is signed out in the current browser session | Open the production project, capture current/unresolved issues, and triage or explicitly accept each current error |
+| `EVIDENCE-EU-FRONTEND-4` — `TypeError: l.uJ is not a function` | One Firefox event on `/search`; stack is inside `nr-spa-1.318.0.min.js` / `nr-loader-spa-current.min.js` | Accepted as third-party New Relic browser-agent noise; no EvidenceEU application frame identifies a product regression |
+| `EVIDENCE-EU-FRONTEND-3` — hydration mismatch | 18 `/viewer` events; last seen in release `b2bcc99` | Accepted as a prior-release finding; no event is present in the newer `607beeb` release used by the current production evidence |
+| `EVIDENCE-EU-FRONTEND-1` — unhandled promise rejection | Two events; breadcrumbs identify `Tolgee: Failed to fetch record for "en"`; last seen in older releases | Accepted as a transient localization-CDN failure because committed `en`/`de`/`fr` static data is the product fallback; no recurrence appears in the newer release |
 
-These are Issue #75 closure prerequisites. No zero-error, percentile, or dashboard-status claim is made
-until the authenticated screenshots are archived under `docs/testing/evidence/issue-75/` and linked here.
+This completes Issue #75's authenticated dashboard-capture requirement while preserving the actual
+production findings. It does not claim that the unfiltered Sentry project has zero historical issues.
 
 ## Separately tracked NFR remediation
 
@@ -102,7 +123,8 @@ Hindsight HTTP 429. Moving remediation to a named issue does not change those re
   to `en` before translation, with a regression test.
 - The measured critical path did not meet ≤115 seconds, so the target is revised to ≤300 seconds with
   two controlled runs as evidence.
-- Authenticated Datadog and Sentry evidence was unavailable during this update and remains explicitly
-  unverified; the document now states the exact evidence required instead of placeholder language.
+- Authenticated Datadog and Sentry access became available after the original evidence pass. The
+  follow-up captured the required production filters and values; Sentry contained three findings, so
+  the closure evidence records explicit triage instead of making a zero-error claim.
 - Hindsight remediation is tracked in Issue #166 so the failed NFRs retain an owner without obscuring
   the completed Issue #75 CI/CD scope.

@@ -109,8 +109,10 @@ uv run --with locust locust -f tests/benchmark/locustfile.py \
 The production live-RAG path is functional but currently meets neither performance NFR after the
 application retry fix. NFR-01 fails at normal load with 10.037s full-stream p95. NFR-02 fails at
 capacity with 31.33% errors, all still diagnosed as Hindsight Cloud rate limiting. Issue #166 owns
-the provider-capacity and stage-level profiling remediation. Issue #75 remains open for authenticated
-Datadog and Sentry evidence and final evidence administration.
+the provider-capacity and stage-level profiling remediation. Issue #75's separate authenticated
+observability evidence is now complete: Datadog RUM reports 1.56s p95 frontend loading time over the
+past day, and the production Sentry findings are explicitly triaged in
+`docs/testing/issue-75-closure-evidence.md`.
 
 ## Deviations from plan
 
@@ -118,5 +120,6 @@ Datadog and Sentry evidence and final evidence administration.
   upstream error payload and a short diagnostic rerun was added.
 - The first merged retry workflow skipped deployment because its gate required both path-filtered
   jobs to succeed; PR #164 corrected the gate before the post-fix runs.
-- Datadog evidence remains unverified because the team invitation is still pending; no dashboard
-  percentile is claimed in this report.
+- Datadog access became available after the load-test run. The follow-up RUM capture records a 1.56s
+  p95 across 279 measured frontend views; this is NFR-09 evidence and does not change the failed
+  live-Hindsight NFR-01/NFR-02 results above.
