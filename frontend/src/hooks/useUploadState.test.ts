@@ -12,6 +12,7 @@ const mockUpload = vi.mocked(uploadDocument);
 describe("useUploadState", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    window.sessionStorage.clear();
   });
 
   it("starts in empty state", () => {
@@ -63,7 +64,6 @@ describe("useUploadState", () => {
   });
 
   it("normalizes an unknown OCR language before translation", async () => {
-    const setItem = vi.spyOn(Storage.prototype, "setItem");
     mockUpload.mockResolvedValue({
       doc_id: "doc-und",
       status: "processed",
@@ -86,10 +86,9 @@ describe("useUploadState", () => {
     });
     await waitFor(() => expect(result.current.status).toBe("success"));
 
-    const documentWrite = setItem.mock.calls.find(([key]) => key === "evidence-eu-document-data");
+    const documentWrite = window.sessionStorage.getItem("evidence-eu-document-data");
     expect(documentWrite).toBeDefined();
-    expect(JSON.parse(documentWrite?.[1] ?? "{}").sourceLang).toBe("en");
-    setItem.mockRestore();
+    expect(JSON.parse(documentWrite ?? "{}").sourceLang).toBe("en");
   });
 
   it("reset returns to empty", async () => {

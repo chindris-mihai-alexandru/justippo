@@ -58,3 +58,46 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => "/",
 }));
+
+if (typeof window.localStorage === "undefined" || typeof window.localStorage.clear !== "function") {
+  const store: Record<string, string> = {};
+  window.localStorage = {
+    getItem: (k: string) => store[k] ?? null,
+    setItem: (k: string, v: string) => {
+      store[k] = v;
+    },
+    removeItem: (k: string) => {
+      delete store[k];
+    },
+    clear: () => {
+      for (const k in store) delete store[k];
+    },
+    get length() {
+      return Object.keys(store).length;
+    },
+    key: (i: number) => Object.keys(store)[i] ?? null,
+  } as Storage;
+}
+
+if (
+  typeof window.sessionStorage === "undefined" ||
+  typeof window.sessionStorage.clear !== "function"
+) {
+  const sstore: Record<string, string> = {};
+  window.sessionStorage = {
+    getItem: (k: string) => sstore[k] ?? null,
+    setItem: (k: string, v: string) => {
+      sstore[k] = v;
+    },
+    removeItem: (k: string) => {
+      delete sstore[k];
+    },
+    clear: () => {
+      for (const k in sstore) delete sstore[k];
+    },
+    get length() {
+      return Object.keys(sstore).length;
+    },
+    key: (i: number) => Object.keys(sstore)[i] ?? null,
+  } as Storage;
+}

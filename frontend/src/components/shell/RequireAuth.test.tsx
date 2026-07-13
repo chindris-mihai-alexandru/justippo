@@ -21,7 +21,7 @@ vi.mock("next/navigation", () => ({
 describe("RequireAuth", () => {
   beforeEach(() => {
     replace.mockClear();
-    localStorage.clear();
+    window.localStorage.clear();
   });
 
   it("redirects unauthenticated users to login", async () => {
