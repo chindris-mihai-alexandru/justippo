@@ -3,7 +3,7 @@ name: CI
 # R0 (baseline):  ~8.5 min — pip/run, PW DL every run, double frontend build
 # R1 (Jun 2026):  ~7.5 min — setup-uv, PW cache, artifact reuse, --check, parallel secrets
 # R2 (Jun 2026):  ~5.8 min — paths-filter, next cache, Chromium-only E2E, mypy cache, ci-ok
-# R3 (Jun 2026):  ~4.0 min target (this file)
+# R3 (Jun 2026):  ~4.0 min target (superseded by R6 measurements below)
 #   + .venv cached → uv sync: 35s→1s on hit
 #   + Storybook storybook-static/ cached → build: 25s→2s on hit
 #   + PW cache key: chromium-only → install: 57s→12s on hit
@@ -30,12 +30,15 @@ name: CI
 #   is $20/mo for private repos with no critical-path benefit here).
 #   Dormant activation scaffold and rollback notes:
 #   docs/adal/ci-optimization-implementation.md §2.
-# ── Expected critical path (warm cache) ───────────────────────────────────────
-#   backend:  ~35s  (venv hit 1s, ruff 1s, mypy hit 3s, pytest 27s)
-#   frontend: ~65s  (bun hit 2s, next hit 8s, sb hit 2s — E2E moved to its own job)
-#   e2e:      ~30s  (parallel to frontend's remaining steps; PW hit 12s, E2E chromium 15s)
-#   deploy:   ~35-40s (worker deploy parallel 25s, smoke parallel 12s, cached installs)
-#   Total = max(35, 65, e2e-parallel) + 35-40 ≈ 100-115s ≈ 1.7-1.9 min
+# R6 (Jul 13, 2026): measured controlled production runs, same commit
+#   attempt 1: backend 122s, frontend 100s, deploy 113s → 267s to deployed
+#   attempt 2: backend 131s, frontend 76s,  deploy 110s → 275s to deployed
+#   Warm evidence: Next build 29s→18s and smoke 26s→18s on attempt 2.
+#   The old ≤115s target is not achievable on the current self-hosted runner:
+#   backend tests alone take 69-73s and the deploy job takes 110-113s.
+#   Revised controlled target: ≤300s (5 min) from workflow creation to green deploy.
+#   E2E, Chromatic, Lighthouse, BrowserStack, and live E2E remain off this path.
+#   Evidence: docs/testing/issue-75-closure-evidence.md
 
 env:
   # DRY: single source of truth for the live frontend URL.
@@ -168,7 +171,7 @@ jobs:
 
       # Cache mypy incremental state. Hit: ~3s. Miss: ~12s.
       - name: Cache mypy
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: backend/.mypy_cache
           key: mypy-${{ runner.os }}-${{ hashFiles('backend/pyproject.toml') }}-${{ hashFiles('backend/app/**/*.py') }}
@@ -251,7 +254,7 @@ jobs:
         run: node scripts/validate.js
 
       - name: Cache Turborepo
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ${{ github.workspace }}/.turbo/cache
           key: turbo-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ github.sha }}
@@ -274,7 +277,7 @@ jobs:
       # Cache Next.js incremental compiler output (.next/cache).
       # Key: bun.lock + source files. Partial cache still helps.
       - name: Cache Next.js build
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ${{ github.workspace }}/frontend/.next/cache
           key: nextjs-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ hashFiles('frontend/src/**') }}
@@ -311,7 +314,7 @@ jobs:
           # END ADD
 
       - name: Upload frontend artifact for deploy
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: frontend-pages-${{ github.sha }}
           path: frontend/out
@@ -362,7 +365,7 @@ jobs:
         working-directory: .
 
       - name: Download frontend build artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: frontend-pages-${{ github.sha }}
           path: frontend/out
@@ -378,7 +381,7 @@ jobs:
       # actually in use — a real bug flagged in PR #74 review, fixed here.
       - name: Cache Playwright browsers (Chromium only)
         id: playwright-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ hashFiles('bun.lock') }}-${{ runner.os }}
@@ -413,7 +416,7 @@ jobs:
 
       - name: Upload Playwright report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report-${{ github.sha }}
           path: frontend/playwright-report/
@@ -462,7 +465,7 @@ jobs:
 
       - name: Cache Storybook static
         id: storybook-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: frontend/storybook-static
           key: storybook-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/src/**/*.stories.*', 'frontend/.storybook/**') }}
@@ -705,7 +708,7 @@ jobs:
           LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY || '' }}
 
       - name: Download frontend artifact
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: frontend-pages-${{ github.sha }}
           path: frontend/out
@@ -758,7 +761,7 @@ jobs:
 
       - name: Cache Playwright Chromium
         id: playwright-live-cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ hashFiles('bun.lock') }}-${{ runner.os }}
@@ -778,7 +781,7 @@ jobs:
 
       - name: Upload live Playwright report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-live-report-${{ github.sha }}
           path: frontend/playwright-live-report/
@@ -841,7 +844,7 @@ jobs:
 
       - name: Upload Lighthouse report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lighthouse-report-${{ github.sha }}
           path: |
@@ -937,7 +940,7 @@ jobs:
 
       - name: Upload BrowserStack report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: browserstack-report
           path: frontend/playwright-report/
@@ -980,7 +983,7 @@ jobs:
 
       - name: Upload evaluation report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: multilingual-eval-report
           path: docs/testing/multilingual-eval-report.md
