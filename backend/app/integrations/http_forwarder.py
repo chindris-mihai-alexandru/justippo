@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-Shared HTTP Background Forwarder
+Shared HTTP Forwarder
 
 Used by the Sentry, Datadog, Laminar, and Langfuse integrations to POST
 payloads asynchronously without blocking the request path. In Cloudflare
@@ -11,6 +11,8 @@ finishes.
 DRY principle: this module is the single place where httpx async POST +
 asyncio.create_task + Cloudflare waitUntil + no-loop fallback logic lives.
 Sentry, Datadog, Laminar, and Langfuse all import from here — zero duplication.
+Datadog's terminal SSE stage batch also uses the bounded ``post_now`` path so
+the payload completes before the stream's ``done`` event is emitted.
 """
 
 from __future__ import annotations
@@ -97,6 +99,28 @@ async def fire_and_forget(
         await post
     except Exception:  # noqa: BLE001 — best-effort, never raise
         logger.debug("Failed to schedule fire-and-forget POST to %s", url, exc_info=True)
+
+
+async def post_now(
+    url: str,
+    headers: dict[str, str],
+    content: bytes | str | dict[str, Any],
+    *,
+    timeout: float = 5.0,
+) -> None:
+    """Complete one bounded best-effort POST before returning."""
+    try:
+        import httpx
+    except ImportError:
+        logger.warning("httpx not available — cannot ship to %s", url)
+        return
+
+    if isinstance(content, dict):
+        import json
+
+        content = json.dumps(content, separators=(",", ":"))
+
+    await _post(url, headers, content, timeout, httpx)
 
 
 async def _post(

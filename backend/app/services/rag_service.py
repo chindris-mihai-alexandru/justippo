@@ -35,7 +35,7 @@ from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from typing import Any
 
-from app.integrations.datadog import build_search_stage_series, ship_metrics
+from app.integrations.datadog import build_search_stage_series, record_search_stage
 from app.integrations.laminar import observe
 from app.integrations.llm.answer_generation import (
     generate_answer as apertus_generate,
@@ -851,7 +851,7 @@ class HindsightRAGService:
                 duration_ms=(time.perf_counter() - recall_started) * 1000,
                 env=settings.APP_ENV,
             )
-            await ship_metrics(recall_metric)
+            await record_search_stage(recall_metric)
 
         results: list[dict[str, Any]] = []
         raw_results = getattr(response, "results", []) or []

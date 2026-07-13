@@ -38,9 +38,10 @@ from __future__ import annotations
 import logging
 import re
 import time
+from contextvars import ContextVar, Token
 from typing import Any
 
-from app.integrations.http_forwarder import fire_and_forget
+from app.integrations.http_forwarder import fire_and_forget, post_now
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +51,14 @@ _api_key: str | None = None
 _site: str = "us5.datadoghq.com"
 _metrics_url: str | None = None
 _enabled: bool = False
+
+# A mutable list is deliberately stored per request. asyncio task creation
+# copies the ContextVar while retaining the list identity, so Hindsight recall
+# running in the SSE child task and answer generation in the stream task append
+# to the same privacy-safe batch without any global cross-request state.
+_search_stage_batch: ContextVar[list[dict[str, Any]] | None] = ContextVar(
+    "datadog_search_stage_batch", default=None
+)
 
 # Regex for UUID normalization in route paths
 # Matches: 550e8400-e29b-41d4-a716-446655440000
@@ -213,6 +222,41 @@ def build_search_stage_series(
             }
         ]
     }
+
+
+def begin_search_stage_batch() -> Token[list[dict[str, Any]] | None]:
+    """Start collecting search-stage series for the current SSE request."""
+    return _search_stage_batch.set([])
+
+
+def reset_search_stage_batch(token: Token[list[dict[str, Any]] | None]) -> None:
+    """Restore the prior stage batch after an SSE request completes."""
+    _search_stage_batch.reset(token)
+
+
+async def record_search_stage(series: dict[str, Any]) -> None:
+    """Collect an SSE stage metric, or use background delivery outside SSE."""
+    batch = _search_stage_batch.get()
+    if batch is None:
+        await ship_metrics(series)
+        return
+
+    batch.extend(series.get("series", []))
+
+
+async def flush_search_stage_batch() -> None:
+    """Synchronously flush one combined stage payload before the SSE ``done`` event."""
+    batch = _search_stage_batch.get()
+    if not _enabled or not batch:
+        return
+
+    headers = {
+        "Content-Type": "application/json",
+        "DD-API-KEY": _api_key or "",
+    }
+    payload = {"series": list(batch)}
+    batch.clear()
+    await post_now(_metrics_url or "", headers, payload, timeout=5.0)
 
 
 # ── Fire-and-Forget Sender ───────────────────────────────────────────────────

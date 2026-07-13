@@ -421,7 +421,9 @@ class TestHindsightQuery:
 
         with (
             patch("app.services.rag_service.build_search_stage_series") as build_metric,
-            patch("app.services.rag_service.ship_metrics", new_callable=AsyncMock) as ship_metric,
+            patch(
+                "app.services.rag_service.record_search_stage", new_callable=AsyncMock
+            ) as record_metric,
         ):
             build_metric.return_value = {"series": []}
             await svc.query(q="private document query")
@@ -431,7 +433,7 @@ class TestHindsightQuery:
         assert metric_kwargs["outcome"] == "success"
         assert metric_kwargs["duration_ms"] >= 0
         assert "private document query" not in repr(metric_kwargs)
-        ship_metric.assert_awaited_once_with({"series": []})
+        record_metric.assert_awaited_once_with({"series": []})
 
     @pytest.mark.asyncio
     async def test_records_failed_recall_stage_metric(self) -> None:
@@ -440,14 +442,16 @@ class TestHindsightQuery:
 
         with (
             patch("app.services.rag_service.build_search_stage_series") as build_metric,
-            patch("app.services.rag_service.ship_metrics", new_callable=AsyncMock) as ship_metric,
+            patch(
+                "app.services.rag_service.record_search_stage", new_callable=AsyncMock
+            ) as record_metric,
             pytest.raises(RuntimeError, match="rate limited"),
         ):
             build_metric.return_value = {"series": []}
             await svc.query(q="private query")
 
         assert build_metric.call_args.kwargs["outcome"] == "error"
-        ship_metric.assert_awaited_once_with({"series": []})
+        record_metric.assert_awaited_once_with({"series": []})
 
     @pytest.mark.asyncio
     async def test_happy_path_returns_results(self) -> None:

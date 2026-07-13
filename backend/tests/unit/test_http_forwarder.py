@@ -82,3 +82,21 @@ async def test_local_runtime_keeps_detached_task_fallback() -> None:
         await http_forwarder.fire_and_forget("https://example.test", {}, "payload")
         await asyncio.sleep(0)
         post.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_post_now_awaits_compact_json_delivery() -> None:
+    with patch.object(http_forwarder, "_post", new=AsyncMock()) as post:
+        await http_forwarder.post_now(
+            "https://metrics.example.test",
+            {"Authorization": "test"},
+            {"series": [{"metric": "test"}]},
+            timeout=2.0,
+        )
+
+    post.assert_awaited_once()
+    url, headers, content, timeout, _ = post.await_args.args
+    assert url == "https://metrics.example.test"
+    assert headers == {"Authorization": "test"}
+    assert content == '{"series":[{"metric":"test"}]}'
+    assert timeout == 2.0

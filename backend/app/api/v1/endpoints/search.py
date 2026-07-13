@@ -27,7 +27,13 @@ from pydantic import BaseModel
 from app.core.config import settings
 from app.core.sse import sse_frame
 from app.db.d1_client import D1Client
-from app.integrations.datadog import build_search_stage_series, ship_metrics
+from app.integrations.datadog import (
+    begin_search_stage_batch,
+    build_search_stage_series,
+    flush_search_stage_batch,
+    record_search_stage,
+    reset_search_stage_batch,
+)
 from app.integrations.llm.answer_generation import generate_answer as apertus_generate
 from app.integrations.llm.answer_generation import generate_answer_stream
 from app.integrations.llm.answer_generation import is_enabled as apertus_enabled
@@ -58,7 +64,7 @@ class SearchResult(BaseModel):
 # ── Core SSE generator ─────────────────────────────────────────────────────────
 
 
-async def _sse_generator(
+async def _sse_events(
     q: str,
     top_k: int,
     rag: HindsightRAGService,
@@ -160,7 +166,7 @@ async def _sse_generator(
                     duration_ms=(time.perf_counter() - generation_started) * 1000,
                     env=settings.APP_ENV,
                 )
-                await ship_metrics(generation_metric)
+                await record_search_stage(generation_metric)
 
     except TimeoutError:
         logger.error("RAG query timed out after 90 seconds")
@@ -176,7 +182,27 @@ async def _sse_generator(
         yield sse_frame("error", {"message": str(exc)})
 
     if not disconnected:
+        # Stage timings are flushed as one bounded request before the client
+        # closes on `done`. This avoids relying on background work after the
+        # StreamingResponse lifecycle ends.
+        await flush_search_stage_batch()
         yield sse_frame("done", "[DONE]")
+
+
+async def _sse_generator(
+    q: str,
+    top_k: int,
+    rag: HindsightRAGService,
+    request: Request,
+    lang: str = "en",
+) -> AsyncGenerator[str, None]:
+    """Bind and clean up the request-local Datadog stage batch."""
+    batch_token = begin_search_stage_batch()
+    try:
+        async for frame in _sse_events(q=q, top_k=top_k, rag=rag, request=request, lang=lang):
+            yield frame
+    finally:
+        reset_search_stage_batch(batch_token)
 
 
 # ── SSE response factory ───────────────────────────────────────────────────────

@@ -161,6 +161,29 @@ class TestSseGeneratorHappyPath:
 
         assert frames == ["event: done\ndata: [DONE]\n\n"]
 
+    @pytest.mark.asyncio
+    async def test_flushes_stage_metrics_before_done(self) -> None:
+        rag = _fake_rag([])
+        request = _fake_request()
+        order: list[str] = []
+
+        async def flush() -> None:
+            order.append("flush")
+
+        with (
+            patch("app.api.v1.endpoints.search.settings") as mock_settings,
+            patch(
+                "app.api.v1.endpoints.search.flush_search_stage_batch",
+                new=AsyncMock(side_effect=flush),
+            ) as flush_metric,
+        ):
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            async for frame in _sse_generator(q="q", top_k=5, rag=rag, request=request):
+                order.append(frame.splitlines()[0])
+
+        flush_metric.assert_awaited_once()
+        assert order == ["flush", "event: done"]
+
 
 # ---------------------------------------------------------------------------
 # _sse_generator — upstream error propagation
@@ -454,8 +477,8 @@ class TestApertusAnswerGeneration:
             ) as mock_gen,
             patch("app.api.v1.endpoints.search.build_search_stage_series") as build_metric,
             patch(
-                "app.api.v1.endpoints.search.ship_metrics", new_callable=AsyncMock
-            ) as ship_metric,
+                "app.api.v1.endpoints.search.record_search_stage", new_callable=AsyncMock
+            ) as record_metric,
         ):
             mock_settings.SSE_CHUNK_DELAY_MS = 0
             mock_settings.APP_ENV = "test"
@@ -468,7 +491,7 @@ class TestApertusAnswerGeneration:
         assert metric_kwargs["outcome"] == "success"
         assert metric_kwargs["env"] == "test"
         assert "private query" not in repr(metric_kwargs)
-        ship_metric.assert_awaited_once_with({"series": []})
+        record_metric.assert_awaited_once_with({"series": []})
 
     @pytest.mark.asyncio
     async def test_answer_event_emitted_when_enabled(self) -> None:
