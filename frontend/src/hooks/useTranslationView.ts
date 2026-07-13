@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from "rea
 import { useTranslate } from "./useTranslate";
 import { useIsClient } from "./useIsClient";
 import {
+  TRANSLATION_ERROR_COPY,
   TRANSLATION_SAMPLE_FILENAME,
   TRANSLATION_SAMPLE_RESULT,
   TRANSLATION_SAMPLE_SOURCE_PAGES,
@@ -30,8 +31,7 @@ const EMPTY_DOCUMENT: DocumentData = {
   sourceLang: "en",
 };
 
-const FORCED_ERROR_MESSAGE =
-  "Translation could not be completed. Check your connection and try again.";
+const FORCED_ERROR_MESSAGE = TRANSLATION_ERROR_COPY.unavailable;
 
 function readDocumentData(isClient: boolean): DocumentData {
   if (!isClient || typeof window === "undefined") return EMPTY_DOCUMENT;
@@ -123,7 +123,9 @@ export function useTranslationView({
   const sourceLang = forcedState === "success" ? "de" : liveSourceLang;
   const resolvedTargetLang = forcedState === "success" ? "en" : targetLang;
   const resolvedResult =
-    forcedState === "success" ? (TRANSLATION_SAMPLE_RESULT as TranslateResponse) : result;
+    forcedState === "success"
+      ? (TRANSLATION_SAMPLE_RESULT as unknown as TranslateResponse)
+      : result;
   const resolvedError = forcedState === "error" ? FORCED_ERROR_MESSAGE : error;
   const resolvedTruncated =
     forcedState === "success"

@@ -2,12 +2,7 @@
 
 import { useMemo } from "react";
 import { useAuth } from "@/context/AuthContext";
-import {
-  CHAT_AUTH_PROMPT,
-  CHAT_DOCUMENT_CONTEXT,
-  CHAT_EMPTY_PROMPT,
-  CHAT_MESSAGES,
-} from "@/data/mockData";
+import { CHAT_AUTH_PROMPT, CHAT_EMPTY_PROMPT, CHAT_MESSAGES } from "@/data/mockData";
 
 export type ChatViewState = "loading" | "success" | "error" | "empty";
 
@@ -33,7 +28,6 @@ interface UseChatViewResult {
   readonly inputHint: string | null;
   readonly emptyText: string;
   readonly messages: readonly ChatMessage[];
-  readonly documents: readonly (typeof CHAT_DOCUMENT_CONTEXT)[number][];
   readonly errorMessage: string | null;
 }
 
@@ -54,7 +48,6 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
       emptyText: isAuthenticated
         ? "Ask a question about your uploaded documents or EU legal sources."
         : "Ask a question about EU regulations, directives, or cross-border legal requirements.",
-      documents: isAuthenticated ? CHAT_DOCUMENT_CONTEXT : [],
     };
 
     if (viewState === "loading") {

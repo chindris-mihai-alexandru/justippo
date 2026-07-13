@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { useDemo } from "@/context/DemoContext";
+import { useOfflineMode } from "@/context/OfflineModeContext";
 import type { SearchSSEEvent } from "@/lib/api-generated";
 import { useSearchSSE } from "./useSearchSSE";
 
@@ -24,15 +24,8 @@ const DEMO_STREAM_DELAY_MS = 300;
  * when sample-data mode is active (§1.5 — search always returns results offline).
  */
 export function useSearch(): SearchState {
-  const { isOfflineMode, isDemoMode, fallbackData } = useDemo();
-  const {
-    results: liveResults,
-    status: liveStatus,
-    error: liveError,
-    retry: retryLiveSearch,
-    search: runLiveSearch,
-    reset: resetLiveSearch,
-  } = useSearchSSE();
+  const { isOfflineMode, fallbackData } = useOfflineMode();
+  const live = useSearchSSE();
 
   const [demoResults, setDemoResults] = useState<SSEResult[]>([]);
   const [demoStatus, setDemoStatus] = useState<SearchStatus>("empty");
@@ -43,8 +36,7 @@ export function useSearch(): SearchState {
   const mountedRef = useRef(true);
 
   const fallbackResults = fallbackData?.search;
-  const useFallback =
-    (isOfflineMode || isDemoMode) && Array.isArray(fallbackResults) && fallbackResults.length > 0;
+  const useFallback = isOfflineMode && Array.isArray(fallbackResults) && fallbackResults.length > 0;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -92,7 +84,7 @@ export function useSearch(): SearchState {
           setDemoResults([]);
           setDemoError(null);
         } else {
-          runLiveSearch("");
+          live.search("");
         }
         return;
       }
@@ -102,9 +94,9 @@ export function useSearch(): SearchState {
         return;
       }
 
-      runLiveSearch(query);
+      live.search(query);
     },
-    [useFallback, clearStreamTimer, runFallbackSearch, runLiveSearch]
+    [useFallback, clearStreamTimer, runFallbackSearch, live]
   );
 
   const retry = useCallback(() => {
@@ -115,8 +107,8 @@ export function useSearch(): SearchState {
       return;
     }
 
-    retryLiveSearch();
-  }, [useFallback, runFallbackSearch, retryLiveSearch]);
+    live.retry();
+  }, [useFallback, runFallbackSearch, live]);
 
   const reset = useCallback(() => {
     queryRef.current = "";
@@ -127,8 +119,8 @@ export function useSearch(): SearchState {
       setDemoError(null);
       return;
     }
-    resetLiveSearch();
-  }, [useFallback, clearStreamTimer, resetLiveSearch]);
+    live.reset();
+  }, [useFallback, clearStreamTimer, live]);
 
   if (useFallback) {
     return {
@@ -142,11 +134,11 @@ export function useSearch(): SearchState {
   }
 
   return {
-    results: liveResults,
-    status: liveStatus,
-    error: liveError,
-    retry: retryLiveSearch,
+    results: live.results,
+    status: live.status,
+    error: live.error,
+    retry: live.retry,
     search,
-    reset: resetLiveSearch,
+    reset: live.reset,
   };
 }

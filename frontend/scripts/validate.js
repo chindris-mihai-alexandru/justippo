@@ -54,7 +54,10 @@ function relPath(file) {
 
 function isExempt(file) {
   const rel = relPath(file);
-  return EXEMPT_FILES.some((e) => rel.endsWith(e));
+  return (
+    EXEMPT_FILES.some((e) => rel.endsWith(e)) ||
+    rel.includes("lib/api-generated/gen/")
+  );
 }
 
 function getLineNumber(sourceFile, pos) {
@@ -185,6 +188,7 @@ const PLACEHOLDER_REGEX = /\b(foo|bar|baz)\b/i;
 const TODO_REGEX = /\b(TODO|FIXME)\b/;
 
 function checkNoPlaceholders(sourceFile, file) {
+  if (isExempt(file)) return;
   if (INFRA_KEEP.some((k) => file.endsWith(k))) return;
   function visit(node) {
     if (ts.isIdentifier(node)) {

@@ -21,8 +21,8 @@ export class LoginPage {
     this.formError = page.getByRole("alert");
     this.loadingState = page.getByLabel("Signing in");
 
-    this.navLoginBtn = page.getByRole("link", { name: "Sign in", exact: true });
-    this.navLogoutBtn = page.getByRole("button", { name: "Sign out", exact: true });
+    this.navLoginBtn = page.getByTestId("nav-btn-login");
+    this.navLogoutBtn = page.getByTestId("nav-btn-logout");
   }
 
   async goto() {

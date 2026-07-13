@@ -145,29 +145,6 @@ export const MOCK_ACTIVITY: readonly ActivityItem[] = [
   { id: "3", action: "Searched", document: "Aufenthaltstitel verlängern", time: "1 day ago" },
 ];
 
-export const DASHBOARD_STATS = [
-  { label: "Documents processed", value: "24" },
-  { label: "Languages", value: "3" },
-  { label: "Searches", value: "18" },
-] as const;
-
-export const DASHBOARD_DOCUMENTS = [
-  { id: "doc-1", name: "residence-permit.pdf", languagePair: "DE → EN", date: "12 Jul 2026" },
-  { id: "doc-2", name: "employment-contract.docx", languagePair: "FR → EN", date: "10 Jul 2026" },
-  { id: "doc-3", name: "gdpr-request.pdf", languagePair: "EN → DE", date: "8 Jul 2026" },
-] as const;
-
-export const RECENT_SEARCHES = [
-  { id: "search-1", query: "GDPR Germany", time: "35 minutes ago" },
-  { id: "search-2", query: "Residence permit extension", time: "Yesterday" },
-  { id: "search-3", query: "French employment notice period", time: "3 days ago" },
-] as const;
-
-export const CHAT_DOCUMENT_CONTEXT = [
-  { id: "doc-1", name: "residence-permit.pdf", language: "DE" },
-  { id: "doc-2", name: "employment-contract.docx", language: "FR" },
-] as const;
-
 export const PUBLIC_CORPUS_META = {
   title: "EU Public Document Corpus",
   description:
@@ -340,6 +317,12 @@ export const UPLOAD_GDPR_CONSENT_LABEL =
 
 export const TRANSLATION_SAMPLE_FILENAME = "residence-permit-application.pdf";
 
+export const TRANSLATION_ERROR_COPY = {
+  unavailable: "Translation could not be completed. Check your connection and try again.",
+} as const;
+
+export const TRANSLATION_TRUNCATION_NOTICE = "Preview limited to the first pages of this document.";
+
 export const TRANSLATION_SAMPLE_SOURCE_PAGES = [
   {
     page: 1,
@@ -479,6 +462,16 @@ export const SETTINGS_LANGUAGE_OPTIONS = [
 ] as const;
 
 export const OFFLINE_BANNER_MESSAGE = "You're viewing sample data.";
+
+export const DASHBOARD_STATUS_BADGES = {
+  online: "Online",
+  sample: "Sample data",
+  languages: "EN · DE · FR",
+} as const;
+
+export const DASHBOARD_ERROR_COPY = {
+  unavailable: "Unable to load dashboard data. Please try again.",
+} as const;
 
 export const NOT_FOUND_COPY = {
   title: "Page not found",

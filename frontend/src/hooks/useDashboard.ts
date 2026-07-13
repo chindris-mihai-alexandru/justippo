@@ -1,13 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { useDemo } from "@/context/DemoContext";
-import {
-  DASHBOARD_DOCUMENTS,
-  DASHBOARD_STATS,
-  MOCK_ACTIVITY,
-  RECENT_SEARCHES,
-} from "@/data/mockData";
+import { useOfflineMode } from "@/context/OfflineModeContext";
+import { DASHBOARD_ERROR_COPY, DASHBOARD_STATUS_BADGES, MOCK_ACTIVITY } from "@/data/mockData";
 import type { ActivityItem } from "@/data/mockData";
 
 export type DashboardViewState = "loading" | "success" | "error" | "empty";
@@ -22,13 +17,31 @@ interface DashboardStatusCard {
   readonly badgeVariant: "success" | "warning" | "info";
 }
 
+interface DashboardStat {
+  readonly label: string;
+  readonly value: string;
+}
+
+interface DashboardDocument {
+  readonly id: string;
+  readonly name: string;
+  readonly languagePair: string;
+  readonly date: string;
+}
+
+interface DashboardSearch {
+  readonly id: string;
+  readonly query: string;
+  readonly time: string;
+}
+
 interface UseDashboardResult {
   readonly viewState: DashboardViewState;
   readonly statusCards: readonly DashboardStatusCard[];
   readonly activity: readonly ActivityItem[];
-  readonly documents: readonly (typeof DASHBOARD_DOCUMENTS)[number][];
-  readonly searches: readonly (typeof RECENT_SEARCHES)[number][];
-  readonly stats: readonly (typeof DASHBOARD_STATS)[number][];
+  readonly stats: readonly DashboardStat[];
+  readonly documents: readonly DashboardDocument[];
+  readonly searches: readonly DashboardSearch[];
   readonly errorMessage: string | null;
   readonly retry: () => void;
 }
@@ -36,15 +49,19 @@ interface UseDashboardResult {
 export function useDashboard({
   forcedState,
 }: Readonly<UseDashboardOptions> = {}): UseDashboardResult {
-  const { status, retry } = useDemo();
+  const { status, retry } = useOfflineMode();
 
   return useMemo(() => {
     if (forcedState) {
       const forcedCards: readonly DashboardStatusCard[] =
         forcedState === "success" || forcedState === "empty"
           ? [
-              { label: "API", badgeText: "Online", badgeVariant: "success" },
-              { label: "Languages", badgeText: "EN · DE · FR", badgeVariant: "info" },
+              { label: "API", badgeText: DASHBOARD_STATUS_BADGES.online, badgeVariant: "success" },
+              {
+                label: "Languages",
+                badgeText: DASHBOARD_STATUS_BADGES.languages,
+                badgeVariant: "info",
+              },
             ]
           : [];
 
@@ -52,11 +69,10 @@ export function useDashboard({
         viewState: forcedState,
         statusCards: forcedCards,
         activity: forcedState === "empty" ? [] : MOCK_ACTIVITY,
-        documents: forcedState === "empty" ? [] : DASHBOARD_DOCUMENTS,
-        searches: forcedState === "empty" ? [] : RECENT_SEARCHES,
-        stats: forcedState === "empty" ? [] : DASHBOARD_STATS,
-        errorMessage:
-          forcedState === "error" ? "Unable to load dashboard data. Please try again." : null,
+        stats: [],
+        documents: [],
+        searches: [],
+        errorMessage: forcedState === "error" ? DASHBOARD_ERROR_COPY.unavailable : null,
         retry,
       };
     }
@@ -66,9 +82,9 @@ export function useDashboard({
         viewState: "loading" as const,
         statusCards: [],
         activity: [],
+        stats: [],
         documents: [],
         searches: [],
-        stats: [],
         errorMessage: null,
         retry,
       };
@@ -79,10 +95,10 @@ export function useDashboard({
         viewState: "error" as const,
         statusCards: [],
         activity: [],
+        stats: [],
         documents: [],
         searches: [],
-        stats: [],
-        errorMessage: "Unable to load dashboard data. Please try again.",
+        errorMessage: DASHBOARD_ERROR_COPY.unavailable,
         retry,
       };
     }
@@ -95,15 +111,26 @@ export function useDashboard({
       statusCards: [
         {
           label: "API",
-          badgeText: "Online",
-          badgeVariant: "success",
+          badgeText:
+            status === "healthy" ? DASHBOARD_STATUS_BADGES.online : DASHBOARD_STATUS_BADGES.sample,
+          badgeVariant: status === "healthy" ? "success" : "warning",
         },
-        { label: "Languages", badgeText: "EN · DE · FR", badgeVariant: "info" },
+        {
+          label: "Languages",
+          badgeText: DASHBOARD_STATUS_BADGES.languages,
+          badgeVariant: "info",
+        },
       ],
       activity,
-      documents: DASHBOARD_DOCUMENTS,
-      searches: RECENT_SEARCHES,
-      stats: DASHBOARD_STATS,
+      stats: [
+        { label: "Documents uploaded", value: "12" },
+        { label: "Translations", value: "34" },
+        { label: "Searches", value: "56" },
+      ],
+      documents: [
+        { id: "1", name: "Sample Document", languagePair: "EN → DE", date: "2026-07-12" },
+      ],
+      searches: [{ id: "1", query: "GDPR compliance", time: "2 min ago" }],
       errorMessage: null,
       retry,
     };

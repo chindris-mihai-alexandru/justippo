@@ -1,91 +1,46 @@
-import { test, expect } from "../fixtures/a11y";
+import { test } from "../fixtures/a11y";
+import { mockHealthyApi } from "../fixtures/health-mock";
+import { injectAuthSession } from "../fixtures/auth";
 
-test.describe("Accessibility (axe-core)", () => {
-  test("landing page has no critical accessibility violations", async ({
-    page,
-    assertNoViolations,
-  }) => {
-    await page.goto("/");
-    await assertNoViolations({ disabledRules: ["landmark-one-main", "region", "color-contrast"] });
+const PUBLIC_ROUTES = [
+  { name: "landing", path: "/" },
+  { name: "login", path: "/login" },
+  { name: "register", path: "/register" },
+  { name: "onboarding", path: "/onboarding" },
+  { name: "public corpus", path: "/public" },
+  { name: "search", path: "/search" },
+  { name: "chat", path: "/chat" },
+  { name: "viewer", path: "/viewer" },
+] as const;
+
+const AUTHENTICATED_ROUTES = [
+  { name: "upload", path: "/upload" },
+  { name: "translation", path: "/translation" },
+  { name: "dashboard", path: "/dashboard" },
+  { name: "settings", path: "/settings" },
+  { name: "compare", path: "/compare" },
+  { name: "exchange", path: "/exchange" },
+] as const;
+
+test.describe("Accessibility (axe-core WCAG 2.1 AA)", () => {
+  test.beforeEach(async ({ page }) => {
+    await mockHealthyApi(page);
   });
 
-  test("search page has no critical accessibility violations", async ({
-    page,
-    assertNoViolations,
-  }) => {
-    await page.goto("/search");
-    await assertNoViolations({ disabledRules: ["landmark-one-main", "region", "color-contrast"] });
-  });
+  for (const route of PUBLIC_ROUTES) {
+    test(`${route.name} has zero WCAG 2.1 AA violations`, async ({ page, assertNoViolations }) => {
+      await page.goto(route.path);
+      await page.waitForLoadState("networkidle");
+      await assertNoViolations();
+    });
+  }
 
-  test("upload page has no critical accessibility violations", async ({
-    page,
-    assertNoViolations,
-  }) => {
-    await page.goto("/upload");
-    await assertNoViolations({ disabledRules: ["landmark-one-main", "region"] });
-  });
-
-  test("translation page has no critical accessibility violations", async ({
-    page,
-    assertNoViolations,
-  }) => {
-    await page.goto("/translation");
-    await assertNoViolations({ disabledRules: ["landmark-one-main", "region"] });
-  });
-
-  test("viewer page has no critical accessibility violations", async ({
-    page,
-    assertNoViolations,
-  }) => {
-    await page.goto("/viewer");
-    await assertNoViolations({ disabledRules: ["landmark-one-main", "region"] });
-  });
-
-  test("dashboard page has no critical accessibility violations", async ({
-    page,
-    assertNoViolations,
-  }) => {
-    await page.goto("/dashboard");
-    await assertNoViolations({ disabledRules: ["landmark-one-main", "region"] });
-  });
-
-  test("settings page has no critical accessibility violations", async ({
-    page,
-    assertNoViolations,
-  }) => {
-    await page.goto("/settings");
-    await assertNoViolations({ disabledRules: ["landmark-one-main", "region"] });
-  });
-
-  test("compare page has no critical accessibility violations", async ({
-    page,
-    assertNoViolations,
-  }) => {
-    await page.goto("/compare");
-    await assertNoViolations({ disabledRules: ["landmark-one-main", "region"] });
-  });
-
-  test("chat page has no critical accessibility violations", async ({
-    page,
-    assertNoViolations,
-  }) => {
-    await page.goto("/chat");
-    await assertNoViolations({ disabledRules: ["landmark-one-main", "region"] });
-  });
-
-  test("exchange page has no critical accessibility violations", async ({
-    page,
-    assertNoViolations,
-  }) => {
-    await page.goto("/exchange");
-    await assertNoViolations({ disabledRules: ["landmark-one-main", "region"] });
-  });
-
-  test("login page has no critical accessibility violations", async ({
-    page,
-    assertNoViolations,
-  }) => {
-    await page.goto("/upload"); // Triggers login modal
-    await assertNoViolations({ disabledRules: ["landmark-one-main", "region"] });
-  });
+  for (const route of AUTHENTICATED_ROUTES) {
+    test(`${route.name} has zero WCAG 2.1 AA violations`, async ({ page, assertNoViolations }) => {
+      await injectAuthSession(page);
+      await page.goto(route.path);
+      await page.waitForLoadState("networkidle");
+      await assertNoViolations();
+    });
+  }
 });

@@ -18,16 +18,17 @@ interface SidebarProps {
 }
 
 const NAV_ITEMS = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/search", label: "Search", icon: Search },
-  { href: "/chat", label: "Chat", icon: MessageSquare },
-  { href: "/upload", label: "Upload", icon: Upload },
-  { href: "/compare", label: "Compare", icon: GitCompare },
+  { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
+  { href: "/search", label: "Search", icon: "search" },
+  { href: "/chat", label: "Chat", icon: "chat" },
+  { href: "/upload", label: "Upload", icon: "upload" },
+  { href: "/translation", label: "Translate", icon: "translate" },
+  { href: "/compare", label: "Compare", icon: "compare" },
 ] as const;
 
 const AUTH_ITEMS = [
-  { href: "/exchange", label: "Exchange", icon: Mail },
-  { href: "/settings", label: "Settings", icon: Settings },
+  { href: "/exchange", label: "Exchange", icon: "exchange" },
+  { href: "/settings", label: "Settings", icon: "settings" },
 ] as const;
 
 export function Sidebar({ isOpen, onClose }: Readonly<SidebarProps>) {
@@ -40,17 +41,25 @@ export function Sidebar({ isOpen, onClose }: Readonly<SidebarProps>) {
         className={`${styles.sidebar} ${isOpen ? styles.open : ""}`}
         aria-label="Sidebar navigation"
       >
-        <nav className={styles.nav}>
+        <nav className={styles.nav} aria-hidden={!isOpen}>
           {NAV_ITEMS.map((item) => (
-            <a key={item.href} href={item.href} className={styles.link}>
-              <item.icon size={18} aria-hidden="true" />
+            <a
+              key={item.href}
+              href={item.href}
+              className={styles.link}
+              tabIndex={isOpen ? undefined : -1}
+            >
               {item.label}
             </a>
           ))}
           {isAuthenticated &&
             AUTH_ITEMS.map((item) => (
-              <a key={item.href} href={item.href} className={styles.link}>
-                <item.icon size={18} aria-hidden="true" />
+              <a
+                key={item.href}
+                href={item.href}
+                className={styles.link}
+                tabIndex={isOpen ? undefined : -1}
+              >
                 {item.label}
               </a>
             ))}

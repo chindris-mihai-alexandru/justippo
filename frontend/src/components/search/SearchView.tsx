@@ -2,10 +2,9 @@
 
 import styles from "./SearchView.module.css";
 import { useSearchPage, type SearchPageState } from "@/hooks/useSearchPage";
-import { Button, Spinner, Badge } from "@/components/atoms";
+import { Button, Badge } from "@/components/atoms";
 import { Skeleton, SkeletonText } from "@/components/atoms";
-import { Bookmark, Clock, ExternalLink } from "lucide-react";
-import { RECENT_SEARCHES } from "@/data/mockData";
+import { ExternalLink } from "lucide-react";
 
 interface SearchViewProps {
   readonly className?: string;
@@ -19,7 +18,6 @@ export function SearchView({ className = "", forcedState }: Readonly<SearchViewP
     searchPlaceholder,
     emptyText,
     emptyHintSuffix,
-    isAuthenticated,
     results,
     error,
     retry,
@@ -61,95 +59,72 @@ export function SearchView({ className = "", forcedState }: Readonly<SearchViewP
   }
 
   return (
-    <div className={`${styles.workspace} ${className}`}>
-      {isAuthenticated && (
-        <aside className={styles.historyPanel} aria-label="Search history">
-          <h2>
-            <Clock size={18} aria-hidden="true" /> Search history
-          </h2>
-          <label className={styles.savedToggle}>
-            <input type="checkbox" />
-            <Bookmark size={16} aria-hidden="true" /> Saved only
-          </label>
-          <ul>
-            {RECENT_SEARCHES.map((item) => (
-              <li key={item.id}>
-                <a href={`/search?q=${encodeURIComponent(item.query)}`}>{item.query}</a>
-                <span>{item.time}</span>
+    <div className={`${styles.container} ${className}`}>
+      <div className={styles.header}>
+        <h1 className={styles.heading}>Search documents</h1>
+        <Badge variant="info" data-testid="search-corpus-badge">
+          {corpusLabel}
+        </Badge>
+      </div>
+
+      <form onSubmit={handleSubmit} className={styles.searchForm} role="search">
+        <input
+          id="search-input"
+          name="q"
+          type="search"
+          placeholder={searchPlaceholder}
+          aria-label="Search query"
+          className={styles.searchInput}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <Button type="submit" variant="primary">
+          Search
+        </Button>
+      </form>
+
+      {viewState === "empty" && (
+        <div className={styles.emptyState}>
+          <p className={styles.emptyText}>{emptyText}</p>
+          {emptyHintSuffix && (
+            <p className={styles.emptyHint}>
+              <a href="/login" className={styles.signInLink}>
+                Sign in
+              </a>{" "}
+              {emptyHintSuffix}
+            </p>
+          )}
+        </div>
+      )}
+
+      {viewState === "success" && results.length === 0 && (
+        <div className={styles.emptyState}>
+          <p className={styles.emptyText}>No results found. Try different keywords.</p>
+        </div>
+      )}
+
+      {viewState === "success" && results.length > 0 && (
+        <div data-testid="search-answer">
+          <ul
+            className={styles.resultsList}
+            aria-label="Search results"
+            data-testid="search-source-list"
+          >
+            {results.map((result) => (
+              <li key={result.id} className={styles.resultCard} data-testid="search-source-card">
+                <div className={styles.resultHeader}>
+                  <Badge variant="info">{result.type === "world" ? "DE" : result.type}</Badge>
+                  <Badge variant="success">{Math.max(70, 98 - result.rank * 4)}% confidence</Badge>
+                </div>
+                <p className={styles.resultText}>{result.text}</p>
+                <a href={`/viewer/${result.chunk_id}`} className={styles.citationLink}>
+                  View cited document <ExternalLink size={14} aria-hidden="true" />
+                </a>
               </li>
             ))}
           </ul>
-        </aside>
-      )}
-      <div className={styles.container}>
-        <div className={styles.header}>
-          <h1 className={styles.heading}>Search documents</h1>
-          <Badge variant="info" data-testid="search-corpus-badge">
-            {corpusLabel}
-          </Badge>
         </div>
-
-        <form onSubmit={handleSubmit} className={styles.searchForm} role="search">
-          <input
-            id="search-input"
-            name="q"
-            type="search"
-            placeholder={searchPlaceholder}
-            aria-label="Search query"
-            className={styles.searchInput}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <Button type="submit" variant="primary">
-            Search
-          </Button>
-        </form>
-
-        {viewState === "empty" && (
-          <div className={styles.emptyState}>
-            <p className={styles.emptyText}>{emptyText}</p>
-            {emptyHintSuffix && (
-              <p className={styles.emptyHint}>
-                <a href="/login" className={styles.signInLink}>
-                  Sign in
-                </a>{" "}
-                {emptyHintSuffix}
-              </p>
-            )}
-          </div>
-        )}
-
-        {viewState === "success" && results.length === 0 && (
-          <div className={styles.emptyState}>
-            <p className={styles.emptyText}>No results found. Try different keywords.</p>
-          </div>
-        )}
-
-        {viewState === "success" && results.length > 0 && (
-          <div data-testid="search-answer">
-            <ul
-              className={styles.resultsList}
-              aria-label="Search results"
-              data-testid="search-source-list"
-            >
-              {results.map((result) => (
-                <li key={result.id} className={styles.resultCard} data-testid="search-source-card">
-                  <div className={styles.resultHeader}>
-                    <Badge variant="info">{result.type === "world" ? "DE" : result.type}</Badge>
-                    <Badge variant="success">
-                      {Math.max(70, 98 - result.rank * 4)}% confidence
-                    </Badge>
-                  </div>
-                  <p className={styles.resultText}>{result.text}</p>
-                  <a href={`/viewer/${result.chunk_id}`} className={styles.citationLink}>
-                    View cited document <ExternalLink size={14} aria-hidden="true" />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 }

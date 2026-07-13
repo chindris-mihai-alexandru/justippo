@@ -74,6 +74,45 @@
   text-decoration: underline;
 }
 
+.sampleBanner {
+  padding: var(--stitch-spacing-sm) var(--stitch-spacing-md);
+  background-color: var(--stitch-surface-container);
+  border: 1px solid var(--stitch-outline-variant);
+  color: var(--stitch-on-surface-variant);
+  border-radius: var(--stitch-radius-xl);
+  font-size: var(--stitch-text-sm);
+  margin-bottom: var(--stitch-spacing-lg);
+}
+
+.sampleBanner {
+  padding: var(--stitch-spacing-sm) var(--stitch-spacing-md);
+  background-color: var(--stitch-surface-container);
+  border: 1px solid var(--stitch-outline-variant);
+  color: var(--stitch-on-surface-variant);
+  border-radius: var(--stitch-radius-xl);
+  font-size: var(--stitch-text-sm);
+  margin-bottom: var(--stitch-spacing-lg);
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--stitch-spacing-md);
+  padding: var(--stitch-spacing-xl);
+  text-align: center;
+}
+
+.emptyAction {
+  color: var(--stitch-primary);
+  font-weight: var(--stitch-weight-semibold);
+  text-decoration: none;
+}
+
+.emptyAction:hover {
+  text-decoration: underline;
+}
+
 .loadingState {
   padding: var(--stitch-spacing-xl) 0;
 }

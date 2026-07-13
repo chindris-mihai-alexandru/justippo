@@ -1,3 +1,4 @@
+import { TRANSLATION_TRUNCATION_NOTICE } from "@/data/mockData";
 import styles from "./DocumentViewer.module.css";
 import type { ChangeEvent } from "react";
 import { Button, Badge, Skeleton, SkeletonText } from "@/components/atoms";
@@ -127,7 +128,7 @@ export function DocumentViewer({
 
         {isTruncated && (
           <div className={styles.truncationBanner} data-testid="truncated-banner" role="status">
-            Preview limited to the first pages of this document.
+            {TRANSLATION_TRUNCATION_NOTICE}
           </div>
         )}
 
