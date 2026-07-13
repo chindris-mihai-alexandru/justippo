@@ -131,4 +131,11 @@ Every monitoring tool follows the same graceful-degradation pattern:
 | Laminar | `LMNR_ENABLED` is `False` or `LMNR_PROJECT_API_KEY` is empty |
 | Langfuse | `LANGFUSE_ENABLED` is `False` or `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` is empty |
 
+Backend observability posts are registered with the current Cloudflare
+invocation's `ctx.waitUntil()` through the shared `http_forwarder.py`. This
+keeps Datadog, Sentry, Laminar, and Langfuse delivery alive after the response
+without adding third-party network latency to the user request. Local runtimes
+retain the detached `asyncio` task fallback. See the
+[Cloudflare Context API](https://developers.cloudflare.com/workers/runtime-apis/context/).
+
 When the condition is met, ALL monitoring code is a transparent no-op — no errors, no warnings, no side effects.

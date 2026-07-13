@@ -97,4 +97,21 @@ class Default(WorkerEntrypoint):
             starlette.datastructures.UploadFile.spool_max_size = 100 * 1024 * 1024  # type: ignore[attr-defined]
 
             _asgi_app = fastapi_app
-        return await asgi.fetch(_asgi_app, request, self.env)
+
+        # Bind this invocation's execution context so deeply nested monitoring
+        # integrations can register background HTTP posts with ctx.waitUntil().
+        # ContextVar isolation prevents concurrent requests in one isolate from
+        # sharing callbacks. The synthetic app namespace injection above is
+        # intentionally unchanged.
+        from app.integrations.http_forwarder import (  # noqa: PLC0415
+            bind_wait_until,
+            reset_wait_until,
+        )
+
+        execution_ctx = getattr(self, "ctx", None) or ctx
+        wait_until = getattr(execution_ctx, "waitUntil", None)
+        wait_until_token = bind_wait_until(wait_until if callable(wait_until) else None)
+        try:
+            return await asgi.fetch(_asgi_app, request, self.env)
+        finally:
+            reset_wait_until(wait_until_token)
