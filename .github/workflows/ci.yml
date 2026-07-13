@@ -155,7 +155,7 @@ jobs:
       # glob match on it is a no-op today, but the key stays correct/DRY if the
       # lockfile policy ever changes without needing another edit here.
       - name: Set up uv + Python 3.12
-        uses: astral-sh/setup-uv@v4
+        uses: astral-sh/setup-uv@v8.1.0
         with:
           enable-cache: true
           cache-dependency-glob: |
@@ -602,7 +602,7 @@ jobs:
       # Cache key widened to match backend job (pyproject.toml + uv.lock) — see
       # R5 note on backend job's uv step for why uv.lock is currently a no-op glob.
       - name: Set up uv
-        uses: astral-sh/setup-uv@v4
+        uses: astral-sh/setup-uv@v8.1.0
         with:
           enable-cache: true
           cache-dependency-glob: |
@@ -963,7 +963,7 @@ jobs:
       - uses: actions/checkout@v6
 
       - name: Set up uv + Python 3.12
-        uses: astral-sh/setup-uv@v4
+        uses: astral-sh/setup-uv@v8.1.0
         with:
           enable-cache: true
           cache-dependency-glob: "backend/pyproject.toml"

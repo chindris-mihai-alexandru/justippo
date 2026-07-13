@@ -70,9 +70,10 @@ recorded separately once the project dashboards are open in the in-app browser.
   frontend deployment, smoke checks, and live E2E.
 - There is no unsafe automatic rollback after a partial Cloudflare deployment. Recovery is an explicit
   rerun of the last known-good main commit, preserving auditable deployment history.
-- The runner reports version 2.335.1, above the Node 24 action minimum. The final evidence change
-  upgrades `actions/cache` to v5, `upload-artifact` to v7, and `download-artifact` to v8 to remove
-  the Node 20 deprecation annotations observed during the controlled runs.
+- The runner reports version 2.335.1, above the Node 24 action minimum. The final evidence changes
+  upgrade `actions/cache` to v5, `upload-artifact` to v7, `download-artifact` to v8, and
+  `astral-sh/setup-uv` to v8.1.0 to remove the Node 20 deprecation annotations observed during the
+  controlled and final production runs.
 
 ## Deviations from plan
 
