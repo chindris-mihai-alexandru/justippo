@@ -3,6 +3,7 @@
 import styles from "./NavigationBar.module.css";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/atoms";
+import { Menu, User } from "lucide-react";
 
 interface NavigationBarProps {
   readonly onMenuToggle?: () => void;

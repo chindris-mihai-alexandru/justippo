@@ -3,6 +3,7 @@
 import styles from "./DashboardView.module.css";
 import { useDashboard, type DashboardViewState } from "@/hooks/useDashboard";
 import { Badge, Button, Skeleton, SkeletonCard } from "@/components/atoms";
+import { FileText, Mail, Search, Upload } from "lucide-react";
 
 interface DashboardViewProps {
   readonly className?: string;
