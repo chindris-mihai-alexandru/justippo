@@ -8,6 +8,7 @@
  */
 
 import {
+  createRoomApiV1ExchangeRoomsPost,
   getDocumentApiV1DocumentsDocumentIdGet,
   getTranslationStatusApiV1TranslateStatusJobIdGet,
   healthCheckApiV1HealthGet,
@@ -103,6 +104,10 @@ export interface SearchSSEDone {
   readonly done: true;
 }
 
+export interface CreateExchangeRoomResponse {
+  readonly room_id: string;
+}
+
 /** Static offline payload shape — not part of the OpenAPI spec */
 export interface DemoFallbackData {
   readonly fallbackMode: boolean;
@@ -187,6 +192,24 @@ export async function searchDocuments(
     },
   });
   return assertOk(result, "Search failed");
+}
+
+export async function createExchangeRoom(
+  participants: readonly string[],
+  headers?: Record<string, string>
+): Promise<CreateExchangeRoomResponse> {
+  const result = await createRoomApiV1ExchangeRoomsPost({
+    body: { participants: [...participants] },
+    headers: {
+      ...mergeHeaders(headers),
+      "Content-Type": "application/json",
+    },
+  });
+  const data = assertOk(result, "Room creation failed");
+  if (typeof data.room_id !== "string" || !data.room_id) {
+    throw new Error("Room creation failed: response did not include a room ID");
+  }
+  return { room_id: data.room_id };
 }
 
 /**

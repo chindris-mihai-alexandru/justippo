@@ -385,6 +385,20 @@ export const COMPARE_SAMPLE_BLOCKS = [
 ];
 
 export const EXCHANGE_ROOM_NAME_PLACEHOLDER = "e.g. Residence permit review";
+export const EXCHANGE_PARTICIPANT_PLACEHOLDER = "@name:organisation.eu";
+
+export const EXCHANGE_ERROR_COPY = {
+  unavailable: "Unable to create the exchange room. Check your connection and try again.",
+  roomNameRequired: "Enter a room name to continue.",
+  participantRequired: "Enter a participant ID to continue.",
+  participantInvalid: "Use a participant ID in the format @name:organisation.eu.",
+} as const;
+
+export interface ExchangeParticipant {
+  readonly id: string;
+  readonly name: string;
+  readonly role: string;
+}
 
 export const EXCHANGE_SAMPLE_ROOM = {
   id: "room-eu-2024-0891",
@@ -396,10 +410,8 @@ export const EXCHANGE_SAMPLE_ROOM = {
   participants: [
     { id: "p1", name: "Mihai C.", role: "Owner" },
     { id: "p2", name: "Ahmed H.", role: "Member" },
-  ],
+  ] satisfies readonly ExchangeParticipant[],
 } as const;
-
-export type ExchangeParticipant = (typeof EXCHANGE_SAMPLE_ROOM.participants)[number];
 
 export const SETTINGS_SECTIONS = [
   { id: "profile", label: "Profile & security", icon: "User" as const },
