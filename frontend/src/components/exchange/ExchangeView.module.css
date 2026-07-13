@@ -40,6 +40,13 @@
   text-align: left;
 }
 
+.validationError {
+  margin: 0;
+  color: var(--color-error);
+  font-size: var(--text-label-sm);
+  line-height: var(--leading-label-sm);
+}
+
 .roomHeader {
   display: flex;
   align-items: flex-start;

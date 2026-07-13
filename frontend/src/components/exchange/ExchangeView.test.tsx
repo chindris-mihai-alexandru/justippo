@@ -7,6 +7,7 @@ describe("ExchangeView", () => {
     render(<ExchangeView forcedState="empty" />);
     expect(screen.getByText("Document exchange")).toBeDefined();
     expect(screen.getByTestId("exchange-create")).toBeDefined();
+    expect(screen.getByTestId("exchange-participant-input")).toBeDefined();
   });
 
   it("renders success state with room details", () => {

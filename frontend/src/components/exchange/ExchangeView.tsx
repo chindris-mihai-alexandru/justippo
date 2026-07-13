@@ -125,6 +125,25 @@ export function ExchangeView({ className = "", forcedState }: Readonly<ExchangeV
             placeholder={exchange.roomNamePlaceholder}
             onChange={(event) => exchange.setRoomName(event.target.value)}
           />
+          <label className={styles.fieldLabel} htmlFor="exchange-participant-id">
+            Participant ID
+          </label>
+          <Input
+            id="exchange-participant-id"
+            data-testid="exchange-participant-input"
+            value={exchange.participantId}
+            placeholder={exchange.participantPlaceholder}
+            onChange={(event) => exchange.setParticipantId(event.target.value)}
+          />
+          {exchange.error && (
+            <p
+              className={styles.validationError}
+              role="alert"
+              data-testid="exchange-validation-error"
+            >
+              {exchange.error}
+            </p>
+          )}
           <Button
             variant="primary"
             type="submit"

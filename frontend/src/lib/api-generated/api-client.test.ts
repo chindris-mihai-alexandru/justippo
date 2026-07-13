@@ -3,11 +3,13 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 const mockUpload = vi.fn();
 const mockTranslate = vi.fn();
 const mockHealth = vi.fn();
+const mockCreateRoom = vi.fn();
 
 vi.mock("./gen/sdk.gen", () => ({
   uploadDocumentApiV1DocumentsPost: (...args: unknown[]) => mockUpload(...args),
   translateDocumentApiV1TranslatePost: (...args: unknown[]) => mockTranslate(...args),
   healthCheckApiV1HealthGet: (...args: unknown[]) => mockHealth(...args),
+  createRoomApiV1ExchangeRoomsPost: (...args: unknown[]) => mockCreateRoom(...args),
   getDocumentApiV1DocumentsDocumentIdGet: vi.fn(),
   getTranslationStatusApiV1TranslateStatusJobIdGet: vi.fn(),
   searchDocumentsApiV1SearchPost: vi.fn(),
@@ -16,7 +18,13 @@ vi.mock("./gen/sdk.gen", () => ({
   listSupportedLanguagesApiV1TranslateLanguagesGet: vi.fn(),
 }));
 
-import { GDPR_HEADERS, uploadDocument, translateDocument, checkHealth } from "./index";
+import {
+  GDPR_HEADERS,
+  uploadDocument,
+  translateDocument,
+  checkHealth,
+  createExchangeRoom,
+} from "./index";
 
 describe("api-generated facade", () => {
   beforeEach(() => {
@@ -88,5 +96,22 @@ describe("api-generated facade", () => {
     });
 
     await expect(checkHealth()).resolves.toEqual(payload);
+  });
+
+  it("createExchangeRoom sends participants with GDPR consent", async () => {
+    mockCreateRoom.mockResolvedValue({
+      data: { room_id: "!permit:evidence.eu" },
+      response: { ok: true, status: 200 },
+    });
+
+    await expect(createExchangeRoom(["@reviewer:evidence.eu"])).resolves.toEqual({
+      room_id: "!permit:evidence.eu",
+    });
+    expect(mockCreateRoom).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: { participants: ["@reviewer:evidence.eu"] },
+        headers: expect.objectContaining(GDPR_HEADERS),
+      })
+    );
   });
 });
