@@ -1,8 +1,9 @@
 # Issue #75 Remaining Work Handoff
 
 **Prepared:** 2026-07-13  
-**Current main commit:** `db42d448cafad49bbbece55c427bbecc04c12580`  
-**Latest production CI run:** [29234540482](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/runs/29234540482)  
+**Current audited main commit:** `9d13c58cb53bbc605520a417b7b4cb31ead58215`
+
+**Latest production deployment:** [29254575276](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/runs/29254575276)
 **Completed evidence:** [Issue #75 closure evidence](issue-75-closure-evidence.md)
 
 ## Current status
@@ -11,8 +12,10 @@ The implementation and required production path are complete. The latest main wo
 successfully: backend, frontend, 44 Chromium tests, Cloudflare deployment, BrowserStack, and the
 no-interception production login → upload/OCR → translation → SSE search suite passed.
 
-Do not reopen completed CI implementation work unless a regression is found. The remaining work is
-evidence capture, one performance re-baseline, and final issue administration.
+Do not reopen completed CI implementation work unless a regression is found. The remaining Issue #75
+work is authenticated observability evidence capture and final issue administration. Hindsight
+performance remediation is owned separately by
+[#166](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/166).
 
 ## Required before closing Issue #75
 
@@ -31,6 +34,11 @@ evidence capture, one performance re-baseline, and final issue administration.
 ### 2. Capture current Sentry error status
 
 - Sign in to the EvidenceEU Sentry organization and open the production project.
+- Open **Issues**, filter to `environment:production` and unresolved/current issues, and record the
+  result count. Open an issue's **Events** view for captured event details and stack traces; use
+  **Logs** only if log ingestion is enabled for the organization.
+- The production organization and project slugs are injected through the `SENTRY_ORG` and
+  `SENTRY_PROJECT` GitHub secrets and are intentionally not recoverable from repository content.
 - Select the production environment and the same evidence window where practical.
 - Capture the unresolved/current error count and issue status; do not claim zero errors if the
   dashboard is filtered to an empty or incorrect environment.
@@ -39,38 +47,26 @@ evidence capture, one performance re-baseline, and final issue administration.
 - Triage any current production error before closing the issue, or document its owner and why it is
   explicitly accepted.
 
-### 3. Remediate and revalidate live Hindsight performance
+## Separately tracked NFR remediation
 
 Production Hindsight retrieval is functional, and bounded `Retry-After`-aware retry is deployed.
 The post-fix 2026-07-13 10-VU run recorded full-stream p95 of 10.037s, missing NFR-01. The post-fix
 50-VU run recorded 31.33% errors, missing NFR-02; every failure remained a Hindsight Cloud HTTP 429.
 The older 50-user baseline measured the stub path and must not be presented as real-RAG latency or
-capacity evidence.
+capacity evidence. Issue #166 owns the provider-capacity decision, stage-level profiling, remediation,
+and controlled reruns. Separating that work does not convert either failed NFR into a pass.
 
 - Request managed-service capacity or change the hosting plan; application retry improved the error
   rate from 39.27% to 31.33% but cannot satisfy the <1% target.
 - Profile Hindsight recall and Apertus answer generation separately before revising the latency target
   or retrieval budget.
 
-## Non-blocking follow-up discovered in the final run
+## Resolved follow-up
 
-### Lighthouse execution failure
-
-The overall workflow succeeded because Lighthouse is informational, but job `86767043818` in run
-`29234540482` failed during `Run Lighthouse against deployed frontend` before score reporting. The
-previous archived report remains available as artifact `8272258681` from run `29232406391`
-(performance 77, accessibility 100, FCP 1.8 s, LCP 6.1 s; expires 2026-10-11).
-
-Investigate with:
-
-```bash
-gh run view 29234540482 --job 86767043818 --log-failed
-```
-
-Classify the failure as runner/browser infrastructure, network availability, or application audit
-failure. Re-run only the affected workflow when possible. If a new report is produced, archive it
-and update the evidence file. Performance below the configured target remains non-blocking but must
-be reported accurately.
+The informational Lighthouse runner cleanup was completed in
+[#161](https://github.com/chindris-mihai-alexandru/evidence-eu/pull/161). The previously archived report
+remains available as artifact `8272258681` from run `29232406391` (performance 77, accessibility 100,
+FCP 1.8 s, LCP 6.1 s; expires 2026-10-11).
 
 ## Known warnings that require a separate decision
 
@@ -87,9 +83,9 @@ be reported accurately.
 - [ ] Datadog RUM p95 screenshot archived and linked.
 - [ ] Sentry production error-status screenshot archived and linked.
 - [ ] Any current Sentry errors triaged or explicitly accepted with an owner.
-- [ ] Live Hindsight 50-user performance baseline recorded, or tracked as a separate named NFR task.
-- [ ] Latest Lighthouse failure classified and evidence updated if a new report is available.
-- [ ] `issue-75-closure-evidence.md` contains final links and no deferred-evidence wording.
+- [x] Live Hindsight baseline recorded and remaining remediation tracked by Issue #166.
+- [x] Lighthouse runner cleanup completed by PR #161.
+- [ ] `issue-75-closure-evidence.md` contains final authenticated links and no placeholder evidence language.
 - [ ] Issue #75's last evidence checkbox is checked.
 - [ ] A closing comment links the production run, static/live Playwright artifacts, Datadog capture,
   Sentry capture, and performance report.
@@ -108,7 +104,8 @@ rollback procedure documented in `issue-75-closure-evidence.md`.
 
 ## Deviations from plan
 
-- Authenticated Datadog and Sentry captures were not available to the original implementer, so this
-  document provides reproducible capture criteria instead of inventing dashboard results.
-- The final production run exposed an informational Lighthouse execution failure after all required
-  deployment and Playwright paths passed; it is recorded as follow-up rather than silently omitted.
+- Authenticated Datadog and Sentry captures are not available in the current browser session, so they
+  remain explicit, unverified closure prerequisites instead of being represented as completed.
+- Hindsight remediation moved to Issue #166 after the valid production baseline isolated provider
+  capacity and latency as NFR work independent of the completed CI/CD implementation.
+- PR #161 resolved the informational Lighthouse runner cleanup.

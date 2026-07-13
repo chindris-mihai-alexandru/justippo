@@ -85,8 +85,8 @@ time was 8.185s. This verifies functionality but is not percentile evidence.
 
 | Finding | Severity | Next action |
 |---------|----------|-------------|
-| Post-fix 10-VU full-stream p95 is 10.037s | High | Profile Hindsight recall separately from answer generation before changing retrieval quality or the NFR |
-| Post-fix 50-VU error rate is 31.33%; all failures remain Hindsight 429s | High | Request provider capacity or move to the documented self-hosting option |
+| Post-fix 10-VU full-stream p95 is 10.037s | High | Issue [#166](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/166): profile Hindsight recall separately from answer generation before changing retrieval quality or the NFR |
+| Post-fix 50-VU error rate is 31.33%; all failures remain Hindsight 429s | High | Issue [#166](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/166): request provider capacity or move to the documented self-hosting option |
 | Historical 0% error result used a stub | High | Label it transport-only everywhere |
 | Legal queries dominate the slow tail | Medium | Use category percentiles during stage-level profiling |
 
@@ -108,9 +108,9 @@ uv run --with locust locust -f tests/benchmark/locustfile.py \
 
 The production live-RAG path is functional but currently meets neither performance NFR after the
 application retry fix. NFR-01 fails at normal load with 10.037s full-stream p95. NFR-02 fails at
-capacity with 31.33% errors, all still diagnosed as Hindsight Cloud rate limiting. Issue #75 should
-remain open: persistent 429s are an explicit provider-capacity dependency, and the latency failure
-needs stage-level profiling rather than a cold-start exclusion.
+capacity with 31.33% errors, all still diagnosed as Hindsight Cloud rate limiting. Issue #166 owns
+the provider-capacity and stage-level profiling remediation. Issue #75 remains open for authenticated
+Datadog and Sentry evidence and final evidence administration.
 
 ## Deviations from plan
 
@@ -118,4 +118,5 @@ needs stage-level profiling rather than a cold-start exclusion.
   upstream error payload and a short diagnostic rerun was added.
 - The first merged retry workflow skipped deployment because its gate required both path-filtered
   jobs to succeed; PR #164 corrected the gate before the post-fix runs.
-- Datadog evidence remains deferred because the team invitation is still pending.
+- Datadog evidence remains unverified because the team invitation is still pending; no dashboard
+  percentile is claimed in this report.

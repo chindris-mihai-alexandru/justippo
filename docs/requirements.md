@@ -121,8 +121,8 @@ The following acceptance criteria define "accurate enough" for DE/FR translation
 
 | ID | Requirement | Priority | ISO 25010:2023 | GitHub Issue | Test |
 |----|-------------|----------|----------------|-------------|------|
-| NFR-01 | The system shall respond to RAG queries with a p95 latency of ≤ 5 seconds under normal load (≤ 10 concurrent users) | High | Performance Efficiency — Time behaviour | #8, #16 | tests/benchmark/locustfile.py, tests/benchmark/k6_search.js |
-| NFR-02 | The system shall handle 50 concurrent users without error rates exceeding 1% | Medium | Performance Efficiency — Capacity | #28 | tests/benchmark/locustfile.py |
+| NFR-01 | The system shall respond to RAG queries with a p95 latency of ≤ 5 seconds under normal load (≤ 10 concurrent users) | High | Performance Efficiency — Time behaviour | #8, #16, #166 | tests/benchmark/locustfile.py, tests/benchmark/k6_search.js |
+| NFR-02 | The system shall handle 50 concurrent users without error rates exceeding 1% | Medium | Performance Efficiency — Capacity | #28, #166 | tests/benchmark/locustfile.py |
 | NFR-03 | All LLM API calls shall be routed through Cloudflare AI Gateway for cost control, caching, and audit logging | High | Security — Auditability | #6 | CI REM-8 grep check (ci.yml) |
 | NFR-04 | No user-uploaded document content shall be persisted server-side after processing is complete (ephemeral processing) | High | Security — Confidentiality | #26 | #26 (GDPR review) |
 | NFR-05 | The system shall comply with GDPR Article 5 data minimisation principles — no PII stored beyond session | High | Security — Privacy | #26 | backend/app/core/middleware.py GDPRConsentMiddleware |
@@ -146,11 +146,11 @@ The following acceptance criteria define "accurate enough" for DE/FR translation
 - RAG SSE latency: `tests/benchmark/locustfile.py` and `tests/benchmark/k6_search.js` — load test infrastructure exists.
 - Pyodide constraint: Cloudflare Python Worker cold start adds 2–5s to the first request (V8 isolate + Pyodide/WASM init). Cold-start latency is excluded from steady-state p95 measurement and tracked separately via `DemoWarmupMiddleware`.
 - **Production load run (2026-07-10, 50 VUs, 60s, 1,842 requests):** TTFB p50 29ms, p95 81ms; p99 6.5s (cold-start isolate spin-up). Full report: `docs/testing/performance-report.md`.
-- ❌ **Live-RAG post-fix result (2026-07-13):** after bounded Hindsight 429 retry was deployed, 10 VUs for 60s completed 103 streams with 0 errors, but full-stream p95 was **10.037s** (TTFB p95 9.482s), above the ≤5s target. The pre-fix full-stream p95 was 11.486s. Stage-level profiling is required before changing retrieval quality or the NFR.
+- ❌ **Live-RAG post-fix result (2026-07-13):** after bounded Hindsight 429 retry was deployed, 10 VUs for 60s completed 103 streams with 0 errors, but full-stream p95 was **10.037s** (TTFB p95 9.482s), above the ≤5s target. The pre-fix full-stream p95 was 11.486s. Issue #166 owns stage-level profiling and remediation.
 
 **NFR-02 — 50 concurrent users, <1% error rate**
 - Pyodide constraint: Cloudflare Worker isolate model limits per-request CPU to 50ms JavaScript execution. Python Workers have a separate WASM CPU budget. Concurrency is horizontal (multiple isolates), not threaded.
-- ❌ **Live-RAG post-fix result (2026-07-13):** `locust -u 50 -r 5 --run-time 60s` against the production proxy → **466 completed streams, 146 failures (31.33%)**. Retry improved the pre-fix 39.27% rate, but every post-fix failure remained a Hindsight HTTP 429. Meeting the <1% target requires provider capacity or a hosting change. Full report: `docs/testing/performance-report.md`.
+- ❌ **Live-RAG post-fix result (2026-07-13):** `locust -u 50 -r 5 --run-time 60s` against the production proxy → **466 completed streams, 146 failures (31.33%)**. Retry improved the pre-fix 39.27% rate, but every post-fix failure remained a Hindsight HTTP 429. Issue #166 owns the required provider-capacity or hosting change. Full report: `docs/testing/performance-report.md`.
 - Historical caveat: the 2026-07-10 0% result validates only the edge/SSE transport because RAG was serving the stub path. It is superseded by the live-RAG result for the capacity requirement.
 
 **NFR-03 — All LLM calls via AI Gateway**
