@@ -4,7 +4,23 @@ import pytest
 from fastapi import Request, Response
 
 from app.core.middleware import DatadogMetricsMiddleware
-from app.integrations.datadog import build_search_stage_series
+from app.integrations.datadog import build_metric_series, build_search_stage_series
+
+
+def test_request_metrics_use_datadog_v1_point_tuples():
+    payload = build_metric_series(
+        route="/api/v1/health/",
+        method="GET",
+        status=200,
+        duration_ms=42.5,
+        env="production",
+    )
+
+    duration, count = payload["series"]
+    assert duration["points"][0][1] == 42.5
+    assert count["points"][0][1] == 1
+    assert all(isinstance(metric["points"][0], list) for metric in payload["series"])
+    assert all(len(metric["points"][0]) == 2 for metric in payload["series"])
 
 
 def test_search_stage_metric_contains_only_fixed_privacy_safe_tags():
@@ -17,7 +33,8 @@ def test_search_stage_metric_contains_only_fixed_privacy_safe_tags():
 
     metric = payload["series"][0]
     assert metric["metric"] == "evidence_eu.search.stage.duration"
-    assert metric["points"][0]["value"] == 123.4
+    assert metric["points"][0][1] == 123.4
+    assert len(metric["points"][0]) == 2
     assert metric["tags"] == [
         "stage:hindsight_recall",
         "outcome:success",

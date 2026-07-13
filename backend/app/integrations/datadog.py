@@ -168,13 +168,15 @@ def build_metric_series(
         "series": [
             {
                 "metric": "evidence_eu.request.duration",
-                "points": [{"timestamp": timestamp, "value": duration_ms}],
+                # Datadog v1 intake requires [timestamp, value] tuples. The
+                # object-shaped point schema belongs to /api/v2/series.
+                "points": [[timestamp, duration_ms]],
                 "tags": tags,
                 "type": "gauge",
             },
             {
                 "metric": "evidence_eu.request.count",
-                "points": [{"timestamp": timestamp, "value": 1}],
+                "points": [[timestamp, 1]],
                 "tags": tags,
                 "type": "count",
             },
@@ -205,7 +207,7 @@ def build_search_stage_series(
         "series": [
             {
                 "metric": "evidence_eu.search.stage.duration",
-                "points": [{"timestamp": timestamp, "value": duration_ms}],
+                "points": [[timestamp, duration_ms]],
                 "tags": tags,
                 "type": "gauge",
             }
