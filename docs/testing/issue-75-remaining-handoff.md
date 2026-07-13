@@ -39,19 +39,20 @@ evidence capture, one performance re-baseline, and final issue administration.
 - Triage any current production error before closing the issue, or document its owner and why it is
   explicitly accepted.
 
-### 3. Re-baseline live Hindsight performance
+### 3. Remediate and revalidate live Hindsight performance
 
-Production Hindsight retrieval is functional, but NFR-01 is not yet proven. The direct 2026-07-13
-sample returned three retrieval results and streamed answer events, with 7.599 s time to first byte
-and 8.185 s total time. The older 50-user baseline measured the stub path and must not be presented
-as real RAG latency evidence.
+Production Hindsight retrieval is functional and has now been baselined. The 2026-07-13 10-VU run
+recorded full-stream p95 of 11.486s, missing NFR-01. The 50-VU run recorded 39.27% errors, missing
+NFR-02; a diagnostic rerun identified Hindsight Cloud HTTP 429 rate limiting on every captured
+failure. The older 50-user baseline measured the stub path and must not be presented as real-RAG
+latency or capacity evidence.
 
-- Warm production with `GET /api/v1/health/` before the controlled run.
-- Run the existing 50-user Locust scenario against the real production Hindsight path.
-- Record p50, p95, p99, error rate, cold-start exclusions, commit SHA, and run timestamp.
-- Update [performance-report.md](performance-report.md) and the NFR evidence map.
-- If real retrieval does not meet the current p95 target, revise the target or remediation plan with
-  measured evidence rather than reusing the stub result.
+- Deploy the bounded, `Retry-After`-aware Hindsight 429 retry change.
+- Warm production and repeat both the 10-user normal-load and 50-user capacity scenarios.
+- If 429 errors persist, request managed-service capacity or change the hosting plan; do not disguise
+  the provider limit with the historical stub result.
+- Profile Hindsight recall and Apertus answer generation separately before revising the latency target
+  or retrieval budget.
 
 ## Non-blocking follow-up discovered in the final run
 

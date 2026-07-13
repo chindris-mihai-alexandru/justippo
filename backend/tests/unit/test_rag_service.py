@@ -28,6 +28,7 @@ from app.services.rag_service import (
     _CONTENT_START,
     RAGService,
     _chunk_text,
+    _HindsightHttpClient,
     sanitize_for_injection,
 )
 
@@ -254,6 +255,68 @@ class TestHindsightRAGServiceInit:
 
         _, kwargs = mock_cls.call_args
         assert kwargs.get("api_key") == "my-key"
+
+
+class TestHindsightHttpClientRetry:
+    @staticmethod
+    def _response(
+        status_code: int,
+        *,
+        retry_after: str | None = None,
+        results: list[dict[str, Any]] | None = None,
+    ) -> MagicMock:
+        response = MagicMock()
+        response.status_code = status_code
+        response.headers = {} if retry_after is None else {"Retry-After": retry_after}
+        response.json.return_value = {"results": results or []}
+        return response
+
+    @pytest.mark.asyncio
+    async def test_recall_retries_429_using_retry_after(self) -> None:
+        client = _HindsightHttpClient("https://hindsight.example")
+        rate_limited = self._response(429, retry_after="0.75")
+        success = self._response(200, results=[{"text": "matched"}])
+        client._client.post = AsyncMock(side_effect=[rate_limited, success])
+
+        with patch("app.services.rag_service.asyncio.sleep", new_callable=AsyncMock) as sleep:
+            response = await client.arecall(bank_id="bank", query="permit")
+
+        assert client._client.post.await_count == 2
+        sleep.assert_awaited_once_with(0.75)
+        assert response.results[0].text == "matched"
+
+    @pytest.mark.asyncio
+    async def test_recall_uses_jittered_backoff_without_retry_after(self) -> None:
+        client = _HindsightHttpClient("https://hindsight.example")
+        rate_limited = self._response(429)
+        success = self._response(200)
+        client._client.post = AsyncMock(side_effect=[rate_limited, success])
+
+        with (
+            patch("app.services.rag_service.random.uniform", return_value=0.2) as uniform,
+            patch("app.services.rag_service.asyncio.sleep", new_callable=AsyncMock) as sleep,
+        ):
+            await client.arecall(bank_id="bank", query="permit")
+
+        uniform.assert_called_once_with(0, 0.5)
+        sleep.assert_awaited_once_with(0.2)
+
+    @pytest.mark.asyncio
+    async def test_recall_raises_after_retry_limit(self) -> None:
+        client = _HindsightHttpClient("https://hindsight.example")
+        responses = [self._response(429, retry_after="0") for _ in range(3)]
+        terminal_error = RuntimeError("rate limit persists")
+        responses[-1].raise_for_status.side_effect = terminal_error
+        client._client.post = AsyncMock(side_effect=responses)
+
+        with (
+            patch("app.services.rag_service.asyncio.sleep", new_callable=AsyncMock) as sleep,
+            pytest.raises(RuntimeError, match="rate limit persists"),
+        ):
+            await client.arecall(bank_id="bank", query="permit")
+
+        assert client._client.post.await_count == 3
+        assert sleep.await_count == 2
 
 
 # ---------------------------------------------------------------------------

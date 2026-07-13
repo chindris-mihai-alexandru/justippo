@@ -25,8 +25,10 @@ Production env-switch:
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
+import random
 import re
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
@@ -42,6 +44,10 @@ from app.integrations.llm.answer_generation import (
 )
 
 logger = logging.getLogger(__name__)
+
+_HINDSIGHT_MAX_RECALL_ATTEMPTS = 3
+_HINDSIGHT_RETRY_BASE_DELAY_S = 0.5
+_HINDSIGHT_RETRY_MAX_DELAY_S = 5.0
 
 
 @dataclass
@@ -598,10 +604,35 @@ class _HindsightHttpClient:
         if include_chunks:
             payload["include"] = {"chunks": {"max_tokens": max_tokens}}
 
-        resp = await self._client.post(
-            f"/v1/default/banks/{bank_id}/memories/recall",
-            json=payload,
-        )
+        endpoint = f"/v1/default/banks/{bank_id}/memories/recall"
+        for attempt in range(_HINDSIGHT_MAX_RECALL_ATTEMPTS):
+            resp = await self._client.post(endpoint, json=payload)
+            if resp.status_code != 429 or attempt == _HINDSIGHT_MAX_RECALL_ATTEMPTS - 1:
+                break
+
+            retry_after = resp.headers.get("Retry-After")
+            try:
+                delay_s = float(retry_after) if retry_after is not None else None
+            except ValueError:
+                delay_s = None
+
+            if delay_s is None or delay_s < 0:
+                ceiling_s = min(
+                    _HINDSIGHT_RETRY_BASE_DELAY_S * (2**attempt),
+                    _HINDSIGHT_RETRY_MAX_DELAY_S,
+                )
+                delay_s = random.uniform(0, ceiling_s)
+            else:
+                delay_s = min(delay_s, _HINDSIGHT_RETRY_MAX_DELAY_S)
+
+            logger.info(
+                "Hindsight recall rate-limited; retrying in %.2fs (attempt %d/%d)",
+                delay_s,
+                attempt + 2,
+                _HINDSIGHT_MAX_RECALL_ATTEMPTS,
+            )
+            await asyncio.sleep(delay_s)
+
         resp.raise_for_status()
         data = resp.json()
 
