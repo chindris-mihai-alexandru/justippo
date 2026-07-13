@@ -46,7 +46,8 @@ test.describe("Login page & auth guard", () => {
     await expect(loginPage.navLogoutBtn).toBeVisible({ timeout: 10_000 });
 
     await loginPage.logoutFromNav();
-    await expect(loginPage.navLoginBtn).toBeVisible();
+    await expect(page).toHaveURL(/\/login(?:\?|$)/);
+    await expect(loginPage.heading).toBeVisible();
     await expect(loginPage.navLogoutBtn).toBeHidden();
   });
 

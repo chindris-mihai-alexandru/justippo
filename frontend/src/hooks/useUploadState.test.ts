@@ -62,6 +62,36 @@ describe("useUploadState", () => {
     expect(result.current.error).toContain("Upload failed");
   });
 
+  it("normalizes an unknown OCR language before translation", async () => {
+    const setItem = vi.spyOn(Storage.prototype, "setItem");
+    mockUpload.mockResolvedValue({
+      doc_id: "doc-und",
+      status: "processed",
+      ephemeral: true,
+      page_count: 1,
+      pages: [{ page: 1, text: "Detected text", confidence: 0.8 }],
+      classification: {
+        document_type: "unknown",
+        language_code: "und",
+        quality_score: 0.8,
+        confidence: 0.8,
+      },
+    });
+
+    const { result } = renderHook(() => useUploadState());
+    const file = new File(["content"], "unknown.png", { type: "image/png" });
+
+    act(() => {
+      result.current.upload(file, "de");
+    });
+    await waitFor(() => expect(result.current.status).toBe("success"));
+
+    const documentWrite = setItem.mock.calls.find(([key]) => key === "evidence-eu-document-data");
+    expect(documentWrite).toBeDefined();
+    expect(JSON.parse(documentWrite?.[1] ?? "{}").sourceLang).toBe("en");
+    setItem.mockRestore();
+  });
+
   it("reset returns to empty", async () => {
     mockUpload.mockResolvedValue({
       doc_id: "x",
