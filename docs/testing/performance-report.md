@@ -87,6 +87,29 @@ answer startup is not the primary NFR-01 blocker. Neither NFR is closed.
 Full archived evidence:
 [`docs/testing/evidence/issue-166/profiled-load-run-2026-07-13.md`](evidence/issue-166/profiled-load-run-2026-07-13.md).
 
+### 2.5 Recall-profile experiment after PR #179
+
+PR [#179](https://github.com/chindris-mihai-alexandru/evidence-eu/pull/179)
+replaced the hardcoded Hindsight `high` / 8192 profile with validated settings
+and deployed the documented `mid` / 4096 defaults. A functional gate returned
+five real sources; the top three directly covered Directive 2004/38/EC and EU
+residence rights.
+
+| Run | Completed | Failures | First-result p95 | Answer TTFT p95 | Full-stream p95 |
+|-----|----------:|---------:|-----------------:|-----------------:|-----------------:|
+| 10 VUs | 111 | 0 (0.00%) | 10.299s | 0.478s | 12.565s |
+| 50 VUs | 465 | 93 (20.00%) | 7.598s (372 successful recalls) | 0.556s | 9.828s |
+
+At 10 VUs, first-result p95 improved by only 3.4% and full-stream p95 regressed
+by 5.1%; NFR-01 remains failed. At 50 VUs, error rate improved from 23.38% to
+20.00% and full-stream p95 improved by 20.4%, but every failure remained a
+Hindsight 429 and NFR-02 remains failed. The profile is retained because source
+quality remained intact and capacity behavior improved, not because it closes
+either NFR.
+
+Full archived evidence:
+[`docs/testing/evidence/issue-166/recall-profile-mid-4096-2026-07-13.md`](evidence/issue-166/recall-profile-mid-4096-2026-07-13.md).
+
 ## 3. Historical transport-only baseline — 2026-07-10
 
 The earlier production run completed 1,842 requests at 50 VUs with 0 failures, TTFB p95 81.0ms,
@@ -104,8 +127,8 @@ time was 8.185s. This verifies functionality but is not percentile evidence.
 
 | Finding | Severity | Next action |
 |---------|----------|-------------|
-| Instrumented 10-VU full-stream p95 is 11.950s; first-result p95 is 10.658s | High | Hindsight retrieval is the dominant slow-tail stage; obtain a managed/dedicated performance commitment before considering retrieval-quality changes |
-| Instrumented 50-VU error rate is 23.38%; all 101 failures are Hindsight 429s | High | Request managed/dedicated provider capacity; use ADR-016's EU self-host/BYOC fallback if the provider cannot meet the 50-VU acceptance run |
+| Tuned 10-VU full-stream p95 is 12.565s; first-result p95 is 10.299s | High | Hindsight retrieval remains the dominant slow-tail stage; obtain a managed/dedicated performance commitment |
+| Tuned 50-VU error rate is 20.00%; all 93 failures are Hindsight 429s | High | Request managed/dedicated provider capacity; use ADR-016's EU self-host/BYOC fallback if the provider cannot meet the 50-VU acceptance run |
 | Backend-only deploy run cannot download a nonexistent frontend artifact | Medium | Make the frontend artifact download/deploy conditional on the frontend path-filter output in a separate CI fix |
 | Historical 0% error result used a stub | High | Label it transport-only everywhere |
 | Legal queries dominate the slow tail | Medium | Use category percentiles during stage-level profiling |
@@ -141,9 +164,9 @@ uv run --with locust locust -f tests/benchmark/locustfile.py \
 ## 7. Conclusion
 
 The production live-RAG path is functional but currently meets neither performance NFR. The
-instrumented run shows NFR-01 failing at normal load with 11.950s full-stream p95 and isolates
-Hindsight retrieval at 10.658s first-result p95. NFR-02 fails at capacity with 23.38% errors; all
-101 failures are Hindsight Cloud rate limits. Issue #166 remains blocked on managed capacity or its
+tuned run shows NFR-01 failing at normal load with 12.565s full-stream p95 and isolates
+Hindsight retrieval at 10.299s first-result p95. NFR-02 fails at capacity with 20.00% errors; all
+93 failures are Hindsight Cloud rate limits. Issue #166 remains blocked on managed capacity or its
 documented BYOC/EU self-host fallback. Issue #75's separate authenticated
 observability evidence is now complete: Datadog RUM reports 1.56s p95 frontend loading time over the
 past day, and the production Sentry findings are explicitly triaged in
