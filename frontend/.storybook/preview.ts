@@ -1,8 +1,13 @@
 import type { Preview } from "@storybook/react";
+import { createElement } from "react";
 
-import '../src/styles/tokens.css';
+import { TolgeeClientProvider } from "../src/components/TolgeeClientProvider";
+import "../src/styles/tokens.css";
 
 const preview: Preview = {
+  decorators: [
+    (Story) => createElement(TolgeeClientProvider, null, createElement(Story)),
+  ],
   parameters: {
     a11y: {
       // WCAG 2.1 AA — violations fail CI when run via test-runner

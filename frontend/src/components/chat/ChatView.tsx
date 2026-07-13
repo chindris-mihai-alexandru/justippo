@@ -17,6 +17,7 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
     return (
       <div
         className={`${styles.container} ${className}`}
+        role="status"
         aria-busy="true"
         aria-label="Loading chat"
       >
