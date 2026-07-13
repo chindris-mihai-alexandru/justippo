@@ -24,7 +24,7 @@ const DEMO_STREAM_DELAY_MS = 300;
  * when sample-data mode is active (§1.5 — search always returns results offline).
  */
 export function useSearch(): SearchState {
-  const { isDemoMode, fallbackData } = useDemo();
+  const { isOfflineMode, isDemoMode, fallbackData } = useDemo();
   const {
     results: liveResults,
     status: liveStatus,
@@ -43,7 +43,8 @@ export function useSearch(): SearchState {
   const mountedRef = useRef(true);
 
   const fallbackResults = fallbackData?.search;
-  const useFallback = isDemoMode && Array.isArray(fallbackResults) && fallbackResults.length > 0;
+  const useFallback =
+    (isOfflineMode || isDemoMode) && Array.isArray(fallbackResults) && fallbackResults.length > 0;
 
   useEffect(() => {
     mountedRef.current = true;

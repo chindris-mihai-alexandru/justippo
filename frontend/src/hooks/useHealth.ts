@@ -10,6 +10,7 @@ export type HealthStatus = "connecting" | "healthy" | "demo-mode" | "error";
 
 interface HealthState {
   readonly status: HealthStatus;
+  readonly isOfflineMode: boolean;
   readonly isDemoMode: boolean;
   readonly fallbackData: DemoFallbackData | null;
   readonly retry: () => void;
@@ -83,5 +84,5 @@ export function useHealth(): HealthState {
     runCheck();
   }, [runCheck]);
 
-  return { status, isDemoMode, fallbackData, retry };
+  return { status, isOfflineMode: isDemoMode, isDemoMode, fallbackData, retry };
 }

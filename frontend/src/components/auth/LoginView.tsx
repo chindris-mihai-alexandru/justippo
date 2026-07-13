@@ -2,7 +2,7 @@
 
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
-import { Button, Input, Spinner } from "@/components/atoms";
+import { Button, Input } from "@/components/atoms";
 import { useLogin } from "@/hooks/useLogin";
 import styles from "./AuthScreens.module.css";
 
@@ -27,7 +27,6 @@ export function LoginView({ forcedState }: Readonly<LoginViewProps>) {
       <div className={styles.page}>
         <div className={styles.card}>
           <div className={styles.loadingState} role="status" aria-label="Signing in">
-            <Spinner size="md" />
             <p>Signing in…</p>
           </div>
         </div>

@@ -68,7 +68,11 @@ export function UploadView({ className = "", forcedState }: Readonly<UploadViewP
         <h1 className={styles.pageTitle}>Upload documents</h1>
         <div className={styles.successHeader}>
           <h2 className={styles.heading}>Document processed</h2>
-          <Badge variant={upload.averageConfidenceVariant} data-testid="upload-avg-confidence">
+          <Badge
+            variant={upload.averageConfidenceVariant}
+            className={upload.averageConfidenceClassName}
+            data-testid="upload-avg-confidence"
+          >
             OCR quality {upload.averageConfidenceLabel}
           </Badge>
         </div>
@@ -91,7 +95,9 @@ export function UploadView({ className = "", forcedState }: Readonly<UploadViewP
               <tr key={row.page}>
                 <td>{row.page}</td>
                 <td>
-                  <Badge variant={row.confidenceVariant}>{row.confidenceLabel}</Badge>
+                  <Badge variant={row.confidenceVariant} className={row.confidenceClassName}>
+                    {row.confidenceLabel}
+                  </Badge>
                 </td>
                 <td className={styles.textPreview}>{row.previewText}</td>
               </tr>

@@ -15,6 +15,7 @@ export type SettingsViewState = "loading" | "success" | "error" | "empty";
 
 interface UseSettingsViewOptions {
   readonly forcedState?: SettingsViewState;
+  readonly initialSection?: SettingsSectionId;
 }
 
 interface UseSettingsViewResult {
@@ -42,10 +43,11 @@ const FORCED_ERROR_MESSAGE = "Settings could not be loaded. Please try again.";
 
 export function useSettingsView({
   forcedState,
+  initialSection = "profile",
 }: Readonly<UseSettingsViewOptions> = {}): UseSettingsViewResult {
   const settingsState = useSettingsState();
   const { changeLanguage } = useT();
-  const [activeSection, setActiveSection] = useState<SettingsSectionId | null>("profile");
+  const [activeSection, setActiveSection] = useState<SettingsSectionId | null>(initialSection);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Button, Spinner } from "@/components/atoms";
+import { Button } from "@/components/atoms";
 import {
   useOnboarding,
   type OnboardingLanguage,
@@ -38,7 +38,6 @@ export function OnboardingView({ forcedState }: Readonly<OnboardingViewProps>) {
       <div className={styles.page}>
         <div className={styles.card}>
           <div className={styles.loadingState} role="status" aria-label="Saving preferences">
-            <Spinner size="md" />
             <p>Saving your preferences…</p>
           </div>
         </div>

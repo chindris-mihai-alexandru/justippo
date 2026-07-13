@@ -33,6 +33,7 @@ interface UploadPageRow {
   readonly page: number;
   readonly confidenceLabel: string;
   readonly confidenceVariant: ConfidenceBadgeVariant;
+  readonly confidenceClassName: string;
   readonly previewText: string;
 }
 
@@ -53,6 +54,7 @@ interface UseUploadViewResult {
   readonly previewNotice: string | null;
   readonly averageConfidenceLabel: string;
   readonly averageConfidenceVariant: ConfidenceBadgeVariant;
+  readonly averageConfidenceClassName: string;
   readonly pageRows: readonly UploadPageRow[];
   readonly lowQualityWarning: string | null;
   readonly setGdprConsent: (value: boolean) => void;
@@ -71,6 +73,16 @@ interface UseUploadViewResult {
 
 const LOW_QUALITY_WARNING = UPLOAD_LOW_QUALITY_WARNING;
 
+function getUploadError(error: string | null): string | null {
+  return error ? UPLOAD_ERROR_COPY.unavailable : null;
+}
+
+function getConfidenceThemeClass(variant: ConfidenceBadgeVariant): string {
+  if (variant === "success") return "bg-success";
+  if (variant === "warning") return "bg-warning";
+  return "bg-error";
+}
+
 function buildPageRows(result: UploadResponse, previewLimit: number): readonly UploadPageRow[] {
   return result.pages.map((page) => {
     const confidence = page.confidence ?? 0;
@@ -78,11 +90,14 @@ function buildPageRows(result: UploadResponse, previewLimit: number): readonly U
     const truncated = rawText.length > previewLimit;
     const previewText = truncated ? `${rawText.slice(0, previewLimit)}…` : rawText;
 
+    const confidenceVariant =
+      page.confidence != null ? getConfidenceBadgeVariant(confidence) : "warning";
+
     return {
       page: page.page,
       confidenceLabel: page.confidence != null ? formatConfidencePercent(confidence) : "—",
-      confidenceVariant:
-        page.confidence != null ? getConfidenceBadgeVariant(confidence) : "warning",
+      confidenceVariant,
+      confidenceClassName: getConfidenceThemeClass(confidenceVariant),
       previewText,
     };
   });
@@ -197,13 +212,15 @@ export function useUploadView({
   const viewState = forcedState ?? liveViewState;
   const result =
     forcedState === "success" ? (UPLOAD_SAMPLE_RESULT as UploadResponse) : uploadState.result;
-  const error = forcedState === "error" ? UPLOAD_ERROR_COPY.unavailable : uploadState.error;
+  const error =
+    forcedState === "error" ? UPLOAD_ERROR_COPY.unavailable : getUploadError(uploadState.error);
 
   const successMetrics = useMemo(() => {
     if (!result || viewState !== "success") {
       return {
         averageConfidenceLabel: "—",
         averageConfidenceVariant: "warning" as ConfidenceBadgeVariant,
+        averageConfidenceClassName: "bg-warning",
         pageRows: [] as UploadPageRow[],
         previewNotice: null as string | null,
         lowQualityWarning: null as string | null,
@@ -211,9 +228,11 @@ export function useUploadView({
     }
 
     const avg = averageConfidence(result.pages);
+    const averageConfidenceVariant = getConfidenceBadgeVariant(avg);
     return {
       averageConfidenceLabel: formatConfidencePercent(avg),
-      averageConfidenceVariant: getConfidenceBadgeVariant(avg),
+      averageConfidenceVariant,
+      averageConfidenceClassName: getConfidenceThemeClass(averageConfidenceVariant),
       pageRows: buildPageRows(result, UPLOAD_PREVIEW_CHAR_LIMIT),
       previewNotice: buildPreviewNotice(result, UPLOAD_PREVIEW_CHAR_LIMIT),
       lowQualityWarning: avg < 0.7 ? LOW_QUALITY_WARNING : null,
@@ -239,6 +258,7 @@ export function useUploadView({
     previewNotice: successMetrics.previewNotice,
     averageConfidenceLabel: successMetrics.averageConfidenceLabel,
     averageConfidenceVariant: successMetrics.averageConfidenceVariant,
+    averageConfidenceClassName: successMetrics.averageConfidenceClassName,
     pageRows: successMetrics.pageRows,
     lowQualityWarning: successMetrics.lowQualityWarning,
     setGdprConsent: (value: boolean) => {

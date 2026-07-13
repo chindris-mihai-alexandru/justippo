@@ -77,7 +77,7 @@ async def upload_document(
     - Reads the file entirely into memory; no disk writes occur (EPHEMERAL guarantee).
     - Passes bytes to OCRService (Mistral OCR primary, Tesseract fallback).
     - Returns per-page OCR text and confidence scores.
-    - target_lang is accepted for downstream translation (wired to TranslationService in Sprint 3).
+    - target_lang is accepted for downstream translation by TranslationService.
     """
     content_type: str = file.content_type or ""
     if content_type not in _ALLOWED_CONTENT_TYPES:
@@ -194,7 +194,7 @@ async def get_document(document_id: str, request: Request) -> DocumentMetadata:
 async def get_document_classification(document_id: str) -> DocumentClassification:
     """Retrieve classification metadata for an uploaded document.
 
-    Sprint 3 dev implementation uses an in-memory metadata seam until D1-backed
+    The current implementation uses an in-memory metadata seam until D1-backed
     document persistence lands. Missing IDs return 404 rather than fabricating data.
     """
     classification = _classifications.get(document_id)

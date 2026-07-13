@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { DatadogInit } from "@/components/DatadogInit";
 import { LaminarInit } from "@/components/LaminarInit";
@@ -10,23 +10,27 @@ import { AuthProvider } from "@/context/AuthContext";
 import { DemoProviderWrapper } from "@/components/DemoProviderWrapper";
 import { AppShell } from "@/components/shell";
 
-// Self-hosted via next/font (build-time) — replaces the render-blocking
-// cross-origin @import of Google Fonts previously in tokens.css. Exposes CSS
-// variables consumed by --stitch-font-sans / --stitch-font-mono in tokens.css.
+// Font files are committed locally so production and CI builds require no
+// external Google Fonts access. These variables are consumed by
+// --stitch-font-sans / --stitch-font-mono in tokens.css.
 // preload: false — the sans/mono stacks prefer system fonts first, so these
 // are fallbacks; preloading them would delay the (text) LCP element while it
 // waits on the webfont. display: swap paints with the system fallback first.
-const inter = Inter({
-  subsets: ["latin"],
+const inter = localFont({
+  src: "../assets/fonts/InterVariable.woff2",
   variable: "--font-inter",
   display: "swap",
   preload: false,
+  weight: "100 900",
+  style: "normal",
 });
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
+const jetbrainsMono = localFont({
+  src: "../assets/fonts/JetBrainsMonoVariable.woff2",
   variable: "--font-jetbrains-mono",
   display: "swap",
   preload: false,
+  weight: "100 800",
+  style: "normal",
 });
 
 export const metadata: Metadata = {

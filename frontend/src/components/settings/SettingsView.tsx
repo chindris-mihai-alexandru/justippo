@@ -3,11 +3,12 @@
 import styles from "./SettingsView.module.css";
 import { SettingsLayout } from "./SettingsLayout";
 import { useSettingsView, type SettingsViewState } from "@/hooks/useSettingsView";
-import { Badge, Button, Skeleton, Spinner } from "@/components/atoms";
+import { Badge, Button, Skeleton } from "@/components/atoms";
 
 interface SettingsViewProps {
   readonly className?: string;
   readonly forcedState?: SettingsViewState;
+  readonly initialSection?: "profile" | "compliance" | "accessibility";
 }
 
 function SettingsPanel({ settings }: Readonly<{ settings: ReturnType<typeof useSettingsView> }>) {
@@ -126,14 +127,17 @@ function SettingsPanel({ settings }: Readonly<{ settings: ReturnType<typeof useS
   );
 }
 
-export function SettingsView({ className = "", forcedState }: Readonly<SettingsViewProps>) {
-  const settings = useSettingsView({ forcedState });
+export function SettingsView({
+  className = "",
+  forcedState,
+  initialSection,
+}: Readonly<SettingsViewProps>) {
+  const settings = useSettingsView({ forcedState, initialSection });
 
   if (settings.viewState === "loading") {
     return (
       <div className={`${styles.container} ${className}`}>
         <div className={styles.centerState} role="status" aria-label="Loading settings">
-          <Spinner size="md" />
           <Skeleton height="1.5rem" width="200px" />
         </div>
       </div>

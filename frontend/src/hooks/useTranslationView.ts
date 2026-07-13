@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from "react";
-import { useTranslationState } from "./useTranslationState";
+import { useTranslate } from "./useTranslate";
 import { useIsClient } from "./useIsClient";
 import {
   TRANSLATION_SAMPLE_FILENAME,
@@ -72,7 +72,7 @@ interface TranslationViewState {
 export function useTranslationView({
   forcedState,
 }: Readonly<UseTranslationViewOptions> = {}): TranslationViewState {
-  const { status, result, error, isTruncated, reset, translate } = useTranslationState();
+  const { status, result, error, isTruncated, reset, translate } = useTranslate();
   const isClient = useIsClient();
   const [targetLang, setTargetLang] = useState("de");
 

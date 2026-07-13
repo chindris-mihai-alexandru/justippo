@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { Check, Eye, EyeOff } from "lucide-react";
-import { Button, Input, Spinner } from "@/components/atoms";
+import { Button, Input } from "@/components/atoms";
 import { useRegister } from "@/hooks/useRegister";
 import styles from "./AuthScreens.module.css";
 
@@ -22,7 +22,6 @@ export function RegisterView({ forcedState }: Readonly<RegisterViewProps>) {
       <div className={styles.page}>
         <div className={styles.card}>
           <div className={styles.loadingState} role="status" aria-label="Creating account">
-            <Spinner size="md" />
             <p>Creating your account…</p>
           </div>
         </div>

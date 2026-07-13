@@ -6,6 +6,7 @@ import type { HealthStatus } from "@/hooks/useHealth";
 
 interface DemoContextValue {
   readonly status: HealthStatus;
+  readonly isOfflineMode: boolean;
   readonly isDemoMode: boolean;
   readonly fallbackData: DemoFallbackData | null;
   readonly retry: () => void;
@@ -13,6 +14,7 @@ interface DemoContextValue {
 
 const DemoContext = createContext<DemoContextValue>({
   status: "connecting",
+  isOfflineMode: false,
   isDemoMode: false,
   fallbackData: null,
   retry: () => {},
@@ -34,7 +36,7 @@ export function DemoProvider({
   retry,
 }: Readonly<DemoProviderProps>) {
   const value = useMemo(
-    () => ({ status, isDemoMode, fallbackData, retry }),
+    () => ({ status, isOfflineMode: isDemoMode, isDemoMode, fallbackData, retry }),
     [status, isDemoMode, fallbackData, retry]
   );
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;
