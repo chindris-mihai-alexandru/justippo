@@ -57,6 +57,8 @@ test.describe("Upload → OCR → translation flow", () => {
     if (await consent.count()) await consent.check();
     await upload.submitBtn.click();
     await expect(page.getByTestId("upload-error")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("upload-error")).toContainText("File processing failed");
+    await expect(page.getByTestId("upload-error")).toContainText(
+      "Upload could not be completed. Check your connection and try again."
+    );
   });
 });

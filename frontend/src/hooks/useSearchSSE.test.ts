@@ -28,8 +28,10 @@ class MockEventSource {
   }
 
   emit(type: string, data: any) {
+    const event = new MessageEvent(type, { data: JSON.stringify(data) });
     const handlers = this.listeners[type] || [];
-    handlers.forEach((h) => h({ data: JSON.stringify(data) }));
+    handlers.forEach((h) => h(event));
+    if (type === "error" && this.onerror) this.onerror(event);
   }
 
   triggerTransportError() {
@@ -125,12 +127,14 @@ describe("useSearchSSE", () => {
     });
     const es = MockEventSource.instances[0];
 
-    // Trigger server error event
+    // The browser dispatches a named `error` SSE message to both registered
+    // error listeners and `onerror`; only one retry should be scheduled.
     act(() => {
-      const handlers = es.listeners["error"] || [];
-      handlers.forEach((h) => h({ data: "server error" }));
+      es.emit("error", { message: "server error" });
+      es.emit("done", {});
     });
     expect(es.readyState).toBe(2); // closed
+    expect(result.current.status).toBe("loading");
 
     // After 2s backoff, should retry
     act(() => {
