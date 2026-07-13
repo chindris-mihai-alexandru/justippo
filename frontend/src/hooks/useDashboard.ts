@@ -17,10 +17,31 @@ interface DashboardStatusCard {
   readonly badgeVariant: "success" | "warning" | "info";
 }
 
+interface DashboardStat {
+  readonly label: string;
+  readonly value: string;
+}
+
+interface DashboardDocument {
+  readonly id: string;
+  readonly name: string;
+  readonly languagePair: string;
+  readonly date: string;
+}
+
+interface DashboardSearch {
+  readonly id: string;
+  readonly query: string;
+  readonly time: string;
+}
+
 interface UseDashboardResult {
   readonly viewState: DashboardViewState;
   readonly statusCards: readonly DashboardStatusCard[];
   readonly activity: readonly ActivityItem[];
+  readonly stats: readonly DashboardStat[];
+  readonly documents: readonly DashboardDocument[];
+  readonly searches: readonly DashboardSearch[];
   readonly errorMessage: string | null;
   readonly retry: () => void;
 }
@@ -48,6 +69,9 @@ export function useDashboard({
         viewState: forcedState,
         statusCards: forcedCards,
         activity: forcedState === "empty" ? [] : MOCK_ACTIVITY,
+        stats: [],
+        documents: [],
+        searches: [],
         errorMessage: forcedState === "error" ? DASHBOARD_ERROR_COPY.unavailable : null,
         retry,
       };
@@ -58,6 +82,9 @@ export function useDashboard({
         viewState: "loading" as const,
         statusCards: [],
         activity: [],
+        stats: [],
+        documents: [],
+        searches: [],
         errorMessage: null,
         retry,
       };
@@ -68,6 +95,9 @@ export function useDashboard({
         viewState: "error" as const,
         statusCards: [],
         activity: [],
+        stats: [],
+        documents: [],
+        searches: [],
         errorMessage: DASHBOARD_ERROR_COPY.unavailable,
         retry,
       };
@@ -92,6 +122,15 @@ export function useDashboard({
         },
       ],
       activity,
+      stats: [
+        { label: "Documents uploaded", value: "12" },
+        { label: "Translations", value: "34" },
+        { label: "Searches", value: "56" },
+      ],
+      documents: [
+        { id: "1", name: "Sample Document", languagePair: "EN → DE", date: "2026-07-12" },
+      ],
+      searches: [{ id: "1", query: "GDPR compliance", time: "2 min ago" }],
       errorMessage: null,
       retry,
     };

@@ -34,14 +34,12 @@ import { API_BASE } from "@/lib/config";
 import { client as generatedClient } from "./schema/client.gen";
 import type {
   DocumentClassification as GeneratedDocumentClassification,
-  DocumentUploadResponse,
   HealthStatus as GeneratedHealthStatus,
   LivenessStatus as GeneratedLivenessStatus,
   PipelineStatus as GeneratedPipelineStatus,
   SearchRequest as GeneratedSearchRequest,
   SearchResult as GeneratedSearchResult,
   TranslationRequest as GeneratedTranslationRequest,
-  TranslationResponse as GeneratedTranslationResponse,
 } from "./schema";
 
 export type {
