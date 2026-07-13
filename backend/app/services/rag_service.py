@@ -48,6 +48,7 @@ logger = logging.getLogger(__name__)
 _HINDSIGHT_MAX_RECALL_ATTEMPTS = 3
 _HINDSIGHT_RETRY_BASE_DELAY_S = 0.5
 _HINDSIGHT_RETRY_MAX_DELAY_S = 5.0
+_HINDSIGHT_RETRY_AFTER_MAX_DELAY_S = 30.0
 
 
 @dataclass
@@ -623,7 +624,7 @@ class _HindsightHttpClient:
                 )
                 delay_s = random.uniform(0, ceiling_s)
             else:
-                delay_s = min(delay_s, _HINDSIGHT_RETRY_MAX_DELAY_S)
+                delay_s = min(delay_s, _HINDSIGHT_RETRY_AFTER_MAX_DELAY_S)
 
             logger.info(
                 "Hindsight recall rate-limited; retrying in %.2fs (attempt %d/%d)",

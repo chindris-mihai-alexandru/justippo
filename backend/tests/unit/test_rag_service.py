@@ -302,6 +302,18 @@ class TestHindsightHttpClientRetry:
         sleep.assert_awaited_once_with(0.2)
 
     @pytest.mark.asyncio
+    async def test_recall_caps_explicit_retry_after_separately(self) -> None:
+        client = _HindsightHttpClient("https://hindsight.example")
+        rate_limited = self._response(429, retry_after="60")
+        success = self._response(200)
+        client._client.post = AsyncMock(side_effect=[rate_limited, success])
+
+        with patch("app.services.rag_service.asyncio.sleep", new_callable=AsyncMock) as sleep:
+            await client.arecall(bank_id="bank", query="permit")
+
+        sleep.assert_awaited_once_with(30.0)
+
+    @pytest.mark.asyncio
     async def test_recall_raises_after_retry_limit(self) -> None:
         client = _HindsightHttpClient("https://hindsight.example")
         responses = [self._response(429, retry_after="0") for _ in range(3)]
