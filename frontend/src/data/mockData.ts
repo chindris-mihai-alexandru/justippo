@@ -99,6 +99,13 @@ export const LANDING_CTA = {
   href: "/register",
 } as const;
 
+export const LANDING_NARRATIVE_STEPS = [
+  { id: "challenge", label: "The challenge" },
+  { id: "capabilities", label: "What EvidenceEU does" },
+  { id: "trust", label: "Trust by design" },
+  { id: "start", label: "Start now" },
+] as const;
+
 export const CHAT_MESSAGES = [
   {
     id: "msg-1",

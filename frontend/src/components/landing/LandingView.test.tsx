@@ -8,6 +8,8 @@ describe("LandingView", () => {
     expect(screen.getByText("Document intelligence for a borderless Europe.")).toBeDefined();
     expect(screen.getByText("Built for EU compliance")).toBeDefined();
     expect(screen.getByText("Start for free. No credit card required.")).toBeDefined();
+    expect(screen.getByRole("navigation", { name: "EvidenceEU journey" })).toBeDefined();
+    expect(screen.getAllByRole("link", { name: /Trust by design/ })).toHaveLength(1);
   });
 
   it("renders loading state", () => {

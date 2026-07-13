@@ -7,6 +7,7 @@ import {
   LANDING_SOLUTION_PILLARS,
   LANDING_TRUST_ITEMS,
   LANDING_CTA,
+  LANDING_NARRATIVE_STEPS,
 } from "@/data/mockData";
 
 export type LandingViewState = "loading" | "success" | "error" | "empty";
@@ -22,6 +23,7 @@ interface UseLandingPageResult {
   readonly pillars: typeof LANDING_SOLUTION_PILLARS;
   readonly trustItems: typeof LANDING_TRUST_ITEMS;
   readonly cta: typeof LANDING_CTA;
+  readonly narrativeSteps: typeof LANDING_NARRATIVE_STEPS;
 }
 
 export function useLandingPage({
@@ -37,6 +39,7 @@ export function useLandingPage({
       pillars: LANDING_SOLUTION_PILLARS,
       trustItems: LANDING_TRUST_ITEMS,
       cta: LANDING_CTA,
+      narrativeSteps: LANDING_NARRATIVE_STEPS,
     }),
     [viewState]
   );
