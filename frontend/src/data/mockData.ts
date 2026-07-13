@@ -139,19 +139,6 @@ export const CHAT_MESSAGES = [
   },
 ] as const;
 
-export interface ActivityItem {
-  readonly id: string;
-  readonly action: string;
-  readonly document: string;
-  readonly time: string;
-}
-
-export const MOCK_ACTIVITY: readonly ActivityItem[] = [
-  { id: "1", action: "Uploaded", document: "residence-permit.pdf", time: "2 hours ago" },
-  { id: "2", action: "Translated", document: "contract-de.docx", time: "5 hours ago" },
-  { id: "3", action: "Searched", document: "Aufenthaltstitel verlängern", time: "1 day ago" },
-];
-
 export const PUBLIC_CORPUS_META = {
   title: "EU Public Document Corpus",
   description:
@@ -484,8 +471,17 @@ export const OFFLINE_BANNER_MESSAGE = "You're viewing sample data.";
 
 export const DASHBOARD_STATUS_BADGES = {
   online: "Online",
-  sample: "Sample data",
+  unavailable: "Temporarily unavailable",
   languages: "EN · DE · FR",
+} as const;
+
+export const DASHBOARD_COPY = {
+  privacyTitle: "Private by design",
+  privacyDescription:
+    "Documents and search queries are processed ephemerally and are not retained as workspace history.",
+  emptyTitle: "Your workspace is ready",
+  emptyDescription: "Upload a document to begin a new private processing session.",
+  emptyAction: "Upload your first document",
 } as const;
 
 export const DASHBOARD_ERROR_COPY = {
