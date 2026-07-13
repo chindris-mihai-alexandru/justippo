@@ -41,16 +41,14 @@ evidence capture, one performance re-baseline, and final issue administration.
 
 ### 3. Remediate and revalidate live Hindsight performance
 
-Production Hindsight retrieval is functional and has now been baselined. The 2026-07-13 10-VU run
-recorded full-stream p95 of 11.486s, missing NFR-01. The 50-VU run recorded 39.27% errors, missing
-NFR-02; a diagnostic rerun identified Hindsight Cloud HTTP 429 rate limiting on every captured
-failure. The older 50-user baseline measured the stub path and must not be presented as real-RAG
-latency or capacity evidence.
+Production Hindsight retrieval is functional, and bounded `Retry-After`-aware retry is deployed.
+The post-fix 2026-07-13 10-VU run recorded full-stream p95 of 10.037s, missing NFR-01. The post-fix
+50-VU run recorded 31.33% errors, missing NFR-02; every failure remained a Hindsight Cloud HTTP 429.
+The older 50-user baseline measured the stub path and must not be presented as real-RAG latency or
+capacity evidence.
 
-- Deploy the bounded, `Retry-After`-aware Hindsight 429 retry change.
-- Warm production and repeat both the 10-user normal-load and 50-user capacity scenarios.
-- If 429 errors persist, request managed-service capacity or change the hosting plan; do not disguise
-  the provider limit with the historical stub result.
+- Request managed-service capacity or change the hosting plan; application retry improved the error
+  rate from 39.27% to 31.33% but cannot satisfy the <1% target.
 - Profile Hindsight recall and Apertus answer generation separately before revising the latency target
   or retrieval budget.
 

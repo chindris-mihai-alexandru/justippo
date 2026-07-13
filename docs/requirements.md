@@ -146,11 +146,11 @@ The following acceptance criteria define "accurate enough" for DE/FR translation
 - RAG SSE latency: `tests/benchmark/locustfile.py` and `tests/benchmark/k6_search.js` — load test infrastructure exists.
 - Pyodide constraint: Cloudflare Python Worker cold start adds 2–5s to the first request (V8 isolate + Pyodide/WASM init). Cold-start latency is excluded from steady-state p95 measurement and tracked separately via `DemoWarmupMiddleware`.
 - **Production load run (2026-07-10, 50 VUs, 60s, 1,842 requests):** TTFB p50 29ms, p95 81ms; p99 6.5s (cold-start isolate spin-up). Full report: `docs/testing/performance-report.md`.
-- ❌ **Live-RAG baseline (2026-07-13):** 10 VUs for 60s against the production proxy completed 97 streams with 0 errors, but full-stream p95 was **11.486s** (TTFB p95 9.753s), above the ≤5s target. Stage-level profiling is required before changing retrieval quality or the NFR.
+- ❌ **Live-RAG post-fix result (2026-07-13):** after bounded Hindsight 429 retry was deployed, 10 VUs for 60s completed 103 streams with 0 errors, but full-stream p95 was **10.037s** (TTFB p95 9.482s), above the ≤5s target. The pre-fix full-stream p95 was 11.486s. Stage-level profiling is required before changing retrieval quality or the NFR.
 
 **NFR-02 — 50 concurrent users, <1% error rate**
 - Pyodide constraint: Cloudflare Worker isolate model limits per-request CPU to 50ms JavaScript execution. Python Workers have a separate WASM CPU budget. Concurrency is horizontal (multiple isolates), not threaded.
-- ❌ **Live-RAG baseline (2026-07-13):** `locust -u 50 -r 5 --run-time 60s` against the production proxy → **573 completed streams, 225 failures (39.27%)**. A diagnostic rerun identified Hindsight Cloud HTTP 429 rate limiting on every captured failure. The older 0.00% result remains transport-only evidence. Full report: `docs/testing/performance-report.md`.
+- ❌ **Live-RAG post-fix result (2026-07-13):** `locust -u 50 -r 5 --run-time 60s` against the production proxy → **466 completed streams, 146 failures (31.33%)**. Retry improved the pre-fix 39.27% rate, but every post-fix failure remained a Hindsight HTTP 429. Meeting the <1% target requires provider capacity or a hosting change. Full report: `docs/testing/performance-report.md`.
 - Historical caveat: the 2026-07-10 0% result validates only the edge/SSE transport because RAG was serving the stub path. It is superseded by the live-RAG result for the capacity requirement.
 
 **NFR-03 — All LLM calls via AI Gateway**
@@ -194,8 +194,8 @@ The following acceptance criteria define "accurate enough" for DE/FR translation
 | FR-12 | Glossary API for term lookup | #32 | Sprint 2 | tests/unit/test_glossary_endpoint.py, tests/unit/test_glossary_repo.py, tests/unit/test_glossary_service.py |
 | FR-13 | Health check endpoints (liveness/readiness/pipeline) | #8 | Sprint 2 | tests/unit/test_demo_pipeline.py |
 | FR-14 | EN/DE/FR language support | #14, #25 | Sprint 2, 3 | tests/integration/test_translation_accuracy.py |
-| NFR-01 | Query latency ≤ 5s (p95) | #8, #16 | Sprint 3 | ❌ Live-RAG 10-VU run 2026-07-13: full-stream p95 11.486s (`docs/testing/performance-report.md`) |
-| NFR-02 | 50 concurrent users, <1% errors | #28 | Sprint 3 | ❌ Live-RAG 50-VU run 2026-07-13: 39.27% errors; diagnostic failures were Hindsight HTTP 429 (`docs/testing/performance-report.md`) |
+| NFR-01 | Query latency ≤ 5s (p95) | #8, #16 | Sprint 3 | ❌ Post-fix live-RAG 10-VU run 2026-07-13: full-stream p95 10.037s (`docs/testing/performance-report.md`) |
+| NFR-02 | 50 concurrent users, <1% errors | #28 | Sprint 3 | ❌ Post-fix live-RAG 50-VU run 2026-07-13: 31.33% errors; all failures were Hindsight HTTP 429 (`docs/testing/performance-report.md`) |
 | NFR-03 | All LLM calls via AI Gateway | #6 | Sprint 1 | CI REM-8 grep check |
 | NFR-04 | Ephemeral document processing (GDPR) | #26 | Sprint 1 | Architecture (Pyodide — no disk) |
 | NFR-05 | GDPR Article 5 data minimisation | #26 | Sprint 1 | GDPRConsentMiddleware + AuditLogMiddleware |
