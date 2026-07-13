@@ -85,12 +85,26 @@ time was 8.185s. This verifies functionality but is not percentile evidence.
 
 | Finding | Severity | Next action |
 |---------|----------|-------------|
-| Post-fix 10-VU full-stream p95 is 10.037s | High | Issue [#166](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/166): profile Hindsight recall separately from answer generation before changing retrieval quality or the NFR |
-| Post-fix 50-VU error rate is 31.33%; all failures remain Hindsight 429s | High | Issue [#166](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/166): request provider capacity or move to the documented self-hosting option |
+| Post-fix 10-VU full-stream p95 is 10.037s | High | Deploy Issue [#166](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/166) stage metrics, then compare Hindsight recall p95 with answer-generation p95 before changing retrieval quality or the NFR |
+| Post-fix 50-VU error rate is 31.33%; all failures remain Hindsight 429s | High | Request managed/dedicated provider capacity; use ADR-016's EU self-host/BYOC fallback if the provider cannot meet the 50-VU acceptance run |
 | Historical 0% error result used a stub | High | Label it transport-only everywhere |
 | Legal queries dominate the slow tail | Medium | Use category percentiles during stage-level profiling |
 
 ## 6. Reproduction
+
+The benchmark now reports event-aware stage proxies in addition to historical
+TTFB and full-stream values:
+
+- **First result** — client-observed retrieval path through the first `result`
+  event; unlike TTFB, a keepalive ping cannot satisfy it.
+- **Answer TTFT** — first `result` to first `answer_chunk`.
+- **Answer stream** — first `answer_chunk` to `done`.
+- **Post-retrieval** — first `result` to `done`.
+
+Datadog provides the server-side boundaries with
+`evidence_eu.search.stage.duration`, grouped by `stage:hindsight_recall` and
+`stage:answer_generation`. Only low-cardinality stage, outcome, and environment
+tags are emitted.
 
 ```bash
 # Normal-load latency

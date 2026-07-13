@@ -415,6 +415,41 @@ class TestHindsightIngest:
 
 class TestHindsightQuery:
     @pytest.mark.asyncio
+    async def test_records_successful_recall_stage_metric(self) -> None:
+        svc, mock_client = _make_hindsight_svc()
+        mock_client.arecall = AsyncMock(return_value=SimpleNamespace(results=[]))
+
+        with (
+            patch("app.services.rag_service.build_search_stage_series") as build_metric,
+            patch("app.services.rag_service.ship_metrics", new_callable=AsyncMock) as ship_metric,
+        ):
+            build_metric.return_value = {"series": []}
+            await svc.query(q="private document query")
+
+        metric_kwargs = build_metric.call_args.kwargs
+        assert metric_kwargs["stage"] == "hindsight_recall"
+        assert metric_kwargs["outcome"] == "success"
+        assert metric_kwargs["duration_ms"] >= 0
+        assert "private document query" not in repr(metric_kwargs)
+        ship_metric.assert_awaited_once_with({"series": []})
+
+    @pytest.mark.asyncio
+    async def test_records_failed_recall_stage_metric(self) -> None:
+        svc, mock_client = _make_hindsight_svc()
+        mock_client.arecall = AsyncMock(side_effect=RuntimeError("rate limited"))
+
+        with (
+            patch("app.services.rag_service.build_search_stage_series") as build_metric,
+            patch("app.services.rag_service.ship_metrics", new_callable=AsyncMock) as ship_metric,
+            pytest.raises(RuntimeError, match="rate limited"),
+        ):
+            build_metric.return_value = {"series": []}
+            await svc.query(q="private query")
+
+        assert build_metric.call_args.kwargs["outcome"] == "error"
+        ship_metric.assert_awaited_once_with({"series": []})
+
+    @pytest.mark.asyncio
     async def test_happy_path_returns_results(self) -> None:
         svc, mock_client = _make_hindsight_svc()
 

@@ -42,6 +42,30 @@ Pyodide backend calls over `httpx`?**
 RAG API.** The integration is pure configuration — no `rag_service.py` code
 change — and the hosting choice remains **reversible** (see below).
 
+### Issue #166 capacity decision
+
+The first remediation path for the measured 50-VU `429 Too Many Requests`
+failures is a **managed-capacity increase on Hindsight Cloud**, preferably
+dedicated infrastructure with an explicit concurrency commitment. The public
+Cloud and billing documentation exposes no self-service concurrency control,
+so this requires provider confirmation rather than another application retry.
+
+EvidenceEU will retain the existing bounded three-attempt retry only for brief
+bursts. It will not increase retry counts to mask sustained throttling: doing so
+adds tail latency without creating upstream capacity.
+
+The fallback trigger is objective: if Vectorize cannot provide a Cloud tier
+that completes the documented 50-VU, 60-second production run with zero
+Hindsight 429 responses and less than 1% total errors, migrate the same bank to
+Enterprise BYOC or an EU-hosted persistent self-managed deployment. The public
+SSE API and `_HindsightHttpClient` contract remain unchanged; only the base URL,
+secret, and bank migration change.
+
+Before comparing hosting options again, deploy the stage metrics added for
+Issue #166 and use `evidence_eu.search.stage.duration` to separate
+`stage:hindsight_recall` from `stage:answer_generation`. Query text, document
+content, document IDs, and bank IDs are never metric tags.
+
 ### Why this is the DRY / "most native" choice
 
 The instinct to avoid Render because it "isn't native" is correct — but the
@@ -189,5 +213,6 @@ Full procedure: `docs/infrastructure/hindsight-production-runbook.md`.
 - ADR-012 — BabelDOC sidecar (same Pyodide-can't-host-it constraint class)
 - Hindsight Cloud pricing — https://vectorize.io/pricing
 - Hindsight Cloud billing docs — https://docs.hindsight.vectorize.io/billing
+- Issue #166 — production Hindsight latency and 50-user reliability
 - Hindsight (MIT, self-host) — https://github.com/vectorize-io/hindsight
 - Cloudflare Containers (GA, ephemeral disk) — https://developers.cloudflare.com/containers/
