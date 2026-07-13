@@ -27,6 +27,8 @@ both returned healthy. Locust ran with true streaming response handling via `uv 
 
 ## 2. Live-Hindsight results — 2026-07-13
 
+### 2.1 Pre-fix baseline
+
 | Run | Completed | Failures | TTFB p50 / p95 / p99 | Full stream p50 / p95 / p99 | Requirement | Status |
 |-----|-----------|----------|------------------------|----------------------------------|-------------|--------|
 | 10 VUs | 97 | 0 (0.00%) | 0.922s / 9.753s / 12.453s | 3.528s / 11.486s / 14.880s | NFR-01: p95 ≤5s | ❌ |
@@ -35,7 +37,7 @@ both returned healthy. Locust ran with true streaming response handling via `uv 
 Legal queries were the slowest category. The 10-VU run had no errors, so its latency failure is
 not an artifact of failed streams or the 50-user capacity test.
 
-### 2.1 Capacity failure diagnosis
+### 2.2 Capacity failure diagnosis
 
 A separate 50-VU diagnostic run captured SSE error payloads. It completed 225 streams with 153
 failures; every captured failure reported Hindsight Cloud `429 Too Many Requests` from:
@@ -45,10 +47,26 @@ failures; every captured failure reported Hindsight Cloud `429 Too Many Requests
 ```
 
 This isolates the NFR-02 failure from Cloudflare routing, GDPR consent, SSE parsing, and Apertus.
-The application remediation is bounded, jittered retry for recall 429 responses while honouring
-`Retry-After`. A post-deployment rerun must quantify its effect. If sustained traffic still exceeds
-the managed-service quota, meeting NFR-02 requires a Hindsight capacity or hosting-plan change;
-retries cannot create upstream capacity.
+
+### 2.3 Post-fix validation
+
+PR [#163](https://github.com/chindris-mihai-alexandru/evidence-eu/pull/163) added bounded,
+jittered recall retry with `Retry-After` support. PR
+[#164](https://github.com/chindris-mihai-alexandru/evidence-eu/pull/164) corrected the
+path-filter deployment gate, and workflow run
+[#978](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/runs/29254575276)
+deployed the change before these runs.
+
+| Run | Completed | Failures | TTFB p50 / p95 / p99 | Full stream p50 / p95 / p99 | Requirement | Status |
+|-----|-----------|----------|------------------------|----------------------------------|-------------|--------|
+| 10 VUs | 103 | 0 (0.00%) | 1.070s / 9.482s / 13.986s | 3.254s / 10.037s / 16.351s | NFR-01: p95 ≤5s | ❌ |
+| 50 VUs | 466 | 146 (31.33%) | 1.726s / 9.382s / 13.029s | 3.503s / 12.187s / 16.193s | NFR-02: errors <1% | ❌ |
+
+Retry reduced the 50-VU error rate by 7.94 percentage points (39.27% → 31.33%), a 20.2%
+relative improvement, but all 146 post-fix failures were still Hindsight HTTP 429 responses.
+The 10-VU full-stream p95 improved by 1.449s (11.486s → 10.037s) but remains twice the target.
+Meeting NFR-02 now requires a Hindsight capacity or hosting-plan change; retries cannot create
+upstream capacity.
 
 ## 3. Historical transport-only baseline — 2026-07-10
 
@@ -67,8 +85,8 @@ time was 8.185s. This verifies functionality but is not percentile evidence.
 
 | Finding | Severity | Next action |
 |---------|----------|-------------|
-| 10-VU full-stream p95 is 11.486s | High | Profile Hindsight recall separately from answer generation before changing retrieval quality or the NFR |
-| 50-VU error rate is 39.27%, caused by Hindsight 429s | High | Deploy bounded retry, rerun, then request provider capacity if the quota still blocks NFR-02 |
+| Post-fix 10-VU full-stream p95 is 10.037s | High | Profile Hindsight recall separately from answer generation before changing retrieval quality or the NFR |
+| Post-fix 50-VU error rate is 31.33%; all failures remain Hindsight 429s | High | Request provider capacity or move to the documented self-hosting option |
 | Historical 0% error result used a stub | High | Label it transport-only everywhere |
 | Legal queries dominate the slow tail | Medium | Use category percentiles during stage-level profiling |
 
@@ -88,14 +106,16 @@ uv run --with locust locust -f tests/benchmark/locustfile.py \
 
 ## 7. Conclusion
 
-The production live-RAG path is functional but currently meets neither performance NFR. NFR-01
-fails at normal load with 11.486s full-stream p95. NFR-02 fails at capacity with 39.27% errors,
-diagnosed as Hindsight Cloud rate limiting. Issue #75 should remain open until the retry change is
-deployed and the same scenarios are rerun. Persistent 429s are an explicit provider-capacity
-dependency; the latency failure needs stage-level profiling rather than a cold-start exclusion.
+The production live-RAG path is functional but currently meets neither performance NFR after the
+application retry fix. NFR-01 fails at normal load with 10.037s full-stream p95. NFR-02 fails at
+capacity with 31.33% errors, all still diagnosed as Hindsight Cloud rate limiting. Issue #75 should
+remain open: persistent 429s are an explicit provider-capacity dependency, and the latency failure
+needs stage-level profiling rather than a cold-start exclusion.
 
 ## Deviations from plan
 
 - The initial 50-VU run exposed opaque SSE errors, so the benchmark was extended to capture the
   upstream error payload and a short diagnostic rerun was added.
+- The first merged retry workflow skipped deployment because its gate required both path-filtered
+  jobs to succeed; PR #164 corrected the gate before the post-fix runs.
 - Datadog evidence remains deferred because the team invitation is still pending.
