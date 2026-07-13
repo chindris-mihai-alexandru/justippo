@@ -555,7 +555,23 @@ class TestHindsightQuery:
         call_kwargs = mock_client.arecall.call_args.kwargs
         assert call_kwargs["bank_id"] == "test-bank"
         assert call_kwargs["query"] == "residence permit Germany"
-        assert call_kwargs["budget"] == "high"
+        assert call_kwargs["budget"] == "mid"
+        assert call_kwargs["max_tokens"] == 4096
+
+    @pytest.mark.asyncio
+    async def test_arecall_uses_configured_recall_profile(self) -> None:
+        svc, mock_client = _make_hindsight_svc()
+        mock_client.arecall = AsyncMock(return_value=MagicMock(results=[]))
+
+        with patch("app.core.config.settings") as mock_settings:
+            mock_settings.HINDSIGHT_RECALL_BUDGET = "low"
+            mock_settings.HINDSIGHT_RECALL_MAX_TOKENS = 2048
+            mock_settings.APP_ENV = "test"
+            await svc.query(q="residence permit Germany")
+
+        call_kwargs = mock_client.arecall.call_args.kwargs
+        assert call_kwargs["budget"] == "low"
+        assert call_kwargs["max_tokens"] == 2048
 
     @pytest.mark.asyncio
     async def test_query_expands_with_glossary_terms(self) -> None:

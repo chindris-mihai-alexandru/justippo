@@ -6,6 +6,7 @@ and that computed properties return the expected values.
 """
 
 import pytest
+from pydantic import ValidationError
 
 from app.core.config import Settings
 
@@ -24,6 +25,42 @@ def test_feature_flags_default_to_false(monkeypatch: pytest.MonkeyPatch) -> None
     assert settings.ENABLE_MATRIX_EXCHANGE is False
     assert settings.ENABLE_HEALTHCARE_PHASE2 is False
     assert settings.ENABLE_FHIR_PARSING is False
+
+
+def test_hindsight_recall_profile_uses_documented_defaults(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_SECRET_KEY", "test-secret-key")
+    monkeypatch.delenv("HINDSIGHT_RECALL_BUDGET", raising=False)
+    monkeypatch.delenv("HINDSIGHT_RECALL_MAX_TOKENS", raising=False)
+
+    settings = Settings(_env_file=None)
+
+    assert settings.HINDSIGHT_RECALL_BUDGET == "mid"
+    assert settings.HINDSIGHT_RECALL_MAX_TOKENS == 4096
+
+
+def test_hindsight_recall_profile_accepts_valid_overrides(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_SECRET_KEY", "test-secret-key")
+    monkeypatch.setenv("HINDSIGHT_RECALL_BUDGET", "low")
+    monkeypatch.setenv("HINDSIGHT_RECALL_MAX_TOKENS", "2048")
+
+    settings = Settings(_env_file=None)
+
+    assert settings.HINDSIGHT_RECALL_BUDGET == "low"
+    assert settings.HINDSIGHT_RECALL_MAX_TOKENS == 2048
+
+
+def test_hindsight_recall_profile_rejects_unknown_budget(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_SECRET_KEY", "test-secret-key")
+    monkeypatch.setenv("HINDSIGHT_RECALL_BUDGET", "unbounded")
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None)
 
 
 def test_cloudflare_ai_gateway_url(monkeypatch: pytest.MonkeyPatch) -> None:

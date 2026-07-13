@@ -86,6 +86,11 @@ curl -sS https://<your-hindsight-host>/v1/recall \
 
 Expect HTTP 200 with a JSON body containing a `results` array.
 
+EvidenceEU defaults recall to Hindsight's documented `mid` search depth and a
+4096-token response limit. Override `HINDSIGHT_RECALL_BUDGET` (`low`, `mid`, or
+`high`) and `HINDSIGHT_RECALL_MAX_TOKENS` only as a measured quality/latency
+tradeoff; the public EvidenceEU search contract does not change.
+
 ### 2. Point the API Worker at it
 
 Edit `backend/wrangler.toml` `[vars]` (after approval):

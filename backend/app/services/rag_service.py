@@ -668,9 +668,9 @@ class _RecallResponse:
 
 class HindsightRAGService:
     """
-    4-way hybrid RAG backed by a self-hosted Vectorize Hindsight instance.
+    4-way hybrid RAG backed by the Vectorize Hindsight HTTP API.
 
-    Retrieval modes (all activated with budget="high"):
+    Retrieval modes (search depth controlled by HINDSIGHT_RECALL_BUDGET):
       * Dense vector search       — BGE-M3 multilingual embeddings
       * BM25 sparse retrieval     — exact / keyword token matching
       * Semantic reranking        — MiniLM cross-encoder re-scores shortlist
@@ -680,9 +680,11 @@ class HindsightRAGService:
       HINDSIGHT_API_URL    — base URL of the Hindsight API (default: http://localhost:8600)
       HINDSIGHT_BANK_ID    — bank (namespace) to read/write (default: evidence-eu-docs)
       HINDSIGHT_ACCESS_KEY — optional bearer token protecting the API
+      HINDSIGHT_RECALL_BUDGET — low/mid/high search depth (default: mid)
+      HINDSIGHT_RECALL_MAX_TOKENS — response token limit (default: 4096)
 
-    Note: Cloudflare Vectorize is intentionally NOT wired here.
-    The prod backend uses VECTOR_DB_PROVIDER=cloudflare to route to a separate service.
+    Note: Cloudflare Vectorize is intentionally NOT wired here. Production uses
+    Hindsight Cloud under ADR-016; self-hosted Hindsight uses the same contract.
     """
 
     def __init__(
@@ -799,7 +801,8 @@ class HindsightRAGService:
         query for "Aufenthaltstitel" also retrieves documents mentioning
         "residence permit" or "titre de séjour".
 
-        Hindsight activates all four retrieval modes automatically with budget="high":
+        Hindsight activates all four retrieval modes automatically. Search depth
+        and response size use the validated settings in ``app.core.config``:
           1. Dense vector search  (BGE-M3 embeddings)
           2. BM25 sparse search   (keyword token matching)
           3. Semantic reranking   (MiniLM cross-encoder)
@@ -834,9 +837,9 @@ class HindsightRAGService:
             response = await self._client.arecall(
                 bank_id=self._bank_id,
                 query=expanded_q,
-                budget="high",
+                budget=settings.HINDSIGHT_RECALL_BUDGET,
                 include_chunks=True,
-                max_tokens=8192,
+                max_tokens=settings.HINDSIGHT_RECALL_MAX_TOKENS,
             )
         except asyncio.CancelledError:
             recall_outcome = "cancelled"
