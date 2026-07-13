@@ -146,12 +146,12 @@ The following acceptance criteria define "accurate enough" for DE/FR translation
 - RAG SSE latency: `tests/benchmark/locustfile.py` and `tests/benchmark/k6_search.js` — load test infrastructure exists.
 - Pyodide constraint: Cloudflare Python Worker cold start adds 2–5s to the first request (V8 isolate + Pyodide/WASM init). Cold-start latency is excluded from steady-state p95 measurement and tracked separately via `DemoWarmupMiddleware`.
 - **Production load run (2026-07-10, 50 VUs, 60s, 1,842 requests):** TTFB p50 29ms, p95 81ms; p99 6.5s (cold-start isolate spin-up). Full report: `docs/testing/performance-report.md`.
-- ⚠️ **Latency not yet valid as NFR-01 evidence for real RAG.** The run exercised the SSE transport + Sprint-1 stub path because the deployed Worker cannot reach Hindsight (`HINDSIGHT_API_URL` defaults to `localhost:8600`, absent in the isolate). NFR-01 for end-to-end retrieval remains **pending a production RAG deployment** (host Hindsight → seed corpus → set Worker secrets → re-run).
+- ❌ **Live-RAG baseline (2026-07-13):** 10 VUs for 60s against the production proxy completed 97 streams with 0 errors, but full-stream p95 was **11.486s** (TTFB p95 9.753s), above the ≤5s target. Stage-level profiling is required before changing retrieval quality or the NFR.
 
 **NFR-02 — 50 concurrent users, <1% error rate**
 - Pyodide constraint: Cloudflare Worker isolate model limits per-request CPU to 50ms JavaScript execution. Python Workers have a separate WASM CPU budget. Concurrency is horizontal (multiple isolates), not threaded.
-- **VERIFIED (2026-07-10 production load run):** `locust -u 50 -r 5 --run-time 60s` against `https://evidence-eu-api.mc146.workers.dev` → **1,842 requests, 0 failures (0.00% error rate)** at 50 concurrent users, ~38 rps steady state. Full report: `docs/testing/performance-report.md`.
-- Scope caveat: this validates the edge/SSE transport and concurrency model. Because RAG was serving the stub path at run time, it is a transport-layer result, not a full end-to-end RAG stress test — but the 0% error rate under 50 concurrent SSE connections is genuine evidence for the concurrency/error-rate target.
+- ❌ **Live-RAG baseline (2026-07-13):** `locust -u 50 -r 5 --run-time 60s` against the production proxy → **573 completed streams, 225 failures (39.27%)**. A diagnostic rerun identified Hindsight Cloud HTTP 429 rate limiting on every captured failure. The older 0.00% result remains transport-only evidence. Full report: `docs/testing/performance-report.md`.
+- Historical caveat: the 2026-07-10 0% result validates only the edge/SSE transport because RAG was serving the stub path. It is superseded by the live-RAG result for the capacity requirement.
 
 **NFR-03 — All LLM calls via AI Gateway**
 - Evidence: CI REM-8 check in `.github/workflows/ci.yml` — grep for direct provider URLs outside `gateway.py` fails the build.
@@ -194,8 +194,8 @@ The following acceptance criteria define "accurate enough" for DE/FR translation
 | FR-12 | Glossary API for term lookup | #32 | Sprint 2 | tests/unit/test_glossary_endpoint.py, tests/unit/test_glossary_repo.py, tests/unit/test_glossary_service.py |
 | FR-13 | Health check endpoints (liveness/readiness/pipeline) | #8 | Sprint 2 | tests/unit/test_demo_pipeline.py |
 | FR-14 | EN/DE/FR language support | #14, #25 | Sprint 2, 3 | tests/integration/test_translation_accuracy.py |
-| NFR-01 | Query latency ≤ 5s (p95) | #8, #16 | Sprint 3 | OCR benchmark (250ms mean); transport-layer load run (p95 81ms, stub path) — end-to-end RAG p95 pending prod RAG deploy (`docs/testing/performance-report.md`) |
-| NFR-02 | 50 concurrent users, <1% errors | #28 | Sprint 3 | ✅ Production load run 2026-07-10: 1,842 reqs, 0.00% errors @ 50 VUs (`docs/testing/performance-report.md`) |
+| NFR-01 | Query latency ≤ 5s (p95) | #8, #16 | Sprint 3 | ❌ Live-RAG 10-VU run 2026-07-13: full-stream p95 11.486s (`docs/testing/performance-report.md`) |
+| NFR-02 | 50 concurrent users, <1% errors | #28 | Sprint 3 | ❌ Live-RAG 50-VU run 2026-07-13: 39.27% errors; diagnostic failures were Hindsight HTTP 429 (`docs/testing/performance-report.md`) |
 | NFR-03 | All LLM calls via AI Gateway | #6 | Sprint 1 | CI REM-8 grep check |
 | NFR-04 | Ephemeral document processing (GDPR) | #26 | Sprint 1 | Architecture (Pyodide — no disk) |
 | NFR-05 | GDPR Article 5 data minimisation | #26 | Sprint 1 | GDPRConsentMiddleware + AuditLogMiddleware |

@@ -119,13 +119,24 @@ class SearchSSEUser(HttpUser):
         query = QUERIES[self._query_idx % len(QUERIES)]
         self._query_idx += 1
 
-        params = {"q": query["q"], "top_k": query["top_k"]}
+        # Match the browser EventSource contract exactly. EventSource cannot set
+        # custom headers, so production SSE consent is carried in the query
+        # string; include the fixture language so multilingual runs exercise
+        # the same glossary-expansion path as real users.
+        params = {
+            "q": query["q"],
+            "top_k": query["top_k"],
+            "language": query["language"],
+            "gdpr_consent": "true",
+        }
         start = time.perf_counter()
         ttfb: float | None = None
         event_count = 0
         has_error = False
+        error_detail = "unknown upstream error"
         has_done = False
         timed_out = False
+        current_event_type: str | None = None
 
         with self.client.get(
             "/api/v1/search/",
@@ -134,7 +145,7 @@ class SearchSSEUser(HttpUser):
             catch_response=True,
             timeout=SSE_STREAM_TIMEOUT_S,
             name=f"/api/v1/search/ [{query['category']}]",
-            headers={"Accept": "text/event-stream", "X-GDPR-Consent": "true"},
+            headers={"Accept": "text/event-stream"},
         ) as response:
             if response.status_code != 200:
                 response.failure(f"HTTP {response.status_code}")
@@ -159,13 +170,19 @@ class SearchSSEUser(HttpUser):
                     decoded = line.decode("utf-8") if isinstance(line, bytes) else line
 
                     if decoded.startswith("event: "):
-                        event_type = decoded[7:].strip()
-                        if event_type == "error":
+                        current_event_type = decoded[7:].strip()
+                        if current_event_type == "error":
                             has_error = True
-                        elif event_type == "done":
+                        elif current_event_type == "done":
                             has_done = True
                     elif decoded.startswith("data: "):
                         event_count += 1
+                        if current_event_type == "error":
+                            try:
+                                payload = json.loads(decoded[6:])
+                                error_detail = str(payload.get("message", error_detail))[:240]
+                            except (json.JSONDecodeError, AttributeError):
+                                error_detail = decoded[6:][:240]
             except Exception as exc:  # noqa: BLE001
                 response.failure(f"Stream read error: {exc}")
                 _metrics["error_count"].append(time.perf_counter() - start)
@@ -186,7 +203,7 @@ class SearchSSEUser(HttpUser):
                 response.failure("SSE stream missing 'done' sentinel")
                 _metrics["error_count"].append(elapsed_ms)
             elif has_error:
-                response.failure("SSE stream contained error event")
+                response.failure(f"SSE stream contained error event: {error_detail}")
                 _metrics["error_count"].append(elapsed_ms)
             else:
                 response.success()
