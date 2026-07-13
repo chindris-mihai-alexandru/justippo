@@ -102,10 +102,15 @@ class TestSearchStubEndpoints:
         from app.main import app
 
         c = TestClient(app, headers=GDPR, raise_server_exceptions=False)
-        response = c.post(
-            "/api/v1/search/",
-            json={"query": "test", "language": "en"},
-        )
+        with patch(
+            "app.api.v1.endpoints.search.HindsightRAGService.query",
+            new_callable=AsyncMock,
+            side_effect=RuntimeError("test RAG failure"),
+        ):
+            response = c.post(
+                "/api/v1/search/",
+                json={"query": "test", "language": "en"},
+            )
         assert response.status_code == 500
 
     def test_get_search_stream_returns_sse_error(self) -> None:
