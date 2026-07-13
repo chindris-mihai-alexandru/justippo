@@ -74,20 +74,27 @@ async def fire_and_forget(
 
         content = json.dumps(content, separators=(",", ":"))
 
+    post = _post(url, headers, content, timeout, httpx)
+    wait_until = _wait_until.get()
+    if wait_until is not None:
+        try:
+            # Pass the coroutine itself across the Pyodide FFI boundary. This
+            # matches Cloudflare's Python waitUntil contract; an asyncio Task
+            # is not a JavaScript-compatible promise proxy.
+            wait_until(post)
+            return
+        except Exception:  # noqa: BLE001 — fall back without failing request
+            logger.debug("ctx.waitUntil registration failed — awaiting POST", exc_info=True)
+            await post
+            return
+
     try:
         loop = asyncio.get_running_loop()
-        task = loop.create_task(_post(url, headers, content, timeout, httpx))
-        wait_until = _wait_until.get()
-        if wait_until is not None:
-            try:
-                wait_until(task)
-            except Exception:  # noqa: BLE001 — fall back without failing request
-                logger.debug("ctx.waitUntil registration failed — awaiting POST", exc_info=True)
-                await task
+        loop.create_task(post)
     except RuntimeError:
         # No running loop (e.g. unusual startup/test context).
         # Fall back to awaiting rather than dropping the event.
-        await _post(url, headers, content, timeout, httpx)
+        await post
     except Exception:  # noqa: BLE001 — best-effort, never raise
         logger.debug("Failed to schedule fire-and-forget POST to %s", url, exc_info=True)
 
