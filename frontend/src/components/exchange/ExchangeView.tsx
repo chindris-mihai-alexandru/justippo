@@ -3,7 +3,7 @@
 import { Lock, Users } from "lucide-react";
 import styles from "./ExchangeView.module.css";
 import { useExchangeView, type ExchangeViewState } from "@/hooks/useExchangeView";
-import { Badge, Button, Input, Spinner, Skeleton } from "@/components/atoms";
+import { Badge, Button, Input, Skeleton } from "@/components/atoms";
 
 interface ExchangeViewProps {
   readonly className?: string;
@@ -27,7 +27,6 @@ export function ExchangeView({ className = "", forcedState }: Readonly<ExchangeV
     return (
       <div className={`${styles.container} ${className}`}>
         <div className={styles.centerState} role="status" aria-label="Creating exchange room">
-          <Spinner size="md" aria-label="Creating room" />
           <Skeleton height="1.5rem" width="220px" />
           <p className={styles.stateText}>Setting up your secure exchange room…</p>
         </div>

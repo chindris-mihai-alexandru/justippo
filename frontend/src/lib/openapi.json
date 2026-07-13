@@ -194,7 +194,7 @@
       "post": {
         "tags": ["documents"],
         "summary": "Upload Document",
-        "description": "Accept a document upload, run OCR extraction, and return structured page results.\n\n- Validates content type; rejects anything other than PDF/DOCX/PNG with HTTP 422.\n- Reads the file entirely into memory; no disk writes occur (EPHEMERAL guarantee).\n- Passes bytes to OCRService (Mistral OCR primary, Tesseract fallback).\n- Returns per-page OCR text and confidence scores.\n- target_lang is accepted for downstream translation (wired to TranslationService in Sprint 3).",
+        "description": "Accept a document upload, run OCR extraction, and return structured page results.\n\n- Validates content type; rejects anything other than PDF/DOCX/PNG with HTTP 422.\n- Reads the file entirely into memory; no disk writes occur (EPHEMERAL guarantee).\n- Passes bytes to OCRService (Mistral OCR primary, Tesseract fallback).\n- Returns per-page OCR text and confidence scores.\n- target_lang is accepted for downstream translation by TranslationService.",
         "operationId": "upload_document_api_v1_documents__post",
         "requestBody": {
           "content": {
@@ -262,7 +262,7 @@
       "get": {
         "tags": ["documents"],
         "summary": "Get Document Classification",
-        "description": "Retrieve classification metadata for an uploaded document.\n\nSprint 3 dev implementation uses an in-memory metadata seam until D1-backed\ndocument persistence lands. Missing IDs return 404 rather than fabricating data.",
+        "description": "Retrieve classification metadata for an uploaded document.\n\nThe current implementation uses an in-memory metadata seam until D1-backed\ndocument persistence lands. Missing IDs return 404 rather than fabricating data.",
         "operationId": "get_document_classification_api_v1_documents__document_id__classification_get",
         "parameters": [
           {

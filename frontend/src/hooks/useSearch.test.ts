@@ -74,6 +74,31 @@ describe("useSearch", () => {
     expect(liveSearch).toHaveBeenCalledWith("GDPR Germany");
   });
 
+  it("keeps controller callbacks stable when the live hook returns a new state object", () => {
+    const liveSearch = vi.fn();
+    const liveRetry = vi.fn();
+    const liveReset = vi.fn();
+    mockUseSearchSSE.mockImplementation(() => ({
+      results: [],
+      status: "empty",
+      error: null,
+      retry: liveRetry,
+      search: liveSearch,
+      reset: liveReset,
+    }));
+
+    const { result, rerender } = renderHook(() => useSearch());
+    const firstSearch = result.current.search;
+    const firstRetry = result.current.retry;
+    const firstReset = result.current.reset;
+
+    rerender();
+
+    expect(result.current.search).toBe(firstSearch);
+    expect(result.current.retry).toBe(firstRetry);
+    expect(result.current.reset).toBe(firstReset);
+  });
+
   it("serves demo-fallback results without calling live SSE", () => {
     const { liveSearch } = mockLive();
     mockUseOfflineMode.mockReturnValue({

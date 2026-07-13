@@ -104,6 +104,9 @@ export function CompareView({ className = "", forcedState }: Readonly<CompareVie
           No documents selected for comparison. Upload and translate a document first, then return
           here to see a side-by-side diff.
         </p>
+        <a href="/upload" className={styles.stateAction}>
+          Upload a document
+        </a>
       </div>
     </div>
   );

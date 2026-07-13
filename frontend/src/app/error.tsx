@@ -1,8 +1,7 @@
 "use client";
 
-import * as Sentry from "@sentry/nextjs";
-import { useEffect } from "react";
 import { ErrorView } from "@/components/system";
+import { useReportError } from "@/hooks/useReportError";
 
 interface ErrorPageProps {
   readonly error: Error & { digest?: string };
@@ -10,11 +9,7 @@ interface ErrorPageProps {
 }
 
 export default function ErrorPage({ error, reset }: Readonly<ErrorPageProps>) {
-  useEffect(() => {
-    if (process.env.NEXT_PUBLIC_SENTRY_DSN) {
-      Sentry.captureException(error);
-    }
-  }, [error]);
+  useReportError(error);
 
   return <ErrorView onRetry={reset} />;
 }

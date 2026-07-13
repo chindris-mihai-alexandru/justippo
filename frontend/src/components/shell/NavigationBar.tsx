@@ -70,7 +70,7 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
                   <option value="fr">FR</option>
                 </select>
               </label>
-              <span className={styles.avatar} aria-label="Signed-in user">
+              <span className={styles.avatar} role="img" aria-label="Signed-in user">
                 <User size={18} aria-hidden="true" />
               </span>
             </>

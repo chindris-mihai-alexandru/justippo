@@ -10,12 +10,16 @@
 "use client";
 
 import { TolgeeProvider } from "@tolgee/react";
-import { createTolgeeInstance, staticData, tolgeeConfig } from "@/lib/tolgee";
+import { staticData, tolgeeConfig } from "@/lib/tolgee";
 import type { ReactNode } from "react";
-import { useMemo } from "react";
+import { useTolgeeClient } from "@/hooks/useTolgeeClient";
 
-export function TolgeeClientProvider({ children }: { children: ReactNode }) {
-  const tolgee = useMemo(() => createTolgeeInstance(), []);
+interface TolgeeClientProviderProps {
+  readonly children: ReactNode;
+}
+
+export function TolgeeClientProvider({ children }: Readonly<TolgeeClientProviderProps>) {
+  const tolgee = useTolgeeClient();
 
   return (
     <TolgeeProvider

@@ -43,14 +43,15 @@ export const stringifyToJsonValue = (input: unknown): JsonValue | undefined => {
 };
 
 /**
- * Detects plain objects (including objects with a null prototype).
+ * Detects plain objects, including objects without an inherited base object.
  */
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   if (value === null || typeof value !== "object") {
     return false;
   }
-  const prototype = Object.getPrototypeOf(value as object);
-  return prototype === Object.prototype || prototype === null;
+  const inheritedBase = Object.getPrototypeOf(value as object);
+  const plainObjectBase = Object.getPrototypeOf({});
+  return inheritedBase === plainObjectBase || inheritedBase === null;
 };
 
 /**

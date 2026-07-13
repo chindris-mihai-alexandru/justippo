@@ -1,9 +1,14 @@
 import { test, expect } from "@playwright/test";
 import { SearchPage } from "../pages/search-page";
 import { mockSearchSuccess, mockSearchError } from "../fixtures/api-mocks";
+import { mockHealthyApi } from "../fixtures/health-mock";
 import { buildSSEStream, parseSSEStream } from "../fixtures/sse-helpers";
 
 test.describe("Search flow", () => {
+  test.beforeEach(async ({ page }) => {
+    await mockHealthyApi(page);
+  });
+
   test("renders empty state and allows searching", async ({ page }) => {
     const search = new SearchPage(page);
     await search.goto();

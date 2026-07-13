@@ -17,6 +17,7 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
     return (
       <div
         className={`${styles.container} ${className}`}
+        role="status"
         aria-busy="true"
         aria-label="Loading chat"
       >
@@ -37,6 +38,9 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
         </div>
         <div className={styles.errorState} role="alert">
           <p className={styles.errorText}>{chat.errorMessage}</p>
+          <a href="/chat" className={styles.retryLink}>
+            Try again
+          </a>
         </div>
       </div>
     );

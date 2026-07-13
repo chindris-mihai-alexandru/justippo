@@ -214,7 +214,7 @@ export const searchDocumentsStreamApiV1SearchStreamGet = <ThrowOnError extends b
  * - Reads the file entirely into memory; no disk writes occur (EPHEMERAL guarantee).
  * - Passes bytes to OCRService (Mistral OCR primary, Tesseract fallback).
  * - Returns per-page OCR text and confidence scores.
- * - target_lang is accepted for downstream translation (wired to TranslationService in Sprint 3).
+ * - target_lang is accepted for downstream translation by TranslationService.
  */
 export const uploadDocumentApiV1DocumentsPost = <ThrowOnError extends boolean = false>(
   options: Options<UploadDocumentApiV1DocumentsPostData, ThrowOnError>
@@ -260,7 +260,7 @@ export const getDocumentApiV1DocumentsDocumentIdGet = <ThrowOnError extends bool
  *
  * Retrieve classification metadata for an uploaded document.
  *
- * Sprint 3 dev implementation uses an in-memory metadata seam until D1-backed
+ * The current implementation uses an in-memory metadata seam until D1-backed
  * document persistence lands. Missing IDs return 404 rather than fabricating data.
  */
 export const getDocumentClassificationApiV1DocumentsDocumentIdClassificationGet = <

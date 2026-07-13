@@ -69,7 +69,7 @@ export function useSearchSSE(): SearchSSEState {
       esRef.current = es;
 
       es.addEventListener("result", (event) => {
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || esRef.current !== es) return;
         try {
           const data = JSON.parse(event.data) as SSEResult;
           setResults((prev) => [...prev, data]);
@@ -80,7 +80,7 @@ export function useSearchSSE(): SearchSSEState {
       });
 
       es.addEventListener("done", () => {
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || esRef.current !== es) return;
         closeConnection();
         retriesRef.current = 0;
         // If no results came through, keep success (empty results list rendered)
@@ -89,7 +89,7 @@ export function useSearchSSE(): SearchSSEState {
 
       es.addEventListener("error", (event) => {
         // Server-sent error event (application-level)
-        if (!mountedRef.current) return;
+        if (!mountedRef.current || esRef.current !== es) return;
         closeConnection();
         // Counts against retry budget
         if (retriesRef.current < MAX_RETRIES) {
@@ -108,10 +108,13 @@ export function useSearchSSE(): SearchSSEState {
       });
 
       // Transport-level error (connection drop)
-      es.onerror = () => {
-        if (!mountedRef.current) return;
+      es.onerror = (event) => {
+        // `event: error` SSE messages also reach the browser's `onerror`
+        // handler. The application-level listener above already owns those.
+        if (event instanceof MessageEvent) return;
+        if (!mountedRef.current || esRef.current !== es) return;
         // Only retry if we haven't received "done"
-        if (esRef.current?.readyState === EventSource.CLOSED) return;
+        if (es.readyState === EventSource.CLOSED) return;
         closeConnection();
 
         if (retriesRef.current < MAX_RETRIES) {
