@@ -25,6 +25,8 @@ NFR Traceability:
     This middleware provides evidence for:
     - NFR-01: p95 latency ≤ 5s (metric: evidence_eu.request.duration)
     - NFR-02: error rate < 1% (metric: evidence_eu.request.count, tag: status:5xx)
+    - NFR-01 diagnosis: search stage latency
+      (metric: evidence_eu.search.stage.duration)
 
 No-op contract:
     If DATADOG_API_KEY is unset or empty, ALL functions return immediately
@@ -176,6 +178,37 @@ def build_metric_series(
                 "tags": tags,
                 "type": "count",
             },
+        ]
+    }
+
+
+def build_search_stage_series(
+    stage: str,
+    outcome: str,
+    duration_ms: float,
+    env: str,
+) -> dict[str, Any]:
+    """Build a privacy-safe latency metric for one search pipeline stage.
+
+    Only fixed, low-cardinality values supplied by the application are tagged.
+    In particular, queries, document identifiers, bank identifiers, and result
+    content are intentionally absent from the payload.
+    """
+    timestamp = int(time.time())
+    tags = [
+        f"stage:{stage}",
+        f"outcome:{outcome}",
+        f"env:{env}",
+    ]
+
+    return {
+        "series": [
+            {
+                "metric": "evidence_eu.search.stage.duration",
+                "points": [{"timestamp": timestamp, "value": duration_ms}],
+                "tags": tags,
+                "type": "gauge",
+            }
         ]
     }
 

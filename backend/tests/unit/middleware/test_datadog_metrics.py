@@ -4,6 +4,26 @@ import pytest
 from fastapi import Request, Response
 
 from app.core.middleware import DatadogMetricsMiddleware
+from app.integrations.datadog import build_search_stage_series
+
+
+def test_search_stage_metric_contains_only_fixed_privacy_safe_tags():
+    payload = build_search_stage_series(
+        stage="hindsight_recall",
+        outcome="success",
+        duration_ms=123.4,
+        env="production",
+    )
+
+    metric = payload["series"][0]
+    assert metric["metric"] == "evidence_eu.search.stage.duration"
+    assert metric["points"][0]["value"] == 123.4
+    assert metric["tags"] == [
+        "stage:hindsight_recall",
+        "outcome:success",
+        "env:production",
+    ]
+    assert "query" not in repr(payload).lower()
 
 
 @pytest.fixture

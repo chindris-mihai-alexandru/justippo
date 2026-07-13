@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import time
 from collections.abc import AsyncGenerator
 from typing import Any
 
@@ -26,6 +27,7 @@ from pydantic import BaseModel
 from app.core.config import settings
 from app.core.sse import sse_frame
 from app.db.d1_client import D1Client
+from app.integrations.datadog import build_search_stage_series, ship_metrics
 from app.integrations.llm.answer_generation import generate_answer as apertus_generate
 from app.integrations.llm.answer_generation import generate_answer_stream
 from app.integrations.llm.answer_generation import is_enabled as apertus_enabled
@@ -132,6 +134,8 @@ async def _sse_generator(
         # Layer 2 injection defense: build_rag_prompt() wraps chunks in
         # structural delimiters before sending to the LLM.
         if apertus_enabled() and results and not await request.is_disconnected():
+            generation_started = time.perf_counter()
+            generation_completed = False
             try:
                 prompt = build_rag_prompt(q, results)
                 async for token in generate_answer_stream(prompt):
@@ -140,11 +144,23 @@ async def _sse_generator(
                         disconnected = True
                         break
                     yield sse_frame("answer_chunk", {"text": token})
+                generation_completed = not disconnected
             except RuntimeError as exc:
                 # Apertus failure is non-fatal — log and continue to done event.
                 # Frontend already has the raw chunks; answer is an enhancement.
                 logger.warning("Apertus answer generation failed (non-fatal): %s", exc)
                 yield sse_frame("answer_error", {"message": str(exc)})
+            finally:
+                generation_outcome = (
+                    "success" if generation_completed else "cancelled" if disconnected else "error"
+                )
+                generation_metric = build_search_stage_series(
+                    stage="answer_generation",
+                    outcome=generation_outcome,
+                    duration_ms=(time.perf_counter() - generation_started) * 1000,
+                    env=settings.APP_ENV,
+                )
+                await ship_metrics(generation_metric)
 
     except TimeoutError:
         logger.error("RAG query timed out after 90 seconds")

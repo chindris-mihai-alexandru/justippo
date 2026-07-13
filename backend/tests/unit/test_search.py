@@ -437,6 +437,40 @@ class TestApertusAnswerGeneration:
     """Tests for the grounded-answer SSE event from Apertus 8B."""
 
     @pytest.mark.asyncio
+    async def test_records_answer_generation_stage_metric(self) -> None:
+        results = [{"id": "1", "text": "Residence permit info", "rank": 1}]
+        rag = _fake_rag(results)
+        request = _fake_request()
+
+        async def mock_stream(*args, **kwargs):
+            yield "answer"
+
+        with (
+            patch("app.api.v1.endpoints.search.settings") as mock_settings,
+            patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+            patch(
+                "app.api.v1.endpoints.search.generate_answer_stream",
+                new_callable=MagicMock,
+            ) as mock_gen,
+            patch("app.api.v1.endpoints.search.build_search_stage_series") as build_metric,
+            patch(
+                "app.api.v1.endpoints.search.ship_metrics", new_callable=AsyncMock
+            ) as ship_metric,
+        ):
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            mock_settings.APP_ENV = "test"
+            mock_gen.return_value = mock_stream()
+            build_metric.return_value = {"series": []}
+            await _collect(_sse_generator(q="private query", top_k=5, rag=rag, request=request))
+
+        metric_kwargs = build_metric.call_args.kwargs
+        assert metric_kwargs["stage"] == "answer_generation"
+        assert metric_kwargs["outcome"] == "success"
+        assert metric_kwargs["env"] == "test"
+        assert "private query" not in repr(metric_kwargs)
+        ship_metric.assert_awaited_once_with({"series": []})
+
+    @pytest.mark.asyncio
     async def test_answer_event_emitted_when_enabled(self) -> None:
         """When Apertus is enabled, an 'answer_chunk' event follows result events."""
         from unittest.mock import MagicMock

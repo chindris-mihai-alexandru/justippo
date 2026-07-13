@@ -30,12 +30,13 @@ import hashlib
 import logging
 import random
 import re
+import time
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from typing import Any
 
+from app.integrations.datadog import build_search_stage_series, ship_metrics
 from app.integrations.laminar import observe
-from app.integrations.langfuse import observe_generation
 from app.integrations.llm.answer_generation import (
     generate_answer as apertus_generate,
 )
@@ -782,11 +783,7 @@ class HindsightRAGService:
         )
         logger.info("Ingested %d chunks for doc_id=%s", len(items), doc_id)
 
-    # ADD: trace query language, result count, latency (no raw query text - GDPR)
     @observe(name="search.rag", span_type="EXECUTOR")
-    # ADD: Langfuse GENERATION span — traces RAG generation tokens/latency
-    @observe_generation(name="search.generate", model="apertus-8b")
-    # END ADD
     async def query(
         self,
         q: str,
@@ -829,13 +826,32 @@ class HindsightRAGService:
         if expanded_q != q:
             logger.debug("Query expanded with glossary terms — q_hash=%s", q_hash)
 
-        response = await self._client.arecall(
-            bank_id=self._bank_id,
-            query=expanded_q,
-            budget="high",
-            include_chunks=True,
-            max_tokens=8192,
-        )
+        from app.core.config import settings  # noqa: PLC0415
+
+        recall_started = time.perf_counter()
+        recall_outcome = "success"
+        try:
+            response = await self._client.arecall(
+                bank_id=self._bank_id,
+                query=expanded_q,
+                budget="high",
+                include_chunks=True,
+                max_tokens=8192,
+            )
+        except asyncio.CancelledError:
+            recall_outcome = "cancelled"
+            raise
+        except Exception:  # noqa: BLE001
+            recall_outcome = "error"
+            raise
+        finally:
+            recall_metric = build_search_stage_series(
+                stage="hindsight_recall",
+                outcome=recall_outcome,
+                duration_ms=(time.perf_counter() - recall_started) * 1000,
+                env=settings.APP_ENV,
+            )
+            await ship_metrics(recall_metric)
 
         results: list[dict[str, Any]] = []
         raw_results = getattr(response, "results", []) or []
