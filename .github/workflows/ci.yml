@@ -819,11 +819,39 @@ jobs:
           # not a cold-start fetch (all-miss waterfall inflates FCP/LCP).
           curl -s -o /dev/null "$LIVE_FRONTEND_URL" || true
           sleep 3
+
+          # chrome-launcher can finish the audit successfully on macOS and then
+          # exit non-zero because a background Chrome process races cleanup of
+          # its temporary profile (ENOTEMPTY on the Default directory). Preserve
+          # real audit failures, but accept that one cleanup-only error when both
+          # reports exist and the JSON report parses successfully.
+          set +e
           npx -y lighthouse "$LIVE_FRONTEND_URL" \
             --only-categories=performance,accessibility \
             --chrome-flags="--headless=new --no-sandbox --disable-gpu" \
             --output=json --output=html --output-path=./lighthouse \
-            --quiet --max-wait-for-load=60000
+            --quiet --max-wait-for-load=60000 2>&1 | tee lighthouse-cli.log
+          lighthouse_status=${PIPESTATUS[0]}
+          set -e
+
+          reports_valid=false
+          if [[ -s ./lighthouse.report.json && -s ./lighthouse.report.html ]] && \
+            node -e 'JSON.parse(require("node:fs").readFileSync("./lighthouse.report.json", "utf8"))'; then
+            reports_valid=true
+          fi
+
+          if [[ "$lighthouse_status" -ne 0 ]]; then
+            if [[ "$reports_valid" == true ]] && \
+              grep -Eq "ENOTEMPTY: directory not empty, rmdir '.*/lighthouse\..*/Default'" lighthouse-cli.log; then
+              echo "::warning::Lighthouse audit completed, but chrome-launcher hit the known macOS temporary-profile cleanup race"
+            else
+              echo "::error::Lighthouse failed before producing valid JSON and HTML reports"
+              exit "$lighthouse_status"
+            fi
+          elif [[ "$reports_valid" != true ]]; then
+            echo "::error::Lighthouse exited successfully without producing valid JSON and HTML reports"
+            exit 1
+          fi
 
       - name: Report scores (perf target ≥85, non-blocking)
         run: |
