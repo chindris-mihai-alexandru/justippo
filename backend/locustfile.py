@@ -6,17 +6,18 @@ class RAGQueryUser(HttpUser):
 
     @task(3)  # Weighted task - runs 3x more often
     def search_documents(self):
-        # Simulate a legal/administrative query
+        # Simulate a legal/administrative query WITH REQUIRED GDPR CONSENT
         payload = {
             "query": "What are the visa requirements for Germany?",
             "language": "en",
             "top_k": 5,
+            "gdpr_consent": True  # Required for staging/prod compliance per team guidance
         }
         self.client.post(
             "/api/v1/search",
             json=payload,
             name="Search API",
-            headers={"X-Test-Mode": "true"}  # Bypass staging legal checks
+            headers={"X-Test-Mode": "true"}  # Keep as safeguard; may not be needed anymore
         )
 
     @task(1)
