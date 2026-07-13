@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Awaitable
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
@@ -19,8 +20,8 @@ def _clear_wait_until() -> None:
 
 @pytest.mark.asyncio
 async def test_registers_post_with_request_wait_until() -> None:
-    registered_tasks: list[asyncio.Task[None]] = []
-    token = http_forwarder.bind_wait_until(registered_tasks.append)
+    registered_posts: list[Awaitable[None]] = []
+    token = http_forwarder.bind_wait_until(registered_posts.append)
 
     try:
         with patch.object(http_forwarder, "_post", new=AsyncMock()) as post:
@@ -30,8 +31,9 @@ async def test_registers_post_with_request_wait_until() -> None:
                 {"series": []},
             )
 
-            assert len(registered_tasks) == 1
-            await registered_tasks[0]
+            assert len(registered_posts) == 1
+            assert not isinstance(registered_posts[0], asyncio.Task)
+            await registered_posts[0]
             post.assert_awaited_once()
     finally:
         http_forwarder.reset_wait_until(token)
@@ -39,7 +41,7 @@ async def test_registers_post_with_request_wait_until() -> None:
 
 @pytest.mark.asyncio
 async def test_concurrent_requests_keep_separate_wait_until_callbacks() -> None:
-    registrations: dict[str, list[asyncio.Task[None]]] = {"a": [], "b": []}
+    registrations: dict[str, list[Awaitable[None]]] = {"a": [], "b": []}
 
     async def send(label: str) -> None:
         token = http_forwarder.bind_wait_until(registrations[label].append)
