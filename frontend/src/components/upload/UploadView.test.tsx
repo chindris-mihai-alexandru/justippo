@@ -58,6 +58,11 @@ describe("UploadView", () => {
     expect(screen.getAllByText("58%").length).toBeGreaterThan(0);
   });
 
+  it("renders loading state with skeleton", () => {
+    render(<UploadView forcedState="loading" />);
+    expect(screen.getByLabelText("Uploading document")).toBeDefined();
+  });
+
   it("renders error state without demo copy", () => {
     render(<UploadView forcedState="error" />);
     expect(screen.getByRole("alert")).toBeDefined();

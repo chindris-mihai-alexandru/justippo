@@ -78,9 +78,10 @@ function getUploadError(error: string | null): string | null {
 }
 
 function getConfidenceThemeClass(variant: ConfidenceBadgeVariant): string {
-  if (variant === "success") return "bg-success";
-  if (variant === "warning") return "bg-warning";
-  return "bg-error";
+  // Badge component already applies variant color via CSS Module — no
+  // Tailwind utility class needed (those classes aren't in Tailwind's
+  // content scan path for hooks/ anyway).
+  return "";
 }
 
 function buildPageRows(result: UploadResponse, previewLimit: number): readonly UploadPageRow[] {

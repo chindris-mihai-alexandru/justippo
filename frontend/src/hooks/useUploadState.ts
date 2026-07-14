@@ -2,17 +2,9 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { uploadDocument, type UploadResponse } from "@/lib/api-generated";
+import { saveUploadSession } from "@/lib/upload-session";
 
 type UploadStatus = "empty" | "loading" | "success" | "error";
-type SourceLanguage = "en" | "de" | "fr";
-
-const SUPPORTED_SOURCE_LANGUAGES: readonly SourceLanguage[] = ["en", "de", "fr"];
-
-function normalizeSourceLanguage(languageCode?: string): SourceLanguage {
-  return SUPPORTED_SOURCE_LANGUAGES.includes(languageCode as SourceLanguage)
-    ? (languageCode as SourceLanguage)
-    : "en";
-}
 
 interface UploadState {
   readonly status: UploadStatus;
@@ -43,19 +35,7 @@ export function useUploadState(): UploadState {
       if (mountedRef.current) {
         setResult(res);
         setStatus("success");
-        try {
-          sessionStorage.setItem(
-            "evidence-eu-document-data",
-            JSON.stringify({
-              filename: file.name,
-              sourcePages: res.pages.map((p) => ({ page: p.page, text: p.text })),
-              documentId: res.doc_id,
-              sourceLang: normalizeSourceLanguage(res.classification?.language_code),
-            })
-          );
-        } catch (e) {
-          console.error("Failed to save document data", e);
-        }
+        saveUploadSession(file, res);
       }
     } catch (err) {
       if (mountedRef.current) {
