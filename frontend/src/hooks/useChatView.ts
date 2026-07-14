@@ -45,7 +45,8 @@ interface UseChatViewResult {
   readonly retry: () => void;
 }
 
-const EMPTY_ANSWER = "No relevant EUR-Lex sources were found for this question.";
+const EMPTY_ANSWER =
+  "I could not find a verified EUR-Lex source for that wording. This may depend on national rules. Try restating the full goal (for example, ‘Which EU rules apply to a non-EU citizen who wants to work in Germany?’), or add your job type and whether you already have an offer.";
 const ANSWER_UNAVAILABLE = "Search is temporarily unavailable — please try again.";
 
 function sourcesFromResults(

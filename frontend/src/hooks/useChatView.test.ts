@@ -165,4 +165,24 @@ describe("useChatView", () => {
       );
     });
   });
+
+  it("offers an actionable refinement when no verified source is found", async () => {
+    const { result, rerender } = renderHook(() => useChatView());
+    act(() => result.current.setQuery("I am a non-EU citizen"));
+    act(() => {
+      result.current.handleSubmit({
+        preventDefault: vi.fn(),
+      } as unknown as FormEvent<HTMLFormElement>);
+    });
+
+    stream.results = [];
+    stream.status = "success";
+    stream.isStreaming = false;
+    rerender();
+
+    await waitFor(() => {
+      expect(result.current.messages[1].content).toContain("This may depend on national rules");
+      expect(result.current.messages[1].content).toContain("whether you already have an offer");
+    });
+  });
 });

@@ -64,10 +64,16 @@ class ChatRequest(BaseModel):
 
 
 def build_contextual_retrieval_query(message: str, history: list[ChatTurn]) -> str:
-    """Resolve short follow-ups with the latest user question without an extra LLM call."""
+    """Resolve follow-ups and clarification answers without an extra LLM call."""
     normalized = message.strip()
     lowered = normalized.lower()
-    is_follow_up = any(marker in lowered for marker in _FOLLOW_UP_MARKERS)
+    latest_assistant = next(
+        (turn.content for turn in reversed(history) if turn.role == "assistant"),
+        "",
+    )
+    is_follow_up = any(marker in lowered for marker in _FOLLOW_UP_MARKERS) or (
+        bool(history) and history[-1].role == "assistant" and "?" in latest_assistant
+    )
     if not is_follow_up:
         return normalized
 
@@ -78,7 +84,7 @@ def build_contextual_retrieval_query(message: str, history: list[ChatTurn]) -> s
     if not previous_question:
         return normalized
 
-    return f"{previous_question[:1_500]}\nFollow-up question: {normalized}"
+    return f"{previous_question[:1_500]}\nUser clarification or follow-up: {normalized}"
 
 
 @router.post(

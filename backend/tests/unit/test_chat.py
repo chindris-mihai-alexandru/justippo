@@ -26,7 +26,27 @@ def test_contextual_query_uses_latest_user_turn_for_follow_up() -> None:
     query = build_contextual_retrieval_query("What documents do I need?", history)
 
     assert "extend a residence permit in Germany" in query
-    assert query.endswith("Follow-up question: What documents do I need?")
+    assert query.endswith("User clarification or follow-up: What documents do I need?")
+
+
+def test_contextual_query_uses_declarative_answer_to_assistant_question() -> None:
+    history = [
+        ChatTurn(role="user", content="How do I obtain a residence permit in Germany?"),
+        ChatTurn(
+            role="assistant",
+            content="Are you an EU citizen or a family member of an EU citizen?",
+        ),
+    ]
+
+    query = build_contextual_retrieval_query(
+        "I am a non-EU citizen and would like to work in Germany",
+        history,
+    )
+
+    assert "obtain a residence permit in Germany" in query
+    assert query.endswith(
+        "User clarification or follow-up: I am a non-EU citizen and would like to work in Germany"
+    )
 
 
 def test_contextual_query_keeps_new_topic_independent() -> None:
