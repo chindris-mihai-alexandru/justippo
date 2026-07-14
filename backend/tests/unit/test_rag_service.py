@@ -28,6 +28,7 @@ from app.services.rag_service import (
     _CONTENT_START,
     RAGService,
     _chunk_text,
+    _HindsightHttpClient,
     sanitize_for_injection,
 )
 
@@ -256,6 +257,80 @@ class TestHindsightRAGServiceInit:
         assert kwargs.get("api_key") == "my-key"
 
 
+class TestHindsightHttpClientRetry:
+    @staticmethod
+    def _response(
+        status_code: int,
+        *,
+        retry_after: str | None = None,
+        results: list[dict[str, Any]] | None = None,
+    ) -> MagicMock:
+        response = MagicMock()
+        response.status_code = status_code
+        response.headers = {} if retry_after is None else {"Retry-After": retry_after}
+        response.json.return_value = {"results": results or []}
+        return response
+
+    @pytest.mark.asyncio
+    async def test_recall_retries_429_using_retry_after(self) -> None:
+        client = _HindsightHttpClient("https://hindsight.example")
+        rate_limited = self._response(429, retry_after="0.75")
+        success = self._response(200, results=[{"text": "matched"}])
+        client._client.post = AsyncMock(side_effect=[rate_limited, success])
+
+        with patch("app.services.rag_service.asyncio.sleep", new_callable=AsyncMock) as sleep:
+            response = await client.arecall(bank_id="bank", query="permit")
+
+        assert client._client.post.await_count == 2
+        sleep.assert_awaited_once_with(0.75)
+        assert response.results[0].text == "matched"
+
+    @pytest.mark.asyncio
+    async def test_recall_uses_jittered_backoff_without_retry_after(self) -> None:
+        client = _HindsightHttpClient("https://hindsight.example")
+        rate_limited = self._response(429)
+        success = self._response(200)
+        client._client.post = AsyncMock(side_effect=[rate_limited, success])
+
+        with (
+            patch("app.services.rag_service.random.uniform", return_value=0.2) as uniform,
+            patch("app.services.rag_service.asyncio.sleep", new_callable=AsyncMock) as sleep,
+        ):
+            await client.arecall(bank_id="bank", query="permit")
+
+        uniform.assert_called_once_with(0, 0.5)
+        sleep.assert_awaited_once_with(0.2)
+
+    @pytest.mark.asyncio
+    async def test_recall_caps_explicit_retry_after_separately(self) -> None:
+        client = _HindsightHttpClient("https://hindsight.example")
+        rate_limited = self._response(429, retry_after="60")
+        success = self._response(200)
+        client._client.post = AsyncMock(side_effect=[rate_limited, success])
+
+        with patch("app.services.rag_service.asyncio.sleep", new_callable=AsyncMock) as sleep:
+            await client.arecall(bank_id="bank", query="permit")
+
+        sleep.assert_awaited_once_with(30.0)
+
+    @pytest.mark.asyncio
+    async def test_recall_raises_after_retry_limit(self) -> None:
+        client = _HindsightHttpClient("https://hindsight.example")
+        responses = [self._response(429, retry_after="0") for _ in range(3)]
+        terminal_error = RuntimeError("rate limit persists")
+        responses[-1].raise_for_status.side_effect = terminal_error
+        client._client.post = AsyncMock(side_effect=responses)
+
+        with (
+            patch("app.services.rag_service.asyncio.sleep", new_callable=AsyncMock) as sleep,
+            pytest.raises(RuntimeError, match="rate limit persists"),
+        ):
+            await client.arecall(bank_id="bank", query="permit")
+
+        assert client._client.post.await_count == 3
+        assert sleep.await_count == 2
+
+
 # ---------------------------------------------------------------------------
 # HindsightRAGService — ingest
 # ---------------------------------------------------------------------------
@@ -339,6 +414,45 @@ class TestHindsightIngest:
 
 
 class TestHindsightQuery:
+    @pytest.mark.asyncio
+    async def test_records_successful_recall_stage_metric(self) -> None:
+        svc, mock_client = _make_hindsight_svc()
+        mock_client.arecall = AsyncMock(return_value=SimpleNamespace(results=[]))
+
+        with (
+            patch("app.services.rag_service.build_search_stage_series") as build_metric,
+            patch(
+                "app.services.rag_service.record_search_stage", new_callable=AsyncMock
+            ) as record_metric,
+        ):
+            build_metric.return_value = {"series": []}
+            await svc.query(q="private document query")
+
+        metric_kwargs = build_metric.call_args.kwargs
+        assert metric_kwargs["stage"] == "hindsight_recall"
+        assert metric_kwargs["outcome"] == "success"
+        assert metric_kwargs["duration_ms"] >= 0
+        assert "private document query" not in repr(metric_kwargs)
+        record_metric.assert_awaited_once_with({"series": []})
+
+    @pytest.mark.asyncio
+    async def test_records_failed_recall_stage_metric(self) -> None:
+        svc, mock_client = _make_hindsight_svc()
+        mock_client.arecall = AsyncMock(side_effect=RuntimeError("rate limited"))
+
+        with (
+            patch("app.services.rag_service.build_search_stage_series") as build_metric,
+            patch(
+                "app.services.rag_service.record_search_stage", new_callable=AsyncMock
+            ) as record_metric,
+            pytest.raises(RuntimeError, match="rate limited"),
+        ):
+            build_metric.return_value = {"series": []}
+            await svc.query(q="private query")
+
+        assert build_metric.call_args.kwargs["outcome"] == "error"
+        record_metric.assert_awaited_once_with({"series": []})
+
     @pytest.mark.asyncio
     async def test_happy_path_returns_results(self) -> None:
         svc, mock_client = _make_hindsight_svc()
@@ -441,7 +555,23 @@ class TestHindsightQuery:
         call_kwargs = mock_client.arecall.call_args.kwargs
         assert call_kwargs["bank_id"] == "test-bank"
         assert call_kwargs["query"] == "residence permit Germany"
-        assert call_kwargs["budget"] == "high"
+        assert call_kwargs["budget"] == "mid"
+        assert call_kwargs["max_tokens"] == 4096
+
+    @pytest.mark.asyncio
+    async def test_arecall_uses_configured_recall_profile(self) -> None:
+        svc, mock_client = _make_hindsight_svc()
+        mock_client.arecall = AsyncMock(return_value=MagicMock(results=[]))
+
+        with patch("app.core.config.settings") as mock_settings:
+            mock_settings.HINDSIGHT_RECALL_BUDGET = "low"
+            mock_settings.HINDSIGHT_RECALL_MAX_TOKENS = 2048
+            mock_settings.APP_ENV = "test"
+            await svc.query(q="residence permit Germany")
+
+        call_kwargs = mock_client.arecall.call_args.kwargs
+        assert call_kwargs["budget"] == "low"
+        assert call_kwargs["max_tokens"] == 2048
 
     @pytest.mark.asyncio
     async def test_query_expands_with_glossary_terms(self) -> None:

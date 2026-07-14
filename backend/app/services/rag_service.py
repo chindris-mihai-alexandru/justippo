@@ -25,15 +25,18 @@ Production env-switch:
 
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import logging
+import random
 import re
+import time
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from typing import Any
 
+from app.integrations.datadog import build_search_stage_series, record_search_stage
 from app.integrations.laminar import observe
-from app.integrations.langfuse import observe_generation
 from app.integrations.llm.answer_generation import (
     generate_answer as apertus_generate,
 )
@@ -42,6 +45,11 @@ from app.integrations.llm.answer_generation import (
 )
 
 logger = logging.getLogger(__name__)
+
+_HINDSIGHT_MAX_RECALL_ATTEMPTS = 3
+_HINDSIGHT_RETRY_BASE_DELAY_S = 0.5
+_HINDSIGHT_RETRY_MAX_DELAY_S = 5.0
+_HINDSIGHT_RETRY_AFTER_MAX_DELAY_S = 30.0
 
 
 @dataclass
@@ -598,10 +606,35 @@ class _HindsightHttpClient:
         if include_chunks:
             payload["include"] = {"chunks": {"max_tokens": max_tokens}}
 
-        resp = await self._client.post(
-            f"/v1/default/banks/{bank_id}/memories/recall",
-            json=payload,
-        )
+        endpoint = f"/v1/default/banks/{bank_id}/memories/recall"
+        for attempt in range(_HINDSIGHT_MAX_RECALL_ATTEMPTS):
+            resp = await self._client.post(endpoint, json=payload)
+            if resp.status_code != 429 or attempt == _HINDSIGHT_MAX_RECALL_ATTEMPTS - 1:
+                break
+
+            retry_after = resp.headers.get("Retry-After")
+            try:
+                delay_s = float(retry_after) if retry_after is not None else None
+            except ValueError:
+                delay_s = None
+
+            if delay_s is None or delay_s < 0:
+                ceiling_s = min(
+                    _HINDSIGHT_RETRY_BASE_DELAY_S * (2**attempt),
+                    _HINDSIGHT_RETRY_MAX_DELAY_S,
+                )
+                delay_s = random.uniform(0, ceiling_s)
+            else:
+                delay_s = min(delay_s, _HINDSIGHT_RETRY_AFTER_MAX_DELAY_S)
+
+            logger.info(
+                "Hindsight recall rate-limited; retrying in %.2fs (attempt %d/%d)",
+                delay_s,
+                attempt + 2,
+                _HINDSIGHT_MAX_RECALL_ATTEMPTS,
+            )
+            await asyncio.sleep(delay_s)
+
         resp.raise_for_status()
         data = resp.json()
 
@@ -635,9 +668,9 @@ class _RecallResponse:
 
 class HindsightRAGService:
     """
-    4-way hybrid RAG backed by a self-hosted Vectorize Hindsight instance.
+    4-way hybrid RAG backed by the Vectorize Hindsight HTTP API.
 
-    Retrieval modes (all activated with budget="high"):
+    Retrieval modes (search depth controlled by HINDSIGHT_RECALL_BUDGET):
       * Dense vector search       — BGE-M3 multilingual embeddings
       * BM25 sparse retrieval     — exact / keyword token matching
       * Semantic reranking        — MiniLM cross-encoder re-scores shortlist
@@ -647,9 +680,11 @@ class HindsightRAGService:
       HINDSIGHT_API_URL    — base URL of the Hindsight API (default: http://localhost:8600)
       HINDSIGHT_BANK_ID    — bank (namespace) to read/write (default: evidence-eu-docs)
       HINDSIGHT_ACCESS_KEY — optional bearer token protecting the API
+      HINDSIGHT_RECALL_BUDGET — low/mid/high search depth (default: mid)
+      HINDSIGHT_RECALL_MAX_TOKENS — response token limit (default: 4096)
 
-    Note: Cloudflare Vectorize is intentionally NOT wired here.
-    The prod backend uses VECTOR_DB_PROVIDER=cloudflare to route to a separate service.
+    Note: Cloudflare Vectorize is intentionally NOT wired here. Production uses
+    Hindsight Cloud under ADR-016; self-hosted Hindsight uses the same contract.
     """
 
     def __init__(
@@ -750,11 +785,7 @@ class HindsightRAGService:
         )
         logger.info("Ingested %d chunks for doc_id=%s", len(items), doc_id)
 
-    # ADD: trace query language, result count, latency (no raw query text - GDPR)
     @observe(name="search.rag", span_type="EXECUTOR")
-    # ADD: Langfuse GENERATION span — traces RAG generation tokens/latency
-    @observe_generation(name="search.generate", model="apertus-8b")
-    # END ADD
     async def query(
         self,
         q: str,
@@ -770,7 +801,8 @@ class HindsightRAGService:
         query for "Aufenthaltstitel" also retrieves documents mentioning
         "residence permit" or "titre de séjour".
 
-        Hindsight activates all four retrieval modes automatically with budget="high":
+        Hindsight activates all four retrieval modes automatically. Search depth
+        and response size use the validated settings in ``app.core.config``:
           1. Dense vector search  (BGE-M3 embeddings)
           2. BM25 sparse search   (keyword token matching)
           3. Semantic reranking   (MiniLM cross-encoder)
@@ -797,13 +829,32 @@ class HindsightRAGService:
         if expanded_q != q:
             logger.debug("Query expanded with glossary terms — q_hash=%s", q_hash)
 
-        response = await self._client.arecall(
-            bank_id=self._bank_id,
-            query=expanded_q,
-            budget="high",
-            include_chunks=True,
-            max_tokens=8192,
-        )
+        from app.core.config import settings  # noqa: PLC0415
+
+        recall_started = time.perf_counter()
+        recall_outcome = "success"
+        try:
+            response = await self._client.arecall(
+                bank_id=self._bank_id,
+                query=expanded_q,
+                budget=settings.HINDSIGHT_RECALL_BUDGET,
+                include_chunks=True,
+                max_tokens=settings.HINDSIGHT_RECALL_MAX_TOKENS,
+            )
+        except asyncio.CancelledError:
+            recall_outcome = "cancelled"
+            raise
+        except Exception:  # noqa: BLE001
+            recall_outcome = "error"
+            raise
+        finally:
+            recall_metric = build_search_stage_series(
+                stage="hindsight_recall",
+                outcome=recall_outcome,
+                duration_ms=(time.perf_counter() - recall_started) * 1000,
+                env=settings.APP_ENV,
+            )
+            await record_search_stage(recall_metric)
 
         results: list[dict[str, Any]] = []
         raw_results = getattr(response, "results", []) or []

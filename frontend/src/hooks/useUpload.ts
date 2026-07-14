@@ -6,6 +6,7 @@ import type { UploadResponse } from "@/lib/api-generated";
 import { useUploadState } from "./useUploadState";
 
 export type UploadStatus = "empty" | "loading" | "success" | "error";
+type UploadMode = "live" | "fallback";
 
 interface UploadHookState {
   readonly status: UploadStatus;
@@ -44,6 +45,7 @@ export function useUpload(): UploadHookState {
   const [demoStatus, setDemoStatus] = useState<UploadStatus>("empty");
   const [demoResult, setDemoResult] = useState<UploadResponse | null>(null);
   const [demoError, setDemoError] = useState<string | null>(null);
+  const [activeMode, setActiveMode] = useState<UploadMode | null>(null);
 
   const uploadTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const mountedRef = useRef(true);
@@ -92,26 +94,28 @@ export function useUpload(): UploadHookState {
   const upload = useCallback(
     (file: File, _targetLang: string) => {
       if (useFallback) {
+        setActiveMode("fallback");
         runFallbackUpload(file);
         return;
       }
+      setActiveMode("live");
       live.upload(file, _targetLang);
     },
     [useFallback, runFallbackUpload, live]
   );
 
   const reset = useCallback(() => {
-    if (useFallback) {
-      clearUploadTimer();
-      setDemoStatus("empty");
-      setDemoResult(null);
-      setDemoError(null);
-      return;
-    }
+    clearUploadTimer();
+    setDemoStatus("empty");
+    setDemoResult(null);
+    setDemoError(null);
     live.reset();
-  }, [useFallback, clearUploadTimer, live]);
+    setActiveMode(null);
+  }, [clearUploadTimer, live]);
 
-  if (useFallback) {
+  const returnFallback = activeMode === "fallback" || (activeMode === null && useFallback);
+
+  if (returnFallback) {
     return {
       status: demoStatus,
       result: demoResult,

@@ -3,7 +3,8 @@
 import styles from "./DashboardView.module.css";
 import { useDashboard, type DashboardViewState } from "@/hooks/useDashboard";
 import { Badge, Button, Skeleton, SkeletonCard } from "@/components/atoms";
-import { FileText, Mail, Search, Upload } from "lucide-react";
+import { DASHBOARD_COPY } from "@/data/mockData";
+import { Mail, Search, ShieldCheck, Upload } from "lucide-react";
 
 interface DashboardViewProps {
   readonly className?: string;
@@ -20,12 +21,7 @@ function DashboardSkeleton() {
           <SkeletonCard />
         </div>
       </div>
-      <div className={styles.activitySection}>
-        <Skeleton height="1.125rem" width="140px" />
-        <SkeletonCard />
-        <SkeletonCard />
-        <SkeletonCard />
-      </div>
+      <SkeletonCard />
     </div>
   );
 }
@@ -54,22 +50,26 @@ export function DashboardView({ className = "", forcedState }: Readonly<Dashboar
 
       {dashboard.viewState === "empty" && (
         <div className={styles.emptyState}>
-          <p className={styles.emptyText}>No recent activity yet.</p>
+          <h2 className={styles.sectionTitle}>{DASHBOARD_COPY.emptyTitle}</h2>
+          <p className={styles.emptyText}>{DASHBOARD_COPY.emptyDescription}</p>
           <a href="/upload" className={styles.emptyAction}>
-            Upload your first document
+            {DASHBOARD_COPY.emptyAction}
           </a>
         </div>
       )}
 
       {dashboard.viewState === "success" && (
         <>
-          <section className={styles.statsGrid} aria-label="Workspace statistics">
-            {dashboard.stats.map((stat) => (
-              <div key={stat.label} className={styles.statCard}>
-                <strong>{stat.value}</strong>
-                <span>{stat.label}</span>
+          <section className={styles.privacySection} aria-labelledby="dashboard-privacy-title">
+            <div className={styles.privacyCard}>
+              <ShieldCheck aria-hidden="true" className={styles.privacyIcon} />
+              <div>
+                <h2 id="dashboard-privacy-title" className={styles.sectionTitle}>
+                  {DASHBOARD_COPY.privacyTitle}
+                </h2>
+                <p className={styles.privacyText}>{DASHBOARD_COPY.privacyDescription}</p>
               </div>
-            ))}
+            </div>
           </section>
 
           <section className={styles.quickSection}>
@@ -90,37 +90,6 @@ export function DashboardView({ className = "", forcedState }: Readonly<Dashboar
             </div>
           </section>
 
-          <section className={styles.documentsSection}>
-            <h2 className={styles.sectionTitle}>Recent documents</h2>
-            <div className={styles.documentGrid}>
-              {dashboard.documents.map((document) => (
-                <a
-                  key={document.id}
-                  href={`/viewer/${document.id}`}
-                  className={styles.documentCard}
-                >
-                  <FileText aria-hidden="true" />
-                  <strong>{document.name}</strong>
-                  <Badge variant="info">{document.languagePair}</Badge>
-                  <span>{document.date}</span>
-                </a>
-              ))}
-            </div>
-          </section>
-
-          <section className={styles.searchesSection}>
-            <h2 className={styles.sectionTitle}>Recent searches</h2>
-            <ul className={styles.activityList}>
-              {dashboard.searches.map((search) => (
-                <li key={search.id} className={styles.activityItem}>
-                  <Search aria-hidden="true" />
-                  <span className={styles.document}>{search.query}</span>
-                  <span className={styles.time}>{search.time}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-
           <section className={styles.statusSection}>
             <h2 className={styles.sectionTitle}>System Status</h2>
             <div className={styles.statusGrid}>
@@ -131,19 +100,6 @@ export function DashboardView({ className = "", forcedState }: Readonly<Dashboar
                 </div>
               ))}
             </div>
-          </section>
-
-          <section className={styles.activitySection}>
-            <h2 className={styles.sectionTitle}>Recent Activity</h2>
-            <ul className={styles.activityList}>
-              {dashboard.activity.map((item) => (
-                <li key={item.id} className={styles.activityItem}>
-                  <span className={styles.action}>{item.action}</span>
-                  <span className={styles.document}>{item.document}</span>
-                  <span className={styles.time}>{item.time}</span>
-                </li>
-              ))}
-            </ul>
           </section>
         </>
       )}

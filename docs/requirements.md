@@ -1,9 +1,9 @@
 # EvidenceEU — Software Requirements Specification
 
-**Version:** 1.4 (Sprint 3 — Final team review)
-**Date:** 2026-06-26
+**Version:** 1.5-draft (proposed Capstone MVP performance scope)
+**Date:** 2026-07-14
 **Authors:** Mihai Chindriș, Karen Mariano, Ahmed Hassan, Akira Dheena
-**Status:** Final — all team reviews incorporated (backend: Mihai, translation: Karen, QA: Akira)
+**Status:** Draft — NFR-01/NFR-02 release scope and NFR-11 are pending Product Owner and team approval
 **ISO Reference:** ISO/IEC 25010:2023 (9-characteristic model: Functional Suitability, Performance Efficiency, Compatibility, Interaction Capability, Reliability, Security, Maintainability, Flexibility, Safety)
 **NFR Evidence Map:** See `AGENTS.md → NFR Evidence Map` (canonical reference — not duplicated here)
 
@@ -121,8 +121,8 @@ The following acceptance criteria define "accurate enough" for DE/FR translation
 
 | ID | Requirement | Priority | ISO 25010:2023 | GitHub Issue | Test |
 |----|-------------|----------|----------------|-------------|------|
-| NFR-01 | The system shall respond to RAG queries with a p95 latency of ≤ 5 seconds under normal load (≤ 10 concurrent users) | High | Performance Efficiency — Time behaviour | #8, #16 | tests/benchmark/locustfile.py, tests/benchmark/k6_search.js |
-| NFR-02 | The system shall handle 50 concurrent users without error rates exceeding 1% | Medium | Performance Efficiency — Capacity | #28 | tests/benchmark/locustfile.py |
+| NFR-01 | **Post-MVP production target:** The system shall respond to RAG queries with a p95 latency of ≤ 5 seconds under normal load (≤ 10 concurrent users) | High — Post-MVP | Performance Efficiency — Time behaviour | #8, #16, #166 | tests/benchmark/locustfile.py, tests/benchmark/k6_search.js |
+| NFR-02 | **Post-MVP production target:** The system shall handle 50 concurrent users without error rates exceeding 1% | Medium — Post-MVP | Performance Efficiency — Capacity | #28, #166 | tests/benchmark/locustfile.py |
 | NFR-03 | All LLM API calls shall be routed through Cloudflare AI Gateway for cost control, caching, and audit logging | High | Security — Auditability | #6 | CI REM-8 grep check (ci.yml) |
 | NFR-04 | No user-uploaded document content shall be persisted server-side after processing is complete (ephemeral processing) | High | Security — Confidentiality | #26 | #26 (GDPR review) |
 | NFR-05 | The system shall comply with GDPR Article 5 data minimisation principles — no PII stored beyond session | High | Security — Privacy | #26 | backend/app/core/middleware.py GDPRConsentMiddleware |
@@ -131,8 +131,26 @@ The following acceptance criteria define "accurate enough" for DE/FR translation
 | NFR-08 | All code shall pass CI checks (ruff linting, mypy type checking, pytest, Vitest) before merging to main | High | Maintainability — Modifiability | CI pipeline | .github/workflows/ci.yml |
 | NFR-09 | The frontend shall be deployed on Cloudflare Pages with a global CDN p95 load time of ≤ 3 seconds | High | Performance Efficiency — Time behaviour | #10, #28 | Datadog RUM (frontend) |
 | NFR-10 | Matrix protocol document exchange shall use end-to-end encryption (E2EE) with TI-Messenger compatible setup | High | Security — Integrity | #23 | Manual (Sprint 3) |
+| NFR-11 | **Proposed Capstone MVP target:** After warm-up, the deployed system shall complete the controlled single-user live-RAG acceptance run defined below with 0 user-visible search failures and a full-stream p95 of ≤ 15 seconds | High — Capstone MVP | Reliability — Availability; Performance Efficiency — Time behaviour | #166 | tests/benchmark/locustfile.py + production acceptance evidence (pending) |
 | NFR-T1 | The system shall complete text translation for demo-safe documents within ≤ 8 seconds per request under normal demo conditions, excluding cold start. Larger layout-preserving PDF translation via BabelDOC is outside the capstone latency target. | Medium | Performance Efficiency — Time behaviour | #14 | tests/integration/test_translation_accuracy.py (mocked) |
 | NFR-T2 | For legal/administrative glossary terms present in the controlled glossary, the final translated output shall use the canonical target-language term for EN/DE/FR translations in all supported MVP language pairs | High | Functional Suitability — Accuracy | #32 | tests/unit/test_translation_accuracy.py, tests/integration/test_translation_accuracy.py |
+
+### Proposed Capstone MVP live-RAG acceptance criteria
+
+> **Draft only:** These criteria do not take effect until the Product Owner and
+> team approve ADR-017. Issue #166 remains open, and no acceptance result is
+> claimed by this draft.
+
+NFR-11 defines the supported Capstone MVP operating envelope without changing
+the NFR-01 or NFR-02 production targets:
+
+1. Warm the deployed pipeline using the documented health endpoints before measurement.
+2. Run the 15 shared English, German, and French search fixtures sequentially with one active virtual user against the real production SSE and Hindsight path.
+3. Record 0 user-visible failures: no non-200 response, SSE `error` event, missing terminal `done` event, or stream timeout.
+4. Measure full-stream latency after warm-up and require p95 ≤ 15 seconds for the controlled run.
+5. Run one explicit quality gate in each supported language; each gate must return relevant citations from the real Hindsight bank and a terminal `done` event.
+6. Record cold-start timing separately and archive the exact command, deployment revision, time window, event counts, percentiles, and failure classifications.
+7. Continue to report the 10-VU and 50-VU results as failed post-MVP production targets; NFR-11 must not be cited as evidence that NFR-01 or NFR-02 passed.
 
 ---
 
@@ -141,17 +159,24 @@ The following acceptance criteria define "accurate enough" for DE/FR translation
 > **Canonical evidence citations:** See `AGENTS.md → NFR Evidence Map` for test file + commit SHA.
 > This section provides architectural context; AGENTS.md has the machine-readable evidence links.
 
-**NFR-01 — p95 latency ≤ 5s**
+**NFR-01 — post-MVP production p95 latency ≤ 5s**
+- Proposed release scope: retain the numeric target unchanged as a post-MVP production-readiness requirement. It is not proposed as a Capstone MVP acceptance gate; see NFR-11 and proposed ADR-017.
 - Evidence: OCR benchmark (`tests/benchmark/test_ocr_benchmark.py`) shows mean OCR latency ~250ms on synthetic fixtures (16/16 tests passing as of commit 78950e5).
 - RAG SSE latency: `tests/benchmark/locustfile.py` and `tests/benchmark/k6_search.js` — load test infrastructure exists.
 - Pyodide constraint: Cloudflare Python Worker cold start adds 2–5s to the first request (V8 isolate + Pyodide/WASM init). Cold-start latency is excluded from steady-state p95 measurement and tracked separately via `DemoWarmupMiddleware`.
 - **Production load run (2026-07-10, 50 VUs, 60s, 1,842 requests):** TTFB p50 29ms, p95 81ms; p99 6.5s (cold-start isolate spin-up). Full report: `docs/testing/performance-report.md`.
-- ⚠️ **Latency not yet valid as NFR-01 evidence for real RAG.** The run exercised the SSE transport + Sprint-1 stub path because the deployed Worker cannot reach Hindsight (`HINDSIGHT_API_URL` defaults to `localhost:8600`, absent in the isolate). NFR-01 for end-to-end retrieval remains **pending a production RAG deployment** (host Hindsight → seed corpus → set Worker secrets → re-run).
+- ❌ **Live-RAG tuned result (2026-07-13):** with the Hindsight `mid` / 4096 recall profile, 10 VUs for 60s completed 111 streams with 0 errors, but full-stream p95 was **12.565s** and first-result p95 was **10.299s**, above the ≤5s target. Issue #166 remains open for managed Hindsight capacity/latency remediation.
 
-**NFR-02 — 50 concurrent users, <1% error rate**
+**NFR-02 — post-MVP production capacity at 50 concurrent users, <1% error rate**
+- Proposed release scope: retain the numeric target unchanged as a post-MVP production-readiness requirement. Managed-capacity or EU self-hosting work remains open under Issue #166 until the proposed follow-up governance is approved.
 - Pyodide constraint: Cloudflare Worker isolate model limits per-request CPU to 50ms JavaScript execution. Python Workers have a separate WASM CPU budget. Concurrency is horizontal (multiple isolates), not threaded.
-- **VERIFIED (2026-07-10 production load run):** `locust -u 50 -r 5 --run-time 60s` against `https://evidence-eu-api.mc146.workers.dev` → **1,842 requests, 0 failures (0.00% error rate)** at 50 concurrent users, ~38 rps steady state. Full report: `docs/testing/performance-report.md`.
-- Scope caveat: this validates the edge/SSE transport and concurrency model. Because RAG was serving the stub path at run time, it is a transport-layer result, not a full end-to-end RAG stress test — but the 0% error rate under 50 concurrent SSE connections is genuine evidence for the concurrency/error-rate target.
+- ❌ **Live-RAG tuned result (2026-07-13):** `locust -u 50 -r 5 --run-time 60s` against the production proxy → **465 completed streams, 93 failures (20.00%)**. The `mid` / 4096 profile improved the profiled 23.38% result, but every failure remained a Hindsight HTTP 429. Issue #166 owns the required provider-capacity or hosting change. Full report: `docs/testing/performance-report.md`.
+- Historical caveat: the 2026-07-10 0% result validates only the edge/SSE transport because RAG was serving the stub path. It is superseded by the live-RAG result for the capacity requirement.
+
+**NFR-11 — proposed Capstone MVP live-RAG operating envelope**
+- Scope: one active virtual user, 15 sequential multilingual fixtures, warmed production deployment, real Hindsight retrieval, and the browser-compatible SSE contract.
+- Proposed acceptance: 0 user-visible failures, terminal `done` on every stream, full-stream p95 ≤15 seconds, and one citation-quality gate per supported language.
+- Status: **PROPOSED — NOT YET APPROVED OR VERIFIED**. The acceptance run and project-evidence updates are intentionally deferred until ADR-017 is approved.
 
 **NFR-03 — All LLM calls via AI Gateway**
 - Evidence: CI REM-8 check in `.github/workflows/ci.yml` — grep for direct provider URLs outside `gateway.py` fails the build.
@@ -194,8 +219,8 @@ The following acceptance criteria define "accurate enough" for DE/FR translation
 | FR-12 | Glossary API for term lookup | #32 | Sprint 2 | tests/unit/test_glossary_endpoint.py, tests/unit/test_glossary_repo.py, tests/unit/test_glossary_service.py |
 | FR-13 | Health check endpoints (liveness/readiness/pipeline) | #8 | Sprint 2 | tests/unit/test_demo_pipeline.py |
 | FR-14 | EN/DE/FR language support | #14, #25 | Sprint 2, 3 | tests/integration/test_translation_accuracy.py |
-| NFR-01 | Query latency ≤ 5s (p95) | #8, #16 | Sprint 3 | OCR benchmark (250ms mean); transport-layer load run (p95 81ms, stub path) — end-to-end RAG p95 pending prod RAG deploy (`docs/testing/performance-report.md`) |
-| NFR-02 | 50 concurrent users, <1% errors | #28 | Sprint 3 | ✅ Production load run 2026-07-10: 1,842 reqs, 0.00% errors @ 50 VUs (`docs/testing/performance-report.md`) |
+| NFR-01 | Post-MVP production query latency ≤ 5s (p95) | #8, #16, #166 | Post-MVP | ❌ Tuned live-RAG 10-VU run 2026-07-13: full-stream p95 12.565s (`docs/testing/performance-report.md`) |
+| NFR-02 | Post-MVP production capacity: 50 concurrent users, <1% errors | #28, #166 | Post-MVP | ❌ Tuned live-RAG 50-VU run 2026-07-13: 20.00% errors; all failures were Hindsight HTTP 429 (`docs/testing/performance-report.md`) |
 | NFR-03 | All LLM calls via AI Gateway | #6 | Sprint 1 | CI REM-8 grep check |
 | NFR-04 | Ephemeral document processing (GDPR) | #26 | Sprint 1 | Architecture (Pyodide — no disk) |
 | NFR-05 | GDPR Article 5 data minimisation | #26 | Sprint 1 | GDPRConsentMiddleware + AuditLogMiddleware |
@@ -204,6 +229,7 @@ The following acceptance criteria define "accurate enough" for DE/FR translation
 | NFR-08 | CI gates on all PRs | CI pipeline | Sprint 1 | ci.yml (all pushes) |
 | NFR-09 | Cloudflare Pages CDN ≤ 3s load | #10, #28 | Sprint 3 | Datadog RUM (frontend) |
 | NFR-10 | Matrix E2EE + TI-Messenger | #23 | Sprint 3 | Manual |
+| NFR-11 | Proposed Capstone MVP live-RAG operating envelope | #166 | Capstone closeout (proposed) | ⏳ Pending approval of ADR-017 and the controlled production acceptance run |
 | NFR-T1 | Translation latency ≤ 8s (demo-safe, excl. cold start) | #14 | Sprint 3 | tests/integration/test_translation_accuracy.py (mocked) |
 | NFR-T2 | Terminology consistency — canonical glossary terms in target language | #32 | Sprint 3 | tests/unit/test_translation_accuracy.py, tests/integration/test_translation_accuracy.py |
 
@@ -245,3 +271,4 @@ The EvidenceEU backend runs inside Cloudflare Python Workers (Pyodide/WebAssembl
 | 1.2 | 2026-06-19 | Mihai Chindriș | Corrected FR-03 status (layout preservation PARTIAL — m2m100 only), added ISO 25010:2023 column to NFRs |
 | 1.3 | 2026-06-19 | Mihai Chindriș | Overview fix (layout-preserving → plain text), FR-07 SSE event types corrected, FR-05/06/10/11/12/14 implementation notes, Section 6 Pyodide constraints expanded (sentry-sdk/ddtrace) |
 | 1.4 | 2026-06-26 | Mihai Chindriș (team review) | Karen's recommendations applied: translation accuracy acceptance criteria (FR-03/FR-04), FR-12 test traceability to specific glossary tests, NFR-T1 (translation latency ≤ 8s) and NFR-T2 (terminology consistency) added. Akira's QA harness merged (NFR evidence, Locust, a11y, translation accuracy). Version finalized for capstone submission. |
+| 1.5-draft | 2026-07-14 | Karen Mariano (proposal) | Proposed retaining NFR-01/NFR-02 as post-MVP production targets and adding NFR-11 as the measurable Capstone MVP live-RAG operating envelope. Pending Product Owner and team approval; no acceptance or closure evidence claimed. |

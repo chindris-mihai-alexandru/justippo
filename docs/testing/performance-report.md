@@ -1,182 +1,183 @@
 # Performance Test Report — `/api/v1/search/` SSE Endpoint
 
-**Date:** 2026-06-16 (template)  
-**Latest load run:** 2026-07-10 — 50 VUs, 60s, against production (`https://evidence-eu-api.mc146.workers.dev`)  
-**Latest live RAG check:** 2026-07-13 — direct streamed request through the production proxy (`https://evidence-eu-worker.mc146.workers.dev`)
-**Author:** Mihai Chindriș  
-**Sprint:** 2  
-**Endpoint:** `GET /api/v1/search/?q={query}&top_k={top_k}`  
-**Protocol:** Server-Sent Events (SSE)  
+**Latest load run:** 2026-07-13
 
-> **Read this before citing the numbers below.** The 2026-07-10 run exercised the
-> **SSE transport + degraded search path**, not the full RAG pipeline. At run time the
-> production `/api/v1/search/` endpoint returned the Sprint-1 fallback stream (a canned
-> `result` + `done`). Hindsight has since been connected in production: a 2026-07-13 direct
-> check returned three retrieved Hindsight results followed by streamed answer events.
-> Therefore:
-> - **NFR-02** (50 concurrent users, <1% errors) **is validated** at the edge/transport layer.
-> - **NFR-01** (p95 latency ≤ 5s) is **not** validated for real retrieval — the latency below
->   reflects the near-instant stub, not Hindsight + answer generation. A controlled live load
->   re-run is still required before claiming an end-to-end p95.
+**Target:** `https://evidence-eu-worker.mc146.workers.dev`
 
----
+**Protocol:** Server-Sent Events (SSE)
+**Path:** Cloudflare proxy Worker → API Worker → Hindsight Cloud → Apertus answer generation
 
-## 1. Test Environment
+> The controlled live-Hindsight runs on 2026-07-13 supersede the 2026-07-10 stub-path
+> baseline for NFR-01 and NFR-02. The real path currently misses both thresholds.
 
-| Parameter | Value |
-|-----------|-------|
-| Target | `https://evidence-eu-api.mc146.workers.dev` (production) / `http://localhost:8000` (local) |
-| Backend | Cloudflare Python Worker (Pyodide) — FastAPI + StreamingResponse |
-| RAG Service | HindsightRAGService — degraded/stub path during the 2026-07-10 load run; live production retrieval verified 2026-07-13 |
-| Test Tools | Locust (Python) — run via `uv run --with locust`. k6 **not run** (binary not installed) |
-| Query Fixtures | `backend/tests/benchmark/queries.json` — 15 queries across 4 categories |
-| Concurrency | 50 VUs (virtual users), 5/s ramp, sustained for 60s |
-| Network | Cloudflare edge (production `evidence-eu-api.mc146.workers.dev`) |
+## 1. Test design
 
----
+The Locust scenario uses 15 English, German, and French fixtures across legal, administrative,
+multilingual, and edge-case categories. It matches the browser `EventSource` contract: `q`,
+`top_k`, `language`, and `gdpr_consent` are query parameters, and only `Accept: text/event-stream`
+is sent as a header.
 
-## 2. Test Categories
+Production was warmed with `GET /api/v1/health/` and `GET /api/v1/health/pipeline` before testing;
+both returned healthy. Locust ran with true streaming response handling via `uv run --with locust`.
 
-| Category | Queries | Purpose |
-|----------|---------|---------|
-| `legal` | 6 | EU directives, GDPR, cross-border worker rights |
-| `administrative` | 4 | Residence permits, registration, apostille |
-| `multilingual` | 2 | French/German domain queries |
-| `edge_case` | 3 | Single char, long input, mixed-script Unicode |
+| Run | Purpose | Ramp | Duration |
+|-----|---------|------|----------|
+| 10 VUs | NFR-01 normal load | 2 users/s | 60s |
+| 50 VUs | NFR-02 capacity | 5 users/s | 60s |
 
----
+## 2. Live-Hindsight results — 2026-07-13
 
-## 3. Results Summary
+### 2.1 Pre-fix baseline
 
-### 3.1 Locust (Python — True Streaming SSE) — 2026-07-10, 50 VUs, 60s, production
+| Run | Completed | Failures | TTFB p50 / p95 / p99 | Full stream p50 / p95 / p99 | Requirement | Status |
+|-----|-----------|----------|------------------------|----------------------------------|-------------|--------|
+| 10 VUs | 97 | 0 (0.00%) | 0.922s / 9.753s / 12.453s | 3.528s / 11.486s / 14.880s | NFR-01: p95 ≤5s | ❌ |
+| 50 VUs | 573 | 225 (39.27%) | 1.136s / 7.423s / 11.575s | 2.606s / 9.834s / 15.647s | NFR-02: errors <1% | ❌ |
 
-Sample size: **1,842 requests**, 0 failures.
+Legal queries were the slowest category. The 10-VU run had no errors, so its latency failure is
+not an artifact of failed streams or the 50-user capacity test.
 
-| Metric | Value | Threshold | Status |
-|--------|-------|-----------|--------|
-| TTFB p50 | 29.2 ms | < 500 ms | ✅ |
-| TTFB p95 | 81.0 ms | < 2000 ms | ✅ |
-| TTFB p99 | 6502.7 ms | < 3000 ms | ❌ (cold-start isolate spin-up) |
-| Full Stream p50 | 29.3 ms | < 1000 ms | ✅ |
-| Full Stream p95 | 82.6 ms | < 5000 ms | ✅ |
-| Full Stream p99 | 6502.8 ms | < 8000 ms | ✅ |
-| Error Rate | 0.00% | < 5% | ✅ |
-| Requests/sec | ~38 rps (steady state) | > 5 rps | ✅ |
+### 2.2 Capacity failure diagnosis
 
-**Interpretation:** Zero failures across 1,842 requests at 50 concurrent users satisfies
-**NFR-02** at the edge/transport layer. The p50/p95 latencies are low because the endpoint
-served the near-instant stub stream (see the warning at the top) — they are **not** a valid
-measure of real RAG latency for **NFR-01**. The p99 of ~6.5s is the well-known Pyodide/Worker
-cold-start (isolates spinning up under the 50-VU ramp), which is excluded from steady-state
-p95 per the NFR definition.
+A separate 50-VU diagnostic run captured SSE error payloads. It completed 225 streams with 153
+failures; every captured failure reported Hindsight Cloud `429 Too Many Requests` from:
 
-### 3.2 Direct live Hindsight verification — 2026-07-13
-
-A single controlled request was sent through the production proxy with the query
-`residence permit renewal`, `top_k=3`, and GDPR consent. The stream returned:
-
-| Metric | Observed |
-|--------|----------|
-| HTTP status | 200 |
-| Retrieval events | 3 real Hindsight `result` events referencing Directive 2004/38/EC |
-| Answer events | 12 streamed `answer_chunk` events |
-| Terminal event | One `done` event, last |
-| Time to first byte | 7.599 s |
-| Full stream | 8.185 s |
-
-This proves that production Hindsight retrieval and streamed answer delivery are functional.
-It is one sample, not a percentile, and its 7.599 s TTFB is above the NFR-01 threshold. It must
-not be cited as p95 evidence; the controlled 50-VU suite needs to be re-run against this live path.
-
-### 3.3 k6 (Go — High-Throughput)
-
-**Not run** — the `k6` binary is not installed in this environment. This run is redundant with
-the Locust run above (same endpoint, same fixtures). Install via `brew install k6` and use the
-reproduction command in §7 if a second-tool cross-check is required.
-
-| Metric | Value | Threshold | Status |
-|--------|-------|-----------|--------|
-| `sse_ttfb_ms` p50 | n/a | < 500 ms | ⬜ not run |
-| `sse_ttfb_ms` p95 | n/a | < 2000 ms | ⬜ not run |
-| `sse_ttfb_ms` p99 | n/a | < 3000 ms | ⬜ not run |
-| `sse_full_stream_ms` p50 | n/a | < 1000 ms | ⬜ not run |
-| `sse_full_stream_ms` p95 | n/a | < 5000 ms | ⬜ not run |
-| `sse_full_stream_ms` p99 | n/a | < 8000 ms | ⬜ not run |
-| `sse_success_rate` | n/a | > 95% | ⬜ not run |
-| `http_req_failed` | n/a | < 5% | ⬜ not run |
-
----
-
-## 4. SSE Event Structure Validation
-
-Observed via direct `curl -N` smoke tests of the production endpoint:
-
-| Check | Expected | Observed | Status |
-|-------|----------|----------|--------|
-| Content-Type header | `text/event-stream; charset=utf-8` | `text/event-stream` | ✅ |
-| `event: result` events present | ≥ 1 per stream | 1 stub result (2026-07-10); 3 Hindsight results (2026-07-13) | ✅ |
-| `event: done` sentinel | Exactly 1, always last | 1, last | ✅ |
-| Streamed answer events present | ≥ 1 on the live RAG path | 12 `answer_chunk` events (2026-07-13) | ✅ |
-| No `event: error` in success path | 0 | 0 in both recorded successful checks | ✅ |
-| Cache-Control: no-cache | Present | not captured this run | ⬜ |
-| X-Accel-Buffering: no | Present | not captured this run | ⬜ |
-
----
-
-## 5. Bottlenecks & Observations
-
-| Area | Finding | Severity | Recommendation |
-|------|---------|----------|----------------|
-| Live RAG load baseline missing | Hindsight is live, but only one direct production sample has been recorded; its TTFB was 7.599 s | High | Re-run the 50-VU Locust suite against the live path and record p50/p95/p99 separately from cold starts |
-| Pyodide Cold Start | p99 hit ~6.5s during the 50-VU ramp (isolate spin-up) | ⚠️ Medium | Excluded from steady-state p95 per NFR-01; mitigate with warm-up pings / cron keep-warm |
-| Measured path | 2026-07-10 numbers reflect the SSE transport + stub, not real retrieval | ⚠️ Medium | Latency is not NFR-01 evidence until RAG is wired; error-rate IS valid NFR-02 evidence |
-| SSE Backpressure | `SSE_CHUNK_DELAY_MS=0` (disabled) — no inter-event throttling | ℹ️ Info | Enable if frontend can't keep up |
-
----
-
-## 6. Recommendations
-
-1. **Re-baseline the now-live Hindsight path** — replace the 2026-07-10 stub baseline with controlled retrieval and answer-generation percentiles
-2. **Add Cloudflare Worker analytics** — Use `wrangler tail` or Analytics Engine for production percentiles
-3. **Cold start mitigation** — Schedule a cron trigger or use Cloudflare Cron Workers to keep instance warm
-4. **SSE timeout tuning** — Current 15s timeout may need increase for complex multilingual queries
-5. **Connection pooling** — Monitor concurrent SSE connections at scale (Cloudflare Workers limit: 6 concurrent per script)
-
----
-
-## 7. How to Reproduce
-
-```bash
-# Local (requires backend running on localhost:8000)
-make perf-locust          # Locust: 10 users, 60s
-make perf-k6              # k6: ramping 1→10 VUs, 60s
-
-# Production
-PERF_TARGET_HOST=https://evidence-eu-api.mc146.workers.dev make perf-locust
-K6_TARGET_HOST=https://evidence-eu-api.mc146.workers.dev make perf-k6
-
-# Custom parameters
-locust -f backend/tests/benchmark/locustfile.py --headless -u 50 -r 10 --run-time 120s
-k6 run backend/tests/benchmark/k6_search.js --vus 50 --duration 120s
+```text
+/v1/default/banks/evidence-eu-docs/memories/recall
 ```
 
----
+This isolates the NFR-02 failure from Cloudflare routing, GDPR consent, SSE parsing, and Apertus.
 
-## 8. Conclusion
+### 2.3 Post-fix validation
 
-The 2026-07-10 production load run (50 VUs, 60s, 1,842 requests) establishes **NFR-02 evidence**:
-the edge/SSE transport handled 50 concurrent users with a **0.00% error rate** — comfortably
-within the <1% target. The p99 cold-start spike (~6.5s) is a known Pyodide isolate behaviour and
-is excluded from steady-state p95.
+PR [#163](https://github.com/chindris-mihai-alexandru/evidence-eu/pull/163) added bounded,
+jittered recall retry with `Retry-After` support. PR
+[#164](https://github.com/chindris-mihai-alexandru/evidence-eu/pull/164) corrected the
+path-filter deployment gate, and workflow run
+[#978](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/runs/29254575276)
+deployed the change before these runs.
 
-**NFR-01 (p95 ≤ 5s) remains unproven for the real feature.** Hindsight is now reachable and a
-2026-07-13 production check returned real retrieval results plus streamed answer events. That
-single check took 7.599 s to first byte and 8.185 s for the full stream, so it demonstrates
-functionality but cannot establish a percentile. Closing NFR-01 requires a new controlled load
-run against the live path. Until then, cite the OCR benchmark (mean ~250ms), the 2026-07-10
-transport baseline, and the 2026-07-13 functional check separately.
+| Run | Completed | Failures | TTFB p50 / p95 / p99 | Full stream p50 / p95 / p99 | Requirement | Status |
+|-----|-----------|----------|------------------------|----------------------------------|-------------|--------|
+| 10 VUs | 103 | 0 (0.00%) | 1.070s / 9.482s / 13.986s | 3.254s / 10.037s / 16.351s | NFR-01: p95 ≤5s | ❌ |
+| 50 VUs | 466 | 146 (31.33%) | 1.726s / 9.382s / 13.029s | 3.503s / 12.187s / 16.193s | NFR-02: errors <1% | ❌ |
 
----
+Retry reduced the 50-VU error rate by 7.94 percentage points (39.27% → 31.33%), a 20.2%
+relative improvement, but all 146 post-fix failures were still Hindsight HTTP 429 responses.
+The 10-VU full-stream p95 improved by 1.449s (11.486s → 10.037s) but remains twice the target.
+Meeting NFR-02 now requires a Hindsight capacity or hosting-plan change; retries cannot create
+upstream capacity.
 
-*Load run recorded 2026-07-10; live Hindsight functional check recorded 2026-07-13. Next run:
-controlled production load against the live Hindsight path.*
+### 2.4 Instrumented stage profile after PR #173
+
+PR [#173](https://github.com/chindris-mihai-alexandru/evidence-eu/pull/173)
+added event-aware Locust timings and privacy-safe Datadog metrics for
+`hindsight_recall` and `answer_generation`. A production rerun against deployed
+commit `8bf75bb` produced:
+
+| Run | Completed | Failures | First-result p95 | Answer TTFT p95 | Answer-stream p95 | Full-stream p95 |
+|-----|----------:|---------:|-----------------:|-----------------:|------------------:|-----------------:|
+| 10 VUs | 105 | 0 (0.00%) | 10.658s | 0.521s | 3.652s | 11.950s |
+| 50 VUs | 432 | 101 (23.38%) | 10.084s (331 successful recalls) | 1.087s | 4.717s | 12.354s |
+
+All 101 capacity-run failures were Hindsight Cloud HTTP 429 responses. The
+first-result boundary now proves that retrieval dominates the p95 slow tail;
+answer startup is not the primary NFR-01 blocker. Neither NFR is closed.
+
+Full archived evidence:
+[`docs/testing/evidence/issue-166/profiled-load-run-2026-07-13.md`](evidence/issue-166/profiled-load-run-2026-07-13.md).
+
+### 2.5 Recall-profile experiment after PR #179
+
+PR [#179](https://github.com/chindris-mihai-alexandru/evidence-eu/pull/179)
+replaced the hardcoded Hindsight `high` / 8192 profile with validated settings
+and deployed the documented `mid` / 4096 defaults. A functional gate returned
+five real sources; the top three directly covered Directive 2004/38/EC and EU
+residence rights.
+
+| Run | Completed | Failures | First-result p95 | Answer TTFT p95 | Full-stream p95 |
+|-----|----------:|---------:|-----------------:|-----------------:|-----------------:|
+| 10 VUs | 111 | 0 (0.00%) | 10.299s | 0.478s | 12.565s |
+| 50 VUs | 465 | 93 (20.00%) | 7.598s (372 successful recalls) | 0.556s | 9.828s |
+
+At 10 VUs, first-result p95 improved by only 3.4% and full-stream p95 regressed
+by 5.1%; NFR-01 remains failed. At 50 VUs, error rate improved from 23.38% to
+20.00% and full-stream p95 improved by 20.4%, but every failure remained a
+Hindsight 429 and NFR-02 remains failed. The profile is retained because source
+quality remained intact and capacity behavior improved, not because it closes
+either NFR.
+
+Full archived evidence:
+[`docs/testing/evidence/issue-166/recall-profile-mid-4096-2026-07-13.md`](evidence/issue-166/recall-profile-mid-4096-2026-07-13.md).
+
+## 3. Historical transport-only baseline — 2026-07-10
+
+The earlier production run completed 1,842 requests at 50 VUs with 0 failures, TTFB p95 81.0ms,
+and full-stream p95 82.6ms. At that time the endpoint returned the near-instant Sprint-1 fallback
+stream, not Hindsight retrieval or generated answers. It remains useful as Cloudflare/SSE transport
+evidence but must not be cited as live-RAG latency or capacity evidence.
+
+## 4. Direct functional verification — 2026-07-13
+
+A single request for `residence permit renewal` returned HTTP 200, three real Hindsight results,
+12 streamed `answer_chunk` events, and one terminal `done` event. TTFB was 7.599s and full-stream
+time was 8.185s. This verifies functionality but is not percentile evidence.
+
+## 5. Findings and next actions
+
+| Finding | Severity | Next action |
+|---------|----------|-------------|
+| Tuned 10-VU full-stream p95 is 12.565s; first-result p95 is 10.299s | High | Hindsight retrieval remains the dominant slow-tail stage; obtain a managed/dedicated performance commitment |
+| Tuned 50-VU error rate is 20.00%; all 93 failures are Hindsight 429s | High | Request managed/dedicated provider capacity; use ADR-016's EU self-host/BYOC fallback if the provider cannot meet the 50-VU acceptance run |
+| Backend-only deploy run cannot download a nonexistent frontend artifact | Medium | Make the frontend artifact download/deploy conditional on the frontend path-filter output in a separate CI fix |
+| Historical 0% error result used a stub | High | Label it transport-only everywhere |
+| Legal queries dominate the slow tail | Medium | Use category percentiles during stage-level profiling |
+
+## 6. Reproduction
+
+The benchmark now reports event-aware stage proxies in addition to historical
+TTFB and full-stream values:
+
+- **First result** — client-observed retrieval path through the first `result`
+  event; unlike TTFB, a keepalive ping cannot satisfy it.
+- **Answer TTFT** — first `result` to first `answer_chunk`.
+- **Answer stream** — first `answer_chunk` to `done`.
+- **Post-retrieval** — first `result` to `done`.
+
+Datadog provides the server-side boundaries with
+`evidence_eu.search.stage.duration`, grouped by `stage:hindsight_recall` and
+`stage:answer_generation`. Only low-cardinality stage, outcome, and environment
+tags are emitted.
+
+```bash
+# Normal-load latency
+uv run --with locust locust -f tests/benchmark/locustfile.py \
+  --headless -u 10 -r 2 --run-time 60s \
+  --host https://evidence-eu-worker.mc146.workers.dev --only-summary
+
+# Capacity
+uv run --with locust locust -f tests/benchmark/locustfile.py \
+  --headless -u 50 -r 5 --run-time 60s \
+  --host https://evidence-eu-worker.mc146.workers.dev --only-summary
+```
+
+## 7. Conclusion
+
+The production live-RAG path is functional but currently meets neither performance NFR. The
+tuned run shows NFR-01 failing at normal load with 12.565s full-stream p95 and isolates
+Hindsight retrieval at 10.299s first-result p95. NFR-02 fails at capacity with 20.00% errors; all
+93 failures are Hindsight Cloud rate limits. Issue #166 remains blocked on managed capacity or its
+documented BYOC/EU self-host fallback. Issue #75's separate authenticated
+observability evidence is now complete: Datadog RUM reports 1.56s p95 frontend loading time over the
+past day, and the production Sentry findings are explicitly triaged in
+`docs/testing/issue-75-closure-evidence.md`.
+
+## Deviations from plan
+
+- The initial 50-VU run exposed opaque SSE errors, so the benchmark was extended to capture the
+  upstream error payload and a short diagnostic rerun was added.
+- The first merged retry workflow skipped deployment because its gate required both path-filtered
+  jobs to succeed; PR #164 corrected the gate before the post-fix runs.
+- Datadog access became available after the load-test run. The follow-up RUM capture records a 1.56s
+  p95 across 279 measured frontend views; this is NFR-09 evidence and does not change the failed
+  live-Hindsight NFR-01/NFR-02 results above.

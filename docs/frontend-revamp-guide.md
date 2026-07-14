@@ -14,7 +14,7 @@ execute it*. Three sibling docs cover the mechanics:
 
 - `docs/production-component-guide.md` — Atomic Design, `Readonly<T>` props, theme-mapped Tailwind, AST validation, per-flow prompt templates.
 - `docs/demo/api-contracts.md` — the **backend contract** to wire against (GDPR consent, upload+OCR, translate, SSE search).
-- `docs/stitch-reference/README.md` — Stitch screenshot/HTML references. **Canonical source is project `16375579204261083556`** (Karen's legacy `14853395309297419919` is archived, not for new work).
+- `docs/stitch-reference/generated/` — canonical Stitch screenshots from project `16375579204261083556`; the legacy HTML and screenshots are retained only as historical visual references.
 
 ---
 

@@ -5,7 +5,7 @@ import { useLandingPage } from "@/hooks/useLandingPage";
 import { CtaSection } from "./CtaSection";
 import { HeroSection } from "./HeroSection";
 import { ProblemSection } from "./ProblemSection";
-import { RevealSection } from "./RevealSection";
+import { ScrollNarrative } from "./ScrollNarrative";
 import { SolutionSection } from "./SolutionSection";
 import { TrustSection } from "./TrustSection";
 import styles from "./LandingView.module.css";
@@ -15,7 +15,9 @@ interface LandingViewProps {
 }
 
 export function LandingView({ forcedState }: Readonly<LandingViewProps>) {
-  const { viewState, hero, problem, pillars, trustItems, cta } = useLandingPage({ forcedState });
+  const { viewState, hero, problem, pillars, trustItems, cta, narrativeSteps } = useLandingPage({
+    forcedState,
+  });
 
   if (viewState === "loading") {
     return (
@@ -64,18 +66,12 @@ export function LandingView({ forcedState }: Readonly<LandingViewProps>) {
         secondaryCta={hero.secondaryCta}
         secondaryHref={hero.secondaryHref}
       />
-      <RevealSection>
+      <ScrollNarrative steps={narrativeSteps}>
         <ProblemSection headline={problem.headline} points={problem.points} />
-      </RevealSection>
-      <RevealSection>
         <SolutionSection pillars={pillars} />
-      </RevealSection>
-      <RevealSection>
         <TrustSection items={trustItems} />
-      </RevealSection>
-      <RevealSection>
         <CtaSection headline={cta.headline} buttonLabel={cta.buttonLabel} href={cta.href} />
-      </RevealSection>
+      </ScrollNarrative>
     </>
   );
 }

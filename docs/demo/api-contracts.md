@@ -1,99 +1,148 @@
-# EvidenceEU — Demo API Contract v1
+# EvidenceEU API contract
 
-**Author:** Mihai Chindriș (Backend)  
-**Audience:** Ahmed Hassan (Frontend), Karen Mariano (Translation QA)  
-**Date:** 2026-06-19  
-**Status:** LIVE — Sprint 2 actual shapes documented below. Enriched SSE schema (Sprint 3 target) marked separately.
+This reference documents the backend contracts consumed by the EvidenceEU frontend. It describes
+implemented behavior only. The generated OpenAPI snapshot at `docs/api/openapi.json` remains the
+machine-readable source for request and response types.
 
----
+## Runtime conventions
 
-## Overview
+- Default API origin: `https://evidence-eu-worker.mc146.workers.dev`
+- Frontend override: `NEXT_PUBLIC_API_URL`
+- API prefix: `/api/v1`
+- Supported product languages: English (`en`), German (`de`), and French (`fr`)
+- Error responses use FastAPI's JSON envelope: `{"detail": "..."}`
 
-The demo flow exercises the complete document intelligence pipeline:
+All non-health requests require GDPR consent when `GDPR_CONSENT_REQUIRED=true`:
 
+```http
+X-GDPR-Consent: demo
 ```
-Upload + OCR → Translation → SSE Search
+
+Browser `EventSource` cannot set custom headers, so streaming search sends the same token as the
+`gdpr_consent` query parameter. Missing consent returns `451 Unavailable For Legal Reasons`.
+
+## Health
+
+Health endpoints are consent-exempt so infrastructure and the frontend can warm and inspect the
+service without processing user data.
+
+### `GET /api/v1/health/`
+
+Returns liveness information:
+
+```json
+{
+  "status": "ok",
+  "version": "1.0.0",
+  "sprint": 2
+}
 ```
 
-**Live Worker URL:** `https://evidence-eu-worker.mc146.workers.dev`  
-**Required header:** `X-GDPR-Consent: demo` (or query param `?gdpr_consent=demo` for SSE)
+The frontend calls this endpoint silently on application startup. It does not block or replace the
+product UI with connection-status copy.
 
----
+### `GET /api/v1/health/ready`
 
-## Section 1: Upload + OCR
+Returns readiness and dependency status:
+
+```json
+{
+  "status": "ok",
+  "version": "1.0.0",
+  "dependencies": {
+    "vector_db": "ok",
+    "llm_gateway": "ok",
+    "database": "ok"
+  }
+}
+```
+
+### `GET /api/v1/health/pipeline`
+
+Returns lightweight configuration checks for OCR, translation, RAG, and glossary components. Each
+component reports `healthy`, `degraded`, or `unavailable`; the overall status is `healthy`,
+`degraded`, or `unhealthy`.
+
+## Upload and OCR
 
 ### `POST /api/v1/documents/`
 
-Uploads a document, runs OCR, and returns extracted text.
+Accepts a document in memory, performs OCR and classification, and returns page results. Supported
+MIME types are PDF, DOCX, and PNG.
 
-**Request:**
-```
+```http
 Content-Type: multipart/form-data
 X-GDPR-Consent: demo
-
-Fields:
-  file: <binary PDF/image>  (max 10 MB for demo)
-  target_lang: <str>        (ISO 639-1 — accepted in Sprint 2, wired in Sprint 3)
 ```
 
-**Response (200):**
+Multipart fields:
+
+| Field         | Type   | Required | Description                         |
+| ------------- | ------ | -------: | ----------------------------------- |
+| `file`        | binary |      yes | PDF, DOCX, or PNG document          |
+| `target_lang` | string |      yes | Requested ISO 639-1 target language |
+
+Successful response:
+
 ```json
 {
-  "doc_id": "uuid-v4",
+  "doc_id": "8cde5a13-330a-46f7-9e63-79a7e54631a0",
   "status": "processed",
   "ephemeral": true,
-  "page_count": 2,
+  "page_count": 1,
   "pages": [
-    {"page": 1, "text": "Full extracted text...", "confidence": 0.92},
-    {"page": 2, "text": "Continued text...", "confidence": 0.88}
-  ]
+    {
+      "page": 1,
+      "text": "Extracted document text",
+      "confidence": 0.94
+    }
+  ],
+  "classification": {
+    "document_type": "residence_permit",
+    "language_code": "en",
+    "quality_score": 0.94,
+    "geographic_relevance": ["DE"],
+    "safety_flags": [],
+    "confidence": 0.94
+  }
 }
 ```
 
-**Error envelope (4xx/5xx):**
-```json
-{
-  "detail": "OCR extraction failed: <exception message>"
-}
-```
-> Sprint 2 uses FastAPI's default error envelope (`"detail": "..."`). A structured envelope with `error_code` + `retryable` is a Sprint 3 target. Frontend: detect error by non-2xx status, show `detail` in banner. For SSE errors mid-stream, see §3 error event schema below.
+The uploaded byte buffer is released after processing. The frontend keeps the returned OCR pages in
+the browser session only so they can be sent to translation.
 
-**Expected latencies:**
-| Scenario | Latency |
-|----------|---------|
-| Warm Worker, 1-page PDF | 2–4s |
-| Cold start + 1-page PDF | 5–8s |
-| 3-page scanned PDF | 6–12s |
+Common errors:
 
-**Demo limit:** Files > 10 MB are rejected with `413 Payload Too Large`.
+- `422` for an unsupported MIME type or invalid multipart request
+- `451` when required consent is missing
+- `500` when OCR extraction fails
 
----
-
-## Section 2: Translation
+## Translation
 
 ### `POST /api/v1/translate/`
 
-Translates extracted text between supported languages (EN/DE/FR). Accepts OCR pages from a prior upload or runs on empty content (stub mode).
+Translates OCR pages between English, German, and French. `document_id` must be a UUID4.
 
-**Request:**
 ```json
 {
-  "document_id": "uuid-from-upload",
+  "document_id": "8cde5a13-330a-46f7-9e63-79a7e54631a0",
   "source_language": "en",
   "target_language": "de",
   "preserve_layout": true,
   "pages": [
-    {"page": 1, "text": "The residence permit is valid for five years."}
+    {
+      "page": 1,
+      "text": "The residence permit is valid for five years."
+    }
   ]
 }
 ```
 
-The `pages` array is optional. Omit to run in stub mode (empty result) for demo fallback.
+Successful response:
 
-**Response (200):**
 ```json
 {
-  "job_id": "uuid-v4",
+  "job_id": "f76d5dd2-6de2-41e6-94ca-f62b203ed213",
   "status": "done",
   "translated_pages": [
     {
@@ -106,179 +155,126 @@ The `pages` array is optional. Omit to run in stub mode (empty result) for demo 
 }
 ```
 
-**Glossary enforcement note:** `glossary_terms_applied` count is not in the actual response schema in Sprint 2. Karen should verify glossary enforcement by comparing raw m2m100 output vs post-glossary output via the pipeline health check.
+Related endpoints:
 
-**Expected latencies:**
-| Input size | Latency (warm) | Latency (cold) |
-|-----------|----------------|----------------|
-| < 100 words | 1–2s | 4–6s |
-| 100–500 words | 2–4s | 5–8s |
-| 500+ words (chunked) | 4–8s | 8–14s |
+- `GET /api/v1/translate/status/{job_id}` returns the same response shape.
+- `GET /api/v1/translate/languages` returns supported source-target pairs.
 
-**Chunking behavior (demo mode):**
-- Texts > 2000 characters are truncated (configurable via `DEMO_MAX_CHARS`).
-- Truncation is signalled internally via `job.output_path = "truncated"` in the service, but **is NOT surfaced in the Sprint 2 API response** (no `truncated` field in `TranslationResponse`).
-- The translated output ends with `[truncated for demo]`.
-- This prevents m2m100 timeouts during live presentation.
-- **Sprint 3 target:** add `truncated: bool` to `TranslationResponse` for frontend banner.
+## Search
 
-**Known limitation:** m2m100-1.2b does not preserve table formatting or column layout. Translated text is returned as flowing paragraphs.
+### `GET /api/v1/search/`
 
-**Glossary enforcement:** After m2m100 translation, known terms (e.g., "residence permit" → "Aufenthaltstitel") are post-edited using the glossary service.
+Streams multilingual RAG results with Server-Sent Events.
 
----
+| Query parameter | Type    |                    Required | Default | Description                     |
+| --------------- | ------- | --------------------------: | ------- | ------------------------------- |
+| `q`             | string  |                         yes | —       | Natural-language query          |
+| `top_k`         | integer |                          no | `5`     | Result limit from 1 to 50       |
+| `language`      | string  |                          no | `en`    | `en`, `de`, or `fr`             |
+| `gdpr_consent`  | string  | yes when consent is enabled | —       | Consent token for `EventSource` |
 
-## Section 3: SSE Search
+Example:
 
-### `GET /api/v1/search/?q={query}&top_k={n}`
-
-Streams search results as Server-Sent Events. Uses `gdpr_consent` query param (or `X-GDPR-Consent` header) per middleware — the `EventSource` browser API cannot send custom headers, so SSE clients MUST use `?gdpr_consent=demo`.
-
-**Sprint 2 params:**
-| Param | Type | Required | Default | Description |
-|-------|------|----------|---------|-------------|
-| `q` | string | Yes | — | Natural-language query in any EU language |
-| `top_k` | int | No | 5 | Max results (1–50) |
-
-> **Sprint 2 gap:** `lang` param is NOT accepted by the endpoint. The `HindsightRAGService.query()` hardcodes `lang="en"`. The `lang` parameter is described in the Sprint 3 enriched contract below. For Sprint 2, Ahmed's hook hardcodes `"en"` for the RAG query; detected language from upload is used for display only.
-
-**SSE Event Schema (Sprint 2 — actual):**
-
-Each event is a JSON object on the `data:` line. Sprint 2 uses a flat schema from HindsightRAGService; Sprint 3 targets an enriched format with `sequence` fields and separate `citation` events (see Enriched Contract below).
-
-> **Keepalive:** During the RAG query phase (1–15s), SSE comment lines (`: ping`) are emitted every 10 seconds to prevent proxy timeouts. Format matches FastAPI's built-in `EventSourceResponse` convention for easy future upgrade. EventSource ignores comment lines, so no client-side handling needed. Once results start flowing, data events are frequent enough that no keepalive is emitted.
-
+```text
+GET /api/v1/search/?q=Aufenthaltstitel%20verlängern&language=de&top_k=5&gdpr_consent=demo
 ```
+
+Implemented event types:
+
+```text
 event: result
-data: {"id": "chunk-uuid", "text": "Relevant document excerpt...", "type": "world", "chunk_id": "chunk-001", "entities": [], "rank": 1}
+data: {"id":"chunk-abc","text":"Relevant excerpt","type":"world","chunk_id":"chunk-abc","entities":[],"rank":1}
+
+event: answer_chunk
+data: {"text":"Generated answer token"}
+
+event: answer_error
+data: {"message":"Answer generation unavailable"}
+
+event: error
+data: {"message":"Search service error"}
 
 event: done
 data: [DONE]
 ```
 
-**Error event (mid-stream):**
-```
-event: error
-data: {"message": "RAG search timed out. The backend service may be starting up or unresponsive."}
-```
+During a slow upstream query, the server sends `: ping` comments every ten seconds. The frontend
+ignores comments, closes the stream after `done`, and retries transport or application errors with
+2, 4, and 8 second backoff delays, up to three retries.
 
-**SSE Event Schema (Sprint 3 — enriched target):**
+### `POST /api/v1/search/`
 
-The enriched format adds `sequence` for dedup, separate `citation` events, and structured `done`/`error` envelopes. The endpoint also gains a `lang` parameter:
+Provides a non-streaming alternative with a JSON request:
 
-```
-GET /api/v1/search/?q=Aufenthaltstitel%20verlängern&lang=de&gdpr_consent=demo&top_k=5
-```
-
-```
-event: result
-data: {"type": "result", "data": {"title": "...", "snippet": "...", "score": 0.87, "document_id": "..."}, "sequence": 1}
-
-event: citation
-data: {"type": "citation", "data": {"source": "EU Directive 2003/109/EC", "page": 3, "relevance": 0.91}, "sequence": 2}
-
-event: done
-data: {"type": "done", "data": {"total_results": 5, "processing_time_ms": 1200}, "sequence": 3}
-
-event: error
-data: {"type": "error", "data": {"error_code": "RAG_TIMEOUT", "message": "Vector search timed out", "retryable": true}, "sequence": 4}
-```
-
-**Connection behavior:**
-| Parameter | Value |
-|-----------|-------|
-| Keep-alive mechanism | SSE comment line (`: ping`) every 10s during the RAG query wait phase (FastAPI-compatible format for future EventSourceResponse upgrade) |
-| `Connection: keep-alive` header | **NOT set** — prohibited in HTTP/2 (Safari refuses responses). Cloudflare Workers speaks HTTP/2 by default. HTTP/1.1 already defaults to persistent connections. |
-| Cloudflare 524 timeout | 100s of no data |
-| Recommended client timeout | 30s for first event |
-| Max response duration | Unlimited (CF Workers) |
-
-**Reconnect guidance for Ahmed's frontend (Sprint 2):**
-1. Use `EventSource` with `withCredentials: false`. Append `?gdpr_consent=demo` to the URL.
-2. If connection drops (no `done` event received), retry after 2s with exponential backoff (max 3 retries).
-3. Sprint 2 events have no `sequence` field — deduplication is not needed.
-4. Sprint 3: track `sequence` numbers for dedup on reconnect.
-5. On `error` event, close connection and retry the full query.
-
-**Example: Full EN→DE query response (Sprint 2):**
-
-Request (Sprint 2):
-```
-GET /api/v1/search/?q=Aufenthaltstitel%20verlängern&gdpr_consent=demo&top_k=5
-```
-
-Response stream:
-```
-event: result
-data: {"id": "chunk-abc", "text": "Die Verlängerung eines Aufenthaltstitels richtet sich nach §8 AufenthG...", "type": "world", "chunk_id": "chunk-abc", "entities": [], "rank": 1}
-
-event: done
-data: [DONE]
-```
-
----
-
-## Section 4: Demo Failure Modes + Fallback
-
-### 4.1 Cold Start
-
-**What happens:** First request to an idle Cloudflare Worker takes 2–5s extra before any response (V8 isolate spin-up + Pyodide/WASM initialization).
-
-**Mitigation implemented:**
-- `DemoWarmupMiddleware` detects cold starts and adds `X-Cold-Start: true` header to the response.
-- Cold-start latency is logged separately so it doesn't pollute p95 metrics.
-- **Pre-demo warm-up:** Hit `GET /api/v1/health/` 30s before presenting to warm the Worker.
-- The pipeline health endpoint (`GET /api/v1/health/pipeline`) confirms all components are responsive.
-
-**Ahmed's responsibility:** Fire a health check on page load; show a "Connecting..." spinner until 200.
-
-### 4.2 m2m100 Timeout
-
-**What happens:** Large texts (> 2000 chars) can exceed m2m100's processing window, returning a 504 or hanging.
-
-**Mitigation implemented:**
-- Demo mode truncates input at `DEMO_MAX_CHARS` (default: 2000 characters).
-- Truncation is signalled by `[truncated for demo]` appended to the text (no `truncated` field in Sprint 2 response — see §2 above).
-- Error response if timeout still occurs:
 ```json
 {
-  "error_code": "TRANSLATION_TIMEOUT",
-  "message": "Translation exceeded 30s timeout. Input was too large.",
-  "retryable": false
+  "query": "How do I renew a residence permit?",
+  "language": "en",
+  "document_types": [],
+  "max_results": 10
 }
 ```
 
-**Ahmed's responsibility:** Show truncation notice in the UI when `truncated: true`.
+It returns `answer`, `sources`, `query_language`, and `result_languages`.
 
-### 4.3 SSE Connection Drop
+## Secure exchange
 
-**What happens:** Browser SSE connections can drop silently (network change, Cloudflare edge restart, laptop sleep).
+Exchange endpoints are available when `ENABLE_MATRIX_EXCHANGE=true`. When the feature is disabled,
+the API returns `403 Forbidden`.
 
-**Server-side behavior:**
-- FastAPI sends a keep-alive comment (`: ping`) every 15 seconds.
-- If the generator completes, a `done` event is always the final event.
-- If the server errors mid-stream, an `error` event is sent before closing.
+### `POST /api/v1/exchange/rooms`
 
-**Ahmed's responsibility:**
-- Implement `EventSource.onerror` handler with retry logic (max 3 retries, 2s backoff).
-- If no `done` event received within 30s of last event, assume connection dropped and retry.
-- Show "Connection lost, retrying..." in the UI during reconnect.
+Creates an encrypted Matrix room and invites at least one participant. Participant identifiers use
+the federated Matrix format `@localpart:domain.tld`.
 
-### 4.4 Recorded Fallback
+```json
+{
+  "participants": ["@reviewer:organisation.eu"]
+}
+```
 
-**If the live API fails mid-demo:**
-- A pre-recorded screen capture of the full demo flow is stored at: `docs/demo/recordings/` (placeholder — to be recorded during dry run).
-- Ahmed prepares a static JSON fixture at `frontend/public/demo-fallback.json` that the frontend can render without API calls.
-- Karen validates the recorded output matches expected translation quality.
+Successful response:
 
----
+```json
+{
+  "room_id": "!permit-review:organisation.eu"
+}
+```
 
-## Appendix: Quick Reference
+Common errors:
 
-| Endpoint | Method | Auth | Cold Start | Warm p95 |
-|----------|--------|------|-----------|----------|
-| `/api/v1/health/` | GET | None | 1–3s | <100ms |
-| `/api/v1/health/pipeline` | GET | None | 2–5s | <500ms |
-| `/api/v1/documents/` | POST | GDPR | 5–8s | 2–4s |
-| `/api/v1/translate/` | POST | GDPR | 5–8s | 2–4s |
-| `/api/v1/search/` | GET | GDPR (query param) | 3–6s | 1–2s |
+- `422` when the participant list is empty or an identifier is malformed
+- `451` when required consent is missing
+- `502` when the Matrix homeserver cannot create the room
+
+### `POST /api/v1/exchange/send`
+
+Sends an in-memory document to a room using multipart fields `room_id` and `file`. The response
+contains `event_id`, `room_id`, and `ephemeral: true`. The file byte reference is deleted before the
+request completes.
+
+### `GET /api/v1/exchange/rooms/{room_id}/events`
+
+Returns 1–100 recent room events; `limit` defaults to 20. Raw document bodies are removed from the
+returned event content.
+
+## Offline sample-data contract
+
+`frontend/public/demo-fallback.json` is a frontend asset, not a backend endpoint. If all health
+retries fail and the asset is available, the application renders its upload, translation, and search
+results through the same success-state components and displays the standard sample-data banner.
+Offline processing does not send document data to the backend.
+
+## Type generation and verification
+
+The typed frontend client is generated from `docs/api/openapi.json` with
+`@hey-api/openapi-ts`. Frontend calls use the generated SDK through
+`frontend/src/lib/api-generated/index.ts`, which adds consent headers and narrows loosely typed page
+objects.
+
+When an endpoint shape changes:
+
+1. regenerate `docs/api/openapi.json` from the FastAPI application;
+2. regenerate the TypeScript client;
+3. run frontend type, unit, and E2E checks;
+4. update this reference in the same pull request.

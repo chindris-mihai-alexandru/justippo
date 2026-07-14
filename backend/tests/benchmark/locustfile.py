@@ -2,8 +2,9 @@
 Performance Test: /api/v1/search/ SSE Endpoint — Locust
 
 Loads query fixtures from shared queries.json (DRY).
-Tests SSE streaming latency: time-to-first-byte (TTFB), full-stream duration,
-and validates event structure (result/error/done).
+Tests SSE streaming latency: time-to-first-byte (TTFB), first result,
+answer time-to-first-token, answer streaming, full-stream duration, and validates
+event structure (result/error/done).
 
 Usage:
     make perf-locust                          # default: 10 users, 60s
@@ -60,6 +61,10 @@ QUERIES = _load_queries()
 
 _metrics: dict[str, list[float]] = {
     "ttfb_ms": [],
+    "first_result_ms": [],
+    "answer_ttft_ms": [],
+    "answer_stream_ms": [],
+    "post_retrieval_ms": [],
     "full_stream_ms": [],
     "event_counts": [],
     "error_count": [],
@@ -74,7 +79,6 @@ def _on_test_stop(environment: Any, **kwargs: Any) -> None:  # noqa: ARG001
 
     if _metrics["ttfb_ms"]:
         ttfb = sorted(_metrics["ttfb_ms"])
-        full = sorted(_metrics["full_stream_ms"])
         print("\n" + "=" * 60)
         print("SSE PERFORMANCE SUMMARY")
         print("=" * 60)
@@ -82,9 +86,11 @@ def _on_test_stop(environment: Any, **kwargs: Any) -> None:  # noqa: ARG001
         print(f"  TTFB p50:      {_percentile(ttfb, 50):.1f} ms")
         print(f"  TTFB p95:      {_percentile(ttfb, 95):.1f} ms")
         print(f"  TTFB p99:      {_percentile(ttfb, 99):.1f} ms")
-        print(f"  Full p50:      {_percentile(full, 50):.1f} ms")
-        print(f"  Full p95:      {_percentile(full, 95):.1f} ms")
-        print(f"  Full p99:      {_percentile(full, 99):.1f} ms")
+        _print_percentiles("First result", _metrics["first_result_ms"])
+        _print_percentiles("Answer TTFT", _metrics["answer_ttft_ms"])
+        _print_percentiles("Answer stream", _metrics["answer_stream_ms"])
+        _print_percentiles("Post-retrieval", _metrics["post_retrieval_ms"])
+        _print_percentiles("Full stream", _metrics["full_stream_ms"])
         print(f"  Errors:        {len(_metrics['error_count'])}")
         print("=" * 60 + "\n")
 
@@ -95,6 +101,16 @@ def _percentile(data: list[float], pct: int) -> float:
         return 0.0
     idx = int(len(data) * pct / 100)
     return data[min(idx, len(data) - 1)]
+
+
+def _print_percentiles(label: str, values: list[float]) -> None:
+    """Print p50/p95/p99 for a stage when the stream emitted that stage."""
+    if not values:
+        return
+    ordered = sorted(values)
+    print(f"  {label} samples: {len(ordered)}")
+    for pct in (50, 95, 99):
+        print(f"  {label} p{pct}:     {_percentile(ordered, pct):.1f} ms")
 
 
 # ── Locust User ───────────────────────────────────────────────────────────────
@@ -119,13 +135,27 @@ class SearchSSEUser(HttpUser):
         query = QUERIES[self._query_idx % len(QUERIES)]
         self._query_idx += 1
 
-        params = {"q": query["q"], "top_k": query["top_k"]}
+        # Match the browser EventSource contract exactly. EventSource cannot set
+        # custom headers, so production SSE consent is carried in the query
+        # string; include the fixture language so multilingual runs exercise
+        # the same glossary-expansion path as real users.
+        params = {
+            "q": query["q"],
+            "top_k": query["top_k"],
+            "language": query["language"],
+            "gdpr_consent": "true",
+        }
         start = time.perf_counter()
         ttfb: float | None = None
         event_count = 0
         has_error = False
+        error_detail = "unknown upstream error"
         has_done = False
         timed_out = False
+        current_event_type: str | None = None
+        first_result_at: float | None = None
+        answer_first_token_at: float | None = None
+        done_at: float | None = None
 
         with self.client.get(
             "/api/v1/search/",
@@ -134,7 +164,7 @@ class SearchSSEUser(HttpUser):
             catch_response=True,
             timeout=SSE_STREAM_TIMEOUT_S,
             name=f"/api/v1/search/ [{query['category']}]",
-            headers={"Accept": "text/event-stream", "X-GDPR-Consent": "true"},
+            headers={"Accept": "text/event-stream"},
         ) as response:
             if response.status_code != 200:
                 response.failure(f"HTTP {response.status_code}")
@@ -159,13 +189,26 @@ class SearchSSEUser(HttpUser):
                     decoded = line.decode("utf-8") if isinstance(line, bytes) else line
 
                     if decoded.startswith("event: "):
-                        event_type = decoded[7:].strip()
-                        if event_type == "error":
+                        current_event_type = decoded[7:].strip()
+                        if current_event_type == "error":
                             has_error = True
-                        elif event_type == "done":
+                        elif current_event_type == "done":
                             has_done = True
                     elif decoded.startswith("data: "):
+                        event_at = time.perf_counter()
                         event_count += 1
+                        if current_event_type == "result" and first_result_at is None:
+                            first_result_at = event_at
+                        elif current_event_type == "answer_chunk" and answer_first_token_at is None:
+                            answer_first_token_at = event_at
+                        elif current_event_type == "done":
+                            done_at = event_at
+                        elif current_event_type == "error":
+                            try:
+                                payload = json.loads(decoded[6:])
+                                error_detail = str(payload.get("message", error_detail))[:240]
+                            except (json.JSONDecodeError, AttributeError):
+                                error_detail = decoded[6:][:240]
             except Exception as exc:  # noqa: BLE001
                 response.failure(f"Stream read error: {exc}")
                 _metrics["error_count"].append(time.perf_counter() - start)
@@ -174,6 +217,14 @@ class SearchSSEUser(HttpUser):
             elapsed_ms = (time.perf_counter() - start) * 1000
             _metrics["full_stream_ms"].append(elapsed_ms)
             _metrics["event_counts"].append(event_count)
+            if first_result_at is not None:
+                _metrics["first_result_ms"].append((first_result_at - start) * 1000)
+            if first_result_at is not None and answer_first_token_at is not None:
+                _metrics["answer_ttft_ms"].append((answer_first_token_at - first_result_at) * 1000)
+            if answer_first_token_at is not None and done_at is not None:
+                _metrics["answer_stream_ms"].append((done_at - answer_first_token_at) * 1000)
+            if first_result_at is not None and done_at is not None:
+                _metrics["post_retrieval_ms"].append((done_at - first_result_at) * 1000)
             # If no lines were received, TTFB = full elapsed (empty stream edge case)
             if ttfb is None:
                 _metrics["ttfb_ms"].append(elapsed_ms)
@@ -186,7 +237,7 @@ class SearchSSEUser(HttpUser):
                 response.failure("SSE stream missing 'done' sentinel")
                 _metrics["error_count"].append(elapsed_ms)
             elif has_error:
-                response.failure("SSE stream contained error event")
+                response.failure(f"SSE stream contained error event: {error_detail}")
                 _metrics["error_count"].append(elapsed_ms)
             else:
                 response.success()

@@ -17,3 +17,7 @@ playwright-report/
 test-results/
 playwright-live-report/
 test-results-live/
+
+# BrowserStack SDK runtime artifacts
+.browserstack/
+log/

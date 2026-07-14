@@ -1,11 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useMemo, useState, type FormEvent } from "react";
+import { useOfflineMode } from "@/context/OfflineModeContext";
 import {
+  EXCHANGE_ERROR_COPY,
+  EXCHANGE_PARTICIPANT_PLACEHOLDER,
   EXCHANGE_ROOM_NAME_PLACEHOLDER,
   EXCHANGE_SAMPLE_ROOM,
   type ExchangeParticipant,
 } from "@/data/mockData";
+import { createExchangeRoom } from "@/lib/api-generated";
 
 export type ExchangeViewState = "loading" | "success" | "error" | "empty";
 
@@ -28,29 +32,28 @@ interface UseExchangeViewResult {
   readonly room: ExchangeRoom | null;
   readonly roomName: string;
   readonly roomNamePlaceholder: string;
+  readonly participantId: string;
+  readonly participantPlaceholder: string;
   readonly error: string | null;
   readonly canCreateRoom: boolean;
   readonly setRoomName: (value: string) => void;
+  readonly setParticipantId: (value: string) => void;
   readonly onCreateRoom: (event: FormEvent<HTMLFormElement>) => void;
   readonly onLeaveRoom: () => void;
   readonly onRetry: () => void;
 }
 
-const FORCED_ERROR_MESSAGE =
-  "Unable to create the exchange room. Check your connection and try again.";
+const MATRIX_USER_ID_PATTERN = /^@[a-zA-Z0-9._=/-]+:[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
-const ROOM_CREATE_DELAY_MS = 600;
-
-function buildRoom(name: string): ExchangeRoom {
-  const trimmed = name.trim();
+function buildRoom(name: string, participantId: string, roomId: string): ExchangeRoom {
   return {
-    id: `room-${Date.now()}`,
-    name: trimmed,
+    id: roomId,
+    name,
     status: "active",
     createdAt: new Date().toISOString(),
     documentName: null,
     encryptionLabel: "End-to-end encrypted",
-    participants: [{ id: "p1", name: "Mihai C.", role: "Owner" }],
+    participants: [{ id: participantId, name: participantId, role: "Invited" }],
   };
 }
 
@@ -60,19 +63,12 @@ export function useExchangeView({
   const [viewState, setViewState] = useState<ExchangeViewState>("empty");
   const [room, setRoom] = useState<ExchangeRoom | null>(null);
   const [roomName, setRoomName] = useState("");
+  const [participantId, setParticipantId] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const createTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (createTimerRef.current) {
-        clearTimeout(createTimerRef.current);
-      }
-    };
-  }, []);
+  const { isOfflineMode } = useOfflineMode();
 
   const onCreateRoom = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
+    async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       if (forcedState) {
         return;
@@ -80,19 +76,34 @@ export function useExchangeView({
 
       const trimmed = roomName.trim();
       if (!trimmed) {
-        setError("Enter a room name to continue.");
-        setViewState("error");
+        setError(EXCHANGE_ERROR_COPY.roomNameRequired);
+        return;
+      }
+
+      const trimmedParticipant = participantId.trim();
+      if (!trimmedParticipant) {
+        setError(EXCHANGE_ERROR_COPY.participantRequired);
+        return;
+      }
+      if (!MATRIX_USER_ID_PATTERN.test(trimmedParticipant)) {
+        setError(EXCHANGE_ERROR_COPY.participantInvalid);
         return;
       }
 
       setError(null);
       setViewState("loading");
-      createTimerRef.current = setTimeout(() => {
-        setRoom(buildRoom(trimmed));
+      try {
+        const created = isOfflineMode
+          ? { room_id: EXCHANGE_SAMPLE_ROOM.id }
+          : await createExchangeRoom([trimmedParticipant]);
+        setRoom(buildRoom(trimmed, trimmedParticipant, created.room_id));
         setViewState("success");
-      }, ROOM_CREATE_DELAY_MS);
+      } catch {
+        setError(EXCHANGE_ERROR_COPY.unavailable);
+        setViewState("error");
+      }
     },
-    [forcedState, roomName]
+    [forcedState, roomName, participantId, isOfflineMode]
   );
 
   const onLeaveRoom = useCallback(() => {
@@ -101,6 +112,7 @@ export function useExchangeView({
     }
     setRoom(null);
     setRoomName("");
+    setParticipantId("");
     setError(null);
     setViewState("empty");
   }, [forcedState]);
@@ -120,9 +132,12 @@ export function useExchangeView({
         room: forcedState === "success" ? EXCHANGE_SAMPLE_ROOM : null,
         roomName: forcedState === "empty" ? "" : EXCHANGE_SAMPLE_ROOM.name,
         roomNamePlaceholder: EXCHANGE_ROOM_NAME_PLACEHOLDER,
-        error: forcedState === "error" ? FORCED_ERROR_MESSAGE : null,
-        canCreateRoom: forcedState === "empty" && roomName.trim().length > 0,
+        participantId: "",
+        participantPlaceholder: EXCHANGE_PARTICIPANT_PLACEHOLDER,
+        error: forcedState === "error" ? EXCHANGE_ERROR_COPY.unavailable : null,
+        canCreateRoom: false,
         setRoomName,
+        setParticipantId,
         onCreateRoom,
         onLeaveRoom,
         onRetry,
@@ -134,9 +149,13 @@ export function useExchangeView({
       room,
       roomName,
       roomNamePlaceholder: EXCHANGE_ROOM_NAME_PLACEHOLDER,
+      participantId,
+      participantPlaceholder: EXCHANGE_PARTICIPANT_PLACEHOLDER,
       error,
-      canCreateRoom: viewState === "empty" && roomName.trim().length > 0,
+      canCreateRoom:
+        viewState === "empty" && roomName.trim().length > 0 && participantId.trim().length > 0,
       setRoomName,
+      setParticipantId,
       onCreateRoom,
       onLeaveRoom,
       onRetry,
@@ -146,6 +165,7 @@ export function useExchangeView({
     viewState,
     room,
     roomName,
+    participantId,
     error,
     setRoomName,
     onCreateRoom,

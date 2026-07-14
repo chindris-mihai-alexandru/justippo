@@ -16,7 +16,7 @@
 | **Datadog** | Backend metrics | Custom metrics forwarder (httpx) | `backend/app/integrations/datadog.py` | NFR-01 (p95 ≤ 5s), NFR-02 (error rate < 1%) |
 | **Datadog** | Cloudflare edge | Logpush → Datadog (dashboard-only) | `docs/observability/datadog-logpush.md` | Worker CPU time, D1 query latency |
 | **New Relic** | Frontend browser | Browser agent (script tag) | `frontend/src/lib/newrelic-config.ts` | Apdex score, transaction traces |
-| **BrowserStack** | Cross-browser E2E | Playwright on real devices | `.github/workflows/ci.yml` (e2e-browserstack job) | Cross-browser test coverage |
+| **BrowserStack** | Cross-browser E2E | BrowserStack Playwright SDK on Automate | `frontend/browserstack.yml` + `.github/workflows/ci.yml` | Remote Firefox/WebKit coverage |
 | **Laminar** | Backend pipeline | Custom OTLP/HTTP/json forwarder (httpx) | `backend/app/integrations/laminar.py` | Pipeline tracing, latency per stage |
 | **Laminar** | Frontend browser | Custom browser OTLP forwarder (fetch) | `frontend/src/components/LaminarInit.tsx` | Page-load tracing, user journey |
 | **Langfuse** | Backend LLM calls | Custom Basic Auth OTLP dispatch (httpx) | `backend/app/integrations/langfuse.py` | Model, tokens, cost per LLM call, prompt quality |
@@ -43,6 +43,7 @@
 | `NEXT_PUBLIC_SENTRY_DSN` | `@sentry/nextjs` | DSN is designed to be public |
 | `NEXT_PUBLIC_DATADOG_APPLICATION_ID` | `@datadog/browser-rum` | App ID is public |
 | `NEXT_PUBLIC_DATADOG_CLIENT_TOKEN` | `@datadog/browser-rum` | Client token ≠ API key |
+| `NEXT_PUBLIC_NEW_RELIC_ENABLED` | New Relic browser agent | Explicit opt-in feature flag (`true` enables) |
 | `NEXT_PUBLIC_NEW_RELIC_ACCOUNT_ID` | New Relic browser agent | Browser config is public by design |
 | `NEXT_PUBLIC_NEW_RELIC_APPLICATION_ID` | New Relic browser agent | Browser app ID is public |
 | `NEXT_PUBLIC_NEW_RELIC_LICENSE_KEY` | New Relic browser agent | Browser license key ≠ API key |
@@ -95,7 +96,7 @@
 | "What's the error rate?" | **Datadog** → Metrics → `evidence_eu.request.count` filtered by `status:5xx` |
 | "How fast does the frontend load?" | **Datadog** → RUM → Core Web Vitals |
 | "What's the Apdex score?" | **New Relic** → Browser → Overview |
-| "Are there cross-browser issues?" | **BrowserStack** → CI → e2e-browserstack job logs |
+| "Are there cross-browser issues?" | **BrowserStack Automate** → EvidenceEU cross-browser E2E build; CI links the originating run |
 | "What's the Worker CPU time?" | **Datadog** → Logs → Workers trace events (via Logpush) |
 | "Is the D1 query slow?" | **Datadog** → Logs → D1 Query Analytics (via Logpush) |
 
@@ -126,9 +127,16 @@ Every monitoring tool follows the same graceful-degradation pattern:
 |------|----------------|
 | Sentry | `SENTRY_DSN` is unset or empty |
 | Datadog | `DATADOG_API_KEY` is unset or empty |
-| New Relic | `NEXT_PUBLIC_NEW_RELIC_LICENSE_KEY` is unset or empty |
+| New Relic | `NEXT_PUBLIC_NEW_RELIC_ENABLED` is not `true`, or required browser config is empty |
 | BrowserStack | `BROWSERSTACK_USERNAME` or `BROWSERSTACK_ACCESS_KEY` is unset |
 | Laminar | `LMNR_ENABLED` is `False` or `LMNR_PROJECT_API_KEY` is empty |
 | Langfuse | `LANGFUSE_ENABLED` is `False` or `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` is empty |
+
+Backend observability posts are registered with the current Cloudflare
+invocation's `ctx.waitUntil()` through the shared `http_forwarder.py`. This
+keeps Datadog, Sentry, Laminar, and Langfuse delivery alive after the response
+without adding third-party network latency to the user request. Local runtimes
+retain the detached `asyncio` task fallback. See the
+[Cloudflare Context API](https://developers.cloudflare.com/workers/runtime-apis/context/).
 
 When the condition is met, ALL monitoring code is a transparent no-op — no errors, no warnings, no side effects.

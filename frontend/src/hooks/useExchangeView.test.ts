@@ -1,11 +1,23 @@
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 import type { FormEvent } from "react";
-import { describe, it, expect, vi, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+const mockCreateExchangeRoom = vi.fn();
+const mockUseOfflineMode = vi.fn();
+
+vi.mock("@/lib/api-generated", () => ({
+  createExchangeRoom: (...args: unknown[]) => mockCreateExchangeRoom(...args),
+}));
+
+vi.mock("@/context/OfflineModeContext", () => ({
+  useOfflineMode: () => mockUseOfflineMode(),
+}));
 import { useExchangeView } from "./useExchangeView";
 
 describe("useExchangeView", () => {
-  afterEach(() => {
-    vi.useRealTimers();
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUseOfflineMode.mockReturnValue({ isOfflineMode: false });
   });
 
   it("starts in empty state", () => {
@@ -20,27 +32,77 @@ describe("useExchangeView", () => {
     expect(result.current.room?.name).toBe("Residence permit review");
   });
 
-  it("creates a room after submit", async () => {
-    vi.useFakeTimers();
+  it("creates a room through the live API", async () => {
+    mockCreateExchangeRoom.mockResolvedValue({ room_id: "!permit:evidence.eu" });
     const { result } = renderHook(() => useExchangeView());
 
     act(() => {
       result.current.setRoomName("Permit review");
+      result.current.setParticipantId("@reviewer:evidence.eu");
     });
 
-    act(() => {
+    await act(async () => {
       result.current.onCreateRoom({
         preventDefault: () => undefined,
       } as FormEvent<HTMLFormElement>);
     });
 
-    expect(result.current.viewState).toBe("loading");
+    await waitFor(() => expect(result.current.viewState).toBe("success"));
+    expect(mockCreateExchangeRoom).toHaveBeenCalledWith(["@reviewer:evidence.eu"]);
+    expect(result.current.room?.id).toBe("!permit:evidence.eu");
+    expect(result.current.room?.name).toBe("Permit review");
+  });
+
+  it("uses the sample room ID without calling the API when offline", async () => {
+    mockUseOfflineMode.mockReturnValue({ isOfflineMode: true });
+    const { result } = renderHook(() => useExchangeView());
 
     act(() => {
-      vi.advanceTimersByTime(600);
+      result.current.setRoomName("Permit review");
+      result.current.setParticipantId("@reviewer:evidence.eu");
+    });
+    await act(async () => {
+      result.current.onCreateRoom({
+        preventDefault: () => undefined,
+      } as FormEvent<HTMLFormElement>);
     });
 
     expect(result.current.viewState).toBe("success");
-    expect(result.current.room?.name).toBe("Permit review");
+    expect(mockCreateExchangeRoom).not.toHaveBeenCalled();
+    expect(result.current.room?.id).toBe("room-eu-2024-0891");
+  });
+
+  it("keeps invalid participant input in the form with an actionable error", async () => {
+    const { result } = renderHook(() => useExchangeView());
+    act(() => {
+      result.current.setRoomName("Permit review");
+      result.current.setParticipantId("reviewer");
+    });
+    await act(async () => {
+      result.current.onCreateRoom({
+        preventDefault: () => undefined,
+      } as FormEvent<HTMLFormElement>);
+    });
+
+    expect(result.current.viewState).toBe("empty");
+    expect(result.current.error).toContain("@name:organisation.eu");
+    expect(mockCreateExchangeRoom).not.toHaveBeenCalled();
+  });
+
+  it("surfaces API failures as a recoverable error state", async () => {
+    mockCreateExchangeRoom.mockRejectedValue(new Error("feature disabled"));
+    const { result } = renderHook(() => useExchangeView());
+    act(() => {
+      result.current.setRoomName("Permit review");
+      result.current.setParticipantId("@reviewer:evidence.eu");
+    });
+    await act(async () => {
+      result.current.onCreateRoom({
+        preventDefault: () => undefined,
+      } as FormEvent<HTMLFormElement>);
+    });
+
+    expect(result.current.viewState).toBe("error");
+    expect(result.current.error).toContain("Unable to create");
   });
 });

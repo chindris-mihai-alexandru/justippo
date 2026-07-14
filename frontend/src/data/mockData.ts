@@ -99,6 +99,13 @@ export const LANDING_CTA = {
   href: "/register",
 } as const;
 
+export const LANDING_NARRATIVE_STEPS = [
+  { id: "challenge", label: "The challenge" },
+  { id: "capabilities", label: "What EvidenceEU does" },
+  { id: "trust", label: "Trust by design" },
+  { id: "start", label: "Start now" },
+] as const;
+
 export const CHAT_MESSAGES = [
   {
     id: "msg-1",
@@ -131,19 +138,6 @@ export const CHAT_MESSAGES = [
     sources: [],
   },
 ] as const;
-
-export interface ActivityItem {
-  readonly id: string;
-  readonly action: string;
-  readonly document: string;
-  readonly time: string;
-}
-
-export const MOCK_ACTIVITY: readonly ActivityItem[] = [
-  { id: "1", action: "Uploaded", document: "residence-permit.pdf", time: "2 hours ago" },
-  { id: "2", action: "Translated", document: "contract-de.docx", time: "5 hours ago" },
-  { id: "3", action: "Searched", document: "Aufenthaltstitel verlängern", time: "1 day ago" },
-];
 
 export const PUBLIC_CORPUS_META = {
   title: "EU Public Document Corpus",
@@ -378,6 +372,20 @@ export const COMPARE_SAMPLE_BLOCKS = [
 ];
 
 export const EXCHANGE_ROOM_NAME_PLACEHOLDER = "e.g. Residence permit review";
+export const EXCHANGE_PARTICIPANT_PLACEHOLDER = "@name:organisation.eu";
+
+export const EXCHANGE_ERROR_COPY = {
+  unavailable: "Unable to create the exchange room. Check your connection and try again.",
+  roomNameRequired: "Enter a room name to continue.",
+  participantRequired: "Enter a participant ID to continue.",
+  participantInvalid: "Use a participant ID in the format @name:organisation.eu.",
+} as const;
+
+export interface ExchangeParticipant {
+  readonly id: string;
+  readonly name: string;
+  readonly role: string;
+}
 
 export const EXCHANGE_SAMPLE_ROOM = {
   id: "room-eu-2024-0891",
@@ -389,10 +397,8 @@ export const EXCHANGE_SAMPLE_ROOM = {
   participants: [
     { id: "p1", name: "Mihai C.", role: "Owner" },
     { id: "p2", name: "Ahmed H.", role: "Member" },
-  ],
+  ] satisfies readonly ExchangeParticipant[],
 } as const;
-
-export type ExchangeParticipant = (typeof EXCHANGE_SAMPLE_ROOM.participants)[number];
 
 export const SETTINGS_SECTIONS = [
   { id: "profile", label: "Profile & security", icon: "User" as const },
@@ -465,8 +471,17 @@ export const OFFLINE_BANNER_MESSAGE = "You're viewing sample data.";
 
 export const DASHBOARD_STATUS_BADGES = {
   online: "Online",
-  sample: "Sample data",
+  unavailable: "Temporarily unavailable",
   languages: "EN · DE · FR",
+} as const;
+
+export const DASHBOARD_COPY = {
+  privacyTitle: "Private by design",
+  privacyDescription:
+    "Documents and search queries are processed ephemerally and are not retained as workspace history.",
+  emptyTitle: "Your workspace is ready",
+  emptyDescription: "Upload a document to begin a new private processing session.",
+  emptyAction: "Upload your first document",
 } as const;
 
 export const DASHBOARD_ERROR_COPY = {

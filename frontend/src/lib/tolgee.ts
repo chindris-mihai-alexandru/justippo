@@ -17,36 +17,73 @@ import fr from "../locales/fr.json";
 import { Tolgee, DevTools, FormatSimple, type TolgeeStaticDataProp } from "@tolgee/web";
 
 /**
- * Build-time translation bundle. Shared by both the Tolgee instance init
- * (live-CDN fallback) and the TolgeeProvider `ssr` prop (initial server
- * render — eliminates the "Loading…" flash). DRY: defined once.
+ * Build-time translation bundle. Shared by both the Tolgee instance init and
+ * the TolgeeProvider `ssr` prop (initial server render — eliminates the
+ * "Loading…" flash). DRY: defined once.
+ *
+ * JSON.parse/stringify ensures these are plain objects with Object.prototype,
+ * preventing "Cannot convert object to primitive value" from Next.js's
+ * dev-mode console.assert when it tries to String() ES module namespace objects.
  */
 export const staticData: TolgeeStaticDataProp = {
-  en,
-  de,
-  fr,
+  en: JSON.parse(JSON.stringify(en)),
+  de: JSON.parse(JSON.stringify(de)),
+  fr: JSON.parse(JSON.stringify(fr)),
 };
 
-const apiKey = process.env.NEXT_PUBLIC_TOLGEE_API_KEY ?? "";
-const apiUrl = process.env.NEXT_PUBLIC_TOLGEE_API_URL ?? "https://app.tolgee.io";
-
-export const tolgeeConfig = {
-  apiKey,
-  apiUrl,
+const baseTolgeeConfig = {
   defaultLanguage: "en",
   availableLanguages: ["en", "de", "fr"],
   fallbackLanguage: "en",
 };
 
+interface TolgeeEnvironment {
+  readonly nodeEnv: string;
+  readonly apiKey?: string;
+  readonly apiUrl?: string;
+}
+
+/**
+ * Live Tolgee access is a development-only editing aid. Production uses the
+ * committed locale bundle so first render is deterministic and no platform
+ * API key or translation request is exposed to the browser.
+ */
+export function buildTolgeeConfig({
+  nodeEnv,
+  apiKey,
+  apiUrl = "https://app.tolgee.io",
+}: TolgeeEnvironment) {
+  if (nodeEnv === "production" || !apiKey) {
+    return baseTolgeeConfig;
+  }
+
+  return { ...baseTolgeeConfig, apiKey, apiUrl };
+}
+
+const tolgeeEnvironment: TolgeeEnvironment =
+  process.env.NODE_ENV === "production"
+    ? { nodeEnv: "production" }
+    : {
+        nodeEnv: process.env.NODE_ENV,
+        apiKey: process.env.NEXT_PUBLIC_TOLGEE_API_KEY,
+        apiUrl: process.env.NEXT_PUBLIC_TOLGEE_API_URL,
+      };
+
+export const tolgeeConfig = buildTolgeeConfig(tolgeeEnvironment);
+
 export function createTolgeeInstance() {
-  return Tolgee()
-    .use(DevTools())
-    .use(FormatSimple())
-    .init({
-      ...tolgeeConfig,
-      // staticData = build-time fallback. BackendFetch (auto-included from
-      // @tolgee/web) fetches live translations from Tolgee CDN using apiKey.
-      // If CDN is down, these committed JSON files serve as fallback.
-      staticData,
-    });
+  const tolgee = Tolgee().use(FormatSimple());
+
+  // DevTools enables in-context translation editing — only load it when a
+  // Tolgee API key is configured. Without a key it is a no-op and the
+  // console.assert crash (FastTextEncoding + null-prototype) is already
+  // handled by the patch in instrumentation-client.ts.
+  if (tolgeeEnvironment.nodeEnv !== "production" && tolgeeEnvironment.apiKey) {
+    tolgee.use(DevTools());
+  }
+
+  return tolgee.init({
+    ...tolgeeConfig,
+    staticData,
+  });
 }

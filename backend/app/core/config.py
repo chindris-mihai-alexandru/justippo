@@ -9,6 +9,8 @@ Responsibilities:
 - Expose feature flags for gating Phase 2 / Sprint 3 functionality
 """
 
+from typing import Literal
+
 from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -52,6 +54,10 @@ class Settings(BaseSettings):
     # local dev). Set as a Worker secret in prod — never a wrangler.toml var.
     HINDSIGHT_ACCESS_KEY: str = ""
     HINDSIGHT_BANK_ID: str = "evidence-eu-docs"
+    # Hindsight's documented defaults. The prior production profile used the
+    # maximum search depth and twice the documented response-token default.
+    HINDSIGHT_RECALL_BUDGET: Literal["low", "mid", "high"] = "mid"
+    HINDSIGHT_RECALL_MAX_TOKENS: int = Field(default=4096, ge=1)
     EMBEDDING_MODEL: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
     # ── RAG Answer Generation ──────────────────────────────────────────────
