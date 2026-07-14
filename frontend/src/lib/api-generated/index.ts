@@ -10,12 +10,14 @@
 import {
   createRoomApiV1ExchangeRoomsPost,
   getDocumentApiV1DocumentsDocumentIdGet,
+  getRoomEventsApiV1ExchangeRoomsRoomIdEventsGet,
   getTranslationStatusApiV1TranslateStatusJobIdGet,
   healthCheckApiV1HealthGet,
   listSupportedLanguagesApiV1TranslateLanguagesGet,
   pipelineStatusApiV1HealthPipelineGet,
   readinessCheckApiV1HealthReadyGet,
   searchDocumentsApiV1SearchPost,
+  sendDocumentApiV1ExchangeSendPost,
   translateDocumentApiV1TranslatePost,
   uploadDocumentApiV1DocumentsPost,
 } from "./gen/sdk.gen";
@@ -214,6 +216,40 @@ export async function createExchangeRoom(
     throw new Error("Room creation failed: response did not include a room ID");
   }
   return { room_id: data.room_id };
+}
+
+export interface SendDocumentResponse {
+  readonly event_id: string;
+  readonly room_id: string;
+  readonly ephemeral: boolean;
+}
+
+export async function sendExchangeDocument(
+  roomId: string,
+  file: File,
+  headers?: Record<string, string>
+): Promise<SendDocumentResponse> {
+  const result = await sendDocumentApiV1ExchangeSendPost({
+    body: {
+      room_id: roomId,
+      file: file as unknown as string,
+    },
+    headers: mergeHeaders(headers),
+  });
+  return assertOk(result, "Document send failed") as unknown as SendDocumentResponse;
+}
+
+export async function getRoomEvents(
+  roomId: string,
+  limit: number = 20,
+  headers?: Record<string, string>
+): Promise<readonly unknown[]> {
+  const result = await getRoomEventsApiV1ExchangeRoomsRoomIdEventsGet({
+    path: { room_id: roomId },
+    query: { limit },
+    headers: mergeHeaders(headers),
+  });
+  return assertOk(result, "Room events fetch failed") as readonly unknown[];
 }
 
 /**
