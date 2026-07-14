@@ -34,6 +34,7 @@ import time
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
 from typing import Any
+from urllib.parse import urlsplit
 
 from app.integrations.datadog import build_search_stage_series, record_search_stage
 from app.integrations.laminar import observe
@@ -50,6 +51,114 @@ _HINDSIGHT_MAX_RECALL_ATTEMPTS = 3
 _HINDSIGHT_RETRY_BASE_DELAY_S = 0.5
 _HINDSIGHT_RETRY_MAX_DELAY_S = 5.0
 _HINDSIGHT_RETRY_AFTER_MAX_DELAY_S = 30.0
+_RELEVANCE_STOP_WORDS = frozenset(
+    {
+        "a",
+        "an",
+        "and",
+        "are",
+        "comment",
+        "das",
+        "de",
+        "der",
+        "des",
+        "die",
+        "do",
+        "does",
+        "du",
+        "ein",
+        "eine",
+        "et",
+        "for",
+        "für",
+        "how",
+        "in",
+        "is",
+        "ist",
+        "la",
+        "le",
+        "les",
+        "of",
+        "on",
+        "or",
+        "ou",
+        "pour",
+        "quel",
+        "quelle",
+        "rule",
+        "rules",
+        "sind",
+        "sont",
+        "the",
+        "to",
+        "un",
+        "und",
+        "une",
+        "von",
+        "was",
+        "what",
+        "wie",
+        "zu",
+    }
+)
+
+
+def _relevance_terms(value: object) -> set[str]:
+    if not isinstance(value, str):
+        return set()
+    return {
+        token
+        for token in re.findall(r"[^\W_]+", value.casefold(), flags=re.UNICODE)
+        if len(token) >= 3 and token not in _RELEVANCE_STOP_WORDS
+    }
+
+
+def _has_query_coverage(query: str, candidate_parts: list[object]) -> bool:
+    """Reject weak matches for specific queries without replacing semantic recall.
+
+    Single-term queries retain Hindsight's semantic ranking. Queries with two
+    or more meaningful terms require two terms to appear in the excerpt or its
+    provenance, preventing a lone generic word from producing a false match.
+    """
+    query_terms = _relevance_terms(query)
+    if len(query_terms) < 2:
+        return True
+
+    candidate_terms: set[str] = set()
+    for part in candidate_parts:
+        candidate_terms.update(_relevance_terms(part))
+
+    return len(query_terms & candidate_terms) >= 2
+
+
+def _trusted_source_url(value: object) -> str | None:
+    """Return an official EU HTTPS source URL, otherwise ``None``."""
+    if not isinstance(value, str) or not value:
+        return None
+
+    try:
+        parsed = urlsplit(value)
+        hostname = (parsed.hostname or "").lower()
+        port = parsed.port
+    except ValueError:
+        return None
+
+    if (
+        parsed.scheme != "https"
+        or not hostname
+        or parsed.username is not None
+        or parsed.password is not None
+        or port not in (None, 443)
+        or not (hostname == "europa.eu" or hostname.endswith(".europa.eu"))
+    ):
+        return None
+
+    return value
+
+
+def _metadata_text(metadata: dict[str, Any], key: str) -> str | None:
+    value = metadata.get(key)
+    return value if isinstance(value, str) and value else None
 
 
 @dataclass
@@ -157,10 +266,10 @@ class RAGService:
 
         sources = [
             {
-                "title": r.get("id", ""),
-                "url": "",
+                "title": r.get("source_title") or r.get("document_id") or r.get("id") or "",
+                "url": r.get("source_url") or "",
                 "excerpt": r.get("text", ""),
-                "language": language,
+                "language": r.get("source_language") or language,
             }
             for r in results
         ]
@@ -859,23 +968,54 @@ class HindsightRAGService:
         results: list[dict[str, Any]] = []
         raw_results = getattr(response, "results", []) or []
 
-        for item in raw_results[:top_k]:
+        filtered_count = 0
+        for item in raw_results:
+            if len(results) >= top_k:
+                break
+
+            raw_metadata = getattr(item, "metadata", None)
+            metadata = raw_metadata if isinstance(raw_metadata, dict) else {}
+            item_document_id = getattr(item, "document_id", None)
+            document_id = (
+                item_document_id
+                if isinstance(item_document_id, str) and item_document_id
+                else _metadata_text(metadata, "doc_id")
+            )
+            text = getattr(item, "text", "")
+            raw_entities = getattr(item, "entities", [])
+            entities = raw_entities if isinstance(raw_entities, (list, tuple)) else []
+            source_title = _metadata_text(metadata, "regulation_id") or document_id
+            candidate_parts: list[object] = [
+                text,
+                source_title,
+                _metadata_text(metadata, "topic"),
+                " ".join(entity for entity in entities if isinstance(entity, str)),
+            ]
+            if not _has_query_coverage(expanded_q, candidate_parts):
+                filtered_count += 1
+                continue
+
             results.append(
                 {
                     "id": getattr(item, "id", None),
-                    "text": getattr(item, "text", ""),
+                    "text": text,
                     "type": getattr(item, "type", "world"),
                     "chunk_id": getattr(item, "chunk_id", None),
-                    "entities": getattr(item, "entities", []),
+                    "entities": entities,
+                    "document_id": document_id,
+                    "source_url": _trusted_source_url(metadata.get("source_url")),
+                    "source_title": source_title,
+                    "source_language": _metadata_text(metadata, "lang"),
                     "rank": len(results) + 1,
                 }
             )
 
         logger.info(
-            "query returned %d/%d results for q_hash=%s",
+            "query returned %d/%d results for q_hash=%s relevance_filtered=%d",
             len(results),
             len(raw_results),
             q_hash,
+            filtered_count,
         )
         return results
 
@@ -894,10 +1034,10 @@ class HindsightRAGService:
             answer=answer,
             sources=[
                 {
-                    "title": r.get("id", ""),
-                    "url": "",
+                    "title": r.get("source_title") or r.get("document_id") or r.get("id") or "",
+                    "url": r.get("source_url") or "",
                     "excerpt": r.get("text", ""),
-                    "language": language,
+                    "language": r.get("source_language") or language,
                 }
                 for r in results
             ],

@@ -183,7 +183,7 @@ Implemented event types:
 
 ```text
 event: result
-data: {"id":"chunk-abc","text":"Relevant excerpt","type":"world","chunk_id":"chunk-abc","entities":[],"rank":1}
+data: {"id":"chunk-abc","text":"Relevant excerpt","type":"world","chunk_id":"chunk-abc","entities":[],"document_id":"eurlex-32004L0038","source_url":"https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004L0038","source_title":"Directive 2004/38/EC","source_language":"en","rank":1}
 
 event: answer_chunk
 data: {"text":"Generated answer token"}
@@ -201,6 +201,15 @@ data: [DONE]
 During a slow upstream query, the server sends `: ping` comments every ten seconds. The frontend
 ignores comments, closes the stream after `done`, and retries transport or application errors with
 2, 4, and 8 second backoff delays, up to three retries.
+
+Citation provenance is selected from Hindsight document metadata. `source_url` is emitted only for
+HTTPS sources hosted on official `europa.eu` domains. Results without verified provenance retain
+their excerpt but do not render a citation action in the frontend.
+
+For queries containing at least two meaningful terms, results must match at least two terms across
+the excerpt, source title, topic, or entities. This precision guard prevents a single generic word
+from presenting an unrelated document as a confident answer. Hindsight rank is displayed as rank;
+the frontend does not manufacture a confidence percentage when the provider returns none.
 
 ### `POST /api/v1/search/`
 

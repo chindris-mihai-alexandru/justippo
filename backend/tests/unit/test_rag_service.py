@@ -463,6 +463,12 @@ class TestHindsightQuery:
         mock_item.type = "world"
         mock_item.chunk_id = "c1"
         mock_item.entities = ["EU", "citizens"]
+        mock_item.document_id = "eurlex-32004L0038"
+        mock_item.metadata = {
+            "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004L0038",
+            "regulation_id": "Directive 2004/38/EC",
+            "lang": "en",
+        }
 
         mock_response = MagicMock()
         mock_response.results = [mock_item]
@@ -475,6 +481,99 @@ class TestHindsightQuery:
         assert results[0]["text"] == "Free movement of EU citizens."
         assert results[0]["rank"] == 1
         assert results[0]["entities"] == ["EU", "citizens"]
+        assert results[0]["document_id"] == "eurlex-32004L0038"
+        assert results[0]["source_title"] == "Directive 2004/38/EC"
+        assert results[0]["source_language"] == "en"
+        assert results[0]["source_url"] == mock_item.metadata["source_url"]
+
+    @pytest.mark.asyncio
+    async def test_query_suppresses_untrusted_source_url(self) -> None:
+        svc, mock_client = _make_hindsight_svc()
+        mock_item = SimpleNamespace(
+            id="item-1",
+            text="Unverified source",
+            type="observation",
+            chunk_id=None,
+            entities=[],
+            document_id=None,
+            metadata={
+                "source_url": "https://example.com/not-an-official-source",
+                "doc_id": "external-doc",
+            },
+        )
+        mock_client.arecall = AsyncMock(return_value=SimpleNamespace(results=[mock_item]))
+
+        results = await svc.query(q="query")
+
+        assert results[0]["source_url"] is None
+        assert results[0]["document_id"] == "external-doc"
+        assert results[0]["chunk_id"] is None
+
+    @pytest.mark.asyncio
+    async def test_query_handles_missing_provenance(self) -> None:
+        svc, mock_client = _make_hindsight_svc()
+        mock_item = SimpleNamespace(
+            id="observation-1",
+            text="Derived observation",
+            type="observation",
+            chunk_id=None,
+            entities=[],
+            document_id=None,
+            metadata=None,
+        )
+        mock_client.arecall = AsyncMock(return_value=SimpleNamespace(results=[mock_item]))
+
+        results = await svc.query(q="query")
+
+        assert results[0]["source_url"] is None
+        assert results[0]["source_title"] is None
+        assert results[0]["source_language"] is None
+
+    @pytest.mark.asyncio
+    async def test_specific_query_filters_weak_matches(self) -> None:
+        svc, mock_client = _make_hindsight_svc()
+        weak = SimpleNamespace(
+            id="night-work",
+            text="Night workers must not exceed eight hours of work in a 24-hour period.",
+            type="world",
+            chunk_id="night-work-1",
+            entities=["workers"],
+            document_id="eurlex-32003L0088",
+            metadata={"topic": "employment_rights"},
+        )
+        relevant = SimpleNamespace(
+            id="spain-tax",
+            text="Remote work performed in Spain is subject to Spanish income tax rules.",
+            type="world",
+            chunk_id="spain-tax-1",
+            entities=["Spain", "tax"],
+            document_id="official-spain-tax",
+            metadata={"topic": "remote_work_tax"},
+        )
+        mock_client.arecall = AsyncMock(return_value=SimpleNamespace(results=[weak, relevant]))
+
+        results = await svc.query(q="remote work tax rules in Spain")
+
+        assert [result["id"] for result in results] == ["spain-tax"]
+        assert results[0]["rank"] == 1
+
+    @pytest.mark.asyncio
+    async def test_single_term_query_preserves_semantic_recall(self) -> None:
+        svc, mock_client = _make_hindsight_svc()
+        semantic_match = SimpleNamespace(
+            id="semantic-match",
+            text="Employees may perform their duties away from the office.",
+            type="world",
+            chunk_id="semantic-match-1",
+            entities=[],
+            document_id="doc-1",
+            metadata={},
+        )
+        mock_client.arecall = AsyncMock(return_value=SimpleNamespace(results=[semantic_match]))
+
+        results = await svc.query(q="telework")
+
+        assert [result["id"] for result in results] == ["semantic-match"]
 
     @pytest.mark.asyncio
     async def test_empty_results_returns_empty_list(self) -> None:

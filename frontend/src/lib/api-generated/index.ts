@@ -91,8 +91,12 @@ export interface SearchSSEEvent {
   readonly id: string;
   readonly text: string;
   readonly type: string;
-  readonly chunk_id: string;
+  readonly chunk_id: string | null;
   readonly entities: readonly string[];
+  readonly document_id?: string | null;
+  readonly source_url?: string | null;
+  readonly source_title?: string | null;
+  readonly source_language?: string | null;
   readonly rank: number;
 }
 

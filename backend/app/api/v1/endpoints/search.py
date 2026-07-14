@@ -254,7 +254,9 @@ async def search_stream(
     semantic reranking + graph).
 
     Event types:
-      result  — one RAG chunk: {"id", "text", "type", "chunk_id", "entities", "rank"}
+      result  — one RAG chunk with selected provenance fields:
+                {"id", "text", "type", "chunk_id", "entities", "rank",
+                 "document_id", "source_url", "source_title", "source_language"}
       error   — upstream failure: {"message": "<str>"}
       done    — end-of-stream sentinel: "[DONE]"
     """
@@ -303,10 +305,10 @@ async def search_documents(request: Request, body: SearchRequest) -> SearchResul
             answer=answer_text,
             sources=[
                 {
-                    "title": r.get("id", ""),
-                    "url": "",
+                    "title": r.get("source_title") or r.get("document_id") or r.get("id") or "",
+                    "url": r.get("source_url") or "",
                     "excerpt": r.get("text", ""),
-                    "language": body.language,
+                    "language": r.get("source_language") or body.language,
                 }
                 for r in results
             ],

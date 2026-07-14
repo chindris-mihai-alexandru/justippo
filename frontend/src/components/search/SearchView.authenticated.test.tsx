@@ -21,7 +21,9 @@ vi.mock("@/hooks/useSearchPage", () => ({
         chunk_id: "c1",
         rank: 1,
         entities: [],
-        confidence: 0.95,
+        source_url: "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679",
+        source_title: "Regulation (EU) 2016/679",
+        source_language: "en",
       },
       {
         id: "2",
@@ -30,7 +32,7 @@ vi.mock("@/hooks/useSearchPage", () => ({
         chunk_id: "c2",
         rank: 2,
         entities: [],
-        confidence: 0.82,
+        source_url: null,
       },
     ],
     error: null,
@@ -52,10 +54,23 @@ vi.mock("@/context/AuthContext", () => ({
 }));
 
 describe("SearchView authenticated", () => {
-  it("shows search results with confidence and citation", () => {
+  it("shows truthful result ranks and a verified citation", () => {
     render(<SearchView forcedState="success" />);
-    expect(screen.getAllByText(/confidence/).length).toBeGreaterThan(0);
-    expect(screen.getAllByText("View cited document").length).toBeGreaterThan(0);
+    expect(screen.getByText("Rank 1")).toBeInTheDocument();
+    expect(screen.getByText("Rank 2")).toBeInTheDocument();
+    expect(screen.queryByText(/confidence/)).not.toBeInTheDocument();
+    const citation = screen.getByRole("link", { name: "View cited document" });
+    expect(citation).toHaveAttribute(
+      "href",
+      "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679"
+    );
+    expect(citation).toHaveAttribute("target", "_blank");
+    expect(citation).toHaveAttribute("rel", "noopener noreferrer");
+  });
+
+  it("does not offer a citation action without verified provenance", () => {
+    render(<SearchView forcedState="success" />);
+    expect(screen.getAllByRole("link", { name: "View cited document" })).toHaveLength(1);
   });
 
   it("renders result text content", () => {

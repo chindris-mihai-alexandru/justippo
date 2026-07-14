@@ -111,51 +111,29 @@ export function SearchView({ className = "", forcedState }: Readonly<SearchViewP
             data-testid="search-source-list"
           >
             {results.map((result) => (
-              <li key={result.id} className={styles.resultCard} data-testid="search-source-card">
+              <li
+                key={result.id || result.chunk_id || `result-${result.rank}`}
+                className={styles.resultCard}
+                data-testid="search-source-card"
+              >
                 <div className={styles.resultHeader}>
-                  <Badge variant="info">{result.type === "world" ? "DE" : result.type}</Badge>
-                  <Badge variant="success">{Math.max(70, 98 - result.rank * 4)}% confidence</Badge>
+                  <Badge variant="info">
+                    {result.source_language?.toUpperCase() ||
+                      (result.type === "world" ? "DE" : result.type)}
+                  </Badge>
+                  <Badge variant="success">Rank {result.rank}</Badge>
                 </div>
                 <p className={styles.resultText}>{result.text}</p>
-                <button
-                  className={styles.citationLink}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    // Fallback UUID v4 generator if crypto.randomUUID is not available
-                    const uuid =
-                      typeof crypto !== "undefined" && crypto.randomUUID
-                        ? crypto.randomUUID()
-                        : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-                            const r = (Math.random() * 16) | 0;
-                            const v = c === "x" ? r : (r & 0x3) | 0x8;
-                            return v.toString(16);
-                          });
-
-                    sessionStorage.setItem(
-                      "evidence-eu-document-data",
-                      JSON.stringify({
-                        filename: `Citation: ${result.chunk_id}`,
-                        sourcePages: [{ page: 1, text: result.text }],
-                        documentId: uuid,
-                        sourceLang:
-                          result.type === "world" ? "de" : (result.type || "en").toLowerCase(),
-                      })
-                    );
-                    window.location.href = "/viewer";
-                  }}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    padding: 0,
-                    cursor: "pointer",
-                    font: "inherit",
-                    color: "inherit",
-                    display: "inline-flex",
-                    alignItems: "center",
-                  }}
-                >
-                  View cited document <ExternalLink size={14} aria-hidden="true" />
-                </button>
+                {result.source_url && (
+                  <a
+                    href={result.source_url}
+                    className={styles.citationLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    View cited document <ExternalLink size={14} aria-hidden="true" />
+                  </a>
+                )}
               </li>
             ))}
           </ul>
