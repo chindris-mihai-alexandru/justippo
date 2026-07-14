@@ -24,4 +24,11 @@ describe("CompareView", () => {
     render(<CompareView forcedState="loading" />);
     expect(screen.getByLabelText("Computing differences")).toBeDefined();
   });
+
+  it("renders diff view toggle button in success state", () => {
+    render(<CompareView forcedState="success" />);
+    const toggle = screen.getByTestId("compare-toggle-view");
+    expect(toggle).toBeDefined();
+    expect(toggle.textContent).toContain("Side by side");
+  });
 });

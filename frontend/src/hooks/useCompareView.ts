@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState, useCallback } from "react";
 import { useCompareState } from "./useCompareState";
 import { useIsClient } from "./useIsClient";
 import {
@@ -12,6 +12,7 @@ import {
 import type { DiffBlock } from "@/lib/diff";
 
 export type CompareViewState = "loading" | "success" | "error" | "empty";
+export type CompareViewMode = "unified" | "side-by-side";
 
 interface UseCompareViewOptions {
   readonly forcedState?: CompareViewState;
@@ -19,10 +20,12 @@ interface UseCompareViewOptions {
 
 interface CompareViewResult {
   readonly viewState: CompareViewState;
+  readonly viewMode: CompareViewMode;
   readonly blocks: readonly DiffBlock[];
   readonly filename: string | null;
   readonly error: string | null;
   readonly reset: () => void;
+  readonly onToggleViewMode: () => void;
 }
 
 const FORCED_ERROR_MESSAGE = "Comparison could not be completed. Please try again.";
@@ -36,6 +39,11 @@ export function useCompareView({
 }: Readonly<UseCompareViewOptions> = {}): CompareViewResult {
   const { status, blocks, compare, reset } = useCompareState();
   const isClient = useIsClient();
+  const [viewMode, setViewMode] = useState<CompareViewMode>("unified");
+
+  const onToggleViewMode = useCallback(() => {
+    setViewMode((prev) => (prev === "unified" ? "side-by-side" : "unified"));
+  }, []);
 
   useEffect(() => {
     if (forcedState || !isClient || status !== "empty") {
@@ -69,10 +77,12 @@ export function useCompareView({
     if (forcedState) {
       return {
         viewState: forcedState,
+        viewMode,
         blocks: forcedState === "success" ? COMPARE_SAMPLE_BLOCKS : [],
         filename: forcedState === "success" ? COMPARE_SAMPLE_FILENAME : null,
         error: forcedState === "error" ? FORCED_ERROR_MESSAGE : null,
         reset,
+        onToggleViewMode,
       };
     }
 
@@ -80,10 +90,12 @@ export function useCompareView({
 
     return {
       viewState: liveViewState,
+      viewMode,
       blocks,
       filename: liveViewState === "success" ? COMPARE_SAMPLE_FILENAME : null,
       error: liveViewState === "error" ? FORCED_ERROR_MESSAGE : null,
       reset,
+      onToggleViewMode,
     };
-  }, [forcedState, status, blocks, reset]);
+  }, [forcedState, status, blocks, reset, viewMode, onToggleViewMode]);
 }

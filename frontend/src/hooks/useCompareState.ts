@@ -16,17 +16,26 @@ export function useCompareState(): CompareState {
   const [status, setStatus] = useState<CompareStatus>("empty");
   const [blocks, setBlocks] = useState<DiffBlock[]>([]);
   const mountedRef = useRef(true);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
     };
   }, []);
 
   const compare = useCallback((source: string, target: string) => {
     setStatus("loading");
-    setTimeout(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+    }
+    timerRef.current = setTimeout(() => {
+      timerRef.current = null;
       try {
         const result = computeDiff(source, target);
         if (mountedRef.current) {
@@ -42,6 +51,10 @@ export function useCompareState(): CompareState {
   }, []);
 
   const reset = useCallback(() => {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
     setStatus("empty");
     setBlocks([]);
   }, []);

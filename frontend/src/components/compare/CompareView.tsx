@@ -4,6 +4,7 @@ import { GitCompare } from "lucide-react";
 import styles from "./CompareView.module.css";
 import { useCompareView, type CompareViewState } from "@/hooks/useCompareView";
 import { Badge, Button, Skeleton, SkeletonText } from "@/components/atoms";
+import { Columns2, AlignJustify } from "lucide-react";
 
 interface CompareViewProps {
   readonly className?: string;
@@ -60,21 +61,36 @@ export function CompareView({ className = "", forcedState }: Readonly<CompareVie
   }
 
   if (compare.viewState === "success" && compare.blocks.length > 0) {
+    const isSideBySide = compare.viewMode === "side-by-side";
     return (
       <div className={`${styles.container} ${className}`}>
         <div className={styles.header}>
-          <h1 className={styles.heading}>Document comparison</h1>
+          <div className={styles.headerRow}>
+            <h1 className={styles.heading}>Document comparison</h1>
+            <button
+              type="button"
+              className={styles.toggleButton}
+              onClick={compare.onToggleViewMode}
+              aria-label={isSideBySide ? "Switch to unified view" : "Switch to side-by-side view"}
+              data-testid="compare-toggle-view"
+            >
+              {isSideBySide ? <AlignJustify size={16} /> : <Columns2 size={16} />}
+              {isSideBySide ? "Unified" : "Side by side"}
+            </button>
+          </div>
           {compare.filename && (
             <p className={styles.filename} data-testid="compare-filename">
               {compare.filename}
             </p>
           )}
         </div>
-        <div className={styles.diffList}>
+        <div className={isSideBySide ? styles.diffListSideBySide : styles.diffList}>
           {compare.blocks.map((block, index) => (
             <div
               key={index}
-              className={`${styles.block} ${styles[block.type]}`}
+              className={`${styles.block} ${styles[block.type]} ${
+                isSideBySide ? styles.blockSideBySide : ""
+              }`}
               data-testid="compare-block"
               tabIndex={0}
             >
@@ -84,8 +100,26 @@ export function CompareView({ className = "", forcedState }: Readonly<CompareVie
               >
                 {BLOCK_LABELS[block.type]}
               </Badge>
-              <p className={styles.blockText}>{block.sourceText}</p>
-              {block.targetText && <p className={styles.targetText}>{block.targetText}</p>}
+              {isSideBySide ? (
+                <div className={styles.sideBySideContent}>
+                  <p className={styles.blockText}>{block.sourceText}</p>
+                  {block.targetText ? (
+                    <p className={styles.targetText}>{block.targetText}</p>
+                  ) : (
+                    <p
+                      className={`${styles.blockText} ${styles.placeholderText}`}
+                      aria-hidden="true"
+                    >
+                      —
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <p className={styles.blockText}>{block.sourceText}</p>
+                  {block.targetText && <p className={styles.targetText}>{block.targetText}</p>}
+                </>
+              )}
             </div>
           ))}
         </div>
