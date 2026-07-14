@@ -6,18 +6,18 @@ import {
 } from "../upload-confidence";
 
 describe("getConfidenceBadgeVariant", () => {
-  it("returns success at or above 0.9", () => {
-    expect(getConfidenceBadgeVariant(0.9)).toBe("success");
+  it("returns success at or above 0.8", () => {
+    expect(getConfidenceBadgeVariant(0.8)).toBe("success");
     expect(getConfidenceBadgeVariant(0.95)).toBe("success");
   });
 
-  it("returns warning between 0.7 and 0.9", () => {
-    expect(getConfidenceBadgeVariant(0.7)).toBe("warning");
-    expect(getConfidenceBadgeVariant(0.89)).toBe("warning");
+  it("returns warning between 0.5 and 0.8", () => {
+    expect(getConfidenceBadgeVariant(0.5)).toBe("warning");
+    expect(getConfidenceBadgeVariant(0.79)).toBe("warning");
   });
 
-  it("returns error below 0.7", () => {
-    expect(getConfidenceBadgeVariant(0.69)).toBe("error");
+  it("returns error below 0.5", () => {
+    expect(getConfidenceBadgeVariant(0.49)).toBe("error");
     expect(getConfidenceBadgeVariant(0.2)).toBe("error");
   });
 });
