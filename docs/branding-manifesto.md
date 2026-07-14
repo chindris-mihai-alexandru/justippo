@@ -51,7 +51,7 @@ hex in component code (enforced by `scripts/validate.js`).
 | `--color-primary-container` | `#1B5E9E` | Darker EU blue shade. Chosen to pass WCAG 2.1 AA contrast (4.5:1) with light text (`#e9f1ff`). EU ECL Blue 75 (`#4073af`) failed AA — too light. Distinct from both GOV.UK `#1d70b8` and our primary `#005796`. |
 | `--color-on-primary` | `#ffffff` | White text on primary. |
 | `--color-error` | `#DA2130` | EU ECL error red (`ecl-color-error`). Replaces old GOV.UK `#d4351c`. |
-| `--color-warning` | `#F29527` | EU ECL warning orange (`ecl-color-warning`). Replaces GOV.UK `#f47738`. |
+| `--color-warning` | `#8B4A0B` | EU ECL warning orange (`#f29527`) darkened for WCAG AA compliance. Original EU ECL value fails AA as text (2.19:1). Darkened to pass both as text-on-surface (6.48:1) and as background with white text (6.81:1). |
 | `--color-success` | `#467A39` | EU ECL success green (`ecl-color-success`). Replaces old GOV.UK `#00703c`. |
 | `--color-surface` | `#faf9f8` | Warm off-white background. |
 | `--color-on-surface` | `#1a1c1c` | Primary text. |

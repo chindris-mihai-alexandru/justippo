@@ -91,10 +91,10 @@
 
   .panel {
     display: flex;
-    min-height: 70vh;
     flex-direction: column;
     justify-content: center;
     scroll-margin-top: var(--space-xl);
+    padding: var(--space-xl) 0;
   }
 
   .panel > :not(.panelLabel) {

@@ -569,7 +569,7 @@ Verified against GOV.UK Design System ([source](https://design-system.service.go
 | Primary | `#005796` | EvidenceEU's own blue (between EU #004494 and GOV.UK #1d70b8 — not a copy of either) |
 | Primary-container | `#1B5E9E` | Darker EU blue shade (passes WCAG AA with light text, distinct from GOV.UK) |
 | Error | `#DA2130` | EU ECL error red |
-| Warning | `#F29527` | EU ECL warning orange |
+| Warning | `#8B4A0B` | EU ECL warning orange darkened for WCAG AA text contrast (passes both as text and as bg with white text) |
 | Success | `#467A39` | EU ECL success green |
 | Focus ring | `#FFD617` | EU ECL yellow (not GOV.UK #FFDD00) |
 

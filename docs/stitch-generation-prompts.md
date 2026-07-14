@@ -24,7 +24,7 @@
 | Tertiary Container | #a55a00 | Lighter brown |
 | Error | #DA2130 | EU ECL error red |
 | Error Container | #ffdad6 | Light red |
-| Warning | #F29527 | EU ECL warning orange |
+| Warning | #8B4A0B | EU ECL warning orange (darkened for AA) |
 | Success | #467A39 | EU ECL success green |
 | Surface | #faf9f8 | Background |
 | Surface Dim | #dadad9 | Dimmed background |

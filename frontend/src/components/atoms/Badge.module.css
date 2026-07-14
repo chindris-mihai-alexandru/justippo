@@ -26,7 +26,7 @@
 
 .warning {
   background-color: var(--stitch-warning);
-  color: var(--stitch-on-surface);
+  color: var(--stitch-on-primary);
 }
 
 .info {
