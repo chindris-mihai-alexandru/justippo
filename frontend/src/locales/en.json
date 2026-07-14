@@ -74,8 +74,8 @@
   "exchange.empty_rooms": "No rooms yet. Create one to start sharing.",
   "exchange.create_room": "Create room",
   "exchange.send_document": "Send document",
-  "exchange.matrix_login_title": "Sign in with Matrix",
-  "exchange.matrix_login_description": "Use your institution's Matrix account to share documents securely.",
+  "exchange.matrix_login_title": "Sign in to continue",
+  "exchange.matrix_login_description": "Use your institution account to share documents securely.",
   "exchange.error": "Exchange failed. Please try again.",
 
   "common.loading": "Loading\u2026",

@@ -74,8 +74,8 @@
   "exchange.empty_rooms": "Noch keine Räume. Erstellen Sie einen, um zu teilen.",
   "exchange.create_room": "Raum erstellen",
   "exchange.send_document": "Dokument senden",
-  "exchange.matrix_login_title": "Mit Matrix anmelden",
-  "exchange.matrix_login_description": "Verwenden Sie das Matrix-Konto Ihrer Institution, um Dokumente sicher zu teilen.",
+  "exchange.matrix_login_title": "Anmelden zum Fortfahren",
+  "exchange.matrix_login_description": "Verwenden Sie das Konto Ihrer Institution, um Dokumente sicher zu teilen.",
   "exchange.error": "Austausch fehlgeschlagen. Bitte versuchen Sie es erneut.",
 
   "common.loading": "Wird geladen\u2026",

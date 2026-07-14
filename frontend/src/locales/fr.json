@@ -74,8 +74,8 @@
   "exchange.empty_rooms": "Aucun salon pour le moment. Créez-en un pour commencer à partager.",
   "exchange.create_room": "Créer un salon",
   "exchange.send_document": "Envoyer le document",
-  "exchange.matrix_login_title": "Se connecter avec Matrix",
-  "exchange.matrix_login_description": "Utilisez le compte Matrix de votre institution pour partager des documents en toute sécurité.",
+  "exchange.matrix_login_title": "Se connecter pour continuer",
+  "exchange.matrix_login_description": "Utilisez le compte de votre institution pour partager des documents en toute sécurité.",
   "exchange.error": "Échec de l'échange. Veuillez réessayer.",
 
   "common.loading": "Chargement\u2026",

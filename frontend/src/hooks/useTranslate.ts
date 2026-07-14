@@ -92,7 +92,7 @@ export function useTranslate(): TranslateHookState {
       }
       live.translate(_documentId, _sourceLang, _targetLang, _pages);
     },
-    [useFallback, runFallbackTranslate, live]
+    [useFallback, runFallbackTranslate, live.translate]
   );
 
   const reset = useCallback(() => {
