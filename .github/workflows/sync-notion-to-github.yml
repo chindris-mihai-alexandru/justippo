@@ -21,7 +21,7 @@ jobs:
 
       - name: Configure SSL certificates
         run: |
-          python3 -m pip install --quiet certifi
+          python3 -m pip install --quiet --break-system-packages certifi
           echo "SSL_CERT_FILE=$(python3 -c 'import certifi; print(certifi.where())')" >> $GITHUB_ENV
 
       - name: Close GitHub issues for completed Notion tasks
