@@ -306,7 +306,7 @@ evidence-eu/
 ├── assets/                   # Project visuals (tech stack, architecture, banner, tldraw sources)
 ├── assets/                   # already listed above
 ├── docs/
-│   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-016)
+│   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-018)
 │   ├── infrastructure/       # Bun migration rollback + benchmark docs
 │   ├── planning/             # Sprint planning + task impact classification
 │   ├── security/             # GDPR compliance report
@@ -366,6 +366,8 @@ evidence-eu/
 | [ADR-014](docs/adr/ADR-014-defer-adal-sdk-cloud-agents.md) | Defer AdaL SDK & Cloud Agents to post-capstone — in-house RAG + translation backend sufficient |
 | [ADR-015](docs/adr/ADR-015-translation-model-replacement-strategy.md) | Translation model replacement — Apertus 8B (Apache 2.0, Swiss) replaces m2m100 post-capstone; EuroLLM-22B as Phase 2 |
 | [ADR-016](docs/adr/ADR-016-hindsight-hosting-strategy.md) | Hindsight hosting strategy — managed Cloud (reversible to BYOC / EU self-host) |
+| [ADR-017](docs/adr/ADR-017-capstone-mvp-operating-envelope.md) | Capstone MVP operating envelope — scope, sprint, and submission constraints |
+| [ADR-018](docs/adr/ADR-018-matrix-authentication.md) | Matrix authentication — `matrix.org` homeserver as user store, no separate DB needed |
 
 ---
 

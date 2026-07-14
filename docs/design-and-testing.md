@@ -167,6 +167,11 @@ All Architecture Decision Records are maintained in `docs/adr/` and follow the N
 | ADR-011 | UI Testing Strategy             | Accepted    | Storybook + Chromatic + Vitest boundary                    |
 | ADR-012 | BabelDOC Sidecar Runtime        | Accepted    | AGPL isolation via HTTP boundary                           |
 | ADR-013 | Release Tagging Strategy        | Accepted    | Pre-1.0 semver per sprint                                  |
+| ADR-014 | Defer AdaL SDK & Cloud Agents   | Accepted    | In-house RAG + translation backend sufficient              |
+| ADR-015 | Translation Model Replacement   | Accepted    | Apertus 8B replaces m2m100 post-capstone                  |
+| ADR-016 | Hindsight Hosting Strategy      | Accepted    | Managed Cloud (reversible to BYOC / EU self-host)          |
+| ADR-017 | Capstone MVP Operating Envelope | Accepted    | Scope, sprint, and submission constraints                  |
+| ADR-018 | Matrix Authentication           | Accepted    | `matrix.org` homeserver as user store, no separate DB      |
 
 ---
 

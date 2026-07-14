@@ -33,7 +33,7 @@ The final pass of this checklist runs the week of July 7–12 before tagging `v1
 
 ## 2. Documentation
 
-- [ ] All 11 ADRs present in `docs/adr/`:
+- [ ] All 18 ADRs present in `docs/adr/`:
   - [ ] ADR-001 (RAG vector database strategy)
   - [ ] ADR-002 (BabelDOC translation engine)
   - [ ] ADR-003 (Matrix protocol for secure exchange)
@@ -45,6 +45,13 @@ The final pass of this checklist runs the week of July 7–12 before tagging `v1
   - [ ] ADR-009 (Reducto for public corpus vs in-house OCR for user uploads — GDPR boundary)
   - [ ] ADR-010 (BAML type-safe LLM generation — glossary only + AdalFlow offline prompt optimization)
   - [ ] ADR-011 (UI testing strategy — Storybook 8.6 + Chromatic TurboSnap + Vitest boundary)
+  - [ ] ADR-012 (BabelDOC sidecar runtime — AGPL isolation via HTTP boundary)
+  - [ ] ADR-013 (Release tagging strategy — pre-1.0 semver per sprint)
+  - [ ] ADR-014 (Defer AdaL SDK & Cloud Agents — in-house backend sufficient)
+  - [ ] ADR-015 (Translation model replacement — Apertus 8B replaces m2m100 post-capstone)
+  - [ ] ADR-016 (Hindsight hosting strategy — managed Cloud, reversible to BYOC)
+  - [ ] ADR-017 (Capstone MVP operating envelope — scope and submission constraints)
+  - [ ] ADR-018 (Matrix authentication — `matrix.org` homeserver as user store)
 - [ ] `docs/security/gdpr-compliance-report.md` exists with **no BLOCKER findings**
 - [ ] `docs/requirements.md` reviewed and merged — closes GitHub issue #40
 - [ ] `docs/design-and-testing.md` complete with traceability matrix appended — closes GitHub issue #27
