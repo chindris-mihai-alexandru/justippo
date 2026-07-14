@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 const SETTINGS_KEY = "evidenceeu_settings";
 
@@ -30,6 +30,7 @@ export function useSettingsState(): SettingsState {
   const [status, setStatus] = useState<SettingsStatus>("loading");
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [saved, setSaved] = useState(false);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     try {
@@ -44,6 +45,14 @@ export function useSettingsState(): SettingsState {
     }
   }, []);
 
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current) {
+        clearTimeout(savedTimerRef.current);
+      }
+    };
+  }, []);
+
   const updateSettings = useCallback((partial: Partial<Settings>) => {
     setSettings((prev) => ({ ...prev, ...partial }));
     setSaved(false);
@@ -56,7 +65,13 @@ export function useSettingsState(): SettingsState {
       // localStorage unavailable
     }
     setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
+    if (savedTimerRef.current) {
+      clearTimeout(savedTimerRef.current);
+    }
+    savedTimerRef.current = setTimeout(() => {
+      savedTimerRef.current = null;
+      setSaved(false);
+    }, 2000);
   }, [settings]);
 
   return { status, settings, saved, updateSettings, save };
