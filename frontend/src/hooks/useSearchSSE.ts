@@ -36,6 +36,7 @@ export function useSearchSSE(): SearchSSEState {
   const retriesRef = useRef(0);
   const queryRef = useRef("");
   const mountedRef = useRef(true);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -44,6 +45,10 @@ export function useSearchSSE(): SearchSSEState {
       mountedRef.current = false;
       esRef.current?.close();
       esRef.current = null;
+      if (retryTimerRef.current) {
+        clearTimeout(retryTimerRef.current);
+        retryTimerRef.current = null;
+      }
     };
   }, []);
 
@@ -51,6 +56,10 @@ export function useSearchSSE(): SearchSSEState {
     if (esRef.current) {
       esRef.current.close();
       esRef.current = null;
+    }
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
     }
   }, []);
 
@@ -129,7 +138,8 @@ export function useSearchSSE(): SearchSSEState {
         if (retriesRef.current < MAX_RETRIES) {
           const delay = BACKOFF_MS[retriesRef.current] ?? 8000;
           retriesRef.current++;
-          setTimeout(() => {
+          retryTimerRef.current = setTimeout(() => {
+            retryTimerRef.current = null;
             if (mountedRef.current) {
               startSearch(queryRef.current);
             }
@@ -156,7 +166,8 @@ export function useSearchSSE(): SearchSSEState {
           const delay = BACKOFF_MS[retriesRef.current] ?? 8000;
           retriesRef.current++;
           setError(SEARCH_ERROR_COPY.retrying);
-          setTimeout(() => {
+          retryTimerRef.current = setTimeout(() => {
+            retryTimerRef.current = null;
             if (mountedRef.current) {
               startSearch(queryRef.current);
             }
