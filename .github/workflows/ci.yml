@@ -923,7 +923,10 @@ jobs:
         env:
           BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
           BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+          BROWSERSTACK: "true"
           PLAYWRIGHT_BASE_URL: ${{ env.LIVE_FRONTEND_URL }}
+          PLAYWRIGHT_HTML_OPEN: "never"
+          PLAYWRIGHT_JOIN_WORKERS: "1"
         run: |
           if [ -z "$BROWSERSTACK_USERNAME" ] || [ -z "$BROWSERSTACK_ACCESS_KEY" ]; then
             echo "::warning::BrowserStack credentials not set — skipping cross-browser E2E"
