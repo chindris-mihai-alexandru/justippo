@@ -62,11 +62,11 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
       )}
 
       {chat.viewState === "success" && chat.messages.length > 0 && (
-        <div className={styles.messages} aria-label="Conversation">
+        <div className={styles.messages} aria-label="Conversation" aria-live="polite">
           {chat.messages.map((msg) => (
             <div key={msg.id} className={`${styles.message} ${styles[msg.role]}`}>
               <div className={styles.bubble}>
-                <p className={styles.content}>{msg.content}</p>
+                <p className={styles.content}>{msg.content || "Searching…"}</p>
                 {msg.role === "assistant" && msg.sources && msg.sources.length > 0 && (
                   <div className={styles.sources}>
                     {msg.sources.map((src) => (
@@ -88,7 +88,7 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
         </div>
       )}
 
-      <div className={styles.inputArea}>
+      <form className={styles.inputArea} onSubmit={chat.handleSubmit}>
         <label className={styles.inputLabel} htmlFor="chat-query">
           {chat.placeholder}
         </label>
@@ -97,7 +97,9 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
           type="text"
           className={styles.chatInput}
           placeholder={chat.placeholder}
-          disabled={!chat.isInputEnabled}
+          value={chat.query}
+          onChange={(event) => chat.setQuery(event.target.value)}
+          disabled={!chat.isInputEnabled || chat.isSubmitting}
           aria-describedby={chat.showSignInPrompt ? "chat-sign-in-hint" : "chat-input-hint"}
         />
         {chat.showSignInPrompt ? (
@@ -105,21 +107,29 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
             <a href="/login" className={styles.loginLink}>
               Sign in
             </a>{" "}
-            to ask questions about your uploaded documents.
+            to ask questions using the EUR-Lex public corpus.
           </p>
         ) : (
           <p id="chat-input-hint" className={styles.inputHint}>
             {chat.inputHint}
           </p>
         )}
-        {chat.isInputEnabled && (
-          <div className={styles.sendButton}>
-            <Button type="button" variant="primary" disabled>
-              Send
+        {chat.errorMessage && (
+          <div className={styles.inlineError} role="alert">
+            <p>{chat.errorMessage}</p>
+            <Button type="button" variant="secondary" onClick={chat.retry}>
+              Try again
             </Button>
           </div>
         )}
-      </div>
+        {chat.isInputEnabled && (
+          <div className={styles.sendButton}>
+            <Button type="submit" variant="primary" disabled={chat.isSubmitDisabled}>
+              {chat.isSubmitting ? "Searching…" : "Send"}
+            </Button>
+          </div>
+        )}
+      </form>
     </div>
   );
 }

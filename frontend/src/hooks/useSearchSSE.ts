@@ -11,7 +11,10 @@ type SearchStatus = "empty" | "loading" | "success" | "error";
 
 interface SearchSSEState {
   readonly results: readonly SSEResult[];
+  readonly answer: string;
+  readonly answerError: string | null;
   readonly status: SearchStatus;
+  readonly isStreaming: boolean;
   readonly error: string | null;
   readonly retry: () => void;
   readonly search: (query: string) => void;
@@ -23,7 +26,10 @@ const MAX_RETRIES = 3;
 
 export function useSearchSSE(): SearchSSEState {
   const [results, setResults] = useState<SSEResult[]>([]);
+  const [answer, setAnswer] = useState("");
+  const [answerError, setAnswerError] = useState<string | null>(null);
   const [status, setStatus] = useState<SearchStatus>("empty");
+  const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const esRef = useRef<EventSource | null>(null);
@@ -53,16 +59,20 @@ export function useSearchSSE(): SearchSSEState {
       if (!query.trim()) {
         setStatus("empty");
         setResults([]);
+        setAnswer("");
+        setAnswerError(null);
+        setIsStreaming(false);
         setError(null);
         return;
       }
 
       closeConnection();
       setStatus("loading");
+      setIsStreaming(true);
       setError(null);
-      if (retriesRef.current === 0) {
-        setResults([]);
-      }
+      setResults([]);
+      setAnswer("");
+      setAnswerError(null);
 
       const url = `${API_BASE}/api/v1/search/?q=${encodeURIComponent(query)}&gdpr_consent=demo`;
       const es = new EventSource(url);
@@ -79,10 +89,34 @@ export function useSearchSSE(): SearchSSEState {
         }
       });
 
+      es.addEventListener("answer_chunk", (event) => {
+        if (!mountedRef.current || esRef.current !== es) return;
+        try {
+          const data = JSON.parse(event.data) as { text?: unknown };
+          if (typeof data.text === "string") {
+            setAnswer((previous) => previous + data.text);
+            setStatus("success");
+          }
+        } catch {
+          // malformed JSON — skip this event
+        }
+      });
+
+      es.addEventListener("answer_error", (event) => {
+        if (!mountedRef.current || esRef.current !== es) return;
+        try {
+          const data = JSON.parse(event.data) as { message?: unknown };
+          if (typeof data.message === "string") setAnswerError(data.message);
+        } catch {
+          setAnswerError("Answer generation is temporarily unavailable.");
+        }
+      });
+
       es.addEventListener("done", () => {
         if (!mountedRef.current || esRef.current !== es) return;
         closeConnection();
         retriesRef.current = 0;
+        setIsStreaming(false);
         // If no results came through, keep success (empty results list rendered)
         setStatus((prev) => (prev === "loading" ? "success" : prev));
       });
@@ -102,6 +136,7 @@ export function useSearchSSE(): SearchSSEState {
           }, delay);
         } else {
           setStatus("error");
+          setIsStreaming(false);
           setError(SEARCH_ERROR_COPY.unavailable);
           retriesRef.current = 0;
         }
@@ -128,6 +163,7 @@ export function useSearchSSE(): SearchSSEState {
           }, delay);
         } else {
           setStatus("error");
+          setIsStreaming(false);
           setError(SEARCH_ERROR_COPY.unavailable);
           retriesRef.current = 0;
         }
@@ -155,11 +191,24 @@ export function useSearchSSE(): SearchSSEState {
   const reset = useCallback(() => {
     closeConnection();
     setResults([]);
+    setAnswer("");
+    setAnswerError(null);
     setStatus("empty");
+    setIsStreaming(false);
     setError(null);
     retriesRef.current = 0;
     queryRef.current = "";
   }, [closeConnection]);
 
-  return { results, status, error, retry, search, reset };
+  return {
+    results,
+    answer,
+    answerError,
+    status,
+    isStreaming,
+    error,
+    retry,
+    search,
+    reset,
+  };
 }

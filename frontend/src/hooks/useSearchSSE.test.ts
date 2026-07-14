@@ -59,6 +59,8 @@ describe("useSearchSSE", () => {
     const { result } = renderHook(() => useSearchSSE());
     expect(result.current.status).toBe("empty");
     expect(result.current.results).toEqual([]);
+    expect(result.current.answer).toBe("");
+    expect(result.current.isStreaming).toBe(false);
     expect(result.current.error).toBeNull();
   });
 
@@ -76,10 +78,41 @@ describe("useSearchSSE", () => {
       result.current.search("test query");
     });
     expect(result.current.status).toBe("loading");
+    expect(result.current.isStreaming).toBe(true);
     expect(MockEventSource.instances.length).toBe(1);
     expect(MockEventSource.instances[0].url).toContain("q=test%20query");
     expect(MockEventSource.instances[0].url).toContain("gdpr_consent=demo");
     expect(MockEventSource.instances[0].url).not.toContain("top_k");
+  });
+
+  it("accumulates generated answer chunks", () => {
+    const { result } = renderHook(() => useSearchSSE());
+    act(() => {
+      result.current.search("query");
+    });
+    const es = MockEventSource.instances[0];
+
+    act(() => {
+      es.emit("answer_chunk", { text: "First " });
+      es.emit("answer_chunk", { text: "answer." });
+    });
+
+    expect(result.current.answer).toBe("First answer.");
+    expect(result.current.status).toBe("success");
+  });
+
+  it("records a non-fatal answer generation error", () => {
+    const { result } = renderHook(() => useSearchSSE());
+    act(() => {
+      result.current.search("query");
+    });
+
+    act(() => {
+      MockEventSource.instances[0].emit("answer_error", { message: "generation unavailable" });
+    });
+
+    expect(result.current.answerError).toBe("generation unavailable");
+    expect(result.current.isStreaming).toBe(true);
   });
 
   it("appends results on result events", () => {
@@ -118,6 +151,7 @@ describe("useSearchSSE", () => {
     });
     expect(es.readyState).toBe(2);
     expect(result.current.status).toBe("success");
+    expect(result.current.isStreaming).toBe(false);
   });
 
   it("server error event retries with backoff", () => {
@@ -214,6 +248,8 @@ describe("useSearchSSE", () => {
     });
     expect(result.current.status).toBe("empty");
     expect(result.current.results).toEqual([]);
+    expect(result.current.answer).toBe("");
+    expect(result.current.isStreaming).toBe(false);
     expect(result.current.error).toBeNull();
   });
 

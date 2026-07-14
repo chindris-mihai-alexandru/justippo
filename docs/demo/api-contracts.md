@@ -202,6 +202,11 @@ During a slow upstream query, the server sends `: ping` comments every ten secon
 ignores comments, closes the stream after `done`, and retries transport or application errors with
 2, 4, and 8 second backoff delays, up to three retries.
 
+The chat interface uses this same stream for independent questions. It appends `answer_chunk`
+events into the active assistant response, falls back to the highest-ranked verified excerpt when
+answer generation is unavailable, and presents only the EUR-Lex public corpus. Conversation turns
+remain visible in the browser but are not sent back as conversational context.
+
 Citation provenance is selected from Hindsight document metadata and recalled source facts.
 Seeded EUR-Lex document identifiers also reconstruct their canonical official URL when Hindsight
 returns an observation without copied metadata. `source_url` is emitted only for HTTPS sources

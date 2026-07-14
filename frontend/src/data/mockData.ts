@@ -215,16 +215,16 @@ export const SEARCH_SAMPLE_RESULTS = [
 
 export const CHAT_EMPTY_PROMPT = {
   heading: "Ask a legal question",
-  placeholder: "What would you like to know?",
+  placeholder: "What would you like to know about EU law?",
   corpusLabel: "Public corpus — EUR-Lex",
-  signInPrompt: "Sign in to ask questions about your uploaded documents.",
+  signInPrompt: "Sign in to ask questions using the EUR-Lex public corpus.",
 } as const;
 
 export const CHAT_AUTH_PROMPT = {
   heading: "Ask a legal question",
-  placeholder: "What would you like to know about your documents?",
-  corpusLabel: "Your documents + EUR-Lex",
-  inputHint: "Answers combine your uploaded documents with EUR-Lex sources.",
+  placeholder: "What would you like to know about EU law?",
+  corpusLabel: "Public corpus — EUR-Lex",
+  inputHint: "Answers use verified EUR-Lex sources.",
 } as const;
 
 export interface UploadHistoryItem {

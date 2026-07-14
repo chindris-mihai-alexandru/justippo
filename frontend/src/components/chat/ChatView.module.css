@@ -55,6 +55,14 @@
   cursor: not-allowed;
 }
 
+.chatInput:focus-visible,
+.sourceLink:focus-visible,
+.loginLink:focus-visible,
+.retryLink:focus-visible {
+  outline: 3px solid var(--stitch-focus);
+  outline-offset: 2px;
+}
+
 .inputHint {
   margin: 0;
   font-size: 0.875rem;
@@ -63,6 +71,20 @@
 
 .sendButton {
   margin-top: var(--stitch-spacing-sm);
+}
+
+.inlineError {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--stitch-spacing-sm);
+  margin-top: var(--stitch-spacing-sm);
+  color: var(--stitch-error);
+}
+
+.inlineError p {
+  margin: 0;
 }
 
 .container {
