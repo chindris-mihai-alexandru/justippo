@@ -567,7 +567,7 @@ Verified against GOV.UK Design System ([source](https://design-system.service.go
 | Token | Hex | Role |
 |-------|-----|------|
 | Primary | `#005796` | EvidenceEU's own blue (between EU #004494 and GOV.UK #1d70b8 — not a copy of either) |
-| Primary-container | `#4073AF` | EU ECL Blue 75 (secondary role only) |
+| Primary-container | `#1B5E9E` | Darker EU blue shade (passes WCAG AA with light text, distinct from GOV.UK) |
 | Error | `#DA2130` | EU ECL error red |
 | Warning | `#F29527` | EU ECL warning orange |
 | Success | `#467A39` | EU ECL success green |

@@ -48,7 +48,7 @@ hex in component code (enforced by `scripts/validate.js`).
 | Token | Hex | Source / rationale |
 |-------|-----|-------------------|
 | `--color-primary` | `#005796` | EvidenceEU's own blue — deliberately positioned between EU ECL blue (`#004494`) and GOV.UK brand blue (`#1d70b8`). Not a copy of either. |
-| `--color-primary-container` | `#4073AF` | EU ECL Blue 75 (`ec-blue-75`). Replaces the old GOV.UK `#1d70b8` that was leaking a British identity. |
+| `--color-primary-container` | `#1B5E9E` | Darker EU blue shade. Chosen to pass WCAG 2.1 AA contrast (4.5:1) with light text (`#e9f1ff`). EU ECL Blue 75 (`#4073af`) failed AA — too light. Distinct from both GOV.UK `#1d70b8` and our primary `#005796`. |
 | `--color-on-primary` | `#ffffff` | White text on primary. |
 | `--color-error` | `#DA2130` | EU ECL error red (`ecl-color-error`). Replaces old GOV.UK `#d4351c`. |
 | `--color-warning` | `#F29527` | EU ECL warning orange (`ecl-color-warning`). Replaces GOV.UK `#f47738`. |

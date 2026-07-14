@@ -15,7 +15,7 @@
 | Token | Hex | Description |
 |-------|-----|-------------|
 | Primary | #005796 | EvidenceEU brand blue |
-| Primary Container | #4073af | EU ECL Blue 75 |
+| Primary Container | #1b5e9e | Darker EU blue (WCAG AA compliant) |
 | On Primary | #ffffff | White text on primary |
 | On Primary Container | #e9f1ff | Light blue text |
 | Secondary | #5e5e5e | Gray |
