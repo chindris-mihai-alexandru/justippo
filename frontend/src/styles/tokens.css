@@ -187,8 +187,6 @@
     --glass-blur: none;
     --glass-highlight: none;
     --stitch-glass-bg: var(--color-surface);
-    --nav-bg: var(--color-surface);
-    --nav-backdrop: none;
   }
 }
 
