@@ -1,6 +1,6 @@
 "use client";
 
-import { Lock, Users } from "lucide-react";
+import { Shield, Users } from "lucide-react";
 import styles from "./ExchangeView.module.css";
 import { useExchangeView, type ExchangeViewState } from "@/hooks/useExchangeView";
 import { Badge, Button, Input, Skeleton } from "@/components/atoms";
@@ -70,7 +70,7 @@ export function ExchangeView({ className = "", forcedState }: Readonly<ExchangeV
         </div>
 
         <div className={styles.securityRow}>
-          <Lock className={styles.securityIcon} aria-hidden="true" />
+          <Shield className={styles.securityIcon} aria-hidden="true" />
           <span className={styles.securityText}>{room.encryptionLabel}</span>
         </div>
 

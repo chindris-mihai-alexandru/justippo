@@ -393,7 +393,7 @@ export const EXCHANGE_SAMPLE_ROOM = {
   status: "active" as const,
   createdAt: "2026-07-10T14:32:01Z",
   documentName: "residence-permit-application.pdf",
-  encryptionLabel: "End-to-end encrypted",
+  encryptionLabel: "End-to-end encrypted · GDPR-native",
   participants: [
     { id: "p1", name: "Mihai C.", role: "Owner" },
     { id: "p2", name: "Ahmed H.", role: "Member" },

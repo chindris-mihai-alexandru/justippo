@@ -52,7 +52,7 @@ function buildRoom(name: string, participantId: string, roomId: string): Exchang
     status: "active",
     createdAt: new Date().toISOString(),
     documentName: null,
-    encryptionLabel: "End-to-end encrypted",
+    encryptionLabel: "End-to-end encrypted · GDPR-native",
     participants: [{ id: participantId, name: participantId, role: "Invited" }],
   };
 }
