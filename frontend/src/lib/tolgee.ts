@@ -14,7 +14,7 @@
 import en from "../locales/en.json";
 import de from "../locales/de.json";
 import fr from "../locales/fr.json";
-import { Tolgee, DevTools, FormatSimple, type TolgeeStaticDataProp } from "@tolgee/web";
+import { Tolgee, FormatSimple, type TolgeeStaticDataProp } from "@tolgee/web";
 
 /**
  * Build-time translation bundle. Shared by both the Tolgee instance init
@@ -22,9 +22,9 @@ import { Tolgee, DevTools, FormatSimple, type TolgeeStaticDataProp } from "@tolg
  * render — eliminates the "Loading…" flash). DRY: defined once.
  */
 export const staticData: TolgeeStaticDataProp = {
-  en,
-  de,
-  fr,
+  en: JSON.parse(JSON.stringify(en)),
+  de: JSON.parse(JSON.stringify(de)),
+  fr: JSON.parse(JSON.stringify(fr)),
 };
 
 const apiKey = process.env.NEXT_PUBLIC_TOLGEE_API_KEY ?? "";
@@ -40,7 +40,6 @@ export const tolgeeConfig = {
 
 export function createTolgeeInstance() {
   return Tolgee()
-    .use(DevTools())
     .use(FormatSimple())
     .init({
       ...tolgeeConfig,

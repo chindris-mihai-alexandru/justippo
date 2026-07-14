@@ -18,6 +18,38 @@ import { replayIntegration } from "@sentry/browser";
 import * as Sentry from "@sentry/nextjs";
 import { getBaseSentryOptions, isSentryEnabled } from "@/lib/sentry-config";
 
+/**
+ * Patch console.assert to handle null-prototype objects gracefully.
+ *
+ * @tolgee/web (all builds) calls:
+ *   console.assert(FastTextEncoding)
+ * where FastTextEncoding is built with `_mergeNamespaces({ __proto__: null })`.
+ * Next.js dev-mode wraps console.assert and calls String() on ALL arguments —
+ * including the condition — which throws "Cannot convert object to primitive
+ * value" because null-prototype objects have no toString().
+ *
+ * This patch runs before TolgeeClientProvider mounts and replaces
+ * console.assert with a version that catches only that TypeError, re-throwing
+ * all other assertion errors so legitimate React errors are still surfaced.
+ *
+ * Bug: https://github.com/tolgee/tolgee-js/issues (FastTextEncoding assertion)
+ */
+if (process.env.NODE_ENV === "development") {
+  const _origAssert = console.assert.bind(console);
+  // eslint-disable-next-line no-console
+  console.assert = function safeAssert(condition?: boolean, ...data: unknown[]): void {
+    try {
+      _origAssert(condition, ...data);
+    } catch (e) {
+      if (e instanceof TypeError && (e as TypeError).message.includes("primitive")) {
+        return; // swallow only null-prototype stringify errors from Tolgee
+      }
+      throw e;
+    }
+  };
+}
+
+
 if (isSentryEnabled()) {
   Sentry.init({
     ...getBaseSentryOptions(process.env.NODE_ENV),
