@@ -3,6 +3,7 @@
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useOfflineMode } from "@/context/OfflineModeContext";
 import type { TranslateResponse } from "@/lib/api-generated";
+import { isTranslationTruncated } from "@/lib/translation-truncation";
 import { useTranslationState } from "./useTranslationState";
 
 export type TranslationStatus = "empty" | "loading" | "success" | "error";
@@ -22,10 +23,6 @@ interface TranslateHookState {
 }
 
 const DEMO_TRANSLATE_DELAY_MS = 400;
-
-function detectTruncation(result: TranslateResponse): boolean {
-  return result.translated_pages?.some((page) => page.text.endsWith("[truncated]")) ?? false;
-}
 
 /**
  * Canonical translation hook: live API when healthy, demo-fallback translate result
@@ -76,7 +73,7 @@ export function useTranslate(): TranslateHookState {
     translateTimerRef.current = setTimeout(() => {
       if (!mountedRef.current) return;
       setDemoResult(fallbackTranslate);
-      setDemoTruncated(detectTruncation(fallbackTranslate));
+      setDemoTruncated(isTranslationTruncated(fallbackTranslate));
       setDemoStatus("success");
       translateTimerRef.current = null;
     }, DEMO_TRANSLATE_DELAY_MS);

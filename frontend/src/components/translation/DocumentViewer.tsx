@@ -1,4 +1,5 @@
 import { TRANSLATION_TRUNCATION_NOTICE } from "@/data/mockData";
+import { stripTruncationMarker } from "@/lib/translation-truncation";
 import styles from "./DocumentViewer.module.css";
 import type { ChangeEvent } from "react";
 import { Button, Badge, Skeleton, SkeletonText } from "@/components/atoms";
@@ -31,10 +32,6 @@ interface DocumentViewerProps {
   readonly onLanguageChange: (event: ChangeEvent<HTMLSelectElement>) => void;
   readonly onReset: () => void;
   readonly onUploadClick: () => void;
-}
-
-function stripTruncationMarker(text: string): string {
-  return text.replace(/\[truncated\]/g, "");
 }
 
 export function DocumentViewer({

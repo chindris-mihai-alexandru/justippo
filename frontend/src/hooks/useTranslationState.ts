@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef, useEffect } from "react";
 import { translateDocument, type TranslateResponse } from "@/lib/api-generated";
+import { isTranslationTruncated } from "@/lib/translation-truncation";
 
 type TranslationStatus = "empty" | "loading" | "success" | "error";
 type TargetLanguage = "en" | "de" | "fr";
@@ -59,9 +60,7 @@ export function useTranslationState(): TranslationState {
         });
         if (mountedRef.current) {
           setResult(res);
-          const truncated =
-            res.translated_pages?.some((p) => p.text.endsWith("[truncated]")) ?? false;
-          setIsTruncated(truncated);
+          setIsTruncated(isTranslationTruncated(res));
           setStatus("success");
         }
       } catch (err) {

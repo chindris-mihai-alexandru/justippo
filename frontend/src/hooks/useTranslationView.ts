@@ -10,6 +10,7 @@ import {
   TRANSLATION_SAMPLE_SOURCE_PAGES,
 } from "@/data/mockData";
 import type { TranslateResponse } from "@/lib/api-generated";
+import { isTranslationTruncated } from "@/lib/translation-truncation";
 import { TARGET_LANGUAGE_OPTIONS } from "@/lib/language-codes";
 
 interface SourcePage {
@@ -129,9 +130,8 @@ export function useTranslationView({
   const resolvedError = forcedState === "error" ? FORCED_ERROR_MESSAGE : error;
   const resolvedTruncated =
     forcedState === "success"
-      ? (TRANSLATION_SAMPLE_RESULT.translated_pages?.some((page) =>
-          page.text.endsWith("[truncated]")
-        ) ?? false)
+      ? TRANSLATION_SAMPLE_RESULT.translated_pages != null &&
+        isTranslationTruncated(TRANSLATION_SAMPLE_RESULT as unknown as TranslateResponse)
       : isTruncated;
 
   return {
