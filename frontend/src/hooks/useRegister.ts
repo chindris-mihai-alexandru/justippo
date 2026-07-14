@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 
 export type RegisterViewState = "loading" | "success" | "error" | "empty";
@@ -62,6 +62,19 @@ export function useRegister({
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const submitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (submitTimerRef.current) {
+        clearTimeout(submitTimerRef.current);
+        submitTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const passwordRequirements = useMemo(() => buildRequirements(password), [password]);
 
@@ -128,7 +141,12 @@ export function useRegister({
     setViewState("loading");
     setFormError(null);
 
-    window.setTimeout(() => {
+    if (submitTimerRef.current) {
+      clearTimeout(submitTimerRef.current);
+    }
+    submitTimerRef.current = setTimeout(() => {
+      submitTimerRef.current = null;
+      if (!mountedRef.current) return;
       login();
       setViewState("success");
       onSuccess?.();

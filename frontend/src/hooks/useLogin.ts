@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/context/AuthContext";
 
 export type LoginViewState = "loading" | "success" | "error" | "empty";
@@ -45,6 +45,19 @@ export function useLogin({
   const [emailError, setEmailError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const submitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (submitTimerRef.current) {
+        clearTimeout(submitTimerRef.current);
+        submitTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const validateEmailOnBlur = useCallback(() => {
     if (!email.trim()) {
@@ -85,7 +98,12 @@ export function useLogin({
     setViewState("loading");
     setFormError(null);
 
-    window.setTimeout(() => {
+    if (submitTimerRef.current) {
+      clearTimeout(submitTimerRef.current);
+    }
+    submitTimerRef.current = setTimeout(() => {
+      submitTimerRef.current = null;
+      if (!mountedRef.current) return;
       const ok = loginWithCredentials(email, password);
       if (ok) {
         setViewState("success");
