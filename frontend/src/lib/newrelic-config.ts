@@ -6,6 +6,7 @@
  * so we use the browser agent only (same constraint as Sentry and Datadog).
  *
  * Env vars (all browser-safe — New Relic browser config is public by design):
+ *   NEXT_PUBLIC_NEW_RELIC_ENABLED        — explicit opt-in feature flag (`true`)
  *   NEXT_PUBLIC_NEW_RELIC_ACCOUNT_ID     — New Relic account ID
  *   NEXT_PUBLIC_NEW_RELIC_APPLICATION_ID — New Relic browser application ID
  *   NEXT_PUBLIC_NEW_RELIC_LICENSE_KEY    — New Relic browser license key
@@ -16,6 +17,7 @@
  * New Relic browser keys are designed to be public.
  */
 
+export const NEW_RELIC_ENABLED = process.env.NEXT_PUBLIC_NEW_RELIC_ENABLED === "true";
 export const NEW_RELIC_ACCOUNT_ID = process.env.NEXT_PUBLIC_NEW_RELIC_ACCOUNT_ID || "";
 export const NEW_RELIC_APPLICATION_ID = process.env.NEXT_PUBLIC_NEW_RELIC_APPLICATION_ID || "";
 export const NEW_RELIC_LICENSE_KEY = process.env.NEXT_PUBLIC_NEW_RELIC_LICENSE_KEY || "";
@@ -23,9 +25,34 @@ export const NEW_RELIC_AGENT_ID = process.env.NEXT_PUBLIC_NEW_RELIC_AGENT_ID || 
 export const NEW_RELIC_TRUST_KEY =
   process.env.NEXT_PUBLIC_NEW_RELIC_TRUST_KEY || NEW_RELIC_ACCOUNT_ID;
 
-/** No-op guard: if any required var is unset, New Relic is skipped entirely. */
+interface NewRelicEnvironment {
+  readonly enabled: boolean;
+  readonly accountId: string;
+  readonly applicationId: string;
+  readonly licenseKey: string;
+}
+
+/** Pure configuration guard used by runtime initialization and regression tests. */
+export function shouldEnableNewRelic({
+  enabled,
+  accountId,
+  applicationId,
+  licenseKey,
+}: NewRelicEnvironment): boolean {
+  return enabled && Boolean(accountId && applicationId && licenseKey);
+}
+
+/**
+ * New Relic is opt-in because Datadog and Sentry provide the primary production
+ * observability surfaces. Missing the flag or any required value is a no-op.
+ */
 export function isNewRelicEnabled(): boolean {
-  return !!(NEW_RELIC_ACCOUNT_ID && NEW_RELIC_APPLICATION_ID && NEW_RELIC_LICENSE_KEY);
+  return shouldEnableNewRelic({
+    enabled: NEW_RELIC_ENABLED,
+    accountId: NEW_RELIC_ACCOUNT_ID,
+    applicationId: NEW_RELIC_APPLICATION_ID,
+    licenseKey: NEW_RELIC_LICENSE_KEY,
+  });
 }
 
 /**
@@ -45,5 +72,9 @@ NREUM.info={beacon:"bam.nr-data.net",errorBeacon:"bam.nr-data.net",licenseKey:"$
 `;
 }
 
-/** New Relic SPA agent loader URL. */
-export const NEW_RELIC_AGENT_URL = "https://js-agent.newrelic.com/nr-loader-spa-current.min.js";
+/**
+ * Pinned supported SPA loader. Avoid the floating `current` alias so a New
+ * Relic rollout cannot change production behavior without a code review.
+ */
+export const NEW_RELIC_AGENT_VERSION = "1.317.0";
+export const NEW_RELIC_AGENT_URL = `https://js-agent.newrelic.com/nr-loader-spa-${NEW_RELIC_AGENT_VERSION}.min.js`;

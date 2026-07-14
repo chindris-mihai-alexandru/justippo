@@ -43,6 +43,7 @@
 | `NEXT_PUBLIC_SENTRY_DSN` | `@sentry/nextjs` | DSN is designed to be public |
 | `NEXT_PUBLIC_DATADOG_APPLICATION_ID` | `@datadog/browser-rum` | App ID is public |
 | `NEXT_PUBLIC_DATADOG_CLIENT_TOKEN` | `@datadog/browser-rum` | Client token ≠ API key |
+| `NEXT_PUBLIC_NEW_RELIC_ENABLED` | New Relic browser agent | Explicit opt-in feature flag (`true` enables) |
 | `NEXT_PUBLIC_NEW_RELIC_ACCOUNT_ID` | New Relic browser agent | Browser config is public by design |
 | `NEXT_PUBLIC_NEW_RELIC_APPLICATION_ID` | New Relic browser agent | Browser app ID is public |
 | `NEXT_PUBLIC_NEW_RELIC_LICENSE_KEY` | New Relic browser agent | Browser license key ≠ API key |
@@ -126,7 +127,7 @@ Every monitoring tool follows the same graceful-degradation pattern:
 |------|----------------|
 | Sentry | `SENTRY_DSN` is unset or empty |
 | Datadog | `DATADOG_API_KEY` is unset or empty |
-| New Relic | `NEXT_PUBLIC_NEW_RELIC_LICENSE_KEY` is unset or empty |
+| New Relic | `NEXT_PUBLIC_NEW_RELIC_ENABLED` is not `true`, or required browser config is empty |
 | BrowserStack | `BROWSERSTACK_USERNAME` or `BROWSERSTACK_ACCESS_KEY` is unset |
 | Laminar | `LMNR_ENABLED` is `False` or `LMNR_PROJECT_API_KEY` is empty |
 | Langfuse | `LANGFUSE_ENABLED` is `False` or `LANGFUSE_PUBLIC_KEY`/`LANGFUSE_SECRET_KEY` is empty |
