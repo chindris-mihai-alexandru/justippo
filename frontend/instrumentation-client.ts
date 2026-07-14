@@ -17,10 +17,12 @@
 import { replayIntegration } from "@sentry/browser";
 import * as Sentry from "@sentry/nextjs";
 import { getBaseSentryOptions, isSentryEnabled } from "@/lib/sentry-config";
+import { filterBrowserSentryEvent } from "@/lib/sentry-event-filter";
 
 if (isSentryEnabled()) {
   Sentry.init({
     ...getBaseSentryOptions(process.env.NODE_ENV),
+    beforeSend: filterBrowserSentryEvent,
 
     // Replay: capture 10% of sessions, 100% of sessions with errors
     replaysSessionSampleRate: 0.1,
