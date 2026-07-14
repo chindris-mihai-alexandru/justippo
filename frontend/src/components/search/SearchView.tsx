@@ -122,23 +122,37 @@ export function SearchView({ className = "", forcedState }: Readonly<SearchViewP
                   onClick={(e) => {
                     e.preventDefault();
                     // Fallback UUID v4 generator if crypto.randomUUID is not available
-                    const uuid = typeof crypto !== 'undefined' && crypto.randomUUID
-                      ? crypto.randomUUID()
-                      : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
-                          const r = (Math.random() * 16) | 0;
-                          const v = c === 'x' ? r : (r & 0x3) | 0x8;
-                          return v.toString(16);
-                        });
-                    
-                    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify({
-                      filename: `Citation: ${result.chunk_id}`,
-                      sourcePages: [{ page: 1, text: result.text }],
-                      documentId: uuid,
-                      sourceLang: result.type === "world" ? "de" : (result.type || "en").toLowerCase(),
-                    }));
+                    const uuid =
+                      typeof crypto !== "undefined" && crypto.randomUUID
+                        ? crypto.randomUUID()
+                        : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
+                            const r = (Math.random() * 16) | 0;
+                            const v = c === "x" ? r : (r & 0x3) | 0x8;
+                            return v.toString(16);
+                          });
+
+                    sessionStorage.setItem(
+                      "evidence-eu-document-data",
+                      JSON.stringify({
+                        filename: `Citation: ${result.chunk_id}`,
+                        sourcePages: [{ page: 1, text: result.text }],
+                        documentId: uuid,
+                        sourceLang:
+                          result.type === "world" ? "de" : (result.type || "en").toLowerCase(),
+                      })
+                    );
                     window.location.href = "/viewer";
                   }}
-                  style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit', color: 'inherit', display: 'inline-flex', alignItems: 'center' }}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    cursor: "pointer",
+                    font: "inherit",
+                    color: "inherit",
+                    display: "inline-flex",
+                    alignItems: "center",
+                  }}
                 >
                   View cited document <ExternalLink size={14} aria-hidden="true" />
                 </button>
