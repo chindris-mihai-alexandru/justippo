@@ -83,6 +83,30 @@ describe("useUpload", () => {
     expect(liveUpload).toHaveBeenCalledWith(file, "de");
   });
 
+  it("preserves an active live upload when health enters fallback mode", () => {
+    const liveResult = { ...FALLBACK_UPLOAD, doc_id: "live-001" };
+    const { liveUpload } = mockLive();
+    const { result, rerender } = renderHook(() => useUpload());
+    const file = new File(["content"], "contract.pdf", { type: "application/pdf" });
+
+    act(() => {
+      result.current.upload(file, "de");
+    });
+    expect(liveUpload).toHaveBeenCalledWith(file, "de");
+
+    mockUseOfflineMode.mockReturnValue({
+      isOfflineMode: true,
+      fallbackData: { fallbackMode: true, upload: FALLBACK_UPLOAD },
+      status: "offline",
+      retry: vi.fn(),
+    });
+    mockLive({ status: "success", result: liveResult });
+    rerender();
+
+    expect(result.current.status).toBe("success");
+    expect(result.current.result).toEqual(liveResult);
+  });
+
   it("serves demo-fallback upload without calling live API", () => {
     const { liveUpload } = mockLive();
     mockUseOfflineMode.mockReturnValue({
@@ -109,6 +133,40 @@ describe("useUpload", () => {
     expect(result.current.status).toBe("success");
     expect(result.current.result).toEqual(FALLBACK_UPLOAD);
     expect(result.current.error).toBeNull();
+  });
+
+  it("preserves an active fallback upload when health recovers", () => {
+    mockLive();
+    mockUseOfflineMode.mockReturnValue({
+      isOfflineMode: true,
+      fallbackData: { fallbackMode: true, upload: FALLBACK_UPLOAD },
+      status: "offline",
+      retry: vi.fn(),
+    });
+
+    const { result, rerender } = renderHook(() => useUpload());
+    const file = new File(["content"], "permit.pdf", { type: "application/pdf" });
+
+    act(() => {
+      result.current.upload(file, "de");
+    });
+    expect(result.current.status).toBe("loading");
+
+    mockUseOfflineMode.mockReturnValue({
+      isOfflineMode: false,
+      fallbackData: null,
+      status: "healthy",
+      retry: vi.fn(),
+    });
+    mockLive();
+    rerender();
+
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+
+    expect(result.current.status).toBe("success");
+    expect(result.current.result).toEqual(FALLBACK_UPLOAD);
   });
 
   it("persists fallback upload to session storage", () => {
