@@ -503,6 +503,7 @@ If the live API fails mid-demo:
 | Doc | When to read |
 |-----|-------------|
 | `use-case.md` | Product decisions, feature scope |
+| `docs/branding-manifesto.md` | **Platform visual identity (v1.0)** — single source of truth for brand, colors, typography, component rules. Read first for any UI work. |
 | `docs/design-and-testing.md` | Testing strategy, architecture details |
 | `docs/requirements.md` | SRS spec |
 | `docs/adr/` | Architecture decision records (13 total) |
