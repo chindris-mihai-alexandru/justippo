@@ -565,12 +565,12 @@ Verified against GOV.UK Design System ([source](https://design-system.service.go
 
 | Token | Hex | Role |
 |-------|-----|------|
-| Primary | `#005796` | Main brand/interactive (NOT `#1D70B8` — that was a hallucinated value) |
-| Primary-container | `#1D70B8` | Secondary role only |
-| Error | `#D4351C` | Destructive / validation errors |
-| Warning | `#F47738` | Cautions / non-blocking warnings |
-| Success | `#00703C` | Confirmations / positive outcomes |
-| Focus ring | `#FFDD00` | Keyboard focus indicator |
+| Primary | `#005796` | EvidenceEU's own blue (between EU #004494 and GOV.UK #1d70b8 — not a copy of either) |
+| Primary-container | `#4073AF` | EU ECL Blue 75 (secondary role only) |
+| Error | `#DA2130` | EU ECL error red |
+| Warning | `#F29527` | EU ECL warning orange |
+| Success | `#467A39` | EU ECL success green |
+| Focus ring | `#FFD617` | EU ECL yellow (not GOV.UK #FFDD00) |
 
 All tokens defined in `frontend/src/styles/tokens.css`.
 

@@ -96,10 +96,11 @@ Two Apple-style directions to evaluate and tune for the brand (the Engineer/AI d
 - **Font: San Francisco–inspired.** Mihai's preference is an Apple-feel typeface with **San Francisco (SF Pro)** as the north star. SF Pro is Apple's licensed system font and is **not** freely embeddable on the web, so the practical stack is: `-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif` — Apple devices render true SF, everyone else gets **Inter** (the closest open-source SF substitute). The AI may keep the existing **Public Sans** from the Stitch design system if the clone study shows it better fits the institutional/legal persona, or swap to the SF/Inter stack for the sharper Apple vibe. Either way: one consistent type scale (the Stitch scale — Headline XL 36/44 700 … Body MD 16/24 400), token-mapped in `tokens.css`, no hardcoded font families in components.
 
 ### Brand target
-Institutional credibility (Harvey/Legora/Curia) **+** the cracked, cool, exciting, smart energy of an Apple
-product-launch page — including the Apple glass material and SF-inspired typography where they suit the brand.
-Professional, but unmistakably a sharp startup. Tune the Stitch tokens (#005796 primary, etc.) per the clone study
-— keep theme-mapped Tailwind (no hardcoded hex).
+Institutional credibility (Harvey/Legora/Curia) **+** modern product polish — authoritative but not
+bureaucratic, refined but not sterile. The design should feel as credible as a public institution and as
+intentional as a flagship product launch. Professional, but unmistakably a sharp startup. Token values are
+EvidenceEU's own blend (primary #005796, EU ECL-derived functional colors) — not copies of any single design
+system. Keep theme-mapped Tailwind (no hardcoded hex).
 
 ---
 

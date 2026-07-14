@@ -10,22 +10,22 @@
 
 ### Colors
 
-> **Token reconciliation (2026-07-12):** Primary is **`#005796`** (canonical). **`#1d70b8`** is `primary-container` only — the older `#1D70B8`-as-primary convention from Karen's legacy Stitch export is superseded.
+> **Token reconciliation (2026-07-14):** Primary is **`#005796`** (EvidenceEU's own blue — between EU #004494 and GOV.UK #1d70b8). All functional colors now use EU ECL values, not GOV.UK copies.
 
 | Token | Hex | Description |
 |-------|-----|-------------|
-| Primary | #005796 | Brand blue |
-| Primary Container | #1d70b8 | Lighter blue |
+| Primary | #005796 | EvidenceEU brand blue |
+| Primary Container | #4073af | EU ECL Blue 75 |
 | On Primary | #ffffff | White text on primary |
 | On Primary Container | #e9f1ff | Light blue text |
 | Secondary | #5e5e5e | Gray |
 | Secondary Container | #e1dfdf | Light gray |
 | Tertiary | #824600 | Brown |
 | Tertiary Container | #a55a00 | Lighter brown |
-| Error | #D4351C | Red |
+| Error | #DA2130 | EU ECL error red |
 | Error Container | #ffdad6 | Light red |
-| Warning | #F47738 | Orange |
-| Success | #00703C | Green |
+| Warning | #F29527 | EU ECL warning orange |
+| Success | #467A39 | EU ECL success green |
 | Surface | #faf9f8 | Background |
 | Surface Dim | #dadad9 | Dimmed background |
 | Surface Container Low | #f4f3f2 | Card background |
@@ -35,7 +35,7 @@
 | On Surface Variant | #414751 | Secondary text |
 | Outline | #717782 | Borders |
 | Outline Variant | #c1c7d2 | Light borders |
-| Focus | #FFDD00 | Yellow focus ring |
+| Focus | #FFD617 | EU ECL yellow focus ring |
 
 ### Typography
 
