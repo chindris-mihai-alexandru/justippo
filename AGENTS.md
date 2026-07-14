@@ -494,7 +494,7 @@ If the live API fails mid-demo:
 | `backend/` | `backend/AGENTS.md` | Writing Python/Pyodide code, adding endpoints, modifying services |
 | `frontend/` | `frontend/AGENTS.md` | Writing React/Next.js/Tailwind code, Storybook stories |
 | `.zed/` | `.zed/settings.json` | Zed IDE config (stitch-mcp, agent settings) |
-| `.agents/skills/evidenceeu/` | `SKILL.md` | EvidenceEU project conventions (CSS, animation, DRY, testing) |
+| `.agents/skills/evidenceeu/` | `SKILL.md` | EvidenceEU project conventions (CSS, animation, DRY, testing) — **NOTE: file does not exist yet (stale reference, create or remove)** |
 
 ---
 
@@ -522,3 +522,79 @@ If the live API fails mid-demo:
 | NFR-06 | WCAG 2.1 AA compliance | `backend/tests/e2e/test_accessibility.py` | In Progress | `docs/testing/accessibility-report.md` |
 | NFR-T1 | Translation latency < 2s | TBD | Not Started | — |
 | NFR-T2 | Terminology consistency | `backend/tests/unit/test_translation_accuracy.py` | Done | Mocked; awaiting real API integration |
+
+---
+
+## UI Revamp Context (Issue #30)
+
+> Added 2026-07-14 — applies to all frontend work on the UI revamp (Issue #30).
+> Frontend-specific conventions in `frontend/AGENTS.md` still apply; this section
+> adds the revamp-specific rules (Stitch, Astro conversion, design tokens, banned strings).
+
+### Stitch Project
+
+- Project ID: `16375579204261083556` (do NOT use Karen's archived `14853395309297419919`)
+- 105 screens total (desktop + mobile)
+- `build_site` returns Astro-flavored HTML — always convert to Next.js before writing components
+
+### Astro-to-Next.js Conversion (apply before every component)
+
+- Remove frontmatter (`---` blocks)
+- Convert `<slot />` → `{children}`
+- Strip Astro-specific imports
+- Convert Astro routing → Next.js App Router conventions
+
+### Non-Negotiable Rules (all sessions)
+
+- All props: `Readonly<T>` or `ReadonlyArray<T>`
+- All logic: in `frontend/src/hooks/use*.ts` files only
+- Tailwind: theme-mapped CSS variables only — zero hardcoded hex in component files
+- Barrel `index.ts` in every new component folder
+- Icons: `lucide-react` named imports only, color via `currentColor`
+- Zero emojis anywhere (including `\u{1F}` unicode escapes)
+
+### Banned Copy Strings (zero tolerance)
+
+`Connecting to backend` | `Connecting…` | `Demo mode` | `backend offline` |
+`Connection lost` | `mock login` | `Sprint 3` | `truncated for demo` |
+`github.com` | `Inspect, audit` | `MIT licensed` | `prototype`
+
+### Canonical Design Tokens
+
+Verified against GOV.UK Design System ([source](https://design-system.service.gov.uk/styles/colour/)).
+
+| Token | Hex | Role |
+|-------|-----|------|
+| Primary | `#005796` | Main brand/interactive (NOT `#1D70B8` — that was a hallucinated value) |
+| Primary-container | `#1D70B8` | Secondary role only |
+| Error | `#D4351C` | Destructive / validation errors |
+| Warning | `#F47738` | Cautions / non-blocking warnings |
+| Success | `#00703C` | Confirmations / positive outcomes |
+| Focus ring | `#FFDD00` | Keyboard focus indicator |
+
+All tokens defined in `frontend/src/styles/tokens.css`.
+
+### Google Fonts
+
+Fonts are installed **locally** — `@font-face` declarations exist in CSS.
+
+- **NEVER** add `@import url('fonts.googleapis.com/...')` — deliberately removed
+- **NEVER** import from any external font CDN
+
+### 4 States (every page component)
+
+| State | Render |
+|-------|--------|
+| Loading | Skeleton (no spinner under 1s) |
+| Success | Full content |
+| Error | User-friendly message + clear next action (no raw API errors) |
+| Empty | Helpful CTA |
+
+### Per-Session Deliverables
+
+After every screen block:
+
+1. Run `node scripts/validate.js && make lint`
+2. Fix every violation before proceeding — show both outputs in full
+3. Write one Storybook story per organism (all 4 states)
+4. Write one Vitest test file per component (all 4 states)

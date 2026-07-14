@@ -8,11 +8,15 @@ Next.js / React / TypeScript / Tailwind CSS / Storybook
 
 - **App Router** — `src/app/` with `page.tsx` and `layout.tsx` files
 - **Components** in `src/components/{domain}/` — one directory per domain (document, search, exchange, compare, ui)
+- **Barrel `index.ts`** in every new component folder (UI Revamp)
 - **Stories co-located** with components — `*.stories.tsx` next to the component file
 - **Tests in `__tests__/`** — per-component test directories
 - **Types** in `src/types/index.ts`
 - **Mocks** in `src/mocks/` — shared between tests and Storybook
-- **CSS Modules** — `.module.css` files, not inline styles or styled-components
+- **Props:** `Readonly<T>` or `ReadonlyArray<T>` — no mutable props (UI Revamp)
+- **Logic:** all business logic in `src/hooks/use*.ts` files only — components are presentational (UI Revamp)
+- **Icons:** `lucide-react` named imports only, color via `currentColor` (UI Revamp)
+- **CSS Modules** — `.module.css` files for pre-revamp components; Tailwind + CSS vars for new revamp work
 
 ## Component Organization
 
@@ -43,10 +47,10 @@ bun run storybook    # Storybook dev server
 
 ## CSS Conventions
 
-- **Design tokens** in `src/app/tokens.css` — CSS custom properties for colors, spacing, typography
+- **Design tokens** in `src/styles/tokens.css` — CSS custom properties for colors, spacing, typography
 - **Globals** in `src/app/globals.css` — reset, base styles
-- **Component styles** in CSS Modules — scoped by default
-- Tailwind is available but prefer CSS Modules for component-specific styles
+- **UI Revamp (Issue #30):** Tailwind with theme-mapped CSS variables is the standard — zero hardcoded hex in component files. See root `AGENTS.md` → "UI Revamp Context" for full rules (design tokens, banned strings, 4 states, per-session deliverables).
+- CSS Modules still acceptable for pre-revamp components; new revamp work uses Tailwind + CSS vars.
 
 ## E2E Tests
 
