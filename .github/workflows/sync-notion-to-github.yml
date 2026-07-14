@@ -19,6 +19,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
+      - name: Configure SSL certificates
+        run: |
+          python3 -m pip install --quiet certifi
+          echo "SSL_CERT_FILE=$(python3 -c 'import certifi; print(certifi.where())')" >> $GITHUB_ENV
+
       - name: Close GitHub issues for completed Notion tasks
         env:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
