@@ -28,6 +28,8 @@ export function useHealth(): HealthState {
 
     let retries = 0;
     while (retries < MAX_RETRIES) {
+      if (cancelledRef.current) return;
+
       try {
         await checkHealth();
         if (!cancelledRef.current) {
@@ -39,11 +41,15 @@ export function useHealth(): HealthState {
       } catch {
         // network error or timeout
       }
+
       retries++;
       if (retries < MAX_RETRIES) {
         await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
+        if (cancelledRef.current) return;
       }
     }
+
+    if (cancelledRef.current) return;
 
     // All retries exhausted — fetch demo fallback
     let fallback: DemoFallbackData | null = null;

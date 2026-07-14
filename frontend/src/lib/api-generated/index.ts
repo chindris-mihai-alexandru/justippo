@@ -219,10 +219,19 @@ export async function createExchangeRoom(
 /**
  * SSE streaming search — returns an EventSource connected to the search stream.
  * Caller must attach `result`, `done`, and `error` event listeners.
+ *
+ * NOTE: useSearchSSE.ts creates its own EventSource directly (with the
+ * gdpr_consent query param) rather than using this helper, because
+ * EventSource cannot set custom headers. This function is kept for
+ * consumers that need a typed stream factory.
  */
-export function searchStream(query: string, headers?: Record<string, string>): EventSource {
-  const params = new URLSearchParams({ q: query });
-  const url = `${API_BASE}/api/v1/search/stream?${params.toString()}`;
+export function searchStream(
+  query: string,
+  gdprConsent: string = "demo",
+  headers?: Record<string, string>
+): EventSource {
+  const params = new URLSearchParams({ q: query, gdpr_consent: gdprConsent });
+  const url = `${API_BASE}/api/v1/search/?${params.toString()}`;
   void headers;
   return new EventSource(url);
 }
