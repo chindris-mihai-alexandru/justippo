@@ -2,14 +2,15 @@
 
 import {
   type Client,
-  type ClientMeta,
   formDataBodySerializer,
   type Options as Options2,
-  type RequestResult,
   type TDataShape,
 } from "./client";
 import { client } from "./client.gen";
 import type {
+  ChatStreamApiV1ChatPostData,
+  ChatStreamApiV1ChatPostErrors,
+  ChatStreamApiV1ChatPostResponses,
   CreateRoomApiV1ExchangeRoomsPostData,
   CreateRoomApiV1ExchangeRoomsPostErrors,
   CreateRoomApiV1ExchangeRoomsPostResponses,
@@ -70,8 +71,7 @@ import type {
 export type Options<
   TData extends TDataShape = TDataShape,
   ThrowOnError extends boolean = boolean,
-  TResponse = unknown,
-> = Options2<TData, ThrowOnError, TResponse> & {
+> = Options2<TData, ThrowOnError> & {
   /**
    * You can provide a client instance returned by `createClient()` instead of
    * individual options. This might be also useful if you want to implement a
@@ -82,7 +82,7 @@ export type Options<
    * You can pass arbitrary values through the `meta` object. This can be
    * used to access values that aren't defined as part of the SDK function.
    */
-  meta?: keyof ClientMeta extends never ? Record<string, unknown> : ClientMeta;
+  meta?: Record<string, unknown>;
 };
 
 /**
@@ -92,11 +92,14 @@ export type Options<
  */
 export const healthCheckApiV1HealthGet = <ThrowOnError extends boolean = false>(
   options?: Options<HealthCheckApiV1HealthGetData, ThrowOnError>
-): RequestResult<HealthCheckApiV1HealthGetResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<HealthCheckApiV1HealthGetResponses, unknown, ThrowOnError>({
-    url: "/api/v1/health/",
-    ...options,
-  });
+) => {
+  return (options?.client ?? client).get<HealthCheckApiV1HealthGetResponses, unknown, ThrowOnError>(
+    {
+      url: "/api/v1/health/",
+      ...options,
+    }
+  );
+};
 
 /**
  * Readiness Check
@@ -106,12 +109,16 @@ export const healthCheckApiV1HealthGet = <ThrowOnError extends boolean = false>(
  */
 export const readinessCheckApiV1HealthReadyGet = <ThrowOnError extends boolean = false>(
   options?: Options<ReadinessCheckApiV1HealthReadyGetData, ThrowOnError>
-): RequestResult<ReadinessCheckApiV1HealthReadyGetResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
+) => {
+  return (options?.client ?? client).get<
     ReadinessCheckApiV1HealthReadyGetResponses,
     unknown,
     ThrowOnError
-  >({ url: "/api/v1/health/ready", ...options });
+  >({
+    url: "/api/v1/health/ready",
+    ...options,
+  });
+};
 
 /**
  * Pipeline Status
@@ -124,39 +131,45 @@ export const readinessCheckApiV1HealthReadyGet = <ThrowOnError extends boolean =
  */
 export const pipelineStatusApiV1HealthPipelineGet = <ThrowOnError extends boolean = false>(
   options?: Options<PipelineStatusApiV1HealthPipelineGetData, ThrowOnError>
-): RequestResult<PipelineStatusApiV1HealthPipelineGetResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<
+) => {
+  return (options?.client ?? client).get<
     PipelineStatusApiV1HealthPipelineGetResponses,
     unknown,
     ThrowOnError
-  >({ url: "/api/v1/health/pipeline", ...options });
+  >({
+    url: "/api/v1/health/pipeline",
+    ...options,
+  });
+};
 
 /**
  * Search Stream
  *
  * SSE streaming search — yields typed events as results arrive from HindsightRAGService.
  *
- * Uses httpx-based fallback when hindsight-client is not installed (Pyodide/Workers).
+ * Uses the httpx-based Hindsight REST client (Pyodide/Workers-safe).
  * Delegates to HindsightRAGService.query() for 4-way hybrid search (dense + BM25 +
  * semantic reranking + graph).
  *
  * Event types:
- * result  — one RAG chunk: {"id", "text", "type", "chunk_id", "entities", "rank"}
+ * result  — one RAG chunk with selected provenance fields:
+ * {"id", "text", "type", "chunk_id", "entities", "rank",
+ * "document_id", "source_url", "source_title", "source_language"}
  * error   — upstream failure: {"message": "<str>"}
  * done    — end-of-stream sentinel: "[DONE]"
  */
 export const searchStreamApiV1SearchGet = <ThrowOnError extends boolean = false>(
   options: Options<SearchStreamApiV1SearchGetData, ThrowOnError>
-): RequestResult<
-  SearchStreamApiV1SearchGetResponses,
-  SearchStreamApiV1SearchGetErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
+) => {
+  return (options.client ?? client).get<
     SearchStreamApiV1SearchGetResponses,
     SearchStreamApiV1SearchGetErrors,
     ThrowOnError
-  >({ url: "/api/v1/search/", ...options });
+  >({
+    url: "/api/v1/search/",
+    ...options,
+  });
+};
 
 /**
  * Search Documents
@@ -168,12 +181,8 @@ export const searchStreamApiV1SearchGet = <ThrowOnError extends boolean = false>
  */
 export const searchDocumentsApiV1SearchPost = <ThrowOnError extends boolean = false>(
   options: Options<SearchDocumentsApiV1SearchPostData, ThrowOnError>
-): RequestResult<
-  SearchDocumentsApiV1SearchPostResponses,
-  SearchDocumentsApiV1SearchPostErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
+) => {
+  return (options.client ?? client).post<
     SearchDocumentsApiV1SearchPostResponses,
     SearchDocumentsApiV1SearchPostErrors,
     ThrowOnError
@@ -185,25 +194,48 @@ export const searchDocumentsApiV1SearchPost = <ThrowOnError extends boolean = fa
       ...options.headers,
     },
   });
+};
 
 /**
  * Search Documents Stream
  *
  * Legacy SSE streaming search endpoint — kept for backward compatibility.
- * Delegates to the same SSE generator as GET / (DRY).
+ * Prefer GET / with q= param for new clients.
  */
 export const searchDocumentsStreamApiV1SearchStreamGet = <ThrowOnError extends boolean = false>(
   options: Options<SearchDocumentsStreamApiV1SearchStreamGetData, ThrowOnError>
-): RequestResult<
-  SearchDocumentsStreamApiV1SearchStreamGetResponses,
-  SearchDocumentsStreamApiV1SearchStreamGetErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
+) => {
+  return (options.client ?? client).get<
     SearchDocumentsStreamApiV1SearchStreamGetResponses,
     SearchDocumentsStreamApiV1SearchStreamGetErrors,
     ThrowOnError
-  >({ url: "/api/v1/search/stream", ...options });
+  >({
+    url: "/api/v1/search/stream",
+    ...options,
+  });
+};
+
+/**
+ * Chat Stream
+ *
+ * Stream grounded results, runtime model metadata, answer chunks, and `done`.
+ */
+export const chatStreamApiV1ChatPost = <ThrowOnError extends boolean = false>(
+  options: Options<ChatStreamApiV1ChatPostData, ThrowOnError>
+) => {
+  return (options.client ?? client).sse.post<
+    ChatStreamApiV1ChatPostResponses,
+    ChatStreamApiV1ChatPostErrors,
+    ThrowOnError
+  >({
+    url: "/api/v1/chat/",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+};
 
 /**
  * Upload Document
@@ -218,12 +250,8 @@ export const searchDocumentsStreamApiV1SearchStreamGet = <ThrowOnError extends b
  */
 export const uploadDocumentApiV1DocumentsPost = <ThrowOnError extends boolean = false>(
   options: Options<UploadDocumentApiV1DocumentsPostData, ThrowOnError>
-): RequestResult<
-  UploadDocumentApiV1DocumentsPostResponses,
-  UploadDocumentApiV1DocumentsPostErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
+) => {
+  return (options.client ?? client).post<
     UploadDocumentApiV1DocumentsPostResponses,
     UploadDocumentApiV1DocumentsPostErrors,
     ThrowOnError
@@ -236,6 +264,7 @@ export const uploadDocumentApiV1DocumentsPost = <ThrowOnError extends boolean = 
       ...options.headers,
     },
   });
+};
 
 /**
  * Get Document
@@ -244,16 +273,16 @@ export const uploadDocumentApiV1DocumentsPost = <ThrowOnError extends boolean = 
  */
 export const getDocumentApiV1DocumentsDocumentIdGet = <ThrowOnError extends boolean = false>(
   options: Options<GetDocumentApiV1DocumentsDocumentIdGetData, ThrowOnError>
-): RequestResult<
-  GetDocumentApiV1DocumentsDocumentIdGetResponses,
-  GetDocumentApiV1DocumentsDocumentIdGetErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
+) => {
+  return (options.client ?? client).get<
     GetDocumentApiV1DocumentsDocumentIdGetResponses,
     GetDocumentApiV1DocumentsDocumentIdGetErrors,
     ThrowOnError
-  >({ url: "/api/v1/documents/{document_id}", ...options });
+  >({
+    url: "/api/v1/documents/{document_id}",
+    ...options,
+  });
+};
 
 /**
  * Get Document Classification
@@ -270,16 +299,16 @@ export const getDocumentClassificationApiV1DocumentsDocumentIdClassificationGet 
     GetDocumentClassificationApiV1DocumentsDocumentIdClassificationGetData,
     ThrowOnError
   >
-): RequestResult<
-  GetDocumentClassificationApiV1DocumentsDocumentIdClassificationGetResponses,
-  GetDocumentClassificationApiV1DocumentsDocumentIdClassificationGetErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
+) => {
+  return (options.client ?? client).get<
     GetDocumentClassificationApiV1DocumentsDocumentIdClassificationGetResponses,
     GetDocumentClassificationApiV1DocumentsDocumentIdClassificationGetErrors,
     ThrowOnError
-  >({ url: "/api/v1/documents/{document_id}/classification", ...options });
+  >({
+    url: "/api/v1/documents/{document_id}/classification",
+    ...options,
+  });
+};
 
 /**
  * Download Translated Document
@@ -290,16 +319,16 @@ export const downloadTranslatedDocumentApiV1DocumentsDocumentIdDownloadGet = <
   ThrowOnError extends boolean = false,
 >(
   options: Options<DownloadTranslatedDocumentApiV1DocumentsDocumentIdDownloadGetData, ThrowOnError>
-): RequestResult<
-  DownloadTranslatedDocumentApiV1DocumentsDocumentIdDownloadGetResponses,
-  DownloadTranslatedDocumentApiV1DocumentsDocumentIdDownloadGetErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
+) => {
+  return (options.client ?? client).get<
     DownloadTranslatedDocumentApiV1DocumentsDocumentIdDownloadGetResponses,
     DownloadTranslatedDocumentApiV1DocumentsDocumentIdDownloadGetErrors,
     ThrowOnError
-  >({ url: "/api/v1/documents/{document_id}/download", ...options });
+  >({
+    url: "/api/v1/documents/{document_id}/download",
+    ...options,
+  });
+};
 
 /**
  * Translate Document
@@ -311,12 +340,8 @@ export const downloadTranslatedDocumentApiV1DocumentsDocumentIdDownloadGet = <
  */
 export const translateDocumentApiV1TranslatePost = <ThrowOnError extends boolean = false>(
   options: Options<TranslateDocumentApiV1TranslatePostData, ThrowOnError>
-): RequestResult<
-  TranslateDocumentApiV1TranslatePostResponses,
-  TranslateDocumentApiV1TranslatePostErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
+) => {
+  return (options.client ?? client).post<
     TranslateDocumentApiV1TranslatePostResponses,
     TranslateDocumentApiV1TranslatePostErrors,
     ThrowOnError
@@ -328,6 +353,7 @@ export const translateDocumentApiV1TranslatePost = <ThrowOnError extends boolean
       ...options.headers,
     },
   });
+};
 
 /**
  * Get Translation Status
@@ -338,16 +364,16 @@ export const getTranslationStatusApiV1TranslateStatusJobIdGet = <
   ThrowOnError extends boolean = false,
 >(
   options: Options<GetTranslationStatusApiV1TranslateStatusJobIdGetData, ThrowOnError>
-): RequestResult<
-  GetTranslationStatusApiV1TranslateStatusJobIdGetResponses,
-  GetTranslationStatusApiV1TranslateStatusJobIdGetErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
+) => {
+  return (options.client ?? client).get<
     GetTranslationStatusApiV1TranslateStatusJobIdGetResponses,
     GetTranslationStatusApiV1TranslateStatusJobIdGetErrors,
     ThrowOnError
-  >({ url: "/api/v1/translate/status/{job_id}", ...options });
+  >({
+    url: "/api/v1/translate/status/{job_id}",
+    ...options,
+  });
+};
 
 /**
  * List Supported Languages
@@ -358,60 +384,56 @@ export const listSupportedLanguagesApiV1TranslateLanguagesGet = <
   ThrowOnError extends boolean = false,
 >(
   options?: Options<ListSupportedLanguagesApiV1TranslateLanguagesGetData, ThrowOnError>
-): RequestResult<
-  ListSupportedLanguagesApiV1TranslateLanguagesGetResponses,
-  unknown,
-  ThrowOnError
-> =>
-  (options?.client ?? client).get<
+) => {
+  return (options?.client ?? client).get<
     ListSupportedLanguagesApiV1TranslateLanguagesGetResponses,
     unknown,
     ThrowOnError
-  >({ url: "/api/v1/translate/languages", ...options });
+  >({
+    url: "/api/v1/translate/languages",
+    ...options,
+  });
+};
 
 /**
  * Lookup Glossary
  */
 export const lookupGlossaryApiV1GlossaryGet = <ThrowOnError extends boolean = false>(
   options?: Options<LookupGlossaryApiV1GlossaryGetData, ThrowOnError>
-): RequestResult<
-  LookupGlossaryApiV1GlossaryGetResponses,
-  LookupGlossaryApiV1GlossaryGetErrors,
-  ThrowOnError
-> =>
-  (options?.client ?? client).get<
+) => {
+  return (options?.client ?? client).get<
     LookupGlossaryApiV1GlossaryGetResponses,
     LookupGlossaryApiV1GlossaryGetErrors,
     ThrowOnError
-  >({ url: "/api/v1/glossary/", ...options });
+  >({
+    url: "/api/v1/glossary/",
+    ...options,
+  });
+};
 
 /**
  * Search Glossary
  */
 export const searchGlossaryApiV1GlossarySearchGet = <ThrowOnError extends boolean = false>(
   options: Options<SearchGlossaryApiV1GlossarySearchGetData, ThrowOnError>
-): RequestResult<
-  SearchGlossaryApiV1GlossarySearchGetResponses,
-  SearchGlossaryApiV1GlossarySearchGetErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
+) => {
+  return (options.client ?? client).get<
     SearchGlossaryApiV1GlossarySearchGetResponses,
     SearchGlossaryApiV1GlossarySearchGetErrors,
     ThrowOnError
-  >({ url: "/api/v1/glossary/search", ...options });
+  >({
+    url: "/api/v1/glossary/search",
+    ...options,
+  });
+};
 
 /**
  * Extract Glossary Terms
  */
 export const extractGlossaryTermsApiV1GlossaryExtractPost = <ThrowOnError extends boolean = false>(
   options: Options<ExtractGlossaryTermsApiV1GlossaryExtractPostData, ThrowOnError>
-): RequestResult<
-  ExtractGlossaryTermsApiV1GlossaryExtractPostResponses,
-  ExtractGlossaryTermsApiV1GlossaryExtractPostErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
+) => {
+  return (options.client ?? client).post<
     ExtractGlossaryTermsApiV1GlossaryExtractPostResponses,
     ExtractGlossaryTermsApiV1GlossaryExtractPostErrors,
     ThrowOnError
@@ -423,6 +445,7 @@ export const extractGlossaryTermsApiV1GlossaryExtractPost = <ThrowOnError extend
       ...options.headers,
     },
   });
+};
 
 /**
  * Send Document
@@ -437,12 +460,8 @@ export const extractGlossaryTermsApiV1GlossaryExtractPost = <ThrowOnError extend
  */
 export const sendDocumentApiV1ExchangeSendPost = <ThrowOnError extends boolean = false>(
   options: Options<SendDocumentApiV1ExchangeSendPostData, ThrowOnError>
-): RequestResult<
-  SendDocumentApiV1ExchangeSendPostResponses,
-  SendDocumentApiV1ExchangeSendPostErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
+) => {
+  return (options.client ?? client).post<
     SendDocumentApiV1ExchangeSendPostResponses,
     SendDocumentApiV1ExchangeSendPostErrors,
     ThrowOnError
@@ -455,6 +474,7 @@ export const sendDocumentApiV1ExchangeSendPost = <ThrowOnError extends boolean =
       ...options.headers,
     },
   });
+};
 
 /**
  * Create Room
@@ -466,12 +486,8 @@ export const sendDocumentApiV1ExchangeSendPost = <ThrowOnError extends boolean =
  */
 export const createRoomApiV1ExchangeRoomsPost = <ThrowOnError extends boolean = false>(
   options: Options<CreateRoomApiV1ExchangeRoomsPostData, ThrowOnError>
-): RequestResult<
-  CreateRoomApiV1ExchangeRoomsPostResponses,
-  CreateRoomApiV1ExchangeRoomsPostErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).post<
+) => {
+  return (options.client ?? client).post<
     CreateRoomApiV1ExchangeRoomsPostResponses,
     CreateRoomApiV1ExchangeRoomsPostErrors,
     ThrowOnError
@@ -483,6 +499,7 @@ export const createRoomApiV1ExchangeRoomsPost = <ThrowOnError extends boolean = 
       ...options.headers,
     },
   });
+};
 
 /**
  * Get Room Events
@@ -495,16 +512,16 @@ export const getRoomEventsApiV1ExchangeRoomsRoomIdEventsGet = <
   ThrowOnError extends boolean = false,
 >(
   options: Options<GetRoomEventsApiV1ExchangeRoomsRoomIdEventsGetData, ThrowOnError>
-): RequestResult<
-  GetRoomEventsApiV1ExchangeRoomsRoomIdEventsGetResponses,
-  GetRoomEventsApiV1ExchangeRoomsRoomIdEventsGetErrors,
-  ThrowOnError
-> =>
-  (options.client ?? client).get<
+) => {
+  return (options.client ?? client).get<
     GetRoomEventsApiV1ExchangeRoomsRoomIdEventsGetResponses,
     GetRoomEventsApiV1ExchangeRoomsRoomIdEventsGetErrors,
     ThrowOnError
-  >({ url: "/api/v1/exchange/rooms/{room_id}/events", ...options });
+  >({
+    url: "/api/v1/exchange/rooms/{room_id}/events",
+    ...options,
+  });
+};
 
 /**
  * Health Check
@@ -513,8 +530,9 @@ export const getRoomEventsApiV1ExchangeRoomsRoomIdEventsGet = <
  */
 export const healthCheckHealthGet = <ThrowOnError extends boolean = false>(
   options?: Options<HealthCheckHealthGetData, ThrowOnError>
-): RequestResult<HealthCheckHealthGetResponses, unknown, ThrowOnError> =>
-  (options?.client ?? client).get<HealthCheckHealthGetResponses, unknown, ThrowOnError>({
+) => {
+  return (options?.client ?? client).get<HealthCheckHealthGetResponses, unknown, ThrowOnError>({
     url: "/health",
     ...options,
   });
+};

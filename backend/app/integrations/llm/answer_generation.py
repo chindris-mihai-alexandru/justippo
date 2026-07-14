@@ -24,11 +24,30 @@ from __future__ import annotations
 
 import logging
 from collections.abc import AsyncGenerator
+from dataclasses import dataclass
 from typing import Any
 
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class AnswerModelInfo:
+    """Public, non-secret metadata for the active answer-generation model."""
+
+    provider: str
+    provider_display: str
+    model: str
+    display_name: str
+
+    def as_event_payload(self) -> dict[str, str]:
+        return {
+            "provider": self.provider,
+            "provider_display": self.provider_display,
+            "model": self.model,
+            "display_name": self.display_name,
+        }
 
 
 def _provider() -> str:
@@ -45,6 +64,45 @@ def is_enabled() -> bool:
     from app.integrations.llm.workers_ai_adapter import is_enabled as _wa_enabled
 
     return _wa_enabled()
+
+
+def _display_name(model: str) -> str:
+    normalized = model.lower()
+    if "apertus" in normalized:
+        return "Apertus 8B"
+    if "llama-4-scout" in normalized:
+        return "Llama 4 Scout"
+    if "mistral" in normalized:
+        return "Mistral"
+    return model.rsplit("/", 1)[-1].split(":", 1)[0]
+
+
+def active_model_info() -> AnswerModelInfo | None:
+    """Describe the model that will handle a RAG answer, if configured."""
+    if _provider() == "huggingface":
+        from app.integrations.llm.apertus_adapter import model_name as _hf_model_name
+
+        model = _hf_model_name()
+        if model is None:
+            return None
+        return AnswerModelInfo(
+            provider="public-ai",
+            provider_display="Public AI",
+            model=model,
+            display_name=_display_name(model),
+        )
+
+    from app.integrations.llm.workers_ai_adapter import model_name as _wa_model_name
+
+    model = _wa_model_name()
+    if model is None:
+        return None
+    return AnswerModelInfo(
+        provider="cloudflare-workers-ai",
+        provider_display="Cloudflare Workers AI",
+        model=model,
+        display_name=_display_name(model),
+    )
 
 
 async def generate_answer(prompt: str) -> Any:

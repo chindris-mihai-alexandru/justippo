@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+"""Stateless conversational RAG over the verified public corpus."""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from fastapi import APIRouter, Request
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field, field_validator
+
+from app.api.v1.endpoints.search import _sse_generator, _sse_response
+from app.db.d1_client import D1Client
+from app.repositories.glossary_repo import GlossaryRepo
+from app.services.rag_service import HindsightRAGService
+
+router = APIRouter()
+
+_FOLLOW_UP_MARKERS = (
+    "what documents",
+    "which documents",
+    "what do i need",
+    "what should i do",
+    "what next",
+    "how do i",
+    "how about",
+    "does that",
+    "is that",
+    "can i",
+    "and what",
+)
+
+
+class ChatTurn(BaseModel):
+    """A bounded prior turn supplied from browser memory."""
+
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2_000)
+
+    @field_validator("content")
+    @classmethod
+    def validate_content(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("conversation content must not be blank")
+        return normalized
+
+
+class ChatRequest(BaseModel):
+    """A stateless chat request; conversation history is never persisted."""
+
+    message: str = Field(min_length=1, max_length=2_000)
+    language: Literal["en", "de", "fr"] = "en"
+    history: list[ChatTurn] = Field(default_factory=list, max_length=6)
+    top_k: int = Field(default=5, ge=1, le=10)
+
+    @field_validator("message")
+    @classmethod
+    def validate_message(cls, value: str) -> str:
+        normalized = value.strip()
+        if not normalized:
+            raise ValueError("message must not be blank")
+        return normalized
+
+
+def build_contextual_retrieval_query(message: str, history: list[ChatTurn]) -> str:
+    """Resolve short follow-ups with the latest user question without an extra LLM call."""
+    normalized = message.strip()
+    lowered = normalized.lower()
+    is_follow_up = any(marker in lowered for marker in _FOLLOW_UP_MARKERS)
+    if not is_follow_up:
+        return normalized
+
+    previous_question = next(
+        (turn.content for turn in reversed(history) if turn.role == "user"),
+        "",
+    )
+    if not previous_question:
+        return normalized
+
+    return f"{previous_question[:1_500]}\nFollow-up question: {normalized}"
+
+
+@router.post(
+    "/",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/event-stream": {}}}},
+)
+async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
+    """Stream grounded results, runtime model metadata, answer chunks, and `done`."""
+    history = [turn.model_dump() for turn in body.history]
+    retrieval_query = build_contextual_retrieval_query(body.message, body.history)
+    rag = HindsightRAGService(glossary_repo=GlossaryRepo(D1Client.from_scope(request.scope)))
+
+    generator = _sse_generator(
+        q=body.message,
+        retrieval_q=retrieval_query,
+        top_k=body.top_k,
+        rag=rag,
+        request=request,
+        lang=body.language,
+        conversation_history=history,
+        guidance=True,
+        emit_model=True,
+    )
+    return _sse_response(generator)

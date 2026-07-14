@@ -67,6 +67,12 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
             <div key={msg.id} className={`${styles.message} ${styles[msg.role]}`}>
               <div className={styles.bubble}>
                 <p className={styles.content}>{msg.content || "Searching…"}</p>
+                {msg.role === "assistant" && msg.model && (
+                  <p className={styles.modelAttribution} title={msg.model.model}>
+                    Answered by {msg.model.display_name} via {msg.model.provider_display} ·
+                    Retrieved with Hindsight
+                  </p>
+                )}
                 {msg.role === "assistant" && msg.sources && msg.sources.length > 0 && (
                   <div className={styles.sources}>
                     {msg.sources.map((src) => (

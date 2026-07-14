@@ -5,11 +5,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const stream = vi.hoisted(() => ({
   results: [] as Array<Record<string, unknown>>,
   answer: "",
-  answerError: null as string | null,
+  model: null as null | {
+    provider: string;
+    provider_display: string;
+    model: string;
+    display_name: string;
+  },
   status: "empty" as "empty" | "loading" | "success" | "error",
   isStreaming: false,
   error: null as string | null,
-  search: vi.fn(),
+  send: vi.fn(),
   retry: vi.fn(),
   reset: vi.fn(),
 }));
@@ -18,8 +23,8 @@ vi.mock("@/context/AuthContext", () => ({
   useAuth: () => ({ isAuthenticated: true, isLoading: false }),
 }));
 
-vi.mock("@/hooks/useSearchSSE", () => ({
-  useSearchSSE: () => stream,
+vi.mock("@/hooks/useChatSSE", () => ({
+  useChatSSE: () => stream,
 }));
 
 import { useChatView } from "./useChatView";
@@ -28,15 +33,15 @@ describe("useChatView", () => {
   beforeEach(() => {
     stream.results = [];
     stream.answer = "";
-    stream.answerError = null;
+    stream.model = null;
     stream.status = "empty";
     stream.isStreaming = false;
     stream.error = null;
-    stream.search.mockReset();
+    stream.send.mockReset();
     stream.retry.mockReset();
   });
 
-  it("submits a trimmed independent RAG question", () => {
+  it("submits a trimmed conversational RAG question", () => {
     const { result } = renderHook(() => useChatView());
 
     act(() => {
@@ -48,7 +53,7 @@ describe("useChatView", () => {
       } as unknown as FormEvent<HTMLFormElement>);
     });
 
-    expect(stream.search).toHaveBeenCalledWith("Spanish remote-work tax rules");
+    expect(stream.send).toHaveBeenCalledWith("Spanish remote-work tax rules", []);
     expect(result.current.messages[0]).toMatchObject({
       role: "user",
       content: "Spanish remote-work tax rules",
@@ -78,6 +83,12 @@ describe("useChatView", () => {
       },
     ];
     stream.answer = "EU citizens retain residence rights under the directive.";
+    stream.model = {
+      provider: "public-ai",
+      provider_display: "Public AI",
+      model: "swiss-ai/apertus-8b-instruct",
+      display_name: "Apertus 8B",
+    };
     stream.status = "success";
     stream.isStreaming = false;
     rerender();
@@ -92,8 +103,38 @@ describe("useChatView", () => {
             url: "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004L0038",
           },
         ],
+        model: stream.model,
       });
     });
+  });
+
+  it("sends the six most recent completed turns as ephemeral context", () => {
+    const { result } = renderHook(() => useChatView());
+
+    const questions = [
+      "Question one",
+      "Question two",
+      "Question three",
+      "Question four",
+      "Question five",
+      "Question six",
+      "Question seven",
+      "Question eight",
+    ];
+    for (const question of questions) {
+      act(() => result.current.setQuery(question));
+      act(() => {
+        result.current.handleSubmit({
+          preventDefault: vi.fn(),
+        } as unknown as FormEvent<HTMLFormElement>);
+      });
+      stream.isStreaming = false;
+    }
+
+    const lastCall = stream.send.mock.calls.at(-1);
+    expect(lastCall?.[0]).toBe("Question eight");
+    expect(lastCall?.[1]).toHaveLength(6);
+    expect(lastCall?.[1][0]).toMatchObject({ role: "user", content: "Question two" });
   });
 
   it("falls back to the top retrieved excerpt when no generated answer is available", async () => {

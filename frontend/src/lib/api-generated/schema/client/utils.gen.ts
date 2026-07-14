@@ -12,10 +12,11 @@ import { getUrl } from "../core/utils.gen";
 import type { Client, ClientOptions, Config, RequestOptions } from "./types.gen";
 
 export const createQuerySerializer = <T = unknown>({
-  parameters = {},
-  ...args
-}: QuerySerializerOptions = {}): ((queryParams: T) => string) => {
-  const querySerializer = (queryParams: T): string => {
+  allowReserved,
+  array,
+  object,
+}: QuerySerializerOptions = {}) => {
+  const querySerializer = (queryParams: T) => {
     const search: string[] = [];
     if (queryParams && typeof queryParams === "object") {
       for (const name in queryParams) {
@@ -25,31 +26,29 @@ export const createQuerySerializer = <T = unknown>({
           continue;
         }
 
-        const options = parameters[name] || args;
-
         if (Array.isArray(value)) {
           const serializedArray = serializeArrayParam({
-            allowReserved: options.allowReserved,
+            allowReserved,
             explode: true,
             name,
             style: "form",
             value,
-            ...options.array,
+            ...array,
           });
           if (serializedArray) search.push(serializedArray);
         } else if (typeof value === "object") {
           const serializedObject = serializeObjectParam({
-            allowReserved: options.allowReserved,
+            allowReserved,
             explode: true,
             name,
             style: "deepObject",
             value: value as Record<string, unknown>,
-            ...options.object,
+            ...object,
           });
           if (serializedObject) search.push(serializedObject);
         } else {
           const serializedPrimitive = serializePrimitiveParam({
-            allowReserved: options.allowReserved,
+            allowReserved,
             name,
             value: value as string,
           });
@@ -118,12 +117,14 @@ const checkForExistence = (
   return false;
 };
 
-export async function setAuthParams(
-  options: Pick<RequestOptions, "auth" | "query" | "security"> & {
+export const setAuthParams = async ({
+  security,
+  ...options
+}: Pick<Required<RequestOptions>, "security"> &
+  Pick<RequestOptions, "auth" | "query"> & {
     headers: Headers;
-  }
-): Promise<void> {
-  for (const auth of options.security ?? []) {
+  }) => {
+  for (const auth of security) {
     if (checkForExistence(options, auth.name)) {
       continue;
     }
@@ -152,7 +153,7 @@ export async function setAuthParams(
         break;
     }
   }
-}
+};
 
 export const buildUrl: Client["buildUrl"] = (options) =>
   getUrl({
@@ -202,7 +203,7 @@ export const mergeHeaders = (
           mergedHeaders.append(key, v as string);
         }
       } else if (value !== undefined) {
-        // assume object headers are meant to be JSON stringified, i.e., their
+        // assume object headers are meant to be JSON stringified, i.e. their
         // content value in OpenAPI specification is 'application/json'
         mergedHeaders.set(
           key,
@@ -216,10 +217,8 @@ export const mergeHeaders = (
 
 type ErrInterceptor<Err, Res, Req, Options> = (
   error: Err,
-  /** response may be undefined due to a network error where no response object is produced */
-  response: Res | undefined,
-  /** request may be undefined, because error may be from building the request object itself */
-  request: Req | undefined,
+  response: Res,
+  request: Req,
   options: Options
 ) => Err | Promise<Err>;
 

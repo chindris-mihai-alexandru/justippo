@@ -10,7 +10,7 @@
       "get": {
         "tags": ["health"],
         "summary": "Health Check",
-        "description": "Liveness probe — returns 200 if the app is running.",
+        "description": "Liveness probe \u2014 returns 200 if the app is running.",
         "operationId": "health_check_api_v1_health__get",
         "responses": {
           "200": {
@@ -26,7 +26,7 @@
       "get": {
         "tags": ["health"],
         "summary": "Readiness Check",
-        "description": "Readiness probe — checks all downstream dependencies.\nReturns 200 only if vector DB, LLM gateway, and database are reachable.",
+        "description": "Readiness probe \u2014 checks all downstream dependencies.\nReturns 200 only if vector DB, LLM gateway, and database are reachable.",
         "operationId": "readiness_check_api_v1_health_ready_get",
         "responses": {
           "200": {
@@ -42,7 +42,7 @@
       "get": {
         "tags": ["health"],
         "summary": "Pipeline Status",
-        "description": "Pipeline health — lightweight ping of each demo component.\n\nUsed by the demo dry-run to confirm the full pipeline is live\nbefore presenting. Each check is a no-op import/config validation,\nNOT a full request to the downstream service.",
+        "description": "Pipeline health \u2014 lightweight ping of each demo component.\n\nUsed by the demo dry-run to confirm the full pipeline is live\nbefore presenting. Each check is a no-op import/config validation,\nNOT a full request to the downstream service.",
         "operationId": "pipeline_status_api_v1_health_pipeline_get",
         "responses": {
           "200": {
@@ -58,7 +58,7 @@
       "get": {
         "tags": ["search"],
         "summary": "Search Stream",
-        "description": "SSE streaming search — yields typed events as results arrive from HindsightRAGService.\n\nUses httpx-based fallback when hindsight-client is not installed (Pyodide/Workers).\nDelegates to HindsightRAGService.query() for 4-way hybrid search (dense + BM25 +\nsemantic reranking + graph).\n\nEvent types:\n  result  — one RAG chunk: {\"id\", \"text\", \"type\", \"chunk_id\", \"entities\", \"rank\"}\n  error   — upstream failure: {\"message\": \"<str>\"}\n  done    — end-of-stream sentinel: \"[DONE]\"",
+        "description": "SSE streaming search \u2014 yields typed events as results arrive from HindsightRAGService.\n\nUses the httpx-based Hindsight REST client (Pyodide/Workers-safe).\nDelegates to HindsightRAGService.query() for 4-way hybrid search (dense + BM25 +\nsemantic reranking + graph).\n\nEvent types:\n  result  \u2014 one RAG chunk with selected provenance fields:\n            {\"id\", \"text\", \"type\", \"chunk_id\", \"entities\", \"rank\",\n             \"document_id\", \"source_url\", \"source_title\", \"source_language\"}\n  error   \u2014 upstream failure: {\"message\": \"<str>\"}\n  done    \u2014 end-of-stream sentinel: \"[DONE]\"",
         "operationId": "search_stream_api_v1_search__get",
         "parameters": [
           {
@@ -147,7 +147,7 @@
       "get": {
         "tags": ["search"],
         "summary": "Search Documents Stream",
-        "description": "Legacy SSE streaming search endpoint — kept for backward compatibility.\nDelegates to the same SSE generator as GET / (DRY).",
+        "description": "Legacy SSE streaming search endpoint \u2014 kept for backward compatibility.\nPrefer GET / with q= param for new clients.",
         "operationId": "search_documents_stream_api_v1_search_stream_get",
         "parameters": [
           {
@@ -179,6 +179,31 @@
             "description": "Successful Response",
             "content": { "application/json": { "schema": {} } }
           },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/": {
+      "post": {
+        "tags": ["chat"],
+        "summary": "Chat Stream",
+        "description": "Stream grounded results, runtime model metadata, answer chunks, and `done`.",
+        "operationId": "chat_stream_api_v1_chat__post",
+        "requestBody": {
+          "content": {
+            "application/json": { "schema": { "$ref": "#/components/schemas/ChatRequest" } }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": { "description": "Successful Response", "content": { "text/event-stream": {} } },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -404,7 +429,7 @@
       "get": {
         "tags": ["translate"],
         "summary": "List Supported Languages",
-        "description": "Return all supported source→target language pairs.",
+        "description": "Return all supported source\u2192target language pairs.",
         "operationId": "list_supported_languages_api_v1_translate_languages_get",
         "responses": {
           "200": {
@@ -742,7 +767,7 @@
     "/health": {
       "get": {
         "summary": "Health Check",
-        "description": "Basic liveness probe — returns 200 if the app is running.",
+        "description": "Basic liveness probe \u2014 returns 200 if the app is running.",
         "operationId": "health_check_health_get",
         "responses": {
           "200": {
@@ -793,6 +818,44 @@
         "type": "object",
         "required": ["file", "target_lang"],
         "title": "Body_upload_document_api_v1_documents__post"
+      },
+      "ChatRequest": {
+        "properties": {
+          "message": { "type": "string", "maxLength": 2000, "minLength": 1, "title": "Message" },
+          "language": {
+            "type": "string",
+            "enum": ["en", "de", "fr"],
+            "title": "Language",
+            "default": "en"
+          },
+          "history": {
+            "items": { "$ref": "#/components/schemas/ChatTurn" },
+            "type": "array",
+            "maxItems": 6,
+            "title": "History"
+          },
+          "top_k": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "default": 5
+          }
+        },
+        "type": "object",
+        "required": ["message"],
+        "title": "ChatRequest",
+        "description": "A stateless chat request; conversation history is never persisted."
+      },
+      "ChatTurn": {
+        "properties": {
+          "role": { "type": "string", "enum": ["user", "assistant"], "title": "Role" },
+          "content": { "type": "string", "maxLength": 2000, "minLength": 1, "title": "Content" }
+        },
+        "type": "object",
+        "required": ["role", "content"],
+        "title": "ChatTurn",
+        "description": "A bounded prior turn supplied from browser memory."
       },
       "ComponentStatus": {
         "properties": {

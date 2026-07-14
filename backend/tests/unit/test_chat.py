@@ -1,0 +1,133 @@
+"""Unit tests for the stateless conversational RAG endpoint."""
+
+from __future__ import annotations
+
+from unittest.mock import AsyncMock, MagicMock, patch
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.api.v1.endpoints.chat import ChatTurn, build_contextual_retrieval_query, router
+from app.integrations.llm.answer_generation import AnswerModelInfo
+
+
+def _app() -> FastAPI:
+    app = FastAPI()
+    app.include_router(router, prefix="/api/v1/chat")
+    return app
+
+
+def test_contextual_query_uses_latest_user_turn_for_follow_up() -> None:
+    history = [
+        ChatTurn(role="user", content="How do I extend a residence permit in Germany?"),
+        ChatTurn(role="assistant", content="The relevant EU rules depend on your status."),
+    ]
+
+    query = build_contextual_retrieval_query("What documents do I need?", history)
+
+    assert "extend a residence permit in Germany" in query
+    assert query.endswith("Follow-up question: What documents do I need?")
+
+
+def test_contextual_query_keeps_new_topic_independent() -> None:
+    history = [ChatTurn(role="user", content="How do I extend a German residence permit?")]
+
+    query = build_contextual_retrieval_query("Explain Spanish remote-work tax rules", history)
+
+    assert query == "Explain Spanish remote-work tax rules"
+
+
+def test_chat_rejects_more_than_six_history_turns() -> None:
+    history = [{"role": "user", "content": f"Question {index}"} for index in range(7)]
+
+    with TestClient(_app()) as client:
+        response = client.post(
+            "/api/v1/chat/",
+            json={"message": "What next?", "history": history},
+        )
+
+    assert response.status_code == 422
+
+
+def test_chat_streams_grounded_answer_model_and_citations() -> None:
+    results = [
+        {
+            "id": "result-1",
+            "text": "Directive 2004/38/EC governs residence rights.",
+            "rank": 1,
+            "source_title": "Directive 2004/38/EC",
+            "source_url": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32004L0038",
+        }
+    ]
+
+    async def answer_stream(_prompt: str):
+        yield "Next steps:\n"
+        yield "1. Confirm your residence category."
+
+    fake_rag = MagicMock()
+    fake_rag.query = AsyncMock(return_value=results)
+    model = AnswerModelInfo(
+        provider="public-ai",
+        provider_display="Public AI",
+        model="swiss-ai/apertus-8b-instruct",
+        display_name="Apertus 8B",
+    )
+
+    with (
+        patch("app.api.v1.endpoints.chat.HindsightRAGService", return_value=fake_rag),
+        patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+        patch(
+            "app.api.v1.endpoints.search.generate_answer_stream",
+            new_callable=MagicMock,
+            return_value=answer_stream(""),
+        ) as generate,
+        patch("app.api.v1.endpoints.search.active_model_info", return_value=model),
+        patch(
+            "app.api.v1.endpoints.search.record_search_stage",
+            new_callable=AsyncMock,
+        ),
+        patch(
+            "app.api.v1.endpoints.search.flush_search_stage_batch",
+            new_callable=AsyncMock,
+        ),
+        patch(
+            "app.api.v1.endpoints.search.build_search_stage_series",
+            return_value={"series": []},
+        ),
+        patch("app.api.v1.endpoints.search.settings") as settings,
+    ):
+        settings.SSE_CHUNK_DELAY_MS = 0
+        settings.APP_ENV = "test"
+        with TestClient(_app()) as client:
+            response = client.post(
+                "/api/v1/chat/",
+                json={
+                    "message": "What documents do I need?",
+                    "language": "en",
+                    "history": [
+                        {
+                            "role": "user",
+                            "content": "How do I extend a residence permit in Germany?",
+                        },
+                        {
+                            "role": "assistant",
+                            "content": "First confirm the permit category.",
+                        },
+                    ],
+                },
+            )
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/event-stream")
+    assert "event: result" in response.text
+    assert "event: answer_model" in response.text
+    assert '"display_name": "Apertus 8B"' in response.text
+    assert "event: answer_chunk" in response.text
+    assert response.text.endswith("event: done\ndata: [DONE]\n\n")
+
+    retrieval_query = fake_rag.query.await_args.kwargs["q"]
+    assert "extend a residence permit in Germany" in retrieval_query
+    prompt = generate.call_args.args[0]
+    assert "[CONVERSATION_HISTORY_START]" in prompt
+    assert "provide concise next steps" in prompt
+    assert "[SOURCE 1: Directive 2004/38/EC]" in prompt

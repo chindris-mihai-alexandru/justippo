@@ -15,7 +15,7 @@ export type BodySendDocumentApiV1ExchangeSendPost = {
   /**
    * File
    */
-  file: Blob | File;
+  file: string;
 };
 
 /**
@@ -27,13 +27,53 @@ export type BodyUploadDocumentApiV1DocumentsPost = {
    *
    * Document to process (PDF, DOCX, PNG)
    */
-  file: Blob | File;
+  file: string;
   /**
    * Target Lang
    *
    * Target translation language (ISO 639-1)
    */
   target_lang: string;
+};
+
+/**
+ * ChatRequest
+ *
+ * A stateless chat request; conversation history is never persisted.
+ */
+export type ChatRequest = {
+  /**
+   * Message
+   */
+  message: string;
+  /**
+   * Language
+   */
+  language?: "en" | "de" | "fr";
+  /**
+   * History
+   */
+  history?: Array<ChatTurn>;
+  /**
+   * Top K
+   */
+  top_k?: number;
+};
+
+/**
+ * ChatTurn
+ *
+ * A bounded prior turn supplied from browser memory.
+ */
+export type ChatTurn = {
+  /**
+   * Role
+   */
+  role: "user" | "assistant";
+  /**
+   * Content
+   */
+  content: string;
 };
 
 /**
@@ -683,6 +723,30 @@ export type SearchDocumentsStreamApiV1SearchStreamGetError =
   SearchDocumentsStreamApiV1SearchStreamGetErrors[keyof SearchDocumentsStreamApiV1SearchStreamGetErrors];
 
 export type SearchDocumentsStreamApiV1SearchStreamGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ChatStreamApiV1ChatPostData = {
+  body: ChatRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/chat/";
+};
+
+export type ChatStreamApiV1ChatPostErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ChatStreamApiV1ChatPostError =
+  ChatStreamApiV1ChatPostErrors[keyof ChatStreamApiV1ChatPostErrors];
+
+export type ChatStreamApiV1ChatPostResponses = {
   /**
    * Successful Response
    */

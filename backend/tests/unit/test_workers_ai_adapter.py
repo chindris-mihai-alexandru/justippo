@@ -26,6 +26,7 @@ from app.integrations.llm.workers_ai_adapter import (
     _build_url,
     generate_answer,
     is_enabled,
+    model_name,
 )
 
 MOD = "app.integrations.llm.workers_ai_adapter"
@@ -79,6 +80,12 @@ def test_is_enabled_false_when_token_empty(settings_no_token):
 def test_is_enabled_true_when_token_set(settings_with_token):
     with patch(f"{MOD}._get_settings", return_value=settings_with_token):
         assert is_enabled() is True
+
+
+def test_model_name_returns_none_when_model_unset(settings_with_token):
+    settings_with_token.RAG_LLM_MODEL = None
+    with patch(f"{MOD}._get_settings", return_value=settings_with_token):
+        assert model_name() is None
 
 
 # ---------------------------------------------------------------------------

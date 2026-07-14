@@ -4,21 +4,13 @@ import type { ArrayStyle, ObjectStyle, SerializerOptions } from "./pathSerialize
 
 export type QuerySerializer = (query: Record<string, unknown>) => string;
 
-export type BodySerializer = (body: unknown) => unknown;
+export type BodySerializer = (body: any) => any;
 
-type QuerySerializerOptionsObject = {
+export interface QuerySerializerOptions {
   allowReserved?: boolean;
-  array?: Partial<SerializerOptions<ArrayStyle>>;
-  object?: Partial<SerializerOptions<ObjectStyle>>;
-};
-
-export type QuerySerializerOptions = QuerySerializerOptionsObject & {
-  /**
-   * Per-parameter serialization overrides. When provided, these settings
-   * override the global array/object settings for specific parameter names.
-   */
-  parameters?: Record<string, QuerySerializerOptionsObject>;
-};
+  array?: SerializerOptions<ArrayStyle>;
+  object?: SerializerOptions<ObjectStyle>;
+}
 
 const serializeFormDataPair = (data: FormData, key: string, value: unknown): void => {
   if (typeof value === "string" || value instanceof Blob) {
@@ -39,10 +31,12 @@ const serializeUrlSearchParamsPair = (data: URLSearchParams, key: string, value:
 };
 
 export const formDataBodySerializer = {
-  bodySerializer: (body: unknown): FormData => {
+  bodySerializer: <T extends Record<string, any> | Array<Record<string, any>>>(
+    body: T
+  ): FormData => {
     const data = new FormData();
 
-    Object.entries(body as Record<string, unknown>).forEach(([key, value]) => {
+    Object.entries(body).forEach(([key, value]) => {
       if (value === undefined || value === null) {
         return;
       }
@@ -58,15 +52,15 @@ export const formDataBodySerializer = {
 };
 
 export const jsonBodySerializer = {
-  bodySerializer: (body: unknown): string =>
+  bodySerializer: <T>(body: T): string =>
     JSON.stringify(body, (_key, value) => (typeof value === "bigint" ? value.toString() : value)),
 };
 
 export const urlSearchParamsBodySerializer = {
-  bodySerializer: (body: unknown): string => {
+  bodySerializer: <T extends Record<string, any> | Array<Record<string, any>>>(body: T): string => {
     const data = new URLSearchParams();
 
-    Object.entries(body as Record<string, unknown>).forEach(([key, value]) => {
+    Object.entries(body).forEach(([key, value]) => {
       if (value === undefined || value === null) {
         return;
       }

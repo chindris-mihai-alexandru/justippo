@@ -1,0 +1,252 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { SEARCH_ERROR_COPY } from "@/data/mockData";
+import { API_BASE } from "@/lib/config";
+import type { SSEResult } from "@/hooks/useSearchSSE";
+
+export interface ChatHistoryTurn {
+  readonly role: "user" | "assistant";
+  readonly content: string;
+}
+
+export interface ChatModelInfo {
+  readonly provider: string;
+  readonly provider_display: string;
+  readonly model: string;
+  readonly display_name: string;
+}
+
+interface ChatRequest {
+  readonly message: string;
+  readonly history: readonly ChatHistoryTurn[];
+  readonly language: "en" | "de" | "fr";
+}
+
+type ChatStatus = "empty" | "loading" | "success" | "error";
+
+interface ChatSSEState {
+  readonly results: readonly SSEResult[];
+  readonly answer: string;
+  readonly model: ChatModelInfo | null;
+  readonly status: ChatStatus;
+  readonly isStreaming: boolean;
+  readonly error: string | null;
+  readonly send: (message: string, history: readonly ChatHistoryTurn[]) => void;
+  readonly retry: () => void;
+  readonly reset: () => void;
+}
+
+const BACKOFF_MS = [2_000, 4_000, 8_000] as const;
+
+interface ParsedEvent {
+  readonly event: string;
+  readonly data: unknown;
+}
+
+function parseEventBlock(block: string): ParsedEvent | null {
+  const cleanBlock = block.replace(/\r\n?/g, "\n");
+  let event = "message";
+  const dataLines: string[] = [];
+
+  for (const line of cleanBlock.split("\n")) {
+    if (line.startsWith("event:")) event = line.slice(6).trim();
+    if (line.startsWith("data:")) dataLines.push(line.slice(5).trimStart());
+  }
+
+  if (dataLines.length === 0) return null;
+  const raw = dataLines.join("\n");
+  try {
+    return { event, data: JSON.parse(raw) as unknown };
+  } catch {
+    return { event, data: raw };
+  }
+}
+
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
+export function useChatSSE(): ChatSSEState {
+  const [results, setResults] = useState<SSEResult[]>([]);
+  const [answer, setAnswer] = useState("");
+  const [model, setModel] = useState<ChatModelInfo | null>(null);
+  const [status, setStatus] = useState<ChatStatus>("empty");
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const requestRef = useRef<ChatRequest | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retryResolveRef = useRef<(() => void) | null>(null);
+  const mountedRef = useRef(true);
+
+  const clearRetryTimer = useCallback(() => {
+    if (retryTimerRef.current !== null) {
+      clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+    retryResolveRef.current?.();
+    retryResolveRef.current = null;
+  }, []);
+
+  const abort = useCallback(() => {
+    clearRetryTimer();
+    controllerRef.current?.abort();
+    controllerRef.current = null;
+  }, [clearRetryTimer]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      abort();
+    };
+  }, [abort]);
+
+  const startRequest = useCallback(
+    (request: ChatRequest) => {
+      abort();
+      setResults([]);
+      setAnswer("");
+      setModel(null);
+      setStatus("loading");
+      setIsStreaming(true);
+      setError(null);
+
+      const run = async (attempt: number): Promise<void> => {
+        const controller = new AbortController();
+        controllerRef.current = controller;
+        let sawDone = false;
+
+        const processEvent = (parsed: ParsedEvent): void => {
+          if (parsed.event === "result" && typeof parsed.data === "object") {
+            setResults((previous) => [...previous, parsed.data as SSEResult]);
+            setStatus("success");
+          } else if (parsed.event === "answer_model" && typeof parsed.data === "object") {
+            setModel(parsed.data as ChatModelInfo);
+          } else if (parsed.event === "answer_chunk" && typeof parsed.data === "object") {
+            const text = (parsed.data as { text?: unknown }).text;
+            if (typeof text === "string") {
+              setAnswer((previous) => previous + text);
+              setStatus("success");
+            }
+          } else if (parsed.event === "answer_error") {
+            setModel(null);
+          } else if (parsed.event === "error") {
+            throw new Error("Chat application error");
+          } else if (parsed.event === "done") {
+            sawDone = true;
+          }
+        };
+
+        try {
+          const response = await fetch(`${API_BASE}/api/v1/chat/`, {
+            method: "POST",
+            headers: {
+              Accept: "text/event-stream",
+              "Content-Type": "application/json",
+              "X-GDPR-Consent": "demo",
+            },
+            body: JSON.stringify(request),
+            signal: controller.signal,
+          });
+
+          if (!response.ok || !response.body) {
+            throw new Error(`Chat stream failed with status ${response.status}`);
+          }
+
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+
+            let boundary = /\r\n\r\n|\r\n\r|\r\n\n|\r\r\n|\n\r\n|\r\r|\n\n/.exec(buffer);
+            while (boundary) {
+              const block = buffer.slice(0, boundary.index);
+              buffer = buffer.slice(boundary.index + boundary[0].length);
+              const parsed = parseEventBlock(block);
+              if (parsed) processEvent(parsed);
+              boundary = /\r\n\r\n|\r\n\r|\r\n\n|\r\r\n|\n\r\n|\r\r|\n\n/.exec(buffer);
+            }
+          }
+
+          buffer += decoder.decode();
+          const trailingEvent = parseEventBlock(buffer);
+          if (trailingEvent) processEvent(trailingEvent);
+
+          if (!sawDone) throw new Error("Chat stream ended before done");
+          if (!mountedRef.current || controllerRef.current !== controller) return;
+          controllerRef.current = null;
+          setStatus((previous) => (previous === "loading" ? "success" : previous));
+          setIsStreaming(false);
+          setError(null);
+        } catch (caught) {
+          if (isAbortError(caught) || !mountedRef.current || controllerRef.current !== controller) {
+            return;
+          }
+
+          if (attempt < BACKOFF_MS.length) {
+            setResults([]);
+            setAnswer("");
+            setModel(null);
+            setError(SEARCH_ERROR_COPY.retrying);
+            await new Promise<void>((resolve) => {
+              retryResolveRef.current = resolve;
+              retryTimerRef.current = setTimeout(() => {
+                retryTimerRef.current = null;
+                retryResolveRef.current = null;
+                resolve();
+              }, BACKOFF_MS[attempt]);
+            });
+            if (mountedRef.current && controllerRef.current === controller) {
+              await run(attempt + 1);
+            }
+            return;
+          }
+
+          controllerRef.current = null;
+          setStatus("error");
+          setIsStreaming(false);
+          setError(SEARCH_ERROR_COPY.unavailable);
+        }
+      };
+
+      void run(0);
+    },
+    [abort]
+  );
+
+  const send = useCallback(
+    (message: string, history: readonly ChatHistoryTurn[]) => {
+      const request: ChatRequest = {
+        message: message.trim(),
+        history: history.slice(-6),
+        language: "en",
+      };
+      requestRef.current = request;
+      startRequest(request);
+    },
+    [startRequest]
+  );
+
+  const retry = useCallback(() => {
+    if (requestRef.current) startRequest(requestRef.current);
+  }, [startRequest]);
+
+  const reset = useCallback(() => {
+    abort();
+    requestRef.current = null;
+    setResults([]);
+    setAnswer("");
+    setModel(null);
+    setStatus("empty");
+    setIsStreaming(false);
+    setError(null);
+  }, [abort]);
+
+  return { results, answer, model, status, isStreaming, error, send, retry, reset };
+}

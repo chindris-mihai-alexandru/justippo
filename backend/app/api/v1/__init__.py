@@ -10,6 +10,7 @@ is always registered so tests can exercise the 403 path without import tricks.
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    chat,
     documents,
     exchange,
     glossary,
@@ -24,6 +25,7 @@ router = APIRouter()
 
 router.include_router(health.router, prefix="/health", tags=["health"])
 router.include_router(search.router, prefix="/search", tags=["search"])
+router.include_router(chat.router, prefix="/chat", tags=["chat"])
 router.include_router(documents.router, prefix="/documents", tags=["documents"])
 router.include_router(translate.router, prefix="/translate", tags=["translate"])
 router.include_router(glossary.router, prefix="/glossary", tags=["glossary"])

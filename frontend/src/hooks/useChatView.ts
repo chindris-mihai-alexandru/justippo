@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { CHAT_AUTH_PROMPT, CHAT_EMPTY_PROMPT, CHAT_MESSAGES } from "@/data/mockData";
+import { useChatSSE, type ChatModelInfo } from "@/hooks/useChatSSE";
 import { trustedCitationUrl } from "@/hooks/useCitationAccess";
-import { useSearchSSE } from "@/hooks/useSearchSSE";
 
 export type ChatViewState = "loading" | "success" | "error" | "empty";
 
@@ -18,6 +18,7 @@ interface ChatMessage {
   readonly role: "user" | "assistant";
   readonly content: string;
   readonly sources?: readonly ChatSource[];
+  readonly model?: ChatModelInfo;
 }
 
 interface UseChatViewOptions {
@@ -48,7 +49,7 @@ const EMPTY_ANSWER = "No relevant EUR-Lex sources were found for this question."
 const ANSWER_UNAVAILABLE = "Search is temporarily unavailable — please try again.";
 
 function sourcesFromResults(
-  results: ReturnType<typeof useSearchSSE>["results"]
+  results: ReturnType<typeof useChatSSE>["results"]
 ): readonly ChatSource[] {
   const seen = new Set<string>();
   const sources: ChatSource[] = [];
@@ -68,41 +69,54 @@ function sourcesFromResults(
 
 export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}): UseChatViewResult {
   const { isAuthenticated } = useAuth();
-  const stream = useSearchSSE();
+  const stream = useChatSSE();
   const [query, setQuery] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const activeAssistantIdRef = useRef<string | null>(null);
   const sequenceRef = useRef(0);
 
-  const updateActiveAssistant = useCallback((content: string, sources: readonly ChatSource[]) => {
-    const activeId = activeAssistantIdRef.current;
-    if (!activeId) return;
+  const updateActiveAssistant = useCallback(
+    (content: string, sources: readonly ChatSource[], model: ChatModelInfo | null) => {
+      const activeId = activeAssistantIdRef.current;
+      if (!activeId) return;
 
-    setMessages((previous) =>
-      previous.map((message) =>
-        message.id === activeId ? { ...message, content, sources } : message
-      )
-    );
-  }, []);
+      setMessages((previous) =>
+        previous.map((message) => {
+          if (message.id !== activeId) return message;
+          if (model) return { ...message, content, sources, model };
+          const { model: _previousModel, ...messageWithoutModel } = message;
+          return { ...messageWithoutModel, content, sources };
+        })
+      );
+    },
+    []
+  );
 
   useEffect(() => {
     if (!activeAssistantIdRef.current) return;
 
     const sources = sourcesFromResults(stream.results);
     if (stream.status === "error") {
-      updateActiveAssistant(ANSWER_UNAVAILABLE, sources);
+      updateActiveAssistant(ANSWER_UNAVAILABLE, sources, null);
       return;
     }
 
     if (stream.answer) {
-      updateActiveAssistant(stream.answer, sources);
+      updateActiveAssistant(stream.answer, sources, stream.model);
       return;
     }
 
     if (!stream.isStreaming && stream.status === "success") {
-      updateActiveAssistant(stream.results[0]?.text || EMPTY_ANSWER, sources);
+      updateActiveAssistant(stream.results[0]?.text || EMPTY_ANSWER, sources, null);
     }
-  }, [stream.answer, stream.isStreaming, stream.results, stream.status, updateActiveAssistant]);
+  }, [
+    stream.answer,
+    stream.isStreaming,
+    stream.model,
+    stream.results,
+    stream.status,
+    updateActiveAssistant,
+  ]);
 
   const handleSubmit = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
@@ -124,11 +138,15 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
       };
 
       activeAssistantIdRef.current = assistantMessage.id;
+      const history = messages
+        .filter((message) => message.content && message.content !== ANSWER_UNAVAILABLE)
+        .slice(-6)
+        .map(({ role, content }) => ({ role, content }));
       setMessages((previous) => [...previous, userMessage, assistantMessage]);
       setQuery("");
-      stream.search(submittedQuery);
+      stream.send(submittedQuery, history);
     },
-    [isAuthenticated, query, stream]
+    [isAuthenticated, messages, query, stream]
   );
 
   const prompt = isAuthenticated ? CHAT_AUTH_PROMPT : CHAT_EMPTY_PROMPT;

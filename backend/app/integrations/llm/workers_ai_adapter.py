@@ -69,6 +69,16 @@ def is_enabled() -> bool:
     return bool(_get_settings().CF_WORKERS_AI_API_TOKEN.strip())
 
 
+def model_name() -> str | None:
+    """Return the configured answer model when Workers AI is enabled."""
+    if not is_enabled():
+        return None
+    model = _get_settings().RAG_LLM_MODEL
+    if model is None:
+        return None
+    return str(model).strip() or None
+
+
 def _build_url(model: str) -> str:
     """Construct the AI Gateway workers-ai URL for a ``@cf/`` model."""
     return get_gateway_url(provider="workers-ai", model=model)

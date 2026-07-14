@@ -173,6 +173,12 @@ def is_enabled() -> bool:
     return _resolve_route() is not None
 
 
+def model_name() -> str | None:
+    """Return the resolved Apertus model without exposing route credentials."""
+    route = _resolve_route()
+    return route.model if route is not None else None
+
+
 def _build_payload(prompt: str, model: str, max_tokens: int, *, stream: bool) -> dict[str, Any]:
     """Build the OpenAI-compatible chat-completions payload for Apertus."""
     return {

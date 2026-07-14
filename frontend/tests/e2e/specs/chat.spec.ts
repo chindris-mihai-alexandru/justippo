@@ -3,8 +3,17 @@ import { LoginPage } from "../pages/login-page";
 
 const SOURCE_URL = "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004L0038";
 
-test("authenticated user can send a RAG question and receive a cited answer", async ({ page }) => {
-  await page.route("**/api/v1/search/**", async (route) => {
+test("authenticated user can hold a grounded, model-disclosed RAG conversation", async ({
+  page,
+}) => {
+  const requests: Array<{ message: string; history: Array<{ role: string; content: string }> }> =
+    [];
+  await page.route("**/api/v1/chat/**", async (route) => {
+    const request = route.request().postDataJSON() as (typeof requests)[number];
+    requests.push(request);
+    const answer = request.message.includes("documents")
+      ? "Next steps:\n1. Confirm your residence category.\n2. Prepare identity documents."
+      : "EU citizens have residence rights under Directive 2004/38/EC.";
     await route.fulfill({
       status: 200,
       contentType: "text/event-stream",
@@ -24,9 +33,17 @@ test("authenticated user can send a RAG question and receive a cited answer", as
           rank: 1,
         })}`,
         "",
+        "event: answer_model",
+        `data: ${JSON.stringify({
+          provider: "public-ai",
+          provider_display: "Public AI",
+          model: "swiss-ai/apertus-8b-instruct",
+          display_name: "Apertus 8B",
+        })}`,
+        "",
         "event: answer_chunk",
         `data: ${JSON.stringify({
-          text: "EU citizens have residence rights under Directive 2004/38/EC.",
+          text: answer,
         })}`,
         "",
         "event: done",
@@ -56,8 +73,26 @@ test("authenticated user can send a RAG question and receive a cited answer", as
   await expect(
     page.getByText("EU citizens have residence rights under Directive 2004/38/EC.")
   ).toBeVisible();
+  await expect(page.getByText(/Answered by Apertus 8B via Public AI/)).toBeVisible();
   await expect(page.getByRole("link", { name: "Directive 2004/38/EC" })).toHaveAttribute(
     "href",
     SOURCE_URL
+  );
+
+  await questionInput.fill("What documents do I need?");
+  await sendButton.click();
+  await expect(page.getByText(/Prepare identity documents/)).toBeVisible();
+  expect(requests).toHaveLength(2);
+  expect(requests[1].history).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        role: "user",
+        content: "What are the EU residence rights?",
+      }),
+      expect.objectContaining({
+        role: "assistant",
+        content: "EU citizens have residence rights under Directive 2004/38/EC.",
+      }),
+    ])
   );
 });

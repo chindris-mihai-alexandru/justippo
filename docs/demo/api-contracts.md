@@ -202,10 +202,8 @@ During a slow upstream query, the server sends `: ping` comments every ten secon
 ignores comments, closes the stream after `done`, and retries transport or application errors with
 2, 4, and 8 second backoff delays, up to three retries.
 
-The chat interface uses this same stream for independent questions. It appends `answer_chunk`
-events into the active assistant response, falls back to the highest-ranked verified excerpt when
-answer generation is unavailable, and presents only the EUR-Lex public corpus. Conversation turns
-remain visible in the browser but are not sent back as conversational context.
+The search interface treats each query independently. The conversational chat contract below
+reuses the same retrieval and answer-generation pipeline without changing this endpoint.
 
 Citation provenance is selected from Hindsight document metadata and recalled source facts.
 Seeded EUR-Lex document identifiers also reconstruct their canonical official URL when Hindsight
@@ -221,6 +219,53 @@ For queries containing at least two meaningful terms, results must match at leas
 the excerpt, source title, topic, or entities. This precision guard prevents a single generic word
 from presenting an unrelated document as a confident answer. Hindsight rank is displayed as rank;
 the frontend does not manufacture a confidence percentage when the provider returns none.
+
+## Conversational chat
+
+### `POST /api/v1/chat/`
+
+Streams a citation-grounded conversation over the public EUR-Lex corpus. The browser sends a
+bounded recent history with each request; the API does not persist conversations. Required GDPR
+consent is supplied through the `X-GDPR-Consent` header.
+
+```json
+{
+  "message": "What documents do I need?",
+  "language": "en",
+  "top_k": 5,
+  "history": [
+    {
+      "role": "user",
+      "content": "How do I extend a residence permit in Germany?"
+    },
+    {
+      "role": "assistant",
+      "content": "The applicable rules depend on your residence category."
+    }
+  ]
+}
+```
+
+`message` and each history item are limited to 2,000 characters. At most six prior turns are
+accepted. Short follow-up questions are retrieved with the latest user question as context, while
+new topics remain independent.
+
+The stream uses the search events above and additionally emits verified model metadata immediately
+before the first generated answer token:
+
+```text
+event: answer_model
+data: {"provider":"public-ai","provider_display":"Public AI","model":"swiss-ai/apertus-8b-instruct","display_name":"Apertus 8B"}
+```
+
+The model event describes the runtime answer model; it is never a static claim. Retrieval remains
+Hindsight-backed. Mistral OCR and routed translation belong to their respective product flows and
+are not attributed to chat answers unless Mistral is actually configured as the answer model.
+
+Generated chat guidance must remain grounded in retrieved sources. It may explain rules, identify
+general next steps, list documents supported by the context, or ask one clarifying question. It
+must distinguish EU-level rules from national procedures and explicitly report insufficient
+evidence. It does not complete, submit, approve, or legally validate forms.
 
 ### `POST /api/v1/search/`
 

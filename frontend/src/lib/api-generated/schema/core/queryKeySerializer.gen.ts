@@ -14,7 +14,7 @@ export type JsonValue =
 /**
  * Replacer that converts non-JSON values (bigint, Date, etc.) to safe substitutes.
  */
-export const queryKeyJsonReplacer = (_key: string, value: unknown): unknown | undefined => {
+export const queryKeyJsonReplacer = (_key: string, value: unknown) => {
   if (value === undefined || typeof value === "function" || typeof value === "symbol") {
     return undefined;
   }
@@ -43,15 +43,14 @@ export const stringifyToJsonValue = (input: unknown): JsonValue | undefined => {
 };
 
 /**
- * Detects plain objects, including objects without an inherited base object.
+ * Detects plain objects (including objects with a null prototype).
  */
 const isPlainObject = (value: unknown): value is Record<string, unknown> => {
   if (value === null || typeof value !== "object") {
     return false;
   }
-  const inheritedBase = Object.getPrototypeOf(value as object);
-  const plainObjectBase = Object.getPrototypeOf({});
-  return inheritedBase === plainObjectBase || inheritedBase === null;
+  const prototype = Object.getPrototypeOf(value as object);
+  return prototype === Object.prototype || prototype === null;
 };
 
 /**

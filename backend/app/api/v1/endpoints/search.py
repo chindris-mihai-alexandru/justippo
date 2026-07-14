@@ -34,8 +34,8 @@ from app.integrations.datadog import (
     record_search_stage,
     reset_search_stage_batch,
 )
+from app.integrations.llm.answer_generation import active_model_info, generate_answer_stream
 from app.integrations.llm.answer_generation import generate_answer as apertus_generate
-from app.integrations.llm.answer_generation import generate_answer_stream
 from app.integrations.llm.answer_generation import is_enabled as apertus_enabled
 from app.repositories.glossary_repo import GlossaryRepo
 from app.services.rag_service import HindsightRAGService, build_rag_prompt
@@ -70,6 +70,10 @@ async def _sse_events(
     rag: HindsightRAGService,
     request: Request,
     lang: str = "en",
+    retrieval_q: str | None = None,
+    conversation_history: list[dict[str, str]] | None = None,
+    guidance: bool = False,
+    emit_model: bool = False,
 ) -> AsyncGenerator[str, None]:
     """
     Async generator that streams typed SSE events for a single search request.
@@ -104,7 +108,7 @@ async def _sse_events(
         # Use asyncio.wait with a shorter timeout so we can yield periodic
         # SSE comment lines while the external RAG API is still processing.
         query_task = asyncio.ensure_future(
-            asyncio.wait_for(rag.query(q=q, top_k=top_k, lang=lang), timeout=90.0)
+            asyncio.wait_for(rag.query(q=retrieval_q or q, top_k=top_k, lang=lang), timeout=90.0)
         )
 
         _KEEPALIVE_INTERVAL = 10.0
@@ -134,17 +138,35 @@ async def _sse_events(
             if settings.SSE_CHUNK_DELAY_MS > 0:
                 await asyncio.sleep(settings.SSE_CHUNK_DELAY_MS / 1000)
 
-        # ── Generate grounded answer via Apertus (if configured) ───────
+        # ── Generate a grounded answer with the configured provider ────
         # After all retrieved chunks are streamed, generate a single grounded
-        # answer using the Swiss sovereign LLM. No-op if HF_API_TOKEN unset.
+        # answer using the active provider. No-op if its token is unset.
         # Layer 2 injection defense: build_rag_prompt() wraps chunks in
         # structural delimiters before sending to the LLM.
         if apertus_enabled() and results and not await request.is_disconnected():
             generation_started = time.perf_counter()
             generation_completed = False
             try:
-                prompt = build_rag_prompt(q, results)
-                async for token in generate_answer_stream(prompt):
+                prompt = build_rag_prompt(
+                    q,
+                    results,
+                    conversation_history=conversation_history,
+                    guidance=guidance,
+                )
+                answer_stream = generate_answer_stream(prompt)
+                first_token = await anext(answer_stream, None)
+                if first_token is not None:
+                    if await request.is_disconnected():
+                        disconnected = True
+                    else:
+                        model_info = active_model_info() if emit_model else None
+                        if model_info is not None:
+                            yield sse_frame("answer_model", model_info.as_event_payload())
+                        yield sse_frame("answer_chunk", {"text": first_token})
+
+                async for token in answer_stream:
+                    if disconnected:
+                        break
                     if await request.is_disconnected():
                         logger.debug("SSE client disconnected during generation (q=%r)", q)
                         disconnected = True
@@ -152,9 +174,9 @@ async def _sse_events(
                     yield sse_frame("answer_chunk", {"text": token})
                 generation_completed = not disconnected
             except RuntimeError as exc:
-                # Apertus failure is non-fatal — log and continue to done event.
+                # Answer-generation failure is non-fatal; retrieved chunks remain useful.
                 # Frontend already has the raw chunks; answer is an enhancement.
-                logger.warning("Apertus answer generation failed (non-fatal): %s", exc)
+                logger.warning("RAG answer generation failed (non-fatal): %s", exc)
                 yield sse_frame("answer_error", {"message": str(exc)})
             finally:
                 generation_outcome = (
@@ -195,11 +217,25 @@ async def _sse_generator(
     rag: HindsightRAGService,
     request: Request,
     lang: str = "en",
+    retrieval_q: str | None = None,
+    conversation_history: list[dict[str, str]] | None = None,
+    guidance: bool = False,
+    emit_model: bool = False,
 ) -> AsyncGenerator[str, None]:
     """Bind and clean up the request-local Datadog stage batch."""
     batch_token = begin_search_stage_batch()
     try:
-        async for frame in _sse_events(q=q, top_k=top_k, rag=rag, request=request, lang=lang):
+        async for frame in _sse_events(
+            q=q,
+            top_k=top_k,
+            rag=rag,
+            request=request,
+            lang=lang,
+            retrieval_q=retrieval_q,
+            conversation_history=conversation_history,
+            guidance=guidance,
+            emit_model=emit_model,
+        ):
             yield frame
     finally:
         reset_search_stage_batch(batch_token)
