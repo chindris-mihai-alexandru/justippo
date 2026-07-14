@@ -20,11 +20,15 @@ import { Tolgee, DevTools, FormatSimple, type TolgeeStaticDataProp } from "@tolg
  * Build-time translation bundle. Shared by both the Tolgee instance init and
  * the TolgeeProvider `ssr` prop (initial server render — eliminates the
  * "Loading…" flash). DRY: defined once.
+ *
+ * JSON.parse/stringify ensures these are plain objects with Object.prototype,
+ * preventing "Cannot convert object to primitive value" from Next.js's
+ * dev-mode console.assert when it tries to String() ES module namespace objects.
  */
 export const staticData: TolgeeStaticDataProp = {
-  en,
-  de,
-  fr,
+  en: JSON.parse(JSON.stringify(en)),
+  de: JSON.parse(JSON.stringify(de)),
+  fr: JSON.parse(JSON.stringify(fr)),
 };
 
 const baseTolgeeConfig = {
@@ -70,6 +74,10 @@ export const tolgeeConfig = buildTolgeeConfig(tolgeeEnvironment);
 export function createTolgeeInstance() {
   const tolgee = Tolgee().use(FormatSimple());
 
+  // DevTools enables in-context translation editing — only load it when a
+  // Tolgee API key is configured. Without a key it is a no-op and the
+  // console.assert crash (FastTextEncoding + null-prototype) is already
+  // handled by the patch in instrumentation-client.ts.
   if (tolgeeEnvironment.nodeEnv !== "production" && tolgeeEnvironment.apiKey) {
     tolgee.use(DevTools());
   }
