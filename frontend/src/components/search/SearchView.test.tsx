@@ -48,6 +48,11 @@ describe("SearchView", () => {
     expect(screen.getByTestId("search-source-list")).toBeDefined();
   });
 
+  it("renders forced loading state with skeleton", () => {
+    render(<SearchView forcedState="loading" />);
+    expect(screen.getByLabelText("Searching")).toBeDefined();
+  });
+
   it("renders forced error state", () => {
     render(<SearchView forcedState="error" />);
     expect(screen.getByRole("alert")).toBeDefined();
