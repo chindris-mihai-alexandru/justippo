@@ -882,7 +882,7 @@ jobs:
           if-no-files-found: warn
 
   # ── BrowserStack cross-browser E2E ───────────────────────────────────────────
-  # Runs Firefox + WebKit on real BrowserStack devices (main-branch push only).
+  # Runs Firefox + WebKit on BrowserStack Automate (main-branch push only).
   # Chromium is already covered in the frontend job above (every push).
   # This job is complementary, not duplicated.
   # Uses continue-on-error so BrowserStack rate limits never block deployment.
@@ -918,54 +918,18 @@ jobs:
         working-directory: .
         run: bun install --frozen-lockfile
 
-      - name: Build
-        working-directory: frontend
-        run: bun run build
-        env:
-          NEXT_PUBLIC_API_URL: ${{ env.LIVE_API_URL }}
-          NEXT_PUBLIC_SUPPORTED_LANGUAGES: en,de,fr
-          NEXT_PUBLIC_TOLGEE_API_KEY: ${{ secrets.NEXT_PUBLIC_TOLGEE_API_KEY || '' }}
-          NEXT_PUBLIC_TOLGEE_API_URL: https://app.tolgee.io
-          # ADD: Laminar — browser-safe project API key for BrowserStack build
-          NEXT_PUBLIC_LMNR_PROJECT_API_KEY: ${{ secrets.NEXT_PUBLIC_LMNR_PROJECT_API_KEY || '' }}
-          NEXT_PUBLIC_LMNR_ENABLED: ${{ secrets.NEXT_PUBLIC_LMNR_PROJECT_API_KEY && 'true' || 'false' }}
-          # ADD: Langfuse — browser-safe project public key for BrowserStack build
-          NEXT_PUBLIC_LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY || '' }}
-          NEXT_PUBLIC_LANGFUSE_ENABLED: ${{ secrets.LANGFUSE_PUBLIC_KEY && 'true' || 'false' }}
-          # END ADD
-
-      - name: Install Playwright Firefox + WebKit
-        working-directory: frontend
-        run: npx playwright install firefox webkit
-
-      # System deps via apt are Linux-only; on macOS the browsers bundle their deps.
-      - name: Install Playwright system deps (Linux only)
-        if: runner.os == 'Linux'
-        working-directory: frontend
-        run: npx playwright install-deps firefox webkit
-
       - name: Run Playwright on BrowserStack (Firefox + WebKit)
         working-directory: frontend
         env:
           BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
           BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
           PLAYWRIGHT_BASE_URL: ${{ env.LIVE_FRONTEND_URL }}
-          # Prevent Playwright runner stall on GitHub Actions (playwright#38276).
-          # Ensures worker processes exit cleanly instead of leaving the main
-          # process hanging after all tests complete.
-          PLAYWRIGHT_JOIN_WORKERS: "1"
         run: |
           if [ -z "$BROWSERSTACK_USERNAME" ] || [ -z "$BROWSERSTACK_ACCESS_KEY" ]; then
             echo "::warning::BrowserStack credentials not set — skipping cross-browser E2E"
             exit 0
           fi
-          # Hard 15-min timeout: kill Playwright at the OS level if it hangs.
-          # Works around GitHub Actions runner stall where Playwright's internal
-          # shutdown logic never exits (even after all tests pass).
-          timeout 900 npx playwright test --project=firefox --project=webkit || {
-            echo "::warning::BrowserStack E2E tests failed (non-blocking) — see logs above"
-            exit 1
-          }
+          bun run test:e2e:browserstack
 
       - name: Upload BrowserStack report
         if: failure()

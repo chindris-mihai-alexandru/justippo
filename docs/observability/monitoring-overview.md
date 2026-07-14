@@ -16,7 +16,7 @@
 | **Datadog** | Backend metrics | Custom metrics forwarder (httpx) | `backend/app/integrations/datadog.py` | NFR-01 (p95 ≤ 5s), NFR-02 (error rate < 1%) |
 | **Datadog** | Cloudflare edge | Logpush → Datadog (dashboard-only) | `docs/observability/datadog-logpush.md` | Worker CPU time, D1 query latency |
 | **New Relic** | Frontend browser | Browser agent (script tag) | `frontend/src/lib/newrelic-config.ts` | Apdex score, transaction traces |
-| **BrowserStack** | Cross-browser E2E | Playwright on real devices | `.github/workflows/ci.yml` (e2e-browserstack job) | Cross-browser test coverage |
+| **BrowserStack** | Cross-browser E2E | BrowserStack Playwright SDK on Automate | `frontend/browserstack.yml` + `.github/workflows/ci.yml` | Remote Firefox/WebKit coverage |
 | **Laminar** | Backend pipeline | Custom OTLP/HTTP/json forwarder (httpx) | `backend/app/integrations/laminar.py` | Pipeline tracing, latency per stage |
 | **Laminar** | Frontend browser | Custom browser OTLP forwarder (fetch) | `frontend/src/components/LaminarInit.tsx` | Page-load tracing, user journey |
 | **Langfuse** | Backend LLM calls | Custom Basic Auth OTLP dispatch (httpx) | `backend/app/integrations/langfuse.py` | Model, tokens, cost per LLM call, prompt quality |
@@ -96,7 +96,7 @@
 | "What's the error rate?" | **Datadog** → Metrics → `evidence_eu.request.count` filtered by `status:5xx` |
 | "How fast does the frontend load?" | **Datadog** → RUM → Core Web Vitals |
 | "What's the Apdex score?" | **New Relic** → Browser → Overview |
-| "Are there cross-browser issues?" | **BrowserStack** → CI → e2e-browserstack job logs |
+| "Are there cross-browser issues?" | **BrowserStack Automate** → EvidenceEU cross-browser E2E build; CI links the originating run |
 | "What's the Worker CPU time?" | **Datadog** → Logs → Workers trace events (via Logpush) |
 | "Is the D1 query slow?" | **Datadog** → Logs → D1 Query Analytics (via Logpush) |
 
