@@ -29,6 +29,7 @@ export function useTranslationState(): TranslationState {
   const [error, setError] = useState<string | null>(null);
   const [isTruncated, setIsTruncated] = useState(false);
   const mountedRef = useRef(true);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -44,6 +45,7 @@ export function useTranslationState(): TranslationState {
       targetLang: string,
       pages: readonly { page: number; text: string }[]
     ) => {
+      const currentRequestId = ++requestIdRef.current;
       setStatus("loading");
       setError(null);
       setIsTruncated(false);
@@ -58,13 +60,14 @@ export function useTranslationState(): TranslationState {
           preserve_layout: true,
           pages: [...pages],
         });
-        if (mountedRef.current) {
+        // Ignore stale responses from a previous language selection
+        if (mountedRef.current && requestIdRef.current === currentRequestId) {
           setResult(res);
           setIsTruncated(isTranslationTruncated(res));
           setStatus("success");
         }
       } catch (err) {
-        if (mountedRef.current) {
+        if (mountedRef.current && requestIdRef.current === currentRequestId) {
           setError(err instanceof Error ? err.message : "Translation failed");
           setStatus("error");
         }
