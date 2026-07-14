@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import type { FormEvent } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { SEARCH_ERROR_COPY, SEARCH_SAMPLE_RESULTS } from "@/data/mockData";
+import { buildCitationGatewayHref, trustedCitationUrl } from "@/hooks/useCitationAccess";
 import { useSearchView } from "./useSearchView";
 import type { SSEResult } from "./useSearch";
 
@@ -20,7 +21,7 @@ interface UseSearchPageResult {
   readonly searchPlaceholder: string;
   readonly emptyText: string;
   readonly emptyHintSuffix: string | null;
-  readonly results: readonly SSEResult[];
+  readonly results: readonly SearchPageResult[];
   readonly error: string | null;
   readonly retry: () => void;
   readonly query: string;
@@ -28,7 +29,30 @@ interface UseSearchPageResult {
   readonly handleSubmit: (e: FormEvent<HTMLFormElement>) => void;
 }
 
+export type SearchPageResult = SSEResult & {
+  readonly citationHref?: string;
+  readonly citationTarget?: "_blank";
+};
+
 const EMPTY_ERROR = SEARCH_ERROR_COPY.unavailable;
+
+function presentResults(
+  results: readonly SSEResult[],
+  isAuthenticated: boolean
+): readonly SearchPageResult[] {
+  return results.map((result) => {
+    const sourceUrl = trustedCitationUrl(result.source_url);
+    if (!sourceUrl) return result;
+
+    return {
+      ...result,
+      citationHref: isAuthenticated
+        ? sourceUrl
+        : buildCitationGatewayHref(sourceUrl, result.source_title),
+      citationTarget: isAuthenticated ? "_blank" : undefined,
+    };
+  });
+}
 
 export function useSearchPage({
   forcedState,
@@ -61,7 +85,7 @@ export function useSearchPage({
         searchPlaceholder,
         emptyText,
         emptyHintSuffix,
-        results: live.results,
+        results: presentResults(live.results, isAuthenticated),
         error: live.error,
         retry: live.retry,
         query: live.query,
@@ -112,7 +136,7 @@ export function useSearchPage({
           searchPlaceholder,
           emptyText,
           emptyHintSuffix,
-          results: SEARCH_SAMPLE_RESULTS,
+          results: presentResults(SEARCH_SAMPLE_RESULTS, isAuthenticated),
           error: null,
           retry: noop,
           query: "residence permit extension Germany",

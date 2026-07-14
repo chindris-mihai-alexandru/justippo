@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { Check, Eye, EyeOff } from "lucide-react";
 import { Button, Input } from "@/components/atoms";
 import { useRegister } from "@/hooks/useRegister";
+import { useAuthDestination } from "@/hooks/useAuthDestination";
 import styles from "./AuthScreens.module.css";
 
 interface RegisterViewProps {
@@ -12,9 +13,10 @@ interface RegisterViewProps {
 
 export function RegisterView({ forcedState }: Readonly<RegisterViewProps>) {
   const router = useRouter();
+  const authDestination = useAuthDestination("/onboarding");
   const register = useRegister({
     forcedState,
-    onSuccess: () => router.push("/onboarding"),
+    onSuccess: () => router.push(authDestination.destination),
   });
 
   if (register.viewState === "loading") {
@@ -34,7 +36,7 @@ export function RegisterView({ forcedState }: Readonly<RegisterViewProps>) {
       <div className={styles.page}>
         <div className={styles.card}>
           <h1 className={styles.heading}>Create your account</h1>
-          <p className={styles.subheading}>Redirecting to onboarding…</p>
+          <p className={styles.subheading}>Preparing your workspace…</p>
         </div>
       </div>
     );
@@ -156,7 +158,7 @@ export function RegisterView({ forcedState }: Readonly<RegisterViewProps>) {
 
         <p className={styles.footerText}>
           Already have an account?{" "}
-          <a href="/login" className={styles.link}>
+          <a href={authDestination.loginHref} className={styles.link}>
             Sign in
           </a>
         </p>

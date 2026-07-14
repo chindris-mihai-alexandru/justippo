@@ -530,6 +530,59 @@ class TestHindsightQuery:
         assert results[0]["source_language"] is None
 
     @pytest.mark.asyncio
+    async def test_observation_inherits_provenance_from_source_facts(self) -> None:
+        svc, mock_client = _make_hindsight_svc()
+        source_url = "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004L0038"
+        observation = SimpleNamespace(
+            id="observation-1",
+            text="EU citizens and their families have residence rights.",
+            type="observation",
+            chunk_id=None,
+            entities=["EU citizens"],
+            document_id=None,
+            metadata=None,
+            source_facts=[
+                {
+                    "document_id": "eurlex-32004L0038",
+                    "metadata": {
+                        "source_url": source_url,
+                        "regulation_id": "Directive 2004/38/EC",
+                        "lang": "en",
+                    },
+                }
+            ],
+        )
+        mock_client.arecall = AsyncMock(return_value=SimpleNamespace(results=[observation]))
+
+        results = await svc.query(q="residence rights")
+
+        assert results[0]["document_id"] == "eurlex-32004L0038"
+        assert results[0]["source_url"] == source_url
+        assert results[0]["source_title"] == "Directive 2004/38/EC"
+        assert results[0]["source_language"] == "en"
+
+    @pytest.mark.asyncio
+    async def test_seeded_document_id_reconstructs_official_source_url(self) -> None:
+        svc, mock_client = _make_hindsight_svc()
+        result = SimpleNamespace(
+            id="memory-1",
+            text="Residence rights under Directive 2004/38/EC.",
+            type="world",
+            chunk_id="chunk-1",
+            entities=[],
+            document_id="eurlex-32004L0038-de",
+            metadata=None,
+            source_facts=None,
+        )
+        mock_client.arecall = AsyncMock(return_value=SimpleNamespace(results=[result]))
+
+        results = await svc.query(q="residence rights")
+
+        assert results[0]["source_url"] == (
+            "https://eur-lex.europa.eu/legal-content/DE/TXT/HTML/?uri=CELEX:32004L0038"
+        )
+
+    @pytest.mark.asyncio
     async def test_specific_query_filters_weak_matches(self) -> None:
         svc, mock_client = _make_hindsight_svc()
         weak = SimpleNamespace(
@@ -656,6 +709,7 @@ class TestHindsightQuery:
         assert call_kwargs["query"] == "residence permit Germany"
         assert call_kwargs["budget"] == "mid"
         assert call_kwargs["max_tokens"] == 4096
+        assert call_kwargs["include_source_facts"] is True
 
     @pytest.mark.asyncio
     async def test_arecall_uses_configured_recall_profile(self) -> None:
@@ -885,6 +939,7 @@ class TestHindsightHttpClientContract:
             query="GDPR Germany",
             budget="high",
             include_chunks=True,
+            include_source_facts=True,
             max_tokens=8192,
         )
 
@@ -895,7 +950,13 @@ class TestHindsightHttpClientContract:
         assert body["budget"] == "high"
         assert body["max_tokens"] == 8192
         # `include` is a nested IncludeOptions object, NOT a flat include_chunks bool.
-        assert body["include"] == {"chunks": {"max_tokens": 8192}}
+        assert body["include"] == {
+            "chunks": {"max_tokens": 8192},
+            "source_facts": {
+                "max_tokens": 4096,
+                "max_tokens_per_observation": -1,
+            },
+        }
         assert "include_chunks" not in body
         assert "bank_id" not in body
         # Response is wrapped so getattr() access works downstream.

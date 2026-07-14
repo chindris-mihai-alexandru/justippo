@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { useAuth } from "@/context/AuthContext";
 
 export type RegisterViewState = "loading" | "success" | "error" | "empty";
 
@@ -52,6 +53,7 @@ export function useRegister({
   onSuccess,
   forcedState,
 }: Readonly<UseRegisterOptions> = {}): UseRegisterResult {
+  const { login } = useAuth();
   const [viewState, setViewState] = useState<RegisterViewState>("empty");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -127,6 +129,7 @@ export function useRegister({
     setFormError(null);
 
     window.setTimeout(() => {
+      login();
       setViewState("success");
       onSuccess?.();
     }, 800);
@@ -135,6 +138,7 @@ export function useRegister({
     confirmPassword,
     email,
     fullName,
+    login,
     onSuccess,
     password,
     validateFieldOnBlur,

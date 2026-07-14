@@ -24,6 +24,8 @@ vi.mock("@/hooks/useSearchPage", () => ({
         source_url: "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679",
         source_title: "Regulation (EU) 2016/679",
         source_language: "en",
+        citationHref: "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32016R0679",
+        citationTarget: "_blank",
       },
       {
         id: "2",

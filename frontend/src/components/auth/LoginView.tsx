@@ -1,9 +1,10 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Eye, EyeOff } from "lucide-react";
 import { Button, Input } from "@/components/atoms";
 import { useLogin } from "@/hooks/useLogin";
+import { useAuthDestination } from "@/hooks/useAuthDestination";
 import styles from "./AuthScreens.module.css";
 
 interface LoginViewProps {
@@ -12,13 +13,11 @@ interface LoginViewProps {
 
 export function LoginView({ forcedState }: Readonly<LoginViewProps>) {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect");
+  const authDestination = useAuthDestination("/dashboard");
   const login = useLogin({
     forcedState,
     onSuccess: () => {
-      const destination = redirect?.startsWith("/") ? redirect : "/dashboard";
-      router.push(destination);
+      router.push(authDestination.destination);
     },
   });
 
@@ -121,7 +120,7 @@ export function LoginView({ forcedState }: Readonly<LoginViewProps>) {
 
         <p className={styles.footerText}>
           Don&apos;t have an account?{" "}
-          <a href="/register" className={styles.link}>
+          <a href={authDestination.registerHref} className={styles.link}>
             Sign up
           </a>
         </p>

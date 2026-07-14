@@ -202,9 +202,15 @@ During a slow upstream query, the server sends `: ping` comments every ten secon
 ignores comments, closes the stream after `done`, and retries transport or application errors with
 2, 4, and 8 second backoff delays, up to three retries.
 
-Citation provenance is selected from Hindsight document metadata. `source_url` is emitted only for
-HTTPS sources hosted on official `europa.eu` domains. Results without verified provenance retain
-their excerpt but do not render a citation action in the frontend.
+Citation provenance is selected from Hindsight document metadata and recalled source facts.
+Seeded EUR-Lex document identifiers also reconstruct their canonical official URL when Hindsight
+returns an observation without copied metadata. `source_url` is emitted only for HTTPS sources
+hosted on official `europa.eu` domains. Results without verified provenance retain their excerpt
+but do not render a citation action in the frontend.
+
+Anonymous search results link to the same-origin `/citation` access page. The page identifies the
+official document and offers sign-in and sign-up actions; authentication returns the user to that
+citation. Authenticated users can then open the verified official source in a new tab.
 
 For queries containing at least two meaningful terms, results must match at least two terms across
 the excerpt, source title, topic, or entities. This precision guard prevents a single generic word

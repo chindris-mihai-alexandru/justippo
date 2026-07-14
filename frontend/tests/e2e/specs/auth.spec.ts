@@ -58,4 +58,30 @@ test.describe("Login page & auth guard", () => {
     await expect(page).toHaveURL(/\/upload/, { timeout: 10_000 });
     await expect(page.getByTestId("upload-dropzone")).toBeVisible({ timeout: 10_000 });
   });
+
+  test("anonymous citation prompts for sign in and returns to the source gate", async ({
+    page,
+  }) => {
+    const sourceUrl = "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004L0038";
+    const citationParams = new URLSearchParams({
+      source: sourceUrl,
+      title: "Directive 2004/38/EC",
+    });
+
+    await page.goto(`/citation?${citationParams.toString()}`);
+
+    await expect(page.getByRole("heading", { name: "Directive 2004/38/EC" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Create account" })).toBeVisible();
+    await page.locator("#main-content").getByRole("link", { name: "Sign in" }).click();
+    await expect(page).toHaveURL(/\/login\?redirect=/);
+
+    await loginPage.fillForm(DEMO_EMAIL, DEMO_PASSWORD);
+    await loginPage.submit();
+
+    await expect(page).toHaveURL(/\/citation\?/, { timeout: 10_000 });
+    await expect(page.getByRole("link", { name: /Open official document/ })).toHaveAttribute(
+      "href",
+      sourceUrl
+    );
+  });
 });

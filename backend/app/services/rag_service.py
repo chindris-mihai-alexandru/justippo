@@ -161,6 +161,102 @@ def _metadata_text(metadata: dict[str, Any], key: str) -> str | None:
     return value if isinstance(value, str) and value else None
 
 
+def _eurlex_url_from_document_id(document_id: str | None, language: str | None) -> str | None:
+    """Rebuild the canonical EUR-Lex URL for seeded document identifiers."""
+    if not document_id:
+        return None
+
+    match = re.fullmatch(
+        r"eurlex-([0-9A-Z]{10})(?:-(en|de|fr))?",
+        document_id,
+        flags=re.IGNORECASE,
+    )
+    if not match:
+        return None
+
+    celex, id_language = match.groups()
+    resolved_language = (language or id_language or "en").upper()
+    return (
+        f"https://eur-lex.europa.eu/legal-content/{resolved_language}/TXT/HTML/"
+        f"?uri=CELEX:{celex.upper()}"
+    )
+
+
+def _provenance_mappings(item: object) -> list[dict[str, Any]]:
+    """Return direct and source-fact metadata maps from a recall result."""
+    mappings: list[dict[str, Any]] = []
+    direct_metadata = getattr(item, "metadata", None)
+    if isinstance(direct_metadata, dict):
+        mappings.append(direct_metadata)
+
+    source_facts = getattr(item, "source_facts", None)
+    if not isinstance(source_facts, list):
+        return mappings
+
+    for source_fact in source_facts:
+        if not isinstance(source_fact, dict):
+            continue
+        mappings.append(source_fact)
+        metadata = source_fact.get("metadata")
+        if isinstance(metadata, dict):
+            mappings.append(metadata)
+
+        # Hindsight versions may wrap the retained memory under either key.
+        for nested_key in ("source", "memory"):
+            nested = source_fact.get(nested_key)
+            if not isinstance(nested, dict):
+                continue
+            mappings.append(nested)
+            nested_metadata = nested.get("metadata")
+            if isinstance(nested_metadata, dict):
+                mappings.append(nested_metadata)
+
+    return mappings
+
+
+def _result_provenance(item: object) -> tuple[str | None, str | None, str | None, str | None]:
+    """Resolve one trusted official citation from a Hindsight recall result."""
+    item_document_id = getattr(item, "document_id", None)
+    document_id = (
+        item_document_id if isinstance(item_document_id, str) and item_document_id else None
+    )
+    source_url: str | None = None
+    selected_metadata: dict[str, Any] = {}
+    fallback_metadata: dict[str, Any] = {}
+
+    for metadata in _provenance_mappings(item):
+        if not fallback_metadata:
+            fallback_metadata = metadata
+
+        candidate_document_id = _metadata_text(metadata, "document_id") or _metadata_text(
+            metadata, "doc_id"
+        )
+        if document_id is None and candidate_document_id:
+            document_id = candidate_document_id
+
+        candidate_url = _trusted_source_url(metadata.get("source_url"))
+        if candidate_url:
+            source_url = candidate_url
+            selected_metadata = metadata
+            if candidate_document_id:
+                document_id = candidate_document_id
+            break
+
+    metadata = selected_metadata or fallback_metadata
+    source_language = _metadata_text(metadata, "source_language") or _metadata_text(
+        metadata, "lang"
+    )
+    if source_url is None:
+        source_url = _trusted_source_url(_eurlex_url_from_document_id(document_id, source_language))
+
+    source_title = (
+        _metadata_text(metadata, "source_title")
+        or _metadata_text(metadata, "regulation_id")
+        or document_id
+    )
+    return document_id, source_url, source_title, source_language
+
+
 @dataclass
 class SearchResult:
     answer: str
@@ -702,6 +798,7 @@ class _HindsightHttpClient:
         query: str,
         budget: str = "high",
         include_chunks: bool = True,
+        include_source_facts: bool = False,
         max_tokens: int = 8192,
     ) -> Any:
         # Hindsight API v0.8.4: bank_id is a PATH param; `include` is a nested
@@ -712,8 +809,16 @@ class _HindsightHttpClient:
             "budget": budget,
             "max_tokens": max_tokens,
         }
+        include: dict[str, Any] = {}
         if include_chunks:
-            payload["include"] = {"chunks": {"max_tokens": max_tokens}}
+            include["chunks"] = {"max_tokens": max_tokens}
+        if include_source_facts:
+            include["source_facts"] = {
+                "max_tokens": 4096,
+                "max_tokens_per_observation": -1,
+            }
+        if include:
+            payload["include"] = include
 
         endpoint = f"/v1/default/banks/{bank_id}/memories/recall"
         for attempt in range(_HINDSIGHT_MAX_RECALL_ATTEMPTS):
@@ -948,6 +1053,7 @@ class HindsightRAGService:
                 query=expanded_q,
                 budget=settings.HINDSIGHT_RECALL_BUDGET,
                 include_chunks=True,
+                include_source_facts=True,
                 max_tokens=settings.HINDSIGHT_RECALL_MAX_TOKENS,
             )
         except asyncio.CancelledError:
@@ -975,16 +1081,10 @@ class HindsightRAGService:
 
             raw_metadata = getattr(item, "metadata", None)
             metadata = raw_metadata if isinstance(raw_metadata, dict) else {}
-            item_document_id = getattr(item, "document_id", None)
-            document_id = (
-                item_document_id
-                if isinstance(item_document_id, str) and item_document_id
-                else _metadata_text(metadata, "doc_id")
-            )
+            document_id, source_url, source_title, source_language = _result_provenance(item)
             text = getattr(item, "text", "")
             raw_entities = getattr(item, "entities", [])
             entities = raw_entities if isinstance(raw_entities, (list, tuple)) else []
-            source_title = _metadata_text(metadata, "regulation_id") or document_id
             candidate_parts: list[object] = [
                 text,
                 source_title,
@@ -1003,9 +1103,9 @@ class HindsightRAGService:
                     "chunk_id": getattr(item, "chunk_id", None),
                     "entities": entities,
                     "document_id": document_id,
-                    "source_url": _trusted_source_url(metadata.get("source_url")),
+                    "source_url": source_url,
                     "source_title": source_title,
-                    "source_language": _metadata_text(metadata, "lang"),
+                    "source_language": source_language,
                     "rank": len(results) + 1,
                 }
             )

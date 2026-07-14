@@ -124,12 +124,12 @@ export function SearchView({ className = "", forcedState }: Readonly<SearchViewP
                   <Badge variant="success">Rank {result.rank}</Badge>
                 </div>
                 <p className={styles.resultText}>{result.text}</p>
-                {result.source_url && (
+                {result.citationHref && (
                   <a
-                    href={result.source_url}
+                    href={result.citationHref}
                     className={styles.citationLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    target={result.citationTarget}
+                    rel={result.citationTarget ? "noopener noreferrer" : undefined}
                   >
                     View cited document <ExternalLink size={14} aria-hidden="true" />
                   </a>
