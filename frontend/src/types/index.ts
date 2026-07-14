@@ -61,5 +61,3 @@ export interface DocumentUploadResult {
     confidence: number;
   };
 }
-
-
