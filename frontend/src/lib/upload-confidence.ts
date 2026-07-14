@@ -1,10 +1,10 @@
 export type ConfidenceBadgeVariant = "success" | "warning" | "error";
 
 export function getConfidenceBadgeVariant(confidence: number): ConfidenceBadgeVariant {
-  if (confidence >= 0.9) {
+  if (confidence >= 0.8) {
     return "success";
   }
-  if (confidence >= 0.7) {
+  if (confidence >= 0.5) {
     return "warning";
   }
   return "error";
