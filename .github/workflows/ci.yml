@@ -290,7 +290,8 @@ jobs:
         env:
           NEXT_EXPORT: "true"
           NEXT_PUBLIC_API_URL: https://evidence-eu-worker.mc146.workers.dev
-          NEXT_PUBLIC_MATRIX_AUTH_PREVIEW_ENABLED: "true"
+          # Keep the legacy login visible until production Matrix discovery is healthy.
+          NEXT_PUBLIC_MATRIX_AUTH_PREVIEW_ENABLED: "false"
           NEXT_PUBLIC_SUPPORTED_LANGUAGES: en,de,fr
           NEXT_PUBLIC_SENTRY_DSN: ${{ secrets.SENTRY_DSN || '' }}  # Frontend project DSN
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN || '' }}
