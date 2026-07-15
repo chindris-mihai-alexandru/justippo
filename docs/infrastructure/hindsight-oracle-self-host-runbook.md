@@ -17,24 +17,49 @@
 ### Oracle Cloud account (user does this)
 
 1. Sign up at https://cloud.oracle.com (Always Free tier, no credit card)
-2. Wait for account approval (usually instant)
-3. Generate an API key:
+2. **Choose home region: `eu-milan-1` (EU South / Milan)**
+   - Home region is **permanent** on Always Free — cannot be changed later
+   - Milan has the best ARM A1 availability among EU regions (Frankfurt and Amsterdam are chronically out of capacity)
+   - Still within EU → GDPR data residency ✓
+   - Cloudflare has a Milan edge POP → acceptable Worker→Hindsight latency
+3. Wait for account approval (usually instant)
+4. Generate an API key:
    - Console → Profile → API Keys → Add API Key
    - Generate API key pair → download private key `.pem`
    - Copy the config file preview (tenancy OCID, user OCID, fingerprint, region)
-4. Share the private key + config with the operator (AdaL agent)
+5. Share the private key + config with the operator (AdaL agent)
+
+> **⚠️ Limit change (June 15, 2026):** Oracle halved the Always Free Ampere A1
+> allowance from 4 OCPU / 24 GB to **2 OCPU / 12 GB** with no public announcement.
+> This runbook reflects the current limits. 12 GB is still 3-4x what Hindsight
+> needs (see requirements table below). If you have a Pay-As-You-Go account,
+> Oracle Support has reportedly confirmed the old 4/24 limits may still apply —
+> but this is unconfirmed in official documentation.
 
 ### Why Oracle Cloud Always Free?
 
-| Resource | Free Allowance | Hindsight Needs |
-|----------|---------------|-----------------|
-| CPU | 4 ARM Ampere A1 cores | ✅ (9GB image runs natively on ARM64) |
-| RAM | 24 GB | ✅ (PyTorch + pgvector + embedded Postgres) |
+| Resource | Free Allowance (current) | Hindsight Needs |
+|----------|--------------------------|-----------------|
+| CPU | 2 ARM Ampere A1 cores | ✅ (2 vCPUs sufficient for dev/basic production per Hindsight docs) |
+| RAM | 12 GB | ✅ (Full image: ~3.5 GB total — see breakdown below) |
 | Storage | 200 GB block volume | ✅ (50GB for Hindsight data, persistent) |
 | Cost | $0/month forever | ✅ |
 | Rate limits | None (you own the instance) | ✅ (resolves HTTP 429s) |
 
-Hindsight supports ARM64 natively (confirmed in GitHub README):
+**Hindsight RAM breakdown** (full image, embedded pg0):
+
+| Component | Min RAM | Recommended |
+|-----------|---------|-------------|
+| API (full image) | 1.5 GB | 2 GB |
+| PostgreSQL (embedded pg0) | 512 MB | 1 GB |
+| Control Plane | 128 MB | 256 MB |
+| **Total** | **~2.5 GB** | **~3.5 GB** |
+
+12 GB provides **3-4x headroom** — sufficient for the full image with local
+embedding/reranker models. See [Hindsight sizing guide](https://hindsight.vectorize.io/guides/2026/04/28/guide-size-hindsight-memory-footprint-for-deployments)
+for details.
+
+Hindsight supports ARM64 natively (confirmed in installation docs):
 > Linux (x86_64, ARM64) ✅ Docker
 
 ---
@@ -132,8 +157,9 @@ AD=$(oci iam availability-domain list \
 # Generate SSH key pair for instance access
 ssh-keygen -t ed25519 -f ~/.oci/evidence-eu-key -N ""
 
-# Create instance (4 OCPU, 24GB RAM — full free tier)
+# Create instance (2 OCPU, 12GB RAM — current free tier limit as of June 2026)
 # NOTE: Free tier ARM instances often return "Out of host capacity".
+# Milan (eu-milan-1) has the best availability among EU regions.
 # This script retries every 30 seconds until success.
 INSTANCE_ID=""
 while [ -z "$INSTANCE_ID" ]; do
@@ -142,7 +168,7 @@ while [ -z "$INSTANCE_ID" ]; do
     --availability-domain "$AD" \
     --display-name "evidence-eu-hindsight" \
     --shape "VM.Standard.A1.Flex" \
-    --shape-config '{"ocpus":4,"memoryInGBs":24}' \
+    --shape-config '{"ocpus":2,"memoryInGBs":12}' \
     --image-id "$IMAGE_ID" \
     --subnet-id "$SUBNET_ID" \
     --assign-public-ip true \
@@ -184,6 +210,8 @@ AUTH_TOKEN=$(openssl rand -hex 24)
 echo "Hindsight auth token: $AUTH_TOKEN"
 
 # Run Hindsight with persistent storage + auth
+# HINDSIGHT_API_WORKER_ID is critical: without it, the worker identity changes
+# on every container restart, orphaning in-flight tasks (per Hindsight docs).
 sudo docker run -d \
   --name hindsight \
   --restart unless-stopped \
@@ -191,6 +219,7 @@ sudo docker run -d \
   -p 9999:9999 \
   -v /opt/hindsight-data:/home/hindsight/.pg0 \
   -e _AUTH_TOKEN="$AUTH_TOKEN" \
+  -e HINDSIGHT_API_WORKER_ID="hindsight-prod" \
   -e HINDSIGHT_API_LLM_PROVIDER=openai \
   -e HINDSIGHT_API_LLM_API_KEY="${OPENAI_API_KEY:-sk-placeholder}" \
   ghcr.io/vectorize-io/hindsight:latest
