@@ -120,3 +120,42 @@ Every change in §1 is additive/conditional and backwards-compatible:
 `git diff --stat .github/workflows/ci.yml` → 1 file changed, 118 insertions(+), 28 deletions(-). YAML validity confirmed via `python3 -c "import yaml; yaml.safe_load(...)"` and job-graph inspection (`e2e`/`ci-ok`/`deploy` `needs:` arrays checked programmatically, not just visually, due to a rendering artifact encountered mid-session — see verification note below).
 
 **Verification note:** During implementation, several `bash`/`cat`/`od` tool outputs appeared to show corrupted file content (dropped characters in repeated strings like `frontend`, `pyproject.toml`). Byte-level verification (`python3` reading the file in binary mode, printing `repr()` of raw bytes) confirmed the actual file on disk was correct at every check — the corruption was isolated to how long files with repeated substrings render back through this session's tool-output display, not real data loss. All edits were validated against YAML-parsed structure and `git diff` line counts rather than visual inspection alone.
+
+---
+
+## 5. Sprint 3 / Issue #75 — Final Speed Pass
+
+### Warm critical path history
+
+| Run | Backend | Frontend | Deploy | Total to deployed |
+|-----|---------|----------|--------|-------------------|
+| R5 (Jul 2026, pre-R6) | ~145s | ~100s | ~113s | ~300s (estimated) |
+| R6 attempt 1 (Jul 13) | 122s | 100s | 113s | 267s |
+| R6 attempt 2 (Jul 13) | 131s | 76s | 110s | 275s |
+
+The old ≤115s target is not achievable on the current self-hosted runner — backend tests alone take 69-73s and the deploy job takes 110-113s. Revised controlled target: **≤300s (5 min)** from workflow creation to green deploy. E2E, Chromatic, Lighthouse, BrowserStack, and live E2E remain off this path.
+
+### R5 gains confirmed intact
+
+- Playwright E2E: `continue-on-error: true`, not in deploy `needs:` ✅
+- Cache reuse: `setup-bun@v2` built-in cache + `setup-uv@v8.1.0` `enable-cache: true` ✅
+- uv hashFiles: `cache-dependency-glob` includes both `pyproject.toml` and `uv.lock` ✅
+- Storybook test-runner: removed (redundant with Chromatic) ✅
+
+### Dormant accelerator re-evaluation criteria
+
+| Accelerator | Re-evaluation condition | Action |
+|-------------|------------------------|--------|
+| Cloudflare R2 Turborepo remote cache | When warm Next build exceeds 15s (currently ~8s) | Deploy AdiRishi Worker, set `TURBO_TOKEN`/`CF_R2_BUCKET`, uncomment blocks in §2.1 |
+| Depot runners | When self-hosted runner is replaced or OSS discount approved | Set `runs-on: depot:...` with `depot/linux-arm64` |
+| Vercel Remote Cache | When team has a Vercel account and build times regress | Set `TURBO_REMOTE_ONLY=true`, `TURBO_TOKEN`, `TURBO_TEAM` |
+
+All three were evaluated and explicitly NOT adopted — see `docs/adal/ci-optimization-research.md` §2.2/§2.3 (Mercari production data: 10s cold-start negates short-task savings; Depot is $20/mo for private repos with no critical-path benefit here).
+
+### Rollback instructions for each change
+
+1. **E2E isolation**: Move `e2e` job steps back into `frontend` job after Build step. Remove `continue-on-error` from E2E.
+2. **uv cache key**: Revert `cache-dependency-glob` to only `backend/pyproject.toml`.
+3. **Deploy cache reuse**: Remove `setup-bun` and `setup-uv` from deploy job (revert to fresh installs).
+4. **Storybook test-runner**: Re-add `test-storybook` step after Build with `if: steps.build-storybook.outcome == 'success'`.
+5. **e2e-live continue-on-error**: Remove `continue-on-error: true` from `e2e-live` job.
