@@ -433,7 +433,8 @@ jobs:
     needs: [changes, frontend]
     if: |
       needs.frontend.result == 'success' &&
-      needs.changes.outputs.frontend == 'true'
+      needs.changes.outputs.frontend == 'true' &&
+      github.event_name != 'schedule'
     runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 45
     permissions:
@@ -485,6 +486,7 @@ jobs:
           projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
           onlyChanged: true
           exitZeroOnChanges: true
+          exitOnceUploaded: true
           workingDir: frontend
           storybookBuildDir: storybook-static
 
