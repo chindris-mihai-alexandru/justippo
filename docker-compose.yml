@@ -3,14 +3,17 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      target: development
     ports:
       - "8000:8000"
     volumes:
       - ./backend:/app
+      - ./scripts:/repo/scripts:ro
+      - ./docs:/docs:ro
     env_file:
       - ./backend/.env
     environment:
-      - PYTHONPATH=/app
+      - PYTHONPATH=/repo:/app
       - DATABASE_URL=sqlite+aiosqlite:///./evidence_eu.db
       - HINDSIGHT_API_URL=http://hindsight:8888
     depends_on:

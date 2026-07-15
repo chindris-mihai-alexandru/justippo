@@ -177,7 +177,10 @@ async def test_translate_auto_source_language_is_accepted() -> None:
     mock_client.__aexit__ = AsyncMock(return_value=False)
     mock_client.post = AsyncMock(return_value=mock_resp)
 
-    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
+    with (
+        patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client),
+        patch("app.services.translation_service.extract_terms", return_value=[]),
+    ):
         job = await svc.translate(
             document_id="doc-auto",
             source_language="auto",
@@ -299,7 +302,10 @@ async def test_get_job_returns_correct_job() -> None:
     mock_client.__aexit__ = AsyncMock(return_value=False)
     mock_client.post = AsyncMock(return_value=mock_resp)
 
-    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
+    with (
+        patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client),
+        patch("app.services.translation_service.extract_terms", return_value=[]),
+    ):
         job = await svc.translate(
             document_id="doc-008",
             source_language="en",

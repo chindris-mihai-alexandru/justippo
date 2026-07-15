@@ -151,6 +151,29 @@ class TestBamlValidationHandling:
         ):
             extract_terms("Text that causes a parse error.", "en")
 
+    def test_extract_terms_wraps_baml_native_panic(self) -> None:
+        """BAML's catchable PyO3 panic degrades through the normal fallback."""
+        panic_type = type("PanicException", (BaseException,), {"__module__": "pyo3_runtime"})
+        mock_b = MagicMock()
+        mock_b.ExtractGlossaryTerms.side_effect = panic_type("Attempted to create a NULL object")
+
+        with (
+            patch("app.services.glossary_service._get_baml_client", return_value=mock_b),
+            pytest.raises(RuntimeError, match="Glossary extraction failed"),
+        ):
+            extract_terms("Text that triggers the native runtime.", "en")
+
+    def test_extract_terms_does_not_swallow_process_control_exceptions(self) -> None:
+        """The native-panic guard must not catch unrelated BaseException types."""
+        mock_b = MagicMock()
+        mock_b.ExtractGlossaryTerms.side_effect = KeyboardInterrupt()
+
+        with (
+            patch("app.services.glossary_service._get_baml_client", return_value=mock_b),
+            pytest.raises(KeyboardInterrupt),
+        ):
+            extract_terms("Text interrupted by the process.", "en")
+
     def test_extract_terms_empty_input_no_baml_call(self) -> None:
         """Empty text should short-circuit — no BAML call, no validation risk."""
         mock_b = _mock_baml_client()

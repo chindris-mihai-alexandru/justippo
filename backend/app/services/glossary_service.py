@@ -30,6 +30,17 @@ _lock = threading.Lock()
 _b: BamlSyncClient | None = None
 
 
+def _is_baml_native_panic(exc: BaseException) -> bool:
+    """Return whether *exc* is the catchable PyO3 panic emitted by BAML.
+
+    PyO3 deliberately derives ``PanicException`` from ``BaseException``. Match
+    both its type and native module so cancellation and process-control signals
+    such as ``KeyboardInterrupt`` and ``SystemExit`` are never swallowed.
+    """
+    exc_type = type(exc)
+    return exc_type.__name__ == "PanicException" and exc_type.__module__ == "pyo3_runtime"
+
+
 def _get_baml_client() -> BamlSyncClient:
     """Lazy-create and cache the BAML sync client with full thread safety.
 
@@ -89,6 +100,11 @@ def extract_terms(text: str, source_lang: str) -> list[GlossaryTerm]:
         return terms
     except Exception as exc:
         logger.error("Glossary extraction failed: %s", exc)
+        raise RuntimeError(f"Glossary extraction failed: {exc}") from exc
+    except BaseException as exc:
+        if not _is_baml_native_panic(exc):
+            raise
+        logger.error("Glossary extraction failed after BAML native panic: %s", exc)
         raise RuntimeError(f"Glossary extraction failed: {exc}") from exc
 
 

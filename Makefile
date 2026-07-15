@@ -9,7 +9,7 @@ dev-build:
 
 # ── Testing ───────────────────────────────────────────────────────────────────
 test-backend:
-	docker compose exec backend pytest backend/tests/ -v
+	docker compose exec backend pytest tests/ -v
 
 test-frontend:
 	cd frontend && bun run test

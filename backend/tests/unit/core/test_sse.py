@@ -1,7 +1,8 @@
 import asyncio
 
 import pytest
-from backend.app.core.sse import KEEPALIVE_INTERVAL, keepalive, sse_frame
+
+from app.core.sse import KEEPALIVE_INTERVAL, keepalive, sse_frame
 
 
 def test_sse_frame_string():
