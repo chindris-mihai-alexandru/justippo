@@ -10,7 +10,7 @@
     "start": "next start",
     "lint": "eslint src --ext .ts,.tsx",
     "typecheck": "tsc --noEmit",
-    "generate:api": "openapi-ts --input src/lib/openapi.json --output src/lib/api-generated/schema --client @hey-api/client-fetch",
+    "generate:api": "openapi-ts",
     "format": "prettier --write src",
     "test:storybook": "test-storybook -c .storybook",
     "test": "vitest run",

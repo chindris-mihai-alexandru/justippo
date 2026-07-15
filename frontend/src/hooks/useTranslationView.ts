@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
 import { useTranslate } from "./useTranslate";
 import { useIsClient } from "./useIsClient";
 import {
@@ -18,6 +19,12 @@ interface SourcePage {
   text: string;
 }
 
+export interface SourceSection {
+  readonly page: number;
+  readonly index: number;
+  readonly text: string;
+}
+
 interface DocumentData {
   filename: string;
   sourcePages: SourcePage[];
@@ -31,11 +38,12 @@ const EMPTY_DOCUMENT: DocumentData = {
   documentId: "",
   sourceLang: "en",
 };
+const EMPTY_SOURCE_PAGES: readonly SourcePage[] = [];
 
 const FORCED_ERROR_MESSAGE = TRANSLATION_ERROR_COPY.unavailable;
 
-function readDocumentData(isClient: boolean): DocumentData {
-  if (!isClient || typeof window === "undefined") return EMPTY_DOCUMENT;
+function readDocumentData(): DocumentData {
+  if (typeof window === "undefined") return EMPTY_DOCUMENT;
   try {
     const raw = sessionStorage.getItem("evidence-eu-document-data");
     return raw ? { ...EMPTY_DOCUMENT, ...JSON.parse(raw) } : EMPTY_DOCUMENT;
@@ -58,6 +66,7 @@ interface TranslationViewState {
   readonly reset: () => void;
   readonly filename: string;
   readonly sourcePages: readonly SourcePage[];
+  readonly sourceSections: readonly SourceSection[];
   readonly sourceLang: string;
   readonly targetLang: string;
   readonly languageOptions: typeof TARGET_LANGUAGE_OPTIONS;
@@ -75,13 +84,36 @@ export function useTranslationView({
 }: Readonly<UseTranslationViewOptions> = {}): TranslationViewState {
   const { status, result, error, isTruncated, reset, translate } = useTranslate();
   const isClient = useIsClient();
+  const router = useRouter();
   const [targetLang, setTargetLang] = useState("de");
+  const [documentData, setDocumentData] = useState<DocumentData>(EMPTY_DOCUMENT);
 
-  const documentData = readDocumentData(isClient);
   const liveFilename = documentData.filename || "Document";
-  const liveSourcePages = useMemo(() => documentData.sourcePages || [], [documentData.sourcePages]);
+  const liveSourcePages = documentData.sourcePages || EMPTY_SOURCE_PAGES;
   const documentId = documentData.documentId || "";
   const liveSourceLang = documentData.sourceLang || "en";
+  const liveSourceSections = useMemo(
+    () =>
+      liveSourcePages.flatMap((page) => {
+        const sections = page.text
+          .replace(/\r\n?/g, "\n")
+          .split(/\n\s*\n+/)
+          .map((section) => section.replace(/\s*\n\s*/g, " ").trim())
+          .filter(Boolean);
+        return (sections.length > 0 ? sections : [page.text]).map((text, index) => ({
+          page: page.page,
+          index,
+          text,
+        }));
+      }),
+    [liveSourcePages]
+  );
+
+  useEffect(() => {
+    if (isClient && !forcedState) {
+      setDocumentData(readDocumentData());
+    }
+  }, [forcedState, isClient]);
 
   useEffect(() => {
     if (forcedState) {
@@ -113,8 +145,8 @@ export function useTranslationView({
   );
 
   const onUploadClick = useCallback(() => {
-    window.location.href = "/upload";
-  }, []);
+    router.push("/upload");
+  }, [router]);
 
   const liveViewState: DocumentViewerState = status === "empty" ? "empty" : status;
   const viewState = forcedState ?? liveViewState;
@@ -142,6 +174,7 @@ export function useTranslationView({
     reset,
     filename,
     sourcePages,
+    sourceSections: liveSourceSections,
     sourceLang,
     targetLang: resolvedTargetLang,
     languageOptions: TARGET_LANGUAGE_OPTIONS,

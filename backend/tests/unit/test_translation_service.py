@@ -19,7 +19,6 @@ All HTTP calls are mocked — no real network calls are made.
 
 from __future__ import annotations
 
-from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -29,6 +28,7 @@ import pytest
 from app.services.translation_service import (
     TranslationService,
     _normalize_for_matching,
+    _split_translation_sections,
     _term_appears,
 )
 
@@ -105,34 +105,65 @@ async def test_translate_happy_path(monkeypatch: pytest.MonkeyPatch) -> None:
     assert len(job.translated_pages) == 2
     assert job.translated_pages[0]["text"] == "Hallo Welt"
     assert job.translated_pages[1]["text"] == "Inhalt der zweiten Seite"
+    assert job.translated_pages[0]["sections"] == [
+        {"index": 0, "source_text": "Hello world", "translated_text": "Hallo Welt"}
+    ]
     assert call_count == 2
 
 
+def test_split_translation_sections_preserves_paragraph_boundaries() -> None:
+    text = "Heading\n\nFirst paragraph.\n\nSecond paragraph."
+    assert _split_translation_sections(text) == [
+        "Heading",
+        "First paragraph.",
+        "Second paragraph.",
+    ]
+
+
+def test_split_translation_sections_bounds_large_blocks() -> None:
+    sections = _split_translation_sections("word " * 500, max_chars=120)
+    assert len(sections) > 1
+    assert all(len(section) <= 120 for section in sections)
+
+
+def test_split_translation_sections_preserves_table_rows() -> None:
+    text = "| Requirement | Document |\n|---|---|\n| Permit | Passport |"
+    assert _split_translation_sections(text) == [
+        "| Requirement | Document |",
+        "|---|---|",
+        "| Permit | Passport |",
+    ]
+
+
 @pytest.mark.asyncio
-async def test_inject_glossary_hints_appends_context() -> None:
+async def test_translate_keeps_sections_aligned_without_glossary_prompt_contamination() -> None:
     svc = TranslationService()
+    source_sections = ["Heading", "First paragraph.", "Second paragraph."]
 
-    class Repo:
-        async def search_terms(self, query: str, lang: str | None = None) -> list[object]:
-            if query.lower() == "aufenthaltstitel":
-                return [
-                    SimpleNamespace(
-                        term_en="residence permit",
-                        term_de="Aufenthaltstitel",
-                        term_fr="titre de séjour",
-                    )
-                ]
-            return []
+    async def translate_block(text: str, *_args: object, **_kwargs: object) -> str:
+        return f"translated:{text}"
 
-    enriched = await svc._inject_glossary_hints(
-        text="Der Antragsteller benötigt einen Aufenthaltstitel.",
-        source_lang="de",
-        target_lang="en",
-        glossary_repo=Repo(),
+    with (
+        patch.object(svc, "_call_m2m100", side_effect=translate_block) as mock_translate,
+        patch("app.services.translation_service.extract_terms", return_value=[]),
+    ):
+        job = await svc.translate(
+            document_id="doc-sections",
+            source_language="de",
+            target_language="en",
+            pages=[{"page": 1, "text": "\n\n".join(source_sections)}],
+            glossary_repo=object(),
+        )
+
+    sections = job.translated_pages[0]["sections"]
+    assert isinstance(sections, list)
+    assert [section["source_text"] for section in sections] == source_sections
+    assert [section["translated_text"] for section in sections] == [
+        f"translated:{section}" for section in source_sections
+    ]
+    assert all(
+        "glossary" not in str(call.kwargs["text"]).lower() for call in mock_translate.call_args_list
     )
-
-    assert "[glossary:" in enriched
-    assert "Aufenthaltstitel -> residence permit" in enriched
 
 
 # ---------------------------------------------------------------------------
@@ -463,6 +494,44 @@ async def test_glossary_enforcement_replaces_mistranslation() -> None:
         )
 
     assert result[0]["text"] == "Der Antragsteller benötigt einen Aufenthaltstitel."
+
+
+@pytest.mark.asyncio
+async def test_glossary_enforcement_preserves_structured_sections() -> None:
+    svc = TranslationService()
+    input_pages = [{"page": 1, "text": "The applicant needs a residence permit."}]
+    translated_pages = [
+        {
+            "page": 1,
+            "text": "Der Antragsteller benötigt einen Aufenthaltserlaubnis.",
+            "sections": [
+                {
+                    "index": 0,
+                    "source_text": "The applicant needs a residence permit.",
+                    "translated_text": "Der Antragsteller benötigt einen Aufenthaltserlaubnis.",
+                }
+            ],
+        }
+    ]
+    mock_term = _make_glossary_term(
+        term_en="residence permit",
+        term_de="Aufenthaltstitel",
+        term_fr="titre de séjour",
+        mistranslations=["Aufenthaltserlaubnis"],
+    )
+
+    with patch("app.services.translation_service.extract_terms", return_value=[mock_term]):
+        result = svc._apply_glossary_enforcement(
+            input_pages,
+            translated_pages,
+            source_lang="en",
+            target_lang="de",
+        )
+
+    sections = result[0]["sections"]
+    assert isinstance(sections, list)
+    assert sections[0]["translated_text"] == "Der Antragsteller benötigt einen Aufenthaltstitel."
+    assert result[0]["text"] == sections[0]["translated_text"]
 
 
 @pytest.mark.asyncio
