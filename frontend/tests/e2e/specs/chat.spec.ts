@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test";
-import { LoginPage } from "../pages/login-page";
 import { injectAuthSession } from "../fixtures/auth";
 
 const SOURCE_URL = "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004L0038";
@@ -58,11 +57,8 @@ test("authenticated user can hold a grounded, model-disclosed RAG conversation",
     });
   });
 
-  const loginPage = new LoginPage(page);
-  await loginPage.goto();
-  await loginPage.fillForm("test@test.com", "test123");
-  await loginPage.submit();
-  await expect(loginPage.navLogoutBtn).toBeVisible({ timeout: 10_000 });
+  // injectAuthSession in beforeEach already mocks authenticated session.
+  // Navigate directly to /chat — no need to go through the login flow.
   await page.goto("/chat");
 
   await expect(page.getByTestId("chat-corpus-badge")).toHaveText("Public corpus — EUR-Lex");

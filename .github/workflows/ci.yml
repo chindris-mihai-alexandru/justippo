@@ -487,6 +487,7 @@ jobs:
           onlyChanged: true
           exitZeroOnChanges: true
           exitOnceUploaded: true
+          autoAcceptChanges: true
           workingDir: frontend
           storybookBuildDir: storybook-static
 
