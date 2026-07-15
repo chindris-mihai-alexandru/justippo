@@ -3,7 +3,9 @@
 
 from __future__ import annotations
 
+import sys
 import time
+from types import ModuleType
 from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import parse_qs, urlparse
 
@@ -54,6 +56,62 @@ def test_status_is_transparent_noop_when_disabled(
 
     assert response.status_code == 200
     assert response.json() == {"enabled": False, "available": False}
+
+
+@pytest.mark.asyncio
+async def test_production_discovery_prefers_native_workers_fetch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "APP_ENV", "production")
+    native = AsyncMock(return_value=(200, METADATA))
+    fallback = AsyncMock()
+
+    with (
+        patch.object(matrix_auth, "_fetch_metadata_with_workers", native),
+        patch.object(matrix_auth, "_fetch_metadata_with_httpx", fallback),
+    ):
+        metadata = await matrix_auth._discover_metadata()
+
+    assert metadata == METADATA
+    native.assert_awaited_once()
+    fallback.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_production_discovery_falls_back_to_httpx_when_native_unavailable(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "APP_ENV", "production")
+    native = AsyncMock(return_value=None)
+    fallback = AsyncMock(return_value=(200, METADATA))
+
+    with (
+        patch.object(matrix_auth, "_fetch_metadata_with_workers", native),
+        patch.object(matrix_auth, "_fetch_metadata_with_httpx", fallback),
+    ):
+        metadata = await matrix_auth._discover_metadata()
+
+    assert metadata == METADATA
+    fallback.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_native_discovery_log_excludes_exception_message(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    workers_module = ModuleType("workers")
+    workers_module.fetch = AsyncMock(  # type: ignore[attr-defined]
+        side_effect=RuntimeError("sensitive-value")
+    )
+    with (
+        patch.dict(sys.modules, {"workers": workers_module}),
+        caplog.at_level("WARNING"),
+    ):
+        result = await matrix_auth._fetch_metadata_with_workers("https://matrix.example")
+
+    assert result is None
+    assert "RuntimeError" in caplog.text
+    assert "sensitive-value" not in caplog.text
 
 
 def test_login_discovers_endpoints_and_builds_pkce_request(client: TestClient) -> None:

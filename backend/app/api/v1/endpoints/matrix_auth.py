@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import logging
 import secrets
 import time
 from typing import Any, cast
@@ -26,6 +27,7 @@ router = APIRouter(prefix="/matrix")
 
 _SCOPE_API = "urn:matrix:client:api:*"
 _SCOPE_DEVICE_PREFIX = "urn:matrix:client:device:"
+logger = logging.getLogger(__name__)
 
 # Local/test fallback only. Production requires D1 so OAuth state and sessions
 # survive isolate recycling without writing to disk.
@@ -58,20 +60,60 @@ def _pkce_challenge(verifier: str) -> str:
     return base64.urlsafe_b64encode(digest).decode().rstrip("=")
 
 
-async def _discover_metadata() -> dict[str, Any]:
-    url = f"{settings.MATRIX_HOMESERVER_URL.rstrip('/')}/_matrix/client/v1/auth_metadata"
+async def _fetch_metadata_with_workers(url: str) -> tuple[int, dict[str, Any]] | None:
+    """Use the native Workers Fetch API when running inside Pyodide.
+
+    Returning ``None`` means the runtime API is unavailable and lets local
+    development and tests continue through httpx.
+    """
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        from workers import fetch as workers_fetch  # noqa: PLC0415
+    except ImportError:
+        return None
+
+    try:
+        response = await workers_fetch(url, headers={"Accept": "application/json"})
+        status = int(response.status)
+        payload = cast(dict[str, Any], await response.json()) if status == 200 else {}
+        return status, payload
+    except Exception as exc:  # JS FFI exceptions do not inherit from httpx.HTTPError
+        logger.warning(
+            "matrix_oauth_discovery transport=workers_fetch outcome=error error_type=%s",
+            type(exc).__name__,
+        )
+        return None
+
+
+async def _fetch_metadata_with_httpx(url: str) -> tuple[int, dict[str, Any]]:
+    try:
+        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True) as client:
             response = await client.get(url, headers={"Accept": "application/json"})
     except httpx.HTTPError as exc:
+        logger.warning(
+            "matrix_oauth_discovery transport=httpx outcome=error error_type=%s",
+            type(exc).__name__,
+        )
         raise HTTPException(status_code=503, detail="Matrix authentication is unavailable") from exc
+    payload = cast(dict[str, Any], response.json()) if response.status_code == 200 else {}
+    return response.status_code, payload
 
-    if response.status_code == 404:
+
+async def _discover_metadata() -> dict[str, Any]:
+    url = f"{settings.MATRIX_HOMESERVER_URL.rstrip('/')}/_matrix/client/v1/auth_metadata"
+    result = await _fetch_metadata_with_workers(url) if settings.is_production else None
+    if result is None:
+        result = await _fetch_metadata_with_httpx(url)
+    status_code, metadata = result
+
+    if status_code == 404:
+        logger.warning("matrix_oauth_discovery outcome=unsupported status_code=404")
         raise HTTPException(status_code=503, detail="Matrix OAuth is not supported")
-    if response.status_code != 200:
+    if status_code != 200:
+        logger.warning(
+            "matrix_oauth_discovery outcome=unexpected_status status_code=%s", status_code
+        )
         raise HTTPException(status_code=503, detail="Matrix authentication is unavailable")
 
-    metadata = cast(dict[str, Any], response.json())
     required = {
         "authorization_endpoint",
         "token_endpoint",
@@ -81,7 +123,9 @@ async def _discover_metadata() -> dict[str, Any]:
     if not required.issubset(metadata) or "S256" not in metadata.get(
         "code_challenge_methods_supported", []
     ):
+        logger.warning("matrix_oauth_discovery outcome=incomplete_metadata")
         raise HTTPException(status_code=503, detail="Matrix OAuth metadata is incomplete")
+    logger.info("matrix_oauth_discovery outcome=available pkce=S256")
     return metadata
 
 
