@@ -1,7 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { LoginPage } from "../pages/login-page";
+import { injectAuthSession } from "../fixtures/auth";
 
 const SOURCE_URL = "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32004L0038";
+
+test.beforeEach(async ({ page }) => {
+  await injectAuthSession(page);
+});
 
 test("authenticated user can hold a grounded, model-disclosed RAG conversation", async ({
   page,

@@ -1,9 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { mockHealthyApi } from "../fixtures/health-mock";
+import { mockHealthyApi, mockUnauthenticatedSession } from "../fixtures/health-mock";
 
 test.describe("BrowserStack cross-browser smoke", () => {
   test.beforeEach(async ({ page }) => {
     await mockHealthyApi(page);
+    await mockUnauthenticatedSession(page);
   });
 
   test("loads the public landing page", async ({ page }) => {
