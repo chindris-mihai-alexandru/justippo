@@ -1,190 +1,372 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""
-Matrix OAuth Authentication Endpoints
+"""Feature-flagged Matrix OAuth 2.0 Authorization Code + PKCE endpoints.
 
-Responsibilities:
-- OAuth 2.0 PKCE flow for Matrix authentication
-- Token storage and management
-- Session creation and validation
-
-Security:
-- State tokens with short expiration (5 minutes)
-- HTTP-only, Secure, SameSite=Lax cookies
-- CSRF protection via state parameter
+ADR-019 keeps Matrix credentials and OAuth tokens outside browser JavaScript.
+The browser receives only an opaque HttpOnly EvidenceEU session cookie.
 """
 
 from __future__ import annotations
 
+import base64
+import hashlib
 import secrets
 import time
+from typing import Any, cast
+from urllib.parse import urlencode
 
+import httpx
 from fastapi import APIRouter, HTTPException, Request, Response
-from fastapi.security import HTTPBearer
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 from app.core.config import settings
+from app.db.d1_client import D1Client
 
-router = APIRouter(prefix="/auth/matrix", tags=["auth"])
-security = HTTPBearer(auto_error=False)
+router = APIRouter(prefix="/matrix")
 
-# In-memory state store for development (replace with D1 in production)
-_oauth_states: dict[str, dict[str, str | float]] = {}
+_SCOPE_API = "urn:matrix:client:api:*"
+_SCOPE_DEVICE_PREFIX = "urn:matrix:client:device:"
 
-
-class OAuthState(BaseModel):
-    state: str
-    code_verifier: str
-    expires_at: int
-    redirect_uri: str
+# Local/test fallback only. Production requires D1 so OAuth state and sessions
+# survive isolate recycling without writing to disk.
+_oauth_states: dict[str, dict[str, Any]] = {}
+_oauth_sessions: dict[str, dict[str, Any]] = {}
 
 
-class MatrixTokenResponse(BaseModel):
-    access_token: str
-    token_type: str
-    expires_in: int
-    refresh_token: str | None = None
+class MatrixAuthStatus(BaseModel):
+    enabled: bool
+    available: bool
+
+
+class MatrixSessionStatus(BaseModel):
+    authenticated: bool
+    user_id: str | None = None
+    device_id: str | None = None
+
+
+def _require_enabled() -> None:
+    if not settings.ENABLE_MATRIX_AUTH:
+        raise HTTPException(status_code=403, detail="Matrix authentication is disabled")
+
+
+def _state_hash(state: str) -> str:
+    return hashlib.sha256(state.encode()).hexdigest()
+
+
+def _pkce_challenge(verifier: str) -> str:
+    digest = hashlib.sha256(verifier.encode()).digest()
+    return base64.urlsafe_b64encode(digest).decode().rstrip("=")
+
+
+async def _discover_metadata() -> dict[str, Any]:
+    url = f"{settings.MATRIX_HOMESERVER_URL.rstrip('/')}/_matrix/client/v1/auth_metadata"
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.get(url, headers={"Accept": "application/json"})
+    except httpx.HTTPError as exc:
+        raise HTTPException(status_code=503, detail="Matrix authentication is unavailable") from exc
+
+    if response.status_code == 404:
+        raise HTTPException(status_code=503, detail="Matrix OAuth is not supported")
+    if response.status_code != 200:
+        raise HTTPException(status_code=503, detail="Matrix authentication is unavailable")
+
+    metadata = cast(dict[str, Any], response.json())
+    required = {
+        "authorization_endpoint",
+        "token_endpoint",
+        "revocation_endpoint",
+        "registration_endpoint",
+    }
+    if not required.issubset(metadata) or "S256" not in metadata.get(
+        "code_challenge_methods_supported", []
+    ):
+        raise HTTPException(status_code=503, detail="Matrix OAuth metadata is incomplete")
+    return metadata
+
+
+async def _store_state(request: Request, state: str, record: dict[str, Any]) -> None:
+    key = _state_hash(state)
+    db = D1Client.from_scope(request.scope)
+    if db is None:
+        if settings.is_production:
+            raise HTTPException(
+                status_code=503, detail="Authentication session storage unavailable"
+            )
+        _oauth_states[key] = record
+        return
+    ok = await db.execute(
+        """INSERT INTO matrix_oauth_states
+        (state_hash, code_verifier, redirect_uri, device_id, expires_at, created_at)
+        VALUES (?, ?, ?, ?, ?, ?)""",
+        [
+            key,
+            record["code_verifier"],
+            record["redirect_uri"],
+            record["device_id"],
+            record["expires_at"],
+            record["created_at"],
+        ],
+    )
+    if not ok:
+        raise HTTPException(status_code=503, detail="Authentication session storage unavailable")
+
+
+async def _consume_state(request: Request, state: str) -> dict[str, Any] | None:
+    key = _state_hash(state)
+    db = D1Client.from_scope(request.scope)
+    if db is None:
+        record = _oauth_states.pop(key, None)
+    else:
+        record = await db.fetch_one("SELECT * FROM matrix_oauth_states WHERE state_hash = ?", [key])
+        if record is not None:
+            await db.execute("DELETE FROM matrix_oauth_states WHERE state_hash = ?", [key])
+    if record is None or int(record["expires_at"]) < int(time.time()):
+        return None
+    return record
+
+
+async def _store_session(request: Request, session_id: str, record: dict[str, Any]) -> None:
+    # D1 is the server-only session boundary and provides provider-managed
+    # encryption at rest. Matrix tokens are never returned to browser code,
+    # URLs, logs, or telemetry.
+    db = D1Client.from_scope(request.scope)
+    if db is None:
+        if settings.is_production:
+            raise HTTPException(
+                status_code=503, detail="Authentication session storage unavailable"
+            )
+        _oauth_sessions[session_id] = record
+        return
+    ok = await db.execute(
+        """INSERT INTO matrix_oauth_sessions
+        (session_id, matrix_user_id, device_id, access_token, refresh_token,
+         token_type, expires_at, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        [
+            session_id,
+            record["matrix_user_id"],
+            record["device_id"],
+            record["access_token"],
+            record.get("refresh_token"),
+            record["token_type"],
+            record["expires_at"],
+            record["created_at"],
+            record["updated_at"],
+        ],
+    )
+    if not ok:
+        raise HTTPException(status_code=503, detail="Authentication session storage unavailable")
+
+
+async def _get_session(request: Request, session_id: str) -> dict[str, Any] | None:
+    db = D1Client.from_scope(request.scope)
+    if db is None:
+        return _oauth_sessions.get(session_id)
+    return await db.fetch_one(
+        "SELECT * FROM matrix_oauth_sessions WHERE session_id = ?", [session_id]
+    )
+
+
+async def _delete_session(request: Request, session_id: str) -> None:
+    db = D1Client.from_scope(request.scope)
+    if db is None:
+        _oauth_sessions.pop(session_id, None)
+        return
+    await db.execute("DELETE FROM matrix_oauth_sessions WHERE session_id = ?", [session_id])
+
+
+async def _refresh_session(request: Request, record: dict[str, Any]) -> dict[str, Any] | None:
+    refresh_token = record.get("refresh_token")
+    if not refresh_token:
+        return None
+    metadata = await _discover_metadata()
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        response = await client.post(
+            metadata["token_endpoint"],
+            data={
+                "grant_type": "refresh_token",
+                "refresh_token": refresh_token,
+                "client_id": settings.MATRIX_CLIENT_ID,
+            },
+            headers={"Accept": "application/json"},
+        )
+    if response.status_code != 200:
+        return None
+    payload = response.json()
+    now = int(time.time())
+    record.update(
+        access_token=payload["access_token"],
+        refresh_token=payload.get("refresh_token", refresh_token),
+        token_type=payload.get("token_type", "Bearer"),
+        expires_at=now + int(payload.get("expires_in", settings.MATRIX_OAUTH_SESSION_TTL_S)),
+        updated_at=now,
+    )
+    await _delete_session(request, str(record["session_id"]))
+    await _store_session(request, str(record["session_id"]), record)
+    return record
+
+
+def _set_session_cookie(response: Response, session_id: str) -> None:
+    response.set_cookie(
+        key=settings.MATRIX_OAUTH_COOKIE_NAME,
+        value=session_id,
+        max_age=settings.MATRIX_OAUTH_SESSION_TTL_S,
+        httponly=True,
+        secure=settings.is_production,
+        # Production UI and API are on pages.dev and workers.dev respectively,
+        # so credentialed API fetches require an explicitly cross-site cookie.
+        samesite="none" if settings.is_production else "lax",
+        path="/",
+    )
+
+
+@router.get("/status", response_model=MatrixAuthStatus)
+async def auth_status() -> MatrixAuthStatus:
+    if not settings.ENABLE_MATRIX_AUTH:
+        return MatrixAuthStatus(enabled=False, available=False)
+    try:
+        await _discover_metadata()
+    except HTTPException:
+        return MatrixAuthStatus(enabled=True, available=False)
+    return MatrixAuthStatus(enabled=True, available=True)
 
 
 @router.get("/login")
-async def matrix_login(
-    request: Request,
-    redirect_uri: str = "https://evidence-eu-frontend.pages.dev/auth/callback",
-) -> Response:
-    """Initiate Matrix OAuth 2.0 PKCE flow.
-
-    Generates:
-    - state token (CSRF protection)
-    - code_verifier (PKCE)
-    - code_challenge (PKCE)
-
-    Returns 302 redirect to Matrix homeserver authorization endpoint.
-    """
-    if not settings.ENABLE_MATRIX_EXCHANGE:
-        raise HTTPException(
-            status_code=403,
-            detail="Matrix authentication is disabled (Sprint 3 feature)",
-        )
-
-    # Generate PKCE parameters
+async def matrix_login(request: Request) -> RedirectResponse:
+    _require_enabled()
+    if not settings.MATRIX_CLIENT_ID:
+        raise HTTPException(status_code=503, detail="Matrix OAuth client is not configured")
+    metadata = await _discover_metadata()
     state = secrets.token_urlsafe(32)
-    code_verifier = secrets.token_urlsafe(64)
-
-    # Calculate code_challenge (S256)
-    import base64
-    import hashlib
-
-    code_challenge = (
-        base64.urlsafe_b64encode(hashlib.sha256(code_verifier.encode()).digest())
-        .decode()
-        .rstrip("=")
+    verifier = secrets.token_urlsafe(64)
+    device_id = secrets.token_urlsafe(12)
+    now = int(time.time())
+    await _store_state(
+        request,
+        state,
+        {
+            "code_verifier": verifier,
+            "redirect_uri": settings.MATRIX_OAUTH_CALLBACK_URL,
+            "device_id": device_id,
+            "expires_at": now + settings.MATRIX_OAUTH_STATE_TTL_S,
+            "created_at": now,
+        },
     )
-
-    # Store state (5 minute expiration)
-    expires_at = time.time() + 300
-    _oauth_states[state] = {
-        "code_verifier": code_verifier,
-        "expires_at": expires_at,
-        "redirect_uri": redirect_uri,
-    }
-
-    # Build Matrix OAuth URL
-    auth_url = (
-        f"{settings.MATRIX_HOMESERVER_URL}/_matrix/client/v3/login"
-        f"?response_type=code"
-        f"&client_id={settings.MATRIX_CLIENT_ID}"
-        f"&redirect_uri={redirect_uri}"
-        f"&scope=openid+profile"
-        f"&state={state}"
-        f"&code_challenge={code_challenge}"
-        f"&code_challenge_method=S256"
+    query = urlencode(
+        {
+            "response_type": "code",
+            "client_id": settings.MATRIX_CLIENT_ID,
+            "redirect_uri": settings.MATRIX_OAUTH_CALLBACK_URL,
+            "scope": f"{_SCOPE_API} {_SCOPE_DEVICE_PREFIX}{device_id}",
+            "state": state,
+            "response_mode": "query",
+            "code_challenge": _pkce_challenge(verifier),
+            "code_challenge_method": "S256",
+        }
     )
-
-    return Response(
-        status_code=302,
-        headers={"Location": auth_url},
-        content="Redirecting to Matrix authentication...",
-    )
+    return RedirectResponse(f"{metadata['authorization_endpoint']}?{query}", status_code=302)
 
 
 @router.get("/callback")
 async def matrix_callback(
     request: Request,
-    code: str,
-    state: str,
+    code: str | None = None,
+    state: str | None = None,
     error: str | None = None,
-) -> MatrixTokenResponse:
-    """Handle Matrix OAuth callback.
-
-    Exchanges authorization code for access token.
-    Validates state token (CSRF protection).
-    Returns JWT for frontend authentication.
-    """
-    if not settings.ENABLE_MATRIX_EXCHANGE:
-        raise HTTPException(
-            status_code=403,
-            detail="Matrix authentication is disabled",
+) -> RedirectResponse:
+    _require_enabled()
+    if error or not code or not state:
+        raise HTTPException(status_code=400, detail="Matrix authorization was not completed")
+    transaction = await _consume_state(request, state)
+    if transaction is None:
+        raise HTTPException(status_code=400, detail="Invalid or expired state parameter")
+    metadata = await _discover_metadata()
+    async with httpx.AsyncClient(timeout=10.0) as client:
+        token_response = await client.post(
+            metadata["token_endpoint"],
+            data={
+                "grant_type": "authorization_code",
+                "code": code,
+                "redirect_uri": transaction["redirect_uri"],
+                "client_id": settings.MATRIX_CLIENT_ID,
+                "code_verifier": transaction["code_verifier"],
+            },
+            headers={"Accept": "application/json"},
         )
-
-    # Validate state token
-    if state not in _oauth_states:
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid or expired state parameter",
+        if token_response.status_code != 200:
+            raise HTTPException(status_code=401, detail="Matrix token exchange failed")
+        token = token_response.json()
+        whoami_response = await client.get(
+            f"{settings.MATRIX_HOMESERVER_URL.rstrip('/')}/_matrix/client/v3/account/whoami",
+            headers={"Authorization": f"Bearer {token['access_token']}"},
         )
-
-    state_data = _oauth_states.pop(state)
-    if time.time() > float(state_data["expires_at"]):
-        raise HTTPException(
-            status_code=400,
-            detail="State token expired",
-        )
-
-    # Exchange code for token (simplified - actual Matrix OAuth implementation needed)
-    # In production, this would call the Matrix token endpoint with:
-    # - code
-    # - code_verifier
-    # - client_id
-    # - redirect_uri
-
-    # For now, return a mock response (Sprint 2 stub)
-    return MatrixTokenResponse(
-        access_token="sprint-2-demo-token",
-        token_type="Bearer",
-        expires_in=3600,
-        refresh_token=None,
+    if whoami_response.status_code != 200:
+        raise HTTPException(status_code=401, detail="Matrix identity verification failed")
+    identity = whoami_response.json()
+    now = int(time.time())
+    session_id = secrets.token_urlsafe(32)
+    await _store_session(
+        request,
+        session_id,
+        {
+            "session_id": session_id,
+            "matrix_user_id": identity["user_id"],
+            "device_id": identity.get("device_id") or transaction["device_id"],
+            "access_token": token["access_token"],
+            "refresh_token": token.get("refresh_token"),
+            "token_type": token.get("token_type", "Bearer"),
+            "expires_at": now + int(token.get("expires_in", settings.MATRIX_OAUTH_SESSION_TTL_S)),
+            "created_at": now,
+            "updated_at": now,
+        },
     )
+    response = RedirectResponse(settings.MATRIX_OAUTH_POST_LOGIN_URL, status_code=302)
+    _set_session_cookie(response, session_id)
+    return response
 
 
-@router.post("/refresh")
-async def refresh_token(
-    request: Request,
-    refresh_token: str,
-) -> MatrixTokenResponse:
-    """Refresh expired access token.
-
-    Note: Matrix OAuth refresh tokens are optional.
-    Implement if homeserver supports refresh_token grant.
-    """
-    if not settings.ENABLE_MATRIX_EXCHANGE:
-        raise HTTPException(
-            status_code=403,
-            detail="Matrix authentication is disabled",
-        )
-
-    # Stub implementation - actual refresh logic needed
-    raise HTTPException(
-        status_code=501,
-        detail="Token refresh not yet implemented",
+@router.get("/session", response_model=MatrixSessionStatus)
+async def session_status(request: Request) -> MatrixSessionStatus:
+    if not settings.ENABLE_MATRIX_AUTH:
+        return MatrixSessionStatus(authenticated=False)
+    session_id = request.cookies.get(settings.MATRIX_OAUTH_COOKIE_NAME)
+    if not session_id:
+        return MatrixSessionStatus(authenticated=False)
+    record = await _get_session(request, session_id)
+    if record is None:
+        return MatrixSessionStatus(authenticated=False)
+    if int(record["expires_at"]) <= int(time.time()):
+        record = await _refresh_session(request, record)
+        if record is None:
+            await _delete_session(request, session_id)
+            return MatrixSessionStatus(authenticated=False)
+    return MatrixSessionStatus(
+        authenticated=True,
+        user_id=str(record["matrix_user_id"]),
+        device_id=str(record["device_id"]),
     )
 
 
 @router.post("/logout")
-async def logout(
-    request: Request,
-) -> dict[str, str]:
-    """Clear Matrix session.
-
-    Invalidates access token and clears session cookies.
-    """
-    # Stub implementation - actual logout logic needed
-    return {"status": "ok", "message": "Logged out successfully"}
+async def logout(request: Request) -> JSONResponse:
+    _require_enabled()
+    session_id = request.cookies.get(settings.MATRIX_OAUTH_COOKIE_NAME)
+    if session_id:
+        record = await _get_session(request, session_id)
+        if record is not None:
+            try:
+                metadata = await _discover_metadata()
+                async with httpx.AsyncClient(timeout=10.0) as client:
+                    for token in (record.get("refresh_token"), record.get("access_token")):
+                        if token:
+                            await client.post(
+                                metadata["revocation_endpoint"],
+                                data={"token": token, "client_id": settings.MATRIX_CLIENT_ID},
+                            )
+            except (HTTPException, httpx.HTTPError):
+                pass
+        await _delete_session(request, session_id)
+    response = JSONResponse({"status": "ok"})
+    response.delete_cookie(settings.MATRIX_OAUTH_COOKIE_NAME, path="/")
+    return response

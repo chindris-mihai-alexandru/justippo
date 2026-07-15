@@ -1,9 +1,14 @@
 # ADR-018: Matrix Authentication
 
 **Date:** 2026-07-14
-**Status:** Accepted
+**Status:** Superseded by [ADR-019](ADR-019-matrix-oauth-pkce-authentication.md)
 **Decider:** Mihai Chindriș (PO/Dev)
 **Supersedes:** None (complements ADR-003 Matrix protocol for document exchange)
+
+> This decision must not be implemented. It conflates the legacy Matrix login API
+> with the Matrix OAuth 2.0 API, names a non-standard token-validation endpoint,
+> and would expose access tokens to browser JavaScript. ADR-019 replaces it with a
+> discovery-driven OAuth 2.0 Authorization Code + PKCE decision.
 
 ## Context
 

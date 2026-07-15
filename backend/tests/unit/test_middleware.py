@@ -130,6 +130,12 @@ class TestExemptPaths:
             resp = _make_client().get("/api/docs")
         assert resp.status_code == 200
 
+    def test_matrix_oauth_flow_exempt(self) -> None:
+        """OAuth redirects must pass the consent layer without a custom header."""
+        with patch.object(_config_module.settings, "GDPR_CONSENT_REQUIRED", True):
+            resp = _make_client().get("/api/v1/auth/matrix/callback")
+        assert resp.status_code == 404
+
 
 # ---------------------------------------------------------------------------
 # GDPR_CONSENT_REQUIRED=False — gate disabled entirely

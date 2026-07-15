@@ -400,6 +400,38 @@ export type LivenessStatus = {
 };
 
 /**
+ * MatrixAuthStatus
+ */
+export type MatrixAuthStatus = {
+  /**
+   * Enabled
+   */
+  enabled: boolean;
+  /**
+   * Available
+   */
+  available: boolean;
+};
+
+/**
+ * MatrixSessionStatus
+ */
+export type MatrixSessionStatus = {
+  /**
+   * Authenticated
+   */
+  authenticated: boolean;
+  /**
+   * User Id
+   */
+  user_id?: string | null;
+  /**
+   * Device Id
+   */
+  device_id?: string | null;
+};
+
+/**
  * PipelineStatus
  */
 export type PipelineStatus = {
@@ -1201,6 +1233,105 @@ export type GetRoomEventsApiV1ExchangeRoomsRoomIdEventsGetResponses = {
 
 export type GetRoomEventsApiV1ExchangeRoomsRoomIdEventsGetResponse =
   GetRoomEventsApiV1ExchangeRoomsRoomIdEventsGetResponses[keyof GetRoomEventsApiV1ExchangeRoomsRoomIdEventsGetResponses];
+
+export type AuthStatusApiV1AuthMatrixStatusGetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/matrix/status";
+};
+
+export type AuthStatusApiV1AuthMatrixStatusGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: MatrixAuthStatus;
+};
+
+export type AuthStatusApiV1AuthMatrixStatusGetResponse =
+  AuthStatusApiV1AuthMatrixStatusGetResponses[keyof AuthStatusApiV1AuthMatrixStatusGetResponses];
+
+export type MatrixLoginApiV1AuthMatrixLoginGetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/matrix/login";
+};
+
+export type MatrixLoginApiV1AuthMatrixLoginGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MatrixCallbackApiV1AuthMatrixCallbackGetData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Code
+     */
+    code?: string | null;
+    /**
+     * State
+     */
+    state?: string | null;
+    /**
+     * Error
+     */
+    error?: string | null;
+  };
+  url: "/api/v1/auth/matrix/callback";
+};
+
+export type MatrixCallbackApiV1AuthMatrixCallbackGetErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MatrixCallbackApiV1AuthMatrixCallbackGetError =
+  MatrixCallbackApiV1AuthMatrixCallbackGetErrors[keyof MatrixCallbackApiV1AuthMatrixCallbackGetErrors];
+
+export type MatrixCallbackApiV1AuthMatrixCallbackGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SessionStatusApiV1AuthMatrixSessionGetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/matrix/session";
+};
+
+export type SessionStatusApiV1AuthMatrixSessionGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: MatrixSessionStatus;
+};
+
+export type SessionStatusApiV1AuthMatrixSessionGetResponse =
+  SessionStatusApiV1AuthMatrixSessionGetResponses[keyof SessionStatusApiV1AuthMatrixSessionGetResponses];
+
+export type LogoutApiV1AuthMatrixLogoutPostData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/matrix/logout";
+};
+
+export type LogoutApiV1AuthMatrixLogoutPostResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
 
 export type HealthCheckHealthGetData = {
   body?: never;

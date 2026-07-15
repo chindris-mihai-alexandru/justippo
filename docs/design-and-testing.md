@@ -171,7 +171,8 @@ All Architecture Decision Records are maintained in `docs/adr/` and follow the N
 | ADR-015 | Translation Model Replacement   | Accepted    | Apertus 8B replaces m2m100 post-capstone                  |
 | ADR-016 | Hindsight Hosting Strategy      | Accepted    | Managed Cloud (reversible to BYOC / EU self-host)          |
 | ADR-017 | Capstone MVP Operating Envelope | Accepted    | Scope, sprint, and submission constraints                  |
-| ADR-018 | Matrix Authentication           | Accepted    | `matrix.org` homeserver as user store, no separate DB      |
+| ADR-018 | Matrix Authentication           | Superseded  | Replaced by ADR-019; must not be implemented                |
+| ADR-019 | Matrix OAuth 2.0 + PKCE          | Proposed    | Discovery-driven OAuth with backend-managed session        |
 
 ---
 

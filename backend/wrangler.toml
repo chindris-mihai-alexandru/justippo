@@ -11,6 +11,9 @@ CLOUDFLARE_ACCOUNT_ID = "9f26393d5ba4186296b36e2af8714b1c"
 CF_ACCOUNT_ID = "9f26393d5ba4186296b36e2af8714b1c"
 CLOUDFLARE_GATEWAY_ID = "evidence-eu-gateway"
 MATRIX_HOMESERVER_URL = "https://matrix.org"
+MATRIX_OAUTH_CALLBACK_URL = "https://evidence-eu-worker.mc146.workers.dev/api/v1/auth/matrix/callback"
+MATRIX_OAUTH_POST_LOGIN_URL = "https://evidence-eu-frontend.pages.dev/dashboard"
+ENABLE_MATRIX_AUTH = "true"
 HINDSIGHT_API_URL = "https://api.hindsight.vectorize.io"
 # APP_SECRET_KEY is injected as a wrangler secret (not a plain var) via CI.
 
@@ -25,4 +28,3 @@ database_id = "a06f6d9a-280f-45f7-b679-e5dc6c002001"
 # [[services]]
 # binding = "FRONTEND"
 # service = "evidence-eu-frontend"
-

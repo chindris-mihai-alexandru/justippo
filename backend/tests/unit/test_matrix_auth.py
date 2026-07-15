@@ -1,429 +1,229 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Matrix OAuth Authentication Tests."""
+"""ADR-019 Matrix OAuth 2.0 + PKCE endpoint tests."""
+
+from __future__ import annotations
+
+import time
+from unittest.mock import AsyncMock, MagicMock, patch
+from urllib.parse import parse_qs, urlparse
 
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.testclient import TestClient
 
-GDPR_HEADERS = {"X-GDPR-Consent": "test-consent-token"}
+from app.api.v1.endpoints import matrix_auth
+
+METADATA = {
+    "authorization_endpoint": "https://account.example/oauth2/auth",
+    "token_endpoint": "https://account.example/oauth2/token",
+    "revocation_endpoint": "https://account.example/oauth2/revoke",
+    "registration_endpoint": "https://account.example/oauth2/register",
+    "code_challenge_methods_supported": ["S256"],
+}
 
 
 @pytest.fixture(autouse=True)
-def _restore_matrix_flag():
-    """Restore ENABLE_MATRIX_EXCHANGE after each test to prevent cross-module pollution."""
-    import app.core.config as config_mod
-
-    original = config_mod.settings.ENABLE_MATRIX_EXCHANGE
-    yield
-    config_mod.settings.ENABLE_MATRIX_EXCHANGE = original
-
-
-def test_matrix_auth_endpoints_not_registered_when_disabled():
-    """Matrix auth endpoints return 404 when ENABLE_MATRIX_EXCHANGE is False (router not included)."""
-    from app.main import app
-
-    client = TestClient(app, headers=GDPR_HEADERS)
-
-    # Endpoints should not be registered when feature is disabled
-    response = client.get("/api/v1/auth/matrix/login", headers=GDPR_HEADERS)
-    assert response.status_code == 404  # Not found - router not included
-
-    response = client.get(
-        "/api/v1/auth/matrix/callback",
-        params={"code": "test", "state": "test"},
-        headers=GDPR_HEADERS,
+def matrix_settings(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setattr(matrix_auth.settings, "ENABLE_MATRIX_AUTH", True)
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_CLIENT_ID", "client-123")
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_HOMESERVER_URL", "https://matrix.example")
+    monkeypatch.setattr(
+        matrix_auth.settings,
+        "MATRIX_OAUTH_CALLBACK_URL",
+        "https://api.example/api/v1/auth/matrix/callback",
     )
-    assert response.status_code == 404
-
-    response = client.post(
-        "/api/v1/auth/matrix/refresh", json={"refresh_token": "test"}, headers=GDPR_HEADERS
-    )
-    assert response.status_code == 404
-
-    response = client.post("/api/v1/auth/matrix/logout", headers=GDPR_HEADERS)
-    assert response.status_code == 404
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_OAUTH_POST_LOGIN_URL", "https://app.example/")
+    monkeypatch.setattr(matrix_auth.settings, "APP_ENV", "test")
+    matrix_auth._oauth_states.clear()
+    matrix_auth._oauth_sessions.clear()
 
 
-def test_matrix_login_403_when_flag_off(monkeypatch: pytest.MonkeyPatch):
-    """matrix_login returns 403 when ENABLE_MATRIX_EXCHANGE=False inside endpoint."""
-    import app.api.v1.endpoints.matrix_auth as matrix_auth_module
-
-    monkeypatch.setattr(matrix_auth_module.settings, "ENABLE_MATRIX_EXCHANGE", False)
-
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
-
-    test_app = FastAPI()
-    test_app.include_router(matrix_auth_router)
-
-    client = TestClient(test_app, headers=GDPR_HEADERS)
-    response = client.get("/auth/matrix/login", follow_redirects=False)
-    assert response.status_code == 403
-    assert "disabled" in response.json()["detail"].lower()
+@pytest.fixture
+def client() -> TestClient:
+    app = FastAPI()
+    app.include_router(matrix_auth.router, prefix="/auth")
+    return TestClient(app)
 
 
-def test_matrix_callback_403_when_flag_off(monkeypatch: pytest.MonkeyPatch):
-    """matrix_callback returns 403 when ENABLE_MATRIX_EXCHANGE=False inside endpoint."""
-    import app.api.v1.endpoints.matrix_auth as matrix_auth_module
+def test_status_is_transparent_noop_when_disabled(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "ENABLE_MATRIX_AUTH", False)
 
-    monkeypatch.setattr(matrix_auth_module.settings, "ENABLE_MATRIX_EXCHANGE", False)
+    response = client.get("/auth/matrix/status")
 
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
-
-    test_app = FastAPI()
-    test_app.include_router(matrix_auth_router)
-
-    client = TestClient(test_app, headers=GDPR_HEADERS)
-    response = client.get("/auth/matrix/callback", params={"code": "test", "state": "test"})
-    assert response.status_code == 403
-    assert "disabled" in response.json()["detail"].lower()
-
-
-def test_matrix_refresh_403_when_flag_off(monkeypatch: pytest.MonkeyPatch):
-    """refresh_token returns 403 when ENABLE_MATRIX_EXCHANGE=False inside endpoint."""
-    import app.api.v1.endpoints.matrix_auth as matrix_auth_module
-
-    monkeypatch.setattr(matrix_auth_module.settings, "ENABLE_MATRIX_EXCHANGE", False)
-
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
-
-    test_app = FastAPI()
-    test_app.include_router(matrix_auth_router)
-
-    client = TestClient(test_app, headers=GDPR_HEADERS)
-    response = client.post("/auth/matrix/refresh", params={"refresh_token": "test-token"})
-    assert response.status_code == 403
-    assert "disabled" in response.json()["detail"].lower()
-
-
-def test_matrix_refresh_501_when_flag_on(monkeypatch: pytest.MonkeyPatch):
-    """refresh_token returns 501 stub when ENABLE_MATRIX_EXCHANGE=True."""
-    import app.api.v1.endpoints.matrix_auth as matrix_auth_module
-
-    monkeypatch.setattr(matrix_auth_module.settings, "ENABLE_MATRIX_EXCHANGE", True)
-
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
-
-    test_app = FastAPI()
-    test_app.include_router(matrix_auth_router)
-
-    client = TestClient(test_app, headers=GDPR_HEADERS)
-    response = client.post("/auth/matrix/refresh", params={"refresh_token": "test-token"})
-    assert response.status_code == 501
-    assert "not yet implemented" in response.json()["detail"].lower()
-
-
-def test_matrix_oauth_endpoints_direct():
-    """Test OAuth endpoints directly (bypassing feature flag router registration)."""
-    # Import and test the router directly
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
-
-    # Create a test app with just the matrix auth router
-    test_app = FastAPI()
-    test_app.include_router(matrix_auth_router)  # Router already has /auth/matrix prefix
-
-    # Mock settings by patching within the module
-    import app.api.v1.endpoints.matrix_auth as matrix_auth_module
-
-    matrix_auth_module.settings.ENABLE_MATRIX_EXCHANGE = True
-    matrix_auth_module.settings.MATRIX_CLIENT_ID = "test-client-id"
-    matrix_auth_module.settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
-
-    client = TestClient(test_app)
-
-    # Login should redirect to Matrix homeserver
-    response = client.get("/auth/matrix/login", follow_redirects=False)
-    assert response.status_code == 302
-    assert "matrix.org" in response.headers["Location"]
-    assert "state=" in response.headers["Location"]
-    assert "code_challenge=" in response.headers["Location"]
-    assert "code_challenge_method=S256" in response.headers["Location"]
-
-    # Test callback endpoint
-    response = client.get("/auth/matrix/callback", params={"code": "test", "state": "nonexistent"})
-    assert response.status_code == 400
-    assert "Invalid or expired state parameter" in response.json()["detail"]
-
-    # Test logout endpoint
-    response = client.post("/auth/matrix/logout")
     assert response.status_code == 200
-    assert response.json()["status"] == "ok"
+    assert response.json() == {"enabled": False, "available": False}
 
 
-def test_matrix_callback_state_validation():
-    """Test callback endpoint state parameter validation."""
-    import app.api.v1.endpoints.matrix_auth as matrix_auth_module
+def test_login_discovers_endpoints_and_builds_pkce_request(client: TestClient) -> None:
+    with patch.object(matrix_auth, "_discover_metadata", AsyncMock(return_value=METADATA)):
+        response = client.get("/auth/matrix/login", follow_redirects=False)
 
-    matrix_auth_module.settings.ENABLE_MATRIX_EXCHANGE = True
-    matrix_auth_module.settings.MATRIX_CLIENT_ID = "test-client-id"
-    matrix_auth_module.settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
+    assert response.status_code == 302
+    redirect = urlparse(response.headers["location"])
+    query = parse_qs(redirect.query)
+    assert (
+        f"{redirect.scheme}://{redirect.netloc}{redirect.path}"
+        == METADATA["authorization_endpoint"]
+    )
+    assert query["code_challenge_method"] == ["S256"]
+    assert query["response_type"] == ["code"]
+    assert query["redirect_uri"] == [matrix_auth.settings.MATRIX_OAUTH_CALLBACK_URL]
+    assert "urn:matrix:client:api:*" in query["scope"][0]
+    assert "urn:matrix:client:device:" in query["scope"][0]
+    assert len(matrix_auth._oauth_states) == 1
+    stored = next(iter(matrix_auth._oauth_states.values()))
+    assert stored["code_verifier"] not in response.headers["location"]
 
-    from fastapi import FastAPI
 
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
-
-    test_app = FastAPI()
-    test_app.include_router(matrix_auth_router)
-
-    client = TestClient(test_app)
-
-    # Test invalid state
-    response = client.get("/auth/matrix/callback", params={"code": "test", "state": "nonexistent"})
+def test_callback_rejects_missing_or_replayed_state(client: TestClient) -> None:
+    response = client.get("/auth/matrix/callback", params={"code": "code-1", "state": "unknown"})
     assert response.status_code == 400
-    assert "Invalid or expired state parameter" in response.json()["detail"]
+    assert response.json()["detail"] == "Invalid or expired state parameter"
 
-    # Test expired state (manually add expired state)
-    import time
 
-    from app.api.v1.endpoints.matrix_auth import _oauth_states
+def test_callback_exchanges_code_verifies_identity_and_sets_opaque_cookie(
+    client: TestClient,
+) -> None:
+    state = "state-123"
+    matrix_auth._oauth_states[matrix_auth._state_hash(state)] = {
+        "code_verifier": "v" * 64,
+        "redirect_uri": matrix_auth.settings.MATRIX_OAUTH_CALLBACK_URL,
+        "device_id": "DEVICE1234",
+        "expires_at": int(time.time()) + 300,
+        "created_at": int(time.time()),
+    }
+    token_response = MagicMock(status_code=200)
+    token_response.json.return_value = {
+        "access_token": "matrix-access-secret",
+        "refresh_token": "matrix-refresh-secret",
+        "token_type": "Bearer",
+        "expires_in": 3600,
+    }
+    whoami_response = MagicMock(status_code=200)
+    whoami_response.json.return_value = {
+        "user_id": "@alice:matrix.example",
+        "device_id": "DEVICE1234",
+    }
+    http_client = AsyncMock()
+    http_client.__aenter__.return_value = http_client
+    http_client.__aexit__.return_value = None
+    http_client.post.return_value = token_response
+    http_client.get.return_value = whoami_response
 
-    expired_state = "expired-state"
-    _oauth_states[expired_state] = {
-        "code_verifier": "test",
-        "expires_at": int(time.time()) - 10,  # 10 seconds ago
-        "redirect_uri": "https://test.com",
+    with (
+        patch.object(matrix_auth, "_discover_metadata", AsyncMock(return_value=METADATA)),
+        patch("app.api.v1.endpoints.matrix_auth.httpx.AsyncClient", return_value=http_client),
+    ):
+        response = client.get(
+            "/auth/matrix/callback",
+            params={"code": "code-1", "state": state},
+            follow_redirects=False,
+        )
+
+    assert response.status_code == 302
+    assert response.headers["location"] == "https://app.example/"
+    cookie = response.headers["set-cookie"]
+    assert "evidenceeu_session=" in cookie
+    assert "HttpOnly" in cookie
+    assert "SameSite=lax" in cookie
+    assert "matrix-access-secret" not in cookie
+    assert matrix_auth._state_hash(state) not in matrix_auth._oauth_states
+    assert len(matrix_auth._oauth_sessions) == 1
+    token_call = http_client.post.await_args
+    assert token_call.kwargs["data"]["code_verifier"] == "v" * 64
+    assert "Authorization" not in str(token_call.kwargs["data"])
+
+
+def test_production_cookie_is_secure_and_cross_site(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "APP_ENV", "production")
+    response = Response()
+
+    matrix_auth._set_session_cookie(response, "opaque-session")
+
+    cookie = response.headers["set-cookie"]
+    assert "HttpOnly" in cookie
+    assert "Secure" in cookie
+    assert "SameSite=none" in cookie
+
+
+def test_session_returns_only_identity_not_matrix_tokens(client: TestClient) -> None:
+    matrix_auth._oauth_sessions["session-1"] = {
+        "session_id": "session-1",
+        "matrix_user_id": "@alice:matrix.example",
+        "device_id": "DEVICE1234",
+        "access_token": "secret",
+        "refresh_token": "refresh",
+        "expires_at": int(time.time()) + 300,
     }
 
-    response = client.get("/auth/matrix/callback", params={"code": "test", "state": expired_state})
-    assert response.status_code == 400
-    assert "State token expired" in response.json()["detail"]
+    client.cookies.set(matrix_auth.settings.MATRIX_OAUTH_COOKIE_NAME, "session-1")
+    response = client.get("/auth/matrix/session")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "authenticated": True,
+        "user_id": "@alice:matrix.example",
+        "device_id": "DEVICE1234",
+    }
+    assert "secret" not in response.text
 
 
-def test_matrix_callback_error_handling():
-    """Test callback endpoint error parameter handling."""
-    import app.api.v1.endpoints.matrix_auth as matrix_auth_module
+def test_expired_session_without_refresh_token_fails_closed(client: TestClient) -> None:
+    matrix_auth._oauth_sessions["expired"] = {
+        "session_id": "expired",
+        "matrix_user_id": "@alice:matrix.example",
+        "device_id": "DEVICE1234",
+        "access_token": "secret",
+        "refresh_token": None,
+        "expires_at": int(time.time()) - 1,
+    }
 
-    matrix_auth_module.settings.ENABLE_MATRIX_EXCHANGE = True
-    matrix_auth_module.settings.MATRIX_CLIENT_ID = "test-client-id"
-    matrix_auth_module.settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
+    client.cookies.set(matrix_auth.settings.MATRIX_OAUTH_COOKIE_NAME, "expired")
+    response = client.get("/auth/matrix/session")
 
-    from fastapi import FastAPI
-
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
-
-    test_app = FastAPI()
-    test_app.include_router(matrix_auth_router)
-
-    client = TestClient(test_app)
-
-    # Test error response from Matrix
-    response = client.get(
-        "/auth/matrix/callback",
-        params={"error": "access_denied", "error_description": "User denied access"},
-    )
-    # Returns 422 because state parameter is required
-    assert response.status_code == 422
+    assert response.json() == {"authenticated": False, "user_id": None, "device_id": None}
+    assert "expired" not in matrix_auth._oauth_sessions
 
 
-def test_matrix_refresh_token_not_implemented():
-    """Test refresh token endpoint returns 501."""
-    import app.api.v1.endpoints.matrix_auth as matrix_auth_module
+def test_logout_revokes_tokens_deletes_session_and_cookie(client: TestClient) -> None:
+    matrix_auth._oauth_sessions["session-1"] = {
+        "session_id": "session-1",
+        "matrix_user_id": "@alice:matrix.example",
+        "device_id": "DEVICE1234",
+        "access_token": "access",
+        "refresh_token": "refresh",
+        "expires_at": int(time.time()) + 300,
+    }
+    http_client = AsyncMock()
+    http_client.__aenter__.return_value = http_client
+    http_client.__aexit__.return_value = None
 
-    matrix_auth_module.settings.ENABLE_MATRIX_EXCHANGE = True
-    matrix_auth_module.settings.MATRIX_CLIENT_ID = "test-client-id"
-    matrix_auth_module.settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
+    with (
+        patch.object(matrix_auth, "_discover_metadata", AsyncMock(return_value=METADATA)),
+        patch("app.api.v1.endpoints.matrix_auth.httpx.AsyncClient", return_value=http_client),
+    ):
+        client.cookies.set(matrix_auth.settings.MATRIX_OAUTH_COOKIE_NAME, "session-1")
+        response = client.post("/auth/matrix/logout")
 
-    from fastapi import FastAPI
-
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
-
-    test_app = FastAPI()
-    test_app.include_router(matrix_auth_router)
-
-    client = TestClient(test_app)
-
-    # Refresh token endpoint requires refresh_token as query parameter (422 validation error)
-    response = client.post("/auth/matrix/refresh", json={"refresh_token": "test"})
-    assert response.status_code == 422
-    # Error is about missing query parameter, not implementation
-    assert any("required" in str(error) for error in response.json()["detail"])
-
-
-def test_matrix_oauth_state_generation():
-    """Test that OAuth state generation creates proper state tokens."""
-    import app.api.v1.endpoints.matrix_auth as matrix_auth_module
-
-    matrix_auth_module.settings.ENABLE_MATRIX_EXCHANGE = True
-    matrix_auth_module.settings.MATRIX_CLIENT_ID = "test-client-id"
-    matrix_auth_module.settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
-
-    import re
-
-    from fastapi import FastAPI
-
-    from app.api.v1.endpoints.matrix_auth import _oauth_states
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
-
-    test_app = FastAPI()
-    test_app.include_router(matrix_auth_router)
-
-    client = TestClient(test_app)
-
-    # Clear any existing states
-    _oauth_states.clear()
-
-    # Initiate login to generate state
-    response = client.get("/auth/matrix/login", follow_redirects=False)
-
-    # Extract state from redirect URL
-    redirect_url = response.headers["Location"]
-    state_match = re.search(r"state=([^&]+)", redirect_url)
-    assert state_match, "State parameter should be in redirect URL"
-
-    state = state_match.group(1)
-
-    # Verify state was stored
-    assert state in _oauth_states
-    state_data = _oauth_states[state]
-
-    # Verify state data structure
-    assert "code_verifier" in state_data
-    assert "expires_at" in state_data
-    assert "redirect_uri" in state_data
-
-    # Verify code_verifier is proper length
-    assert len(state_data["code_verifier"]) > 60  # Should be 64+ chars
-
-    # Verify expiration is in future (5 minutes)
-    import time
-
-    assert state_data["expires_at"] > time.time()
-    assert state_data["expires_at"] <= time.time() + 310  # ~5 minutes
-
-
-def test_matrix_oauth_pkce_parameters():
-    """Test that PKCE parameters are properly generated."""
-    import app.api.v1.endpoints.matrix_auth as matrix_auth_module
-
-    matrix_auth_module.settings.ENABLE_MATRIX_EXCHANGE = True
-    matrix_auth_module.settings.MATRIX_CLIENT_ID = "test-client-id"
-    matrix_auth_module.settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
-
-    import base64
-    import re
-
-    from fastapi import FastAPI
-
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
-
-    test_app = FastAPI()
-    test_app.include_router(matrix_auth_router)
-
-    client = TestClient(test_app)
-
-    # Initiate login
-    response = client.get("/auth/matrix/login", follow_redirects=False)
-    redirect_url = response.headers["Location"]
-
-    # Extract PKCE parameters
-    code_challenge_match = re.search(r"code_challenge=([^&]+)", redirect_url)
-    code_challenge_method_match = re.search(r"code_challenge_method=([^&]+)", redirect_url)
-
-    assert code_challenge_match, "code_challenge should be in redirect URL"
-    assert code_challenge_method_match, "code_challenge_method should be in redirect URL"
-
-    code_challenge = code_challenge_match.group(1)
-    code_challenge_method = code_challenge_method_match.group(1)
-
-    # Verify S256 method
-    assert code_challenge_method == "S256"
-
-    # Verify code_challenge is proper format (base64url)
-    assert re.match(r"^[A-Za-z0-9\-._~]+$", code_challenge)
-
-    # Verify it's not padded
-    assert not code_challenge.endswith("=")
-
-    # Decode and verify it's proper length (SHA-256 = 32 bytes)
-    # Add padding if needed for decoding
-    padding = "=" * (4 - len(code_challenge) % 4) if len(code_challenge) % 4 else ""
-    decoded = base64.urlsafe_b64decode(code_challenge + padding)
-    assert len(decoded) == 32  # SHA-256 hash length
-
-
-def test_matrix_oauth_imports():
-    """Test that OAuth endpoint imports required modules."""
-    # These imports happen inside the login function
-    import base64
-    import hashlib
-    import secrets
-
-    # Verify they're available
-    assert hasattr(hashlib, "sha256")
-    assert hasattr(base64, "urlsafe_b64encode")
-    assert hasattr(secrets, "token_urlsafe")
-
-    # Test that they work as expected
-    test_data = b"test"
-    hash_result = hashlib.sha256(test_data).digest()
-    assert len(hash_result) == 32
-
-    encoded = base64.urlsafe_b64encode(hash_result)
-    assert isinstance(encoded, bytes)
-
-    state = secrets.token_urlsafe(32)
-    assert len(state) > 30
+    assert response.status_code == 200
+    assert "session-1" not in matrix_auth._oauth_sessions
+    assert http_client.post.await_count == 2
+    assert "Max-Age=0" in response.headers["set-cookie"]
 
 
 @pytest.mark.asyncio
-async def test_matrix_callback_client_id_validation():
-    """Test callback endpoint validates client ID when implemented."""
-    import app.api.v1.endpoints.matrix_auth as matrix_auth_module
+async def test_production_session_storage_requires_d1(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "APP_ENV", "production")
+    request = Request({"type": "http", "headers": []})
 
-    matrix_auth_module.settings.ENABLE_MATRIX_EXCHANGE = True
-    matrix_auth_module.settings.MATRIX_CLIENT_ID = "test-client-id"
-    matrix_auth_module.settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
+    with pytest.raises(HTTPException) as raised:
+        await matrix_auth._store_session(request, "session-1", {})
 
-    from fastapi import FastAPI
-
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
-
-    test_app = FastAPI()
-    test_app.include_router(matrix_auth_router)
-
-    from fastapi.testclient import TestClient
-
-    client = TestClient(test_app)
-
-    # Add a valid state
-    import time
-
-    from app.api.v1.endpoints.matrix_auth import _oauth_states
-
-    state = "test-state"
-    _oauth_states[state] = {
-        "code_verifier": "test-verifier",
-        "expires_at": int(time.time()) + 300,
-        "redirect_uri": "https://test.com",
-    }
-
-    # Callback should work with valid state
-    response = client.get("/auth/matrix/callback", params={"code": "test", "state": state})
-
-    # Currently returns mock response (Sprint 2)
-    assert response.status_code == 200
-    assert "access_token" in response.json()
-
-
-def test_matrix_logout_endpoint():
-    """Test logout endpoint functionality."""
-    import app.api.v1.endpoints.matrix_auth as matrix_auth_module
-
-    matrix_auth_module.settings.ENABLE_MATRIX_EXCHANGE = True
-    matrix_auth_module.settings.MATRIX_CLIENT_ID = "test-client-id"
-    matrix_auth_module.settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
-
-    from fastapi import FastAPI
-
-    from app.api.v1.endpoints.matrix_auth import router as matrix_auth_router
-
-    test_app = FastAPI()
-    test_app.include_router(matrix_auth_router)
-
-    from fastapi.testclient import TestClient
-
-    client = TestClient(test_app)
-
-    # Logout should work
-    response = client.post("/auth/matrix/logout")
-    assert response.status_code == 200
-    assert response.json()["status"] == "ok"
+    assert raised.value.status_code == 503
+    assert "Authentication session storage unavailable" in str(raised.value.detail)

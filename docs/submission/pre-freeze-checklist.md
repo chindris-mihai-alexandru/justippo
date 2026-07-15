@@ -51,7 +51,7 @@ The final pass of this checklist runs the week of July 7–12 before tagging `v1
   - [ ] ADR-015 (Translation model replacement — Apertus 8B replaces m2m100 post-capstone)
   - [ ] ADR-016 (Hindsight hosting strategy — managed Cloud, reversible to BYOC)
   - [ ] ADR-017 (Capstone MVP operating envelope — scope and submission constraints)
-  - [ ] ADR-018 (Matrix authentication — `matrix.org` homeserver as user store)
+  - [ ] ADR-019 (Matrix OAuth 2.0 + PKCE — Product Owner ratification pending)
 - [ ] `docs/security/gdpr-compliance-report.md` exists with **no BLOCKER findings**
 - [ ] `docs/requirements.md` reviewed and merged — closes GitHub issue #40
 - [ ] `docs/design-and-testing.md` complete with traceability matrix appended — closes GitHub issue #27

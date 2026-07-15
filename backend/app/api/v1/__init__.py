@@ -33,9 +33,9 @@ router.include_router(glossary.router, prefix="/glossary", tags=["glossary"])
 # Sprint 3 — Matrix cross-border exchange (gated by require_feature dependency)
 router.include_router(exchange.router, prefix="/exchange", tags=["exchange"])
 
-# Sprint 3 — Matrix OAuth authentication
-if settings.ENABLE_MATRIX_EXCHANGE:
-    router.include_router(matrix_auth.router, prefix="/auth", tags=["auth"])
+# Matrix OAuth authentication. The router stays registered so clients can query
+# its false-by-default status; all state-changing endpoints enforce their own flag.
+router.include_router(matrix_auth.router, prefix="/auth", tags=["auth"])
 
 # Phase 2 — Healthcare endpoints (never enabled during capstone)
 if settings.ENABLE_HEALTHCARE_PHASE2:

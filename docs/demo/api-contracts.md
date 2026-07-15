@@ -323,6 +323,41 @@ request completes.
 Returns 1–100 recent room events; `limit` defaults to 20. Raw document bodies are removed from the
 returned event content.
 
+## Matrix OAuth authentication preview
+
+ADR-019 authentication is independently gated by `ENABLE_MATRIX_AUTH` on the backend and
+`NEXT_PUBLIC_MATRIX_AUTH_PREVIEW_ENABLED` in the frontend build. Both default to `false`; the
+existing login remains active until Product Owner ratification.
+
+### `GET /api/v1/auth/matrix/status`
+
+Returns `{ "enabled": false, "available": false }` while disabled. When enabled, the API discovers
+OAuth metadata from the configured homeserver and reports availability without exposing endpoint
+metadata to the browser.
+
+### `GET /api/v1/auth/matrix/login`
+
+Discovers the authorization endpoint, stores a single-use five-minute state transaction, and
+redirects with Authorization Code + PKCE S256 parameters. The request includes Matrix API and
+device scopes. It never includes the PKCE verifier.
+
+### `GET /api/v1/auth/matrix/callback`
+
+Consumes the state exactly once, exchanges the code at the discovered token endpoint, verifies
+identity through Matrix `/account/whoami`, and redirects with an opaque `HttpOnly`, `SameSite=Lax`
+EvidenceEU session cookie. Matrix tokens are never returned to browser JavaScript. The preview
+fails closed in production until encrypted token persistence is approved and activated.
+
+### `GET /api/v1/auth/matrix/session`
+
+Returns only `authenticated`, `user_id`, and `device_id`. Expired sessions attempt the discovered
+refresh-token grant and fail closed when refresh is unavailable.
+
+### `POST /api/v1/auth/matrix/logout`
+
+Revokes refresh and access tokens through the discovered revocation endpoint, deletes the local
+session, and expires the browser cookie. Revocation failure does not retain the local session.
+
 ## Offline sample-data contract
 
 `frontend/public/demo-fallback.json` is a frontend asset, not a backend endpoint. If all health

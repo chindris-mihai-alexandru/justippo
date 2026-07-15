@@ -16,7 +16,11 @@
           "200": {
             "description": "Successful Response",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/LivenessStatus" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivenessStatus"
+                }
+              }
             }
           }
         }
@@ -32,7 +36,11 @@
           "200": {
             "description": "Successful Response",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/HealthStatus" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthStatus"
+                }
+              }
             }
           }
         }
@@ -48,7 +56,11 @@
           "200": {
             "description": "Successful Response",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/PipelineStatus" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineStatus"
+                }
+              }
             }
           }
         }
@@ -102,13 +114,19 @@
         "responses": {
           "200": {
             "description": "Successful Response",
-            "content": { "application/json": { "schema": {} } }
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -122,21 +140,31 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/SearchRequest" } }
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchRequest"
+              }
+            }
           }
         },
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/SearchResult" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResult"
+                }
+              }
             }
           },
           "422": {
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -177,13 +205,19 @@
         "responses": {
           "200": {
             "description": "Successful Response",
-            "content": { "application/json": { "schema": {} } }
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -198,17 +232,28 @@
         "operationId": "chat_stream_api_v1_chat__post",
         "requestBody": {
           "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/ChatRequest" } }
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
           },
           "required": true
         },
         "responses": {
-          "200": { "description": "Successful Response", "content": { "text/event-stream": {} } },
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "text/event-stream": {}
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -236,7 +281,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/DocumentUploadResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentUploadResponse"
+                }
               }
             }
           },
@@ -244,7 +291,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -262,21 +311,30 @@
             "name": "document_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "title": "Document Id" }
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
-              "application/json": { "schema": { "$ref": "#/components/schemas/DocumentMetadata" } }
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentMetadata"
+                }
+              }
             }
           },
           "422": {
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -294,7 +352,10 @@
             "name": "document_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "title": "Document Id" }
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
           }
         ],
         "responses": {
@@ -302,7 +363,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/DocumentClassification" }
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentClassification"
+                }
               }
             }
           },
@@ -310,7 +373,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -328,13 +393,20 @@
             "name": "document_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "title": "Document Id" }
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
           },
           {
             "name": "language",
             "in": "query",
             "required": false,
-            "schema": { "type": "string", "default": "en", "title": "Language" }
+            "schema": {
+              "type": "string",
+              "default": "en",
+              "title": "Language"
+            }
           }
         ],
         "responses": {
@@ -352,7 +424,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -367,7 +441,11 @@
         "operationId": "translate_document_api_v1_translate__post",
         "requestBody": {
           "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/TranslationRequest" } }
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TranslationRequest"
+              }
+            }
           },
           "required": true
         },
@@ -376,7 +454,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/TranslationResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationResponse"
+                }
               }
             }
           },
@@ -384,7 +464,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -402,7 +484,10 @@
             "name": "job_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "title": "Job Id" }
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
           }
         ],
         "responses": {
@@ -410,7 +495,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/TranslationResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/TranslationResponse"
+                }
               }
             }
           },
@@ -418,7 +505,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -436,7 +525,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/LanguagePairsResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/LanguagePairsResponse"
+                }
               }
             }
           }
@@ -466,7 +557,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "anyOf": [{ "type": "string" }, { "type": "null" }],
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "description": "Optional source language filter (en, de, fr)",
               "title": "Source"
             },
@@ -477,7 +575,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "anyOf": [{ "type": "string" }, { "type": "null" }],
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "description": "Optional target language hint (en, de, fr)",
               "title": "Target"
             },
@@ -488,7 +593,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "anyOf": [{ "type": "string" }, { "type": "null" }],
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "description": "Optional search query",
               "title": "Q"
             },
@@ -514,7 +626,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/GlossaryLookupResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/GlossaryLookupResponse"
+                }
               }
             }
           },
@@ -522,7 +636,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -552,7 +668,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "anyOf": [{ "type": "string" }, { "type": "null" }],
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "description": "Optional source language filter (en, de, fr)",
               "title": "Source"
             },
@@ -563,7 +686,14 @@
             "in": "query",
             "required": false,
             "schema": {
-              "anyOf": [{ "type": "string" }, { "type": "null" }],
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
               "description": "Optional target language hint (en, de, fr)",
               "title": "Target"
             },
@@ -573,7 +703,11 @@
             "name": "q",
             "in": "query",
             "required": true,
-            "schema": { "type": "string", "description": "Search query", "title": "Q" },
+            "schema": {
+              "type": "string",
+              "description": "Search query",
+              "title": "Q"
+            },
             "description": "Search query"
           },
           {
@@ -596,7 +730,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/GlossaryLookupResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/GlossaryLookupResponse"
+                }
               }
             }
           },
@@ -604,7 +740,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -619,7 +757,9 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/GlossaryExtractRequest" }
+              "schema": {
+                "$ref": "#/components/schemas/GlossaryExtractRequest"
+              }
             }
           },
           "required": true
@@ -629,7 +769,9 @@
             "description": "Successful Response",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/GlossaryExtractResponse" }
+                "schema": {
+                  "$ref": "#/components/schemas/GlossaryExtractResponse"
+                }
               }
             }
           },
@@ -637,7 +779,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -677,7 +821,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -692,7 +838,11 @@
         "operationId": "create_room_api_v1_exchange_rooms_post",
         "requestBody": {
           "content": {
-            "application/json": { "schema": { "$ref": "#/components/schemas/RoomCreateRequest" } }
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomCreateRequest"
+              }
+            }
           },
           "required": true
         },
@@ -702,7 +852,9 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": { "type": "string" },
+                  "additionalProperties": {
+                    "type": "string"
+                  },
                   "type": "object",
                   "title": "Response Create Room Api V1 Exchange Rooms Post"
                 }
@@ -713,7 +865,9 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -731,13 +885,20 @@
             "name": "room_id",
             "in": "path",
             "required": true,
-            "schema": { "type": "string", "title": "Room Id" }
+            "schema": {
+              "type": "string",
+              "title": "Room Id"
+            }
           },
           {
             "name": "limit",
             "in": "query",
             "required": false,
-            "schema": { "type": "integer", "default": 20, "title": "Limit" }
+            "schema": {
+              "type": "integer",
+              "default": 20,
+              "title": "Limit"
+            }
           }
         ],
         "responses": {
@@ -747,7 +908,10 @@
               "application/json": {
                 "schema": {
                   "type": "array",
-                  "items": { "type": "object", "additionalProperties": true },
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true
+                  },
                   "title": "Response Get Room Events Api V1 Exchange Rooms  Room Id  Events Get"
                 }
               }
@@ -757,7 +921,158 @@
             "description": "Validation Error",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/HTTPValidationError" }
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/matrix/status": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Auth Status",
+        "operationId": "auth_status_api_v1_auth_matrix_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatrixAuthStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/matrix/login": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Matrix Login",
+        "operationId": "matrix_login_api_v1_auth_matrix_login_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/matrix/callback": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Matrix Callback",
+        "operationId": "matrix_callback_api_v1_auth_matrix_callback_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/matrix/session": {
+      "get": {
+        "tags": ["auth"],
+        "summary": "Session Status",
+        "operationId": "session_status_api_v1_auth_matrix_session_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatrixSessionStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/matrix/logout": {
+      "post": {
+        "tags": ["auth"],
+        "summary": "Logout",
+        "operationId": "logout_api_v1_auth_matrix_logout_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           }
@@ -775,7 +1090,9 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": { "type": "string" },
+                  "additionalProperties": {
+                    "type": "string"
+                  },
                   "type": "object",
                   "title": "Response Health Check Health Get"
                 }
@@ -790,7 +1107,10 @@
     "schemas": {
       "Body_send_document_api_v1_exchange_send_post": {
         "properties": {
-          "room_id": { "type": "string", "title": "Room Id" },
+          "room_id": {
+            "type": "string",
+            "title": "Room Id"
+          },
           "file": {
             "type": "string",
             "contentMediaType": "application/octet-stream",
@@ -821,7 +1141,12 @@
       },
       "ChatRequest": {
         "properties": {
-          "message": { "type": "string", "maxLength": 2000, "minLength": 1, "title": "Message" },
+          "message": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Message"
+          },
           "language": {
             "type": "string",
             "enum": ["en", "de", "fr"],
@@ -829,7 +1154,9 @@
             "default": "en"
           },
           "history": {
-            "items": { "$ref": "#/components/schemas/ChatTurn" },
+            "items": {
+              "$ref": "#/components/schemas/ChatTurn"
+            },
             "type": "array",
             "maxItems": 6,
             "title": "History"
@@ -849,8 +1176,17 @@
       },
       "ChatTurn": {
         "properties": {
-          "role": { "type": "string", "enum": ["user", "assistant"], "title": "Role" },
-          "content": { "type": "string", "maxLength": 2000, "minLength": 1, "title": "Content" }
+          "role": {
+            "type": "string",
+            "enum": ["user", "assistant"],
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Content"
+          }
         },
         "type": "object",
         "required": ["role", "content"],
@@ -859,8 +1195,14 @@
       },
       "ComponentStatus": {
         "properties": {
-          "status": { "type": "string", "title": "Status" },
-          "last_check_ms": { "type": "integer", "title": "Last Check Ms" }
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "last_check_ms": {
+            "type": "integer",
+            "title": "Last Check Ms"
+          }
         },
         "type": "object",
         "required": ["status", "last_check_ms"],
@@ -868,8 +1210,16 @@
       },
       "DocumentClassification": {
         "properties": {
-          "document_type": { "type": "string", "title": "Document Type", "default": "unknown" },
-          "language_code": { "type": "string", "title": "Language Code", "default": "und" },
+          "document_type": {
+            "type": "string",
+            "title": "Document Type",
+            "default": "unknown"
+          },
+          "language_code": {
+            "type": "string",
+            "title": "Language Code",
+            "default": "und"
+          },
           "quality_score": {
             "type": "number",
             "maximum": 1.0,
@@ -878,12 +1228,16 @@
             "default": 0.5
           },
           "geographic_relevance": {
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "type": "array",
             "title": "Geographic Relevance"
           },
           "safety_flags": {
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "type": "array",
             "title": "Safety Flags"
           },
@@ -901,19 +1255,49 @@
       },
       "DocumentMetadata": {
         "properties": {
-          "document_id": { "type": "string", "title": "Document Id" },
-          "filename": { "type": "string", "title": "Filename" },
-          "status": { "type": "string", "title": "Status" },
-          "detected_language": { "type": "string", "title": "Detected Language" },
-          "page_count": { "type": "integer", "title": "Page Count" },
-          "created_at": { "type": "string", "title": "Created At" },
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "detected_language": {
+            "type": "string",
+            "title": "Detected Language"
+          },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
           "translations": {
-            "items": { "additionalProperties": { "type": "string" }, "type": "object" },
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
             "type": "array",
             "title": "Translations"
           },
           "classification": {
-            "anyOf": [{ "$ref": "#/components/schemas/DocumentClassification" }, { "type": "null" }]
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentClassification"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -930,16 +1314,33 @@
       },
       "DocumentUploadResponse": {
         "properties": {
-          "doc_id": { "type": "string", "title": "Doc Id" },
-          "status": { "type": "string", "title": "Status" },
-          "ephemeral": { "type": "boolean", "title": "Ephemeral" },
-          "page_count": { "type": "integer", "title": "Page Count" },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "ephemeral": {
+            "type": "boolean",
+            "title": "Ephemeral"
+          },
+          "page_count": {
+            "type": "integer",
+            "title": "Page Count"
+          },
           "pages": {
-            "items": { "additionalProperties": true, "type": "object" },
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
             "type": "array",
             "title": "Pages"
           },
-          "classification": { "$ref": "#/components/schemas/DocumentClassification" }
+          "classification": {
+            "$ref": "#/components/schemas/DocumentClassification"
+          }
         },
         "type": "object",
         "required": ["doc_id", "status", "ephemeral", "page_count", "pages", "classification"],
@@ -947,10 +1348,30 @@
       },
       "GlossaryExtractRequest": {
         "properties": {
-          "text": { "type": "string", "title": "Text" },
-          "source_lang": { "type": "string", "title": "Source Lang" },
-          "doc_id": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Doc Id" },
-          "persist": { "type": "boolean", "title": "Persist", "default": true }
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "source_lang": {
+            "type": "string",
+            "title": "Source Lang"
+          },
+          "doc_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Id"
+          },
+          "persist": {
+            "type": "boolean",
+            "title": "Persist",
+            "default": true
+          }
         },
         "type": "object",
         "required": ["text", "source_lang"],
@@ -958,11 +1379,22 @@
       },
       "GlossaryExtractResponse": {
         "properties": {
-          "source_lang": { "type": "string", "title": "Source Lang" },
-          "extracted_count": { "type": "integer", "title": "Extracted Count" },
-          "persisted_count": { "type": "integer", "title": "Persisted Count" },
+          "source_lang": {
+            "type": "string",
+            "title": "Source Lang"
+          },
+          "extracted_count": {
+            "type": "integer",
+            "title": "Extracted Count"
+          },
+          "persisted_count": {
+            "type": "integer",
+            "title": "Persisted Count"
+          },
           "terms": {
-            "items": { "$ref": "#/components/schemas/GlossaryExtractedTerm" },
+            "items": {
+              "$ref": "#/components/schemas/GlossaryExtractedTerm"
+            },
             "type": "array",
             "title": "Terms"
           }
@@ -973,15 +1405,38 @@
       },
       "GlossaryExtractedTerm": {
         "properties": {
-          "term_en": { "type": "string", "title": "Term En" },
-          "term_de": { "type": "string", "title": "Term De" },
-          "term_fr": { "type": "string", "title": "Term Fr" },
-          "definition": { "type": "string", "title": "Definition" },
+          "term_en": {
+            "type": "string",
+            "title": "Term En"
+          },
+          "term_de": {
+            "type": "string",
+            "title": "Term De"
+          },
+          "term_fr": {
+            "type": "string",
+            "title": "Term Fr"
+          },
+          "definition": {
+            "type": "string",
+            "title": "Definition"
+          },
           "source_lang": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Source Lang"
           },
-          "confidence": { "type": "number", "title": "Confidence", "default": 1.0 }
+          "confidence": {
+            "type": "number",
+            "title": "Confidence",
+            "default": 1.0
+          }
         },
         "type": "object",
         "required": ["term_en", "term_de", "term_fr", "definition"],
@@ -989,13 +1444,51 @@
       },
       "GlossaryLookupResponse": {
         "properties": {
-          "domain": { "type": "string", "title": "Domain" },
-          "source": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Source" },
-          "target": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Target" },
-          "query": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Query" },
-          "count": { "type": "integer", "title": "Count" },
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "query": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Query"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
           "terms": {
-            "items": { "$ref": "#/components/schemas/GlossaryTermRead" },
+            "items": {
+              "$ref": "#/components/schemas/GlossaryTermRead"
+            },
             "type": "array",
             "title": "Terms"
           }
@@ -1006,21 +1499,59 @@
       },
       "GlossaryTermRead": {
         "properties": {
-          "id": { "type": "string", "title": "Id" },
-          "term_en": { "type": "string", "title": "Term En" },
-          "term_de": { "type": "string", "title": "Term De" },
-          "term_fr": { "type": "string", "title": "Term Fr" },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "term_en": {
+            "type": "string",
+            "title": "Term En"
+          },
+          "term_de": {
+            "type": "string",
+            "title": "Term De"
+          },
+          "term_fr": {
+            "type": "string",
+            "title": "Term Fr"
+          },
           "mistranslations": {
-            "anyOf": [{ "items": { "type": "string" }, "type": "array" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Mistranslations"
           },
-          "definition": { "type": "string", "title": "Definition" },
+          "definition": {
+            "type": "string",
+            "title": "Definition"
+          },
           "source_lang": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Source Lang"
           },
-          "created_at": { "type": "string", "title": "Created At" },
-          "updated_at": { "type": "string", "title": "Updated At" }
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
         },
         "type": "object",
         "required": [
@@ -1038,7 +1569,9 @@
       "HTTPValidationError": {
         "properties": {
           "detail": {
-            "items": { "$ref": "#/components/schemas/ValidationError" },
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
             "type": "array",
             "title": "Detail"
           }
@@ -1048,10 +1581,18 @@
       },
       "HealthStatus": {
         "properties": {
-          "status": { "type": "string", "title": "Status" },
-          "version": { "type": "string", "title": "Version" },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
           "dependencies": {
-            "additionalProperties": { "type": "string" },
+            "additionalProperties": {
+              "type": "string"
+            },
             "type": "object",
             "title": "Dependencies"
           }
@@ -1063,7 +1604,12 @@
       "LanguagePairsResponse": {
         "properties": {
           "pairs": {
-            "items": { "additionalProperties": { "type": "string" }, "type": "object" },
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
             "type": "array",
             "title": "Pairs"
           }
@@ -1074,24 +1620,92 @@
       },
       "LivenessStatus": {
         "properties": {
-          "status": { "type": "string", "title": "Status" },
-          "version": { "type": "string", "title": "Version" },
-          "sprint": { "type": "integer", "title": "Sprint" }
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "sprint": {
+            "type": "integer",
+            "title": "Sprint"
+          }
         },
         "type": "object",
         "required": ["status", "version", "sprint"],
         "title": "LivenessStatus"
       },
+      "MatrixAuthStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          }
+        },
+        "type": "object",
+        "required": ["enabled", "available"],
+        "title": "MatrixAuthStatus"
+      },
+      "MatrixSessionStatus": {
+        "properties": {
+          "authenticated": {
+            "type": "boolean",
+            "title": "Authenticated"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          },
+          "device_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Id"
+          }
+        },
+        "type": "object",
+        "required": ["authenticated"],
+        "title": "MatrixSessionStatus"
+      },
       "PipelineStatus": {
         "properties": {
-          "status": { "type": "string", "title": "Status" },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
           "components": {
-            "additionalProperties": { "$ref": "#/components/schemas/ComponentStatus" },
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ComponentStatus"
+            },
             "type": "object",
             "title": "Components"
           },
-          "version": { "type": "string", "title": "Version" },
-          "environment": { "type": "string", "title": "Environment" }
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          }
         },
         "type": "object",
         "required": ["status", "components", "version", "environment"],
@@ -1100,7 +1714,9 @@
       "RoomCreateRequest": {
         "properties": {
           "participants": {
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "type": "array",
             "title": "Participants"
           }
@@ -1112,15 +1728,28 @@
       },
       "SearchRequest": {
         "properties": {
-          "query": { "type": "string", "title": "Query" },
-          "language": { "type": "string", "title": "Language", "default": "en" },
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language",
+            "default": "en"
+          },
           "document_types": {
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "type": "array",
             "title": "Document Types",
             "default": []
           },
-          "max_results": { "type": "integer", "title": "Max Results", "default": 10 }
+          "max_results": {
+            "type": "integer",
+            "title": "Max Results",
+            "default": 10
+          }
         },
         "type": "object",
         "required": ["query"],
@@ -1128,15 +1757,28 @@
       },
       "SearchResult": {
         "properties": {
-          "answer": { "type": "string", "title": "Answer" },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
           "sources": {
-            "items": { "additionalProperties": { "type": "string" }, "type": "object" },
+            "items": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
             "type": "array",
             "title": "Sources"
           },
-          "query_language": { "type": "string", "title": "Query Language" },
+          "query_language": {
+            "type": "string",
+            "title": "Query Language"
+          },
           "result_languages": {
-            "items": { "type": "string" },
+            "items": {
+              "type": "string"
+            },
             "type": "array",
             "title": "Result Languages"
           }
@@ -1147,7 +1789,10 @@
       },
       "TranslationRequest": {
         "properties": {
-          "document_id": { "type": "string", "title": "Document Id" },
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
           "source_language": {
             "type": "string",
             "title": "Source Language",
@@ -1160,11 +1805,23 @@
             "title": "Target Language",
             "description": "ISO 639-1: en | de | fr"
           },
-          "preserve_layout": { "type": "boolean", "title": "Preserve Layout", "default": true },
+          "preserve_layout": {
+            "type": "boolean",
+            "title": "Preserve Layout",
+            "default": true
+          },
           "pages": {
             "anyOf": [
-              { "items": { "additionalProperties": true, "type": "object" }, "type": "array" },
-              { "type": "null" }
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
             ],
             "title": "Pages",
             "description": "Pre-extracted OCR pages: [{page: int, text: str}]. If omitted, translation runs on empty content (stub mode)."
@@ -1176,17 +1833,43 @@
       },
       "TranslationResponse": {
         "properties": {
-          "job_id": { "type": "string", "title": "Job Id" },
-          "status": { "type": "string", "title": "Status" },
+          "job_id": {
+            "type": "string",
+            "title": "Job Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
           "translated_pages": {
-            "items": { "additionalProperties": true, "type": "object" },
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
             "type": "array",
             "title": "Translated Pages",
             "default": []
           },
-          "error": { "anyOf": [{ "type": "string" }, { "type": "null" }], "title": "Error" },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
           "download_url": {
-            "anyOf": [{ "type": "string" }, { "type": "null" }],
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Download Url"
           }
         },
@@ -1197,14 +1880,34 @@
       "ValidationError": {
         "properties": {
           "loc": {
-            "items": { "anyOf": [{ "type": "string" }, { "type": "integer" }] },
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
             "type": "array",
             "title": "Location"
           },
-          "msg": { "type": "string", "title": "Message" },
-          "type": { "type": "string", "title": "Error Type" },
-          "input": { "title": "Input" },
-          "ctx": { "type": "object", "title": "Context" }
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
         },
         "type": "object",
         "required": ["loc", "msg", "type"],

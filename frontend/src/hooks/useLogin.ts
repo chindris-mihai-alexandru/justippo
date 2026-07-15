@@ -19,6 +19,7 @@ interface UseLoginResult {
   readonly passwordError: string | null;
   readonly formError: string | null;
   readonly isSubmitDisabled: boolean;
+  readonly isMatrixAuthEnabled: boolean;
   readonly setEmail: (value: string) => void;
   readonly setPassword: (value: string) => void;
   readonly toggleShowPassword: () => void;
@@ -37,7 +38,7 @@ export function useLogin({
   onSuccess,
   forcedState,
 }: Readonly<UseLoginOptions> = {}): UseLoginResult {
-  const { loginWithCredentials } = useAuth();
+  const { isMatrixAuthEnabled, loginWithCredentials } = useAuth();
   const [viewState, setViewState] = useState<LoginViewState>("empty");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -80,13 +81,20 @@ export function useLogin({
   }, [password]);
 
   const isSubmitDisabled =
-    !email.trim() ||
-    !password ||
-    !isValidEmail(email) ||
-    Boolean(emailError) ||
-    Boolean(passwordError);
+    !isMatrixAuthEnabled &&
+    (!email.trim() ||
+      !password ||
+      !isValidEmail(email) ||
+      Boolean(emailError) ||
+      Boolean(passwordError));
 
   const submit = useCallback(() => {
+    if (isMatrixAuthEnabled) {
+      setViewState("loading");
+      setFormError(null);
+      loginWithCredentials("", "");
+      return;
+    }
     validateEmailOnBlur();
     validatePasswordOnBlur();
     if (!email.trim() || !password || !isValidEmail(email)) {
@@ -116,6 +124,7 @@ export function useLogin({
   }, [
     email,
     password,
+    isMatrixAuthEnabled,
     loginWithCredentials,
     onSuccess,
     validateEmailOnBlur,
@@ -133,6 +142,7 @@ export function useLogin({
       formError:
         forcedState === "error" ? "Email or password is incorrect. Please try again." : null,
       isSubmitDisabled: forcedState !== "empty",
+      isMatrixAuthEnabled,
       setEmail: () => {},
       setPassword: () => {},
       toggleShowPassword: () => {},
@@ -151,6 +161,7 @@ export function useLogin({
     passwordError,
     formError,
     isSubmitDisabled,
+    isMatrixAuthEnabled,
     setEmail,
     setPassword,
     toggleShowPassword: () => setShowPassword((prev) => !prev),

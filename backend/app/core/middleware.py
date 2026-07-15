@@ -64,6 +64,9 @@ _CONSENT_EXEMPT_PREFIXES: tuple[str, ...] = (
     "/api/docs",  # Swagger UI
     "/api/redoc",  # ReDoc UI
     "/api/openapi.json",  # OpenAPI schema download
+    # OAuth redirects and callbacks cannot attach the application consent
+    # header. Matrix obtains its own explicit authorization at the provider.
+    "/api/v1/auth/matrix",
 )
 
 
@@ -78,7 +81,8 @@ class GDPRConsentMiddleware(BaseHTTPMiddleware):
     absent and ``GDPR_CONSENT_REQUIRED=true`` in settings.
 
     Exempt paths (always pass through without a consent header):
-        /health, /api/v1/health/*, /api/docs, /api/redoc, /api/openapi.json
+        /health, /api/v1/health/*, /api/v1/auth/matrix/*, /api/docs,
+        /api/redoc, /api/openapi.json
 
     Sprint 2+: validate token signature / expiry in addition to presence.
     """

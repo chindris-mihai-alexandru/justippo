@@ -6,6 +6,7 @@ import { useAuthState } from "@/hooks/useAuthState";
 interface AuthContextValue {
   readonly isAuthenticated: boolean;
   readonly isLoading: boolean;
+  readonly isMatrixAuthEnabled: boolean;
   readonly login: () => void;
   readonly loginWithCredentials: (email: string, password: string) => boolean;
   readonly logout: () => void;
@@ -14,6 +15,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue>({
   isAuthenticated: false,
   isLoading: true,
+  isMatrixAuthEnabled: false,
   login: () => {},
   loginWithCredentials: () => false,
   logout: () => {},

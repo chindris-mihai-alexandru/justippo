@@ -8,6 +8,8 @@ import {
 } from "./client";
 import { client } from "./client.gen";
 import type {
+  AuthStatusApiV1AuthMatrixStatusGetData,
+  AuthStatusApiV1AuthMatrixStatusGetResponses,
   ChatStreamApiV1ChatPostData,
   ChatStreamApiV1ChatPostErrors,
   ChatStreamApiV1ChatPostResponses,
@@ -38,9 +40,16 @@ import type {
   HealthCheckHealthGetResponses,
   ListSupportedLanguagesApiV1TranslateLanguagesGetData,
   ListSupportedLanguagesApiV1TranslateLanguagesGetResponses,
+  LogoutApiV1AuthMatrixLogoutPostData,
+  LogoutApiV1AuthMatrixLogoutPostResponses,
   LookupGlossaryApiV1GlossaryGetData,
   LookupGlossaryApiV1GlossaryGetErrors,
   LookupGlossaryApiV1GlossaryGetResponses,
+  MatrixCallbackApiV1AuthMatrixCallbackGetData,
+  MatrixCallbackApiV1AuthMatrixCallbackGetErrors,
+  MatrixCallbackApiV1AuthMatrixCallbackGetResponses,
+  MatrixLoginApiV1AuthMatrixLoginGetData,
+  MatrixLoginApiV1AuthMatrixLoginGetResponses,
   PipelineStatusApiV1HealthPipelineGetData,
   PipelineStatusApiV1HealthPipelineGetResponses,
   ReadinessCheckApiV1HealthReadyGetData,
@@ -60,6 +69,8 @@ import type {
   SendDocumentApiV1ExchangeSendPostData,
   SendDocumentApiV1ExchangeSendPostErrors,
   SendDocumentApiV1ExchangeSendPostResponses,
+  SessionStatusApiV1AuthMatrixSessionGetData,
+  SessionStatusApiV1AuthMatrixSessionGetResponses,
   TranslateDocumentApiV1TranslatePostData,
   TranslateDocumentApiV1TranslatePostErrors,
   TranslateDocumentApiV1TranslatePostResponses,
@@ -519,6 +530,86 @@ export const getRoomEventsApiV1ExchangeRoomsRoomIdEventsGet = <
     ThrowOnError
   >({
     url: "/api/v1/exchange/rooms/{room_id}/events",
+    ...options,
+  });
+};
+
+/**
+ * Auth Status
+ */
+export const authStatusApiV1AuthMatrixStatusGet = <ThrowOnError extends boolean = false>(
+  options?: Options<AuthStatusApiV1AuthMatrixStatusGetData, ThrowOnError>
+) => {
+  return (options?.client ?? client).get<
+    AuthStatusApiV1AuthMatrixStatusGetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/auth/matrix/status",
+    ...options,
+  });
+};
+
+/**
+ * Matrix Login
+ */
+export const matrixLoginApiV1AuthMatrixLoginGet = <ThrowOnError extends boolean = false>(
+  options?: Options<MatrixLoginApiV1AuthMatrixLoginGetData, ThrowOnError>
+) => {
+  return (options?.client ?? client).get<
+    MatrixLoginApiV1AuthMatrixLoginGetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/auth/matrix/login",
+    ...options,
+  });
+};
+
+/**
+ * Matrix Callback
+ */
+export const matrixCallbackApiV1AuthMatrixCallbackGet = <ThrowOnError extends boolean = false>(
+  options?: Options<MatrixCallbackApiV1AuthMatrixCallbackGetData, ThrowOnError>
+) => {
+  return (options?.client ?? client).get<
+    MatrixCallbackApiV1AuthMatrixCallbackGetResponses,
+    MatrixCallbackApiV1AuthMatrixCallbackGetErrors,
+    ThrowOnError
+  >({
+    url: "/api/v1/auth/matrix/callback",
+    ...options,
+  });
+};
+
+/**
+ * Session Status
+ */
+export const sessionStatusApiV1AuthMatrixSessionGet = <ThrowOnError extends boolean = false>(
+  options?: Options<SessionStatusApiV1AuthMatrixSessionGetData, ThrowOnError>
+) => {
+  return (options?.client ?? client).get<
+    SessionStatusApiV1AuthMatrixSessionGetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/auth/matrix/session",
+    ...options,
+  });
+};
+
+/**
+ * Logout
+ */
+export const logoutApiV1AuthMatrixLogoutPost = <ThrowOnError extends boolean = false>(
+  options?: Options<LogoutApiV1AuthMatrixLogoutPostData, ThrowOnError>
+) => {
+  return (options?.client ?? client).post<
+    LogoutApiV1AuthMatrixLogoutPostResponses,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/auth/matrix/logout",
     ...options,
   });
 };

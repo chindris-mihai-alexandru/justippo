@@ -145,6 +145,13 @@ class Settings(BaseSettings):
     MATRIX_CLIENT_ID: str = ""
     MATRIX_CLIENT_SECRET: str = ""
     MATRIX_ROOM_PREFIX: str = "evidence-eu"
+    MATRIX_OAUTH_CALLBACK_URL: str = (
+        "https://evidence-eu-api.mc146.workers.dev/api/v1/auth/matrix/callback"
+    )
+    MATRIX_OAUTH_POST_LOGIN_URL: str = "https://evidence-eu-frontend.pages.dev/dashboard"
+    MATRIX_OAUTH_COOKIE_NAME: str = "evidenceeu_session"
+    MATRIX_OAUTH_STATE_TTL_S: int = Field(default=300, ge=60, le=900)
+    MATRIX_OAUTH_SESSION_TTL_S: int = Field(default=3600, ge=300, le=86400)
 
     # ── Demo ───────────────────────────────────────────────────────────────
     DEMO_MODE: bool = False  # Activates DemoWarmupMiddleware + demo-safe limits
@@ -152,6 +159,7 @@ class Settings(BaseSettings):
 
     # ── Feature Flags ─────────────────────────────────────────────────────
     ENABLE_MATRIX_EXCHANGE: bool = False  # Sprint 3
+    ENABLE_MATRIX_AUTH: bool = False
     ENABLE_HEALTHCARE_PHASE2: bool = False  # Phase 2 — never true in capstone
     ENABLE_FHIR_PARSING: bool = False  # Phase 2
 
