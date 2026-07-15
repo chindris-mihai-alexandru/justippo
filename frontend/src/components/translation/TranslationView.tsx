@@ -20,6 +20,7 @@ export function TranslationView({ className = "", forcedState }: Readonly<Transl
       targetLang={viewer.targetLang}
       languageOptions={viewer.languageOptions}
       sourcePages={viewer.sourcePages}
+      sourceSections={viewer.sourceSections}
       result={viewer.result}
       isTruncated={viewer.isTruncated}
       error={viewer.error}

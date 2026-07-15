@@ -23,7 +23,19 @@ def test_translate_document_wires_glossary_repo() -> None:
         source_language="de",
         target_language="en",
         status="done",
-        translated_pages=[{"page": 1, "text": "residence permit"}],
+        translated_pages=[
+            {
+                "page": 1,
+                "text": "residence permit",
+                "sections": [
+                    {
+                        "index": 0,
+                        "source_text": "Aufenthaltstitel",
+                        "translated_text": "residence permit",
+                    }
+                ],
+            }
+        ],
     )
     mock_svc = MagicMock()
     mock_svc.translate = AsyncMock(return_value=job)
@@ -42,6 +54,11 @@ def test_translate_document_wires_glossary_repo() -> None:
     assert response.status_code == 200
     payload = response.json()
     assert payload["translated_pages"][0]["text"] == "residence permit"
+    assert payload["translated_pages"][0]["sections"][0] == {
+        "index": 0,
+        "source_text": "Aufenthaltstitel",
+        "translated_text": "residence permit",
+    }
     _, kwargs = mock_svc.translate.await_args
     assert kwargs["document_id"] == "550e8400-e29b-41d4-a716-446655440000"
     assert kwargs["source_language"] == "de"

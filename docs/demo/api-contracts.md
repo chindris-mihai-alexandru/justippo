@@ -147,13 +147,25 @@ Successful response:
   "translated_pages": [
     {
       "page": 1,
-      "text": "Die Aufenthaltserlaubnis ist fünf Jahre gültig."
+      "text": "Die Aufenthaltserlaubnis ist fünf Jahre gültig.",
+      "sections": [
+        {
+          "index": 0,
+          "source_text": "The residence permit is valid for five years.",
+          "translated_text": "Die Aufenthaltserlaubnis ist fünf Jahre gültig."
+        }
+      ]
     }
   ],
   "error": null,
   "download_url": null
 }
 ```
+
+Each OCR page is split at paragraph or sentence boundaries and translated as bounded sections. The
+`sections` array preserves source-to-target alignment for readable rendering. The page-level `text`
+field remains the ordered section translations joined together, preserving compatibility with
+existing clients and stored jobs that do not contain `sections`.
 
 Related endpoints:
 

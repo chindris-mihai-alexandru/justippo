@@ -8,6 +8,11 @@ import {
 } from "./client";
 import { client } from "./client.gen";
 import type {
+  AuthStatusApiV1AuthMatrixStatusGetData,
+  AuthStatusApiV1AuthMatrixStatusGetResponses,
+  ChatStreamApiV1ChatPostData,
+  ChatStreamApiV1ChatPostErrors,
+  ChatStreamApiV1ChatPostResponses,
   CreateRoomApiV1ExchangeRoomsPostData,
   CreateRoomApiV1ExchangeRoomsPostErrors,
   CreateRoomApiV1ExchangeRoomsPostResponses,
@@ -35,9 +40,16 @@ import type {
   HealthCheckHealthGetResponses,
   ListSupportedLanguagesApiV1TranslateLanguagesGetData,
   ListSupportedLanguagesApiV1TranslateLanguagesGetResponses,
+  LogoutApiV1AuthMatrixLogoutPostData,
+  LogoutApiV1AuthMatrixLogoutPostResponses,
   LookupGlossaryApiV1GlossaryGetData,
   LookupGlossaryApiV1GlossaryGetErrors,
   LookupGlossaryApiV1GlossaryGetResponses,
+  MatrixCallbackApiV1AuthMatrixCallbackGetData,
+  MatrixCallbackApiV1AuthMatrixCallbackGetErrors,
+  MatrixCallbackApiV1AuthMatrixCallbackGetResponses,
+  MatrixLoginApiV1AuthMatrixLoginGetData,
+  MatrixLoginApiV1AuthMatrixLoginGetResponses,
   PipelineStatusApiV1HealthPipelineGetData,
   PipelineStatusApiV1HealthPipelineGetResponses,
   ReadinessCheckApiV1HealthReadyGetData,
@@ -57,6 +69,8 @@ import type {
   SendDocumentApiV1ExchangeSendPostData,
   SendDocumentApiV1ExchangeSendPostErrors,
   SendDocumentApiV1ExchangeSendPostResponses,
+  SessionStatusApiV1AuthMatrixSessionGetData,
+  SessionStatusApiV1AuthMatrixSessionGetResponses,
   TranslateDocumentApiV1TranslatePostData,
   TranslateDocumentApiV1TranslatePostErrors,
   TranslateDocumentApiV1TranslatePostResponses,
@@ -84,6 +98,7 @@ export type Options<
 
 /**
  * Health Check
+ *
  * Liveness probe — returns 200 if the app is running.
  */
 export const healthCheckApiV1HealthGet = <ThrowOnError extends boolean = false>(
@@ -99,6 +114,7 @@ export const healthCheckApiV1HealthGet = <ThrowOnError extends boolean = false>(
 
 /**
  * Readiness Check
+ *
  * Readiness probe — checks all downstream dependencies.
  * Returns 200 only if vector DB, LLM gateway, and database are reachable.
  */
@@ -117,6 +133,7 @@ export const readinessCheckApiV1HealthReadyGet = <ThrowOnError extends boolean =
 
 /**
  * Pipeline Status
+ *
  * Pipeline health — lightweight ping of each demo component.
  *
  * Used by the demo dry-run to confirm the full pipeline is live
@@ -138,14 +155,17 @@ export const pipelineStatusApiV1HealthPipelineGet = <ThrowOnError extends boolea
 
 /**
  * Search Stream
+ *
  * SSE streaming search — yields typed events as results arrive from HindsightRAGService.
  *
- * Uses httpx-based fallback when hindsight-client is not installed (Pyodide/Workers).
+ * Uses the httpx-based Hindsight REST client (Pyodide/Workers-safe).
  * Delegates to HindsightRAGService.query() for 4-way hybrid search (dense + BM25 +
  * semantic reranking + graph).
  *
  * Event types:
- * result  — one RAG chunk: {"id", "text", "type", "chunk_id", "entities", "rank"}
+ * result  — one RAG chunk with selected provenance fields:
+ * {"id", "text", "type", "chunk_id", "entities", "rank",
+ * "document_id", "source_url", "source_title", "source_language"}
  * error   — upstream failure: {"message": "<str>"}
  * done    — end-of-stream sentinel: "[DONE]"
  */
@@ -164,6 +184,7 @@ export const searchStreamApiV1SearchGet = <ThrowOnError extends boolean = false>
 
 /**
  * Search Documents
+ *
  * Non-streaming document search. Returns answer + citations.
  *
  * Delegates to the same RAG pipeline as the streaming endpoint
@@ -188,8 +209,9 @@ export const searchDocumentsApiV1SearchPost = <ThrowOnError extends boolean = fa
 
 /**
  * Search Documents Stream
+ *
  * Legacy SSE streaming search endpoint — kept for backward compatibility.
- * Delegates to the same SSE generator as GET / (DRY).
+ * Prefer GET / with q= param for new clients.
  */
 export const searchDocumentsStreamApiV1SearchStreamGet = <ThrowOnError extends boolean = false>(
   options: Options<SearchDocumentsStreamApiV1SearchStreamGetData, ThrowOnError>
@@ -205,14 +227,37 @@ export const searchDocumentsStreamApiV1SearchStreamGet = <ThrowOnError extends b
 };
 
 /**
+ * Chat Stream
+ *
+ * Stream grounded results, runtime model metadata, answer chunks, and `done`.
+ */
+export const chatStreamApiV1ChatPost = <ThrowOnError extends boolean = false>(
+  options: Options<ChatStreamApiV1ChatPostData, ThrowOnError>
+) => {
+  return (options.client ?? client).sse.post<
+    ChatStreamApiV1ChatPostResponses,
+    ChatStreamApiV1ChatPostErrors,
+    ThrowOnError
+  >({
+    url: "/api/v1/chat/",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+};
+
+/**
  * Upload Document
+ *
  * Accept a document upload, run OCR extraction, and return structured page results.
  *
  * - Validates content type; rejects anything other than PDF/DOCX/PNG with HTTP 422.
  * - Reads the file entirely into memory; no disk writes occur (EPHEMERAL guarantee).
  * - Passes bytes to OCRService (Mistral OCR primary, Tesseract fallback).
  * - Returns per-page OCR text and confidence scores.
- * - target_lang is accepted for downstream translation (wired to TranslationService in Sprint 3).
+ * - target_lang is accepted for downstream translation by TranslationService.
  */
 export const uploadDocumentApiV1DocumentsPost = <ThrowOnError extends boolean = false>(
   options: Options<UploadDocumentApiV1DocumentsPostData, ThrowOnError>
@@ -234,6 +279,7 @@ export const uploadDocumentApiV1DocumentsPost = <ThrowOnError extends boolean = 
 
 /**
  * Get Document
+ *
  * Retrieve metadata and processing status for an uploaded document.
  */
 export const getDocumentApiV1DocumentsDocumentIdGet = <ThrowOnError extends boolean = false>(
@@ -251,9 +297,10 @@ export const getDocumentApiV1DocumentsDocumentIdGet = <ThrowOnError extends bool
 
 /**
  * Get Document Classification
+ *
  * Retrieve classification metadata for an uploaded document.
  *
- * Sprint 3 dev implementation uses an in-memory metadata seam until D1-backed
+ * The current implementation uses an in-memory metadata seam until D1-backed
  * document persistence lands. Missing IDs return 404 rather than fabricating data.
  */
 export const getDocumentClassificationApiV1DocumentsDocumentIdClassificationGet = <
@@ -276,6 +323,7 @@ export const getDocumentClassificationApiV1DocumentsDocumentIdClassificationGet 
 
 /**
  * Download Translated Document
+ *
  * Download the layout-preserved translated version of a document.
  */
 export const downloadTranslatedDocumentApiV1DocumentsDocumentIdDownloadGet = <
@@ -295,6 +343,7 @@ export const downloadTranslatedDocumentApiV1DocumentsDocumentIdDownloadGet = <
 
 /**
  * Translate Document
+ *
  * Translate a document's extracted text to the target language.
  *
  * Uses Cloudflare Workers AI @cf/meta/m2m100-1.2b (EN/DE/FR).
@@ -319,6 +368,7 @@ export const translateDocumentApiV1TranslatePost = <ThrowOnError extends boolean
 
 /**
  * Get Translation Status
+ *
  * Poll translation job status by job_id.
  */
 export const getTranslationStatusApiV1TranslateStatusJobIdGet = <
@@ -338,6 +388,7 @@ export const getTranslationStatusApiV1TranslateStatusJobIdGet = <
 
 /**
  * List Supported Languages
+ *
  * Return all supported source→target language pairs.
  */
 export const listSupportedLanguagesApiV1TranslateLanguagesGet = <
@@ -409,6 +460,7 @@ export const extractGlossaryTermsApiV1GlossaryExtractPost = <ThrowOnError extend
 
 /**
  * Send Document
+ *
  * Send a document to a Matrix room.
  *
  * Validates feature flag (403 if off). Uploads file to Matrix homeserver
@@ -437,6 +489,7 @@ export const sendDocumentApiV1ExchangeSendPost = <ThrowOnError extends boolean =
 
 /**
  * Create Room
+ *
  * Create a secure Matrix room and invite participants.
  *
  * Validates all participant IDs as Matrix user IDs (@user:domain.tld).
@@ -461,6 +514,7 @@ export const createRoomApiV1ExchangeRoomsPost = <ThrowOnError extends boolean = 
 
 /**
  * Get Room Events
+ *
  * Retrieve recent events from a Matrix room.
  *
  * Strips any content.body fields containing raw document bytes.
@@ -481,7 +535,88 @@ export const getRoomEventsApiV1ExchangeRoomsRoomIdEventsGet = <
 };
 
 /**
+ * Auth Status
+ */
+export const authStatusApiV1AuthMatrixStatusGet = <ThrowOnError extends boolean = false>(
+  options?: Options<AuthStatusApiV1AuthMatrixStatusGetData, ThrowOnError>
+) => {
+  return (options?.client ?? client).get<
+    AuthStatusApiV1AuthMatrixStatusGetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/auth/matrix/status",
+    ...options,
+  });
+};
+
+/**
+ * Matrix Login
+ */
+export const matrixLoginApiV1AuthMatrixLoginGet = <ThrowOnError extends boolean = false>(
+  options?: Options<MatrixLoginApiV1AuthMatrixLoginGetData, ThrowOnError>
+) => {
+  return (options?.client ?? client).get<
+    MatrixLoginApiV1AuthMatrixLoginGetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/auth/matrix/login",
+    ...options,
+  });
+};
+
+/**
+ * Matrix Callback
+ */
+export const matrixCallbackApiV1AuthMatrixCallbackGet = <ThrowOnError extends boolean = false>(
+  options?: Options<MatrixCallbackApiV1AuthMatrixCallbackGetData, ThrowOnError>
+) => {
+  return (options?.client ?? client).get<
+    MatrixCallbackApiV1AuthMatrixCallbackGetResponses,
+    MatrixCallbackApiV1AuthMatrixCallbackGetErrors,
+    ThrowOnError
+  >({
+    url: "/api/v1/auth/matrix/callback",
+    ...options,
+  });
+};
+
+/**
+ * Session Status
+ */
+export const sessionStatusApiV1AuthMatrixSessionGet = <ThrowOnError extends boolean = false>(
+  options?: Options<SessionStatusApiV1AuthMatrixSessionGetData, ThrowOnError>
+) => {
+  return (options?.client ?? client).get<
+    SessionStatusApiV1AuthMatrixSessionGetResponses,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/auth/matrix/session",
+    ...options,
+  });
+};
+
+/**
+ * Logout
+ */
+export const logoutApiV1AuthMatrixLogoutPost = <ThrowOnError extends boolean = false>(
+  options?: Options<LogoutApiV1AuthMatrixLogoutPostData, ThrowOnError>
+) => {
+  return (options?.client ?? client).post<
+    LogoutApiV1AuthMatrixLogoutPostResponses,
+    unknown,
+    ThrowOnError
+  >({
+    url: "/api/v1/auth/matrix/logout",
+    ...options,
+  });
+};
+
+/**
  * Health Check
+ *
  * Basic liveness probe — returns 200 if the app is running.
  */
 export const healthCheckHealthGet = <ThrowOnError extends boolean = false>(

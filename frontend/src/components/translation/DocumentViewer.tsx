@@ -13,6 +13,12 @@ interface SourcePage {
   readonly text: string;
 }
 
+interface SourceSection {
+  readonly page: number;
+  readonly index: number;
+  readonly text: string;
+}
+
 interface LanguageOption {
   readonly code: string;
   readonly label: string;
@@ -26,6 +32,7 @@ interface DocumentViewerProps {
   readonly targetLang: string;
   readonly languageOptions: readonly LanguageOption[];
   readonly sourcePages: readonly SourcePage[];
+  readonly sourceSections: readonly SourceSection[];
   readonly result: TranslateResponse | null;
   readonly isTruncated: boolean;
   readonly error: string | null;
@@ -42,6 +49,7 @@ export function DocumentViewer({
   targetLang,
   languageOptions,
   sourcePages,
+  sourceSections,
   result,
   isTruncated,
   error,
@@ -80,19 +88,18 @@ export function DocumentViewer({
   if (viewState === "loading") {
     return (
       <div className={`${styles.container} ${className}`} data-testid="viewer-panels">
-        <div className={styles.toolbar}>
-          <Skeleton height="1.25rem" width="160px" />
-          <Skeleton height="2rem" width="120px" borderRadius="var(--stitch-radius-xl)" />
-        </div>
+        {renderToolbar()}
         <div className={styles.sideBySide} role="status" aria-label="Translating document">
-          {[1, 2].map((page) => (
-            <div key={page} className={styles.pageRow}>
-              <div className={styles.panel}>
-                <Skeleton height="1rem" width="80px" borderRadius="var(--stitch-radius-sm)" />
-                <SkeletonText lines={3} lastLineWidth="70%" />
+          {sourceSections.map((section) => (
+            <div key={`${section.page}-${section.index}`} className={styles.pageRow}>
+              <div className={styles.panel} data-testid="viewer-panel-original">
+                <Badge variant="info">
+                  Page {section.page}, section {section.index + 1} — {getLanguageLabel(sourceLang)}
+                </Badge>
+                <p className={styles.pageText}>{section.text}</p>
               </div>
-              <div className={styles.panel}>
-                <Skeleton height="1rem" width="100px" borderRadius="var(--stitch-radius-sm)" />
+              <div className={styles.panel} aria-label="Translation pending">
+                <Skeleton height="1rem" width="140px" borderRadius="var(--stitch-radius-sm)" />
                 <SkeletonText lines={3} lastLineWidth="55%" />
               </div>
             </div>
@@ -130,32 +137,51 @@ export function DocumentViewer({
         )}
 
         <div className={styles.sideBySide} data-testid="viewer-panels-content">
-          {result.translated_pages.map((page) => (
-            <div key={page.page} className={styles.pageRow}>
-              <div className={styles.panel} data-testid="viewer-panel-original">
-                <Badge variant="info">
-                  Page {page.page} — {getLanguageLabel(sourceLang)}
-                </Badge>
-                <p
-                  className={styles.pageText}
-                  data-testid={`viewer-panel-original-text-${page.page}`}
+          {result.translated_pages.flatMap((page) => {
+            const sections =
+              page.sections && page.sections.length > 0
+                ? page.sections
+                : [
+                    {
+                      index: 0,
+                      source_text:
+                        sourcePages.find((sourcePage) => sourcePage.page === page.page)?.text ||
+                        "Source text not available",
+                      translated_text: page.text,
+                    },
+                  ];
+
+            return sections.map((section) => (
+              <div key={`${page.page}-${section.index}`} className={styles.pageRow}>
+                <div className={styles.panel} data-testid="viewer-panel-original">
+                  <Badge variant="info">
+                    Page {page.page}, section {section.index + 1} — {getLanguageLabel(sourceLang)}
+                  </Badge>
+                  <p
+                    className={styles.pageText}
+                    data-testid={`viewer-panel-original-text-${page.page}-${section.index}`}
+                  >
+                    {section.source_text}
+                  </p>
+                </div>
+                <div
+                  className={styles.panel}
+                  lang={targetLang}
+                  data-testid="viewer-panel-translated"
                 >
-                  {sourcePages[page.page - 1]?.text || "Source text not available"}
-                </p>
+                  <Badge variant="success">
+                    Page {page.page}, section {section.index + 1} — {getLanguageLabel(targetLang)}
+                  </Badge>
+                  <p
+                    className={styles.pageText}
+                    data-testid={`viewer-panel-translated-text-${page.page}-${section.index}`}
+                  >
+                    {stripTruncationMarker(section.translated_text)}
+                  </p>
+                </div>
               </div>
-              <div className={styles.panel} lang={targetLang} data-testid="viewer-panel-translated">
-                <Badge variant="success">
-                  Page {page.page} — {getLanguageLabel(targetLang)}
-                </Badge>
-                <p
-                  className={styles.pageText}
-                  data-testid={`viewer-panel-translated-text-${page.page}`}
-                >
-                  {stripTruncationMarker(page.text)}
-                </p>
-              </div>
-            </div>
-          ))}
+            ));
+          })}
         </div>
       </div>
     );

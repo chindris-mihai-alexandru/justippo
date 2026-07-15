@@ -72,6 +72,13 @@ export type OCRPage = PageResult;
 export interface TranslatedPage {
   readonly page: number;
   readonly text: string;
+  readonly sections?: readonly TranslationSection[];
+}
+
+export interface TranslationSection {
+  readonly index: number;
+  readonly source_text: string;
+  readonly translated_text: string;
 }
 
 export type UploadResponse = Omit<DocumentUploadResponse, "pages"> & {

@@ -25,6 +25,7 @@ Engine roadmap (see ADR-008 Addendum 2026-06-04):
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import uuid
@@ -57,6 +58,74 @@ _SUPPORTED_PAIRS: list[dict[str, str]] = [
     for tgt in _SUPPORTED_LANGUAGES
     if src != tgt
 ]
+
+_TRANSLATION_SECTION_MAX_CHARS = 800
+_TRANSLATION_CONCURRENCY = 4
+
+
+def _split_translation_sections(
+    text: str,
+    *,
+    max_chars: int = _TRANSLATION_SECTION_MAX_CHARS,
+) -> list[str]:
+    """Split OCR text into stable, readable translation units.
+
+    Blank lines remain the primary section boundary. Oversized paragraphs are
+    split at sentence and then word boundaries so compact translation models
+    never receive a full OCR page as one sequence.
+    """
+    normalized = str(text).replace("\r\n", "\n").replace("\r", "\n").strip()
+    if not normalized:
+        return []
+
+    paragraphs: list[str] = []
+    for block in re.split(r"\n\s*\n+", normalized):
+        lines = [line.strip() for line in block.splitlines() if line.strip()]
+        if not lines:
+            continue
+        if len(lines) > 1 and all(line.startswith("|") and line.endswith("|") for line in lines):
+            # Preserve tabular structure and source/target row alignment. Sending
+            # a whole table as prose encourages compact models to reorder cells.
+            paragraphs.extend(lines)
+        else:
+            paragraphs.append(" ".join(lines))
+    sections: list[str] = []
+    for paragraph in paragraphs:
+        if len(paragraph) <= max_chars:
+            sections.append(paragraph)
+            continue
+
+        sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", paragraph) if part.strip()]
+        current = ""
+        for sentence in sentences:
+            if len(sentence) > max_chars:
+                if current:
+                    sections.append(current)
+                    current = ""
+                words = sentence.split()
+                word_chunk = ""
+                for word in words:
+                    candidate = f"{word_chunk} {word}".strip()
+                    if word_chunk and len(candidate) > max_chars:
+                        sections.append(word_chunk)
+                        word_chunk = word
+                    else:
+                        word_chunk = candidate
+                if word_chunk:
+                    sections.append(word_chunk)
+                continue
+
+            candidate = f"{current} {sentence}".strip()
+            if current and len(candidate) > max_chars:
+                sections.append(current)
+                current = sentence
+            else:
+                current = candidate
+        if current:
+            sections.append(current)
+
+    return sections
+
 
 # ---------------------------------------------------------------------------
 # In-memory job store (Sprint 2 — replaced by D1 in Sprint 3)
@@ -195,31 +264,54 @@ class TranslationService:
         translated: list[dict[str, object]] = []
 
         try:
-            active_repo = glossary_repo or self._glossary_repo
+            page_specs: list[tuple[object, list[str]]] = []
             for page in pages:
                 page_num = page.get("page", 0)
                 text = str(page.get("text", "")).strip()
-                if not text:
-                    translated.append({"page": page_num, "text": ""})
-                    continue
+                page_specs.append((page_num, _split_translation_sections(text)))
 
-                enriched_text = await self._inject_glossary_hints(
-                    text=text,
-                    source_lang=source_language,
-                    target_lang=target_language,
-                    glossary_repo=active_repo,
-                )
+            semaphore = asyncio.Semaphore(_TRANSLATION_CONCURRENCY)
 
-                translated_text = await self._call_m2m100(
-                    text=enriched_text,
-                    source_lang=source_language,
-                    target_lang=target_language,
+            async def translate_section(source_text: str) -> str:
+                async with semaphore:
+                    return await self._call_m2m100(
+                        text=source_text,
+                        source_lang=source_language,
+                        target_lang=target_language,
+                    )
+
+            source_sections = [section for _, sections in page_specs for section in sections]
+            translated_sections = await asyncio.gather(
+                *(translate_section(section) for section in source_sections)
+            )
+
+            cursor = 0
+            for page_num, sections in page_specs:
+                section_rows: list[dict[str, object]] = []
+                for index, source_text in enumerate(sections):
+                    translated_text = translated_sections[cursor]
+                    cursor += 1
+                    section_rows.append(
+                        {
+                            "index": index,
+                            "source_text": source_text,
+                            "translated_text": translated_text,
+                        }
+                    )
+                translated.append(
+                    {
+                        "page": page_num,
+                        "text": "\n\n".join(
+                            str(section["translated_text"]) for section in section_rows
+                        ),
+                        "sections": section_rows,
+                    }
                 )
-                translated.append({"page": page_num, "text": translated_text})
                 logger.info(
-                    "Translated page %s of document %s (%s→%s)",
+                    "Translated page %s of document %s in %s sections (%s→%s)",
                     page_num,
                     document_id,
+                    len(section_rows),
                     source_language,
                     target_language,
                 )
@@ -266,61 +358,6 @@ class TranslationService:
             target_lang=target_lang,
         )
 
-    async def _inject_glossary_hints(
-        self,
-        text: str,
-        source_lang: str,
-        target_lang: str,
-        glossary_repo: Any | None,
-    ) -> str:
-        """Augment source text with glossary hints for the translation model.
-
-        This is a best-effort optimization: if no repository is available or
-        the lookup fails, the original text is returned unchanged.
-        """
-        if glossary_repo is None:
-            return text
-
-        try:
-            effective_source = source_lang if source_lang != "auto" else "en"
-            if (
-                effective_source not in _SUPPORTED_LANGUAGES
-                or target_lang not in _SUPPORTED_LANGUAGES
-            ):
-                return text
-
-            tokens = {token.lower() for token in re.findall(r"\b\w{3,}\b", text, re.UNICODE)}
-            if not tokens:
-                return text
-
-            hints: list[str] = []
-            seen_pairs: set[str] = set()
-            for token in tokens:
-                matches = await glossary_repo.search_terms(token, lang=effective_source)
-                for term in matches:
-                    source_term = str(getattr(term, f"term_{effective_source}", "") or "").strip()
-                    target_term = str(getattr(term, f"term_{target_lang}", "") or "").strip()
-                    if not source_term or not target_term:
-                        continue
-                    pair = f"{source_term} -> {target_term}"
-                    if pair in seen_pairs:
-                        continue
-                    seen_pairs.add(pair)
-                    hints.append(pair)
-                    if len(hints) >= 10:
-                        break
-                if len(hints) >= 10:
-                    break
-
-            if not hints:
-                return text
-
-            glossary_context = " ; ".join(hints)
-            return f"{text}\n\n[glossary: {glossary_context}]"
-        except Exception as exc:  # noqa: BLE001
-            logger.warning("Glossary hint injection skipped: %s", exc)
-            return text
-
     # ------------------------------------------------------------------
     # Glossary enforcement (post-editing replacement)
     # ------------------------------------------------------------------
@@ -351,11 +388,50 @@ class TranslationService:
         target_field = f"term_{target_lang}"
         source_field = f"term_{source_lang}"
 
+        def enforce_text(source_text: str, translated_text: str, terms: list[Any]) -> str:
+            for term in terms:
+                source_term = getattr(term, source_field, "")
+                target_term = getattr(term, target_field, "")
+                if not source_term or not target_term:
+                    continue
+                if not _term_appears(source_term, source_text):
+                    continue
+                if _term_appears(target_term, translated_text):
+                    continue
+
+                replaced = False
+                for mistranslation in parse_mistranslations(term):
+                    if not mistranslation:
+                        continue
+                    updated_text = _replace_term(translated_text, mistranslation, target_term)
+                    if updated_text != translated_text:
+                        logger.info(
+                            "Glossary enforcement: replaced mistranslation '%s' with '%s' (%s->%s)",
+                            mistranslation,
+                            target_term,
+                            source_lang,
+                            target_lang,
+                        )
+                        translated_text = updated_text
+                        replaced = True
+                        break
+
+                if not replaced:
+                    updated_text = _replace_term(translated_text, source_term, target_term)
+                    if updated_text != translated_text:
+                        logger.info(
+                            "Glossary enforcement: replaced '%s' with '%s' (%s->%s)",
+                            source_term,
+                            target_term,
+                            source_lang,
+                            target_lang,
+                        )
+                        translated_text = updated_text
+            return translated_text
+
         enforced_pages: list[dict[str, object]] = []
         for in_page, trans_page in zip(input_pages, translated_pages, strict=False):
             in_text = str(in_page.get("text", ""))
-            trans_text = str(trans_page.get("text", ""))
-
             if not in_text.strip():
                 enforced_pages.append(trans_page)
                 continue
@@ -369,52 +445,42 @@ class TranslationService:
                 enforced_pages.append(trans_page)
                 continue
 
-            for term in terms:
-                source_term = getattr(term, source_field, "")
-                target_term = getattr(term, target_field, "")
-                if not source_term or not target_term:
-                    continue
-
-                # Only enforce if the source term actually appears in the input.
-                if not _term_appears(source_term, in_text):
-                    continue
-
-                # If the target term is already present, no replacement needed.
-                if _term_appears(target_term, trans_text):
-                    continue
-
-                # Prefer replacing known mistranslations when available.
-                replaced = False
-                for mistranslation in parse_mistranslations(term):
-                    if not mistranslation:
+            raw_sections = trans_page.get("sections")
+            if isinstance(raw_sections, list):
+                enforced_sections: list[dict[str, object]] = []
+                for raw_section in raw_sections:
+                    if not isinstance(raw_section, dict):
                         continue
-                    translated_text = _replace_term(trans_text, mistranslation, target_term)
-                    if translated_text != trans_text:
-                        logger.info(
-                            "Glossary enforcement: replaced mistranslation '%s' with '%s' (%s->%s)",
-                            mistranslation,
-                            target_term,
-                            source_lang,
-                            target_lang,
-                        )
-                        trans_text = translated_text
-                        replaced = True
-                        break
+                    section_source = str(raw_section.get("source_text", ""))
+                    section_translation = enforce_text(
+                        section_source,
+                        str(raw_section.get("translated_text", "")),
+                        terms,
+                    )
+                    enforced_sections.append(
+                        {
+                            "index": raw_section.get("index", len(enforced_sections)),
+                            "source_text": section_source,
+                            "translated_text": section_translation,
+                        }
+                    )
+                enforced_pages.append(
+                    {
+                        "page": trans_page.get("page"),
+                        "text": "\n\n".join(
+                            str(section["translated_text"]) for section in enforced_sections
+                        ),
+                        "sections": enforced_sections,
+                    }
+                )
+                continue
 
-                if not replaced:
-                    # Fallback: replace the source term if it leaked into the target text.
-                    translated_text = _replace_term(trans_text, source_term, target_term)
-                    if translated_text != trans_text:
-                        logger.info(
-                            "Glossary enforcement: replaced '%s' with '%s' (%s->%s)",
-                            source_term,
-                            target_term,
-                            source_lang,
-                            target_lang,
-                        )
-                        trans_text = translated_text
-
-            enforced_pages.append({"page": trans_page.get("page"), "text": trans_text})
+            enforced_pages.append(
+                {
+                    "page": trans_page.get("page"),
+                    "text": enforce_text(in_text, str(trans_page.get("text", "")), terms),
+                }
+            )
 
         return enforced_pages
 

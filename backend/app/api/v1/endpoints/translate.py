@@ -53,12 +53,28 @@ class TranslationRequest(BaseModel):
         return v
 
 
+class TranslationSection(BaseModel):
+    index: int
+    source_text: str
+    translated_text: str
+
+
+class TranslatedPage(BaseModel):
+    page: int
+    text: str
+    sections: list[TranslationSection] = Field(default_factory=list)
+
+
 class TranslationResponse(BaseModel):
     job_id: str
     status: str  # queued | processing | done | failed
-    translated_pages: list[dict[str, Any]] = []
+    translated_pages: list[TranslatedPage] = Field(default_factory=list)
     error: str | None = None
     download_url: str | None = None  # Sprint 3: R2 signed URL
+
+
+def _validated_pages(pages: list[dict[str, object]]) -> list[TranslatedPage]:
+    return [TranslatedPage.model_validate(page) for page in pages]
 
 
 class LanguagePairsResponse(BaseModel):
@@ -87,7 +103,7 @@ async def translate_document(
     return TranslationResponse(
         job_id=job.job_id,
         status=job.status,
-        translated_pages=job.translated_pages,
+        translated_pages=_validated_pages(job.translated_pages),
         error=job.error,
     )
 
@@ -101,7 +117,7 @@ async def get_translation_status(job_id: str) -> TranslationResponse:
     return TranslationResponse(
         job_id=job.job_id,
         status=job.status,
-        translated_pages=job.translated_pages,
+        translated_pages=_validated_pages(job.translated_pages),
         error=job.error,
     )
 

@@ -24,14 +24,56 @@ export type BodySendDocumentApiV1ExchangeSendPost = {
 export type BodyUploadDocumentApiV1DocumentsPost = {
   /**
    * File
+   *
    * Document to process (PDF, DOCX, PNG)
    */
   file: string;
   /**
    * Target Lang
+   *
    * Target translation language (ISO 639-1)
    */
   target_lang: string;
+};
+
+/**
+ * ChatRequest
+ *
+ * A stateless chat request; conversation history is never persisted.
+ */
+export type ChatRequest = {
+  /**
+   * Message
+   */
+  message: string;
+  /**
+   * Language
+   */
+  language?: "en" | "de" | "fr";
+  /**
+   * History
+   */
+  history?: Array<ChatTurn>;
+  /**
+   * Top K
+   */
+  top_k?: number;
+};
+
+/**
+ * ChatTurn
+ *
+ * A bounded prior turn supplied from browser memory.
+ */
+export type ChatTurn = {
+  /**
+   * Role
+   */
+  role: "user" | "assistant";
+  /**
+   * Content
+   */
+  content: string;
 };
 
 /**
@@ -50,6 +92,7 @@ export type ComponentStatus = {
 
 /**
  * DocumentClassification
+ *
  * EvidenceEU subset of propella-1 annotations used by upload/RAG metadata.
  */
 export type DocumentClassification = {
@@ -251,6 +294,7 @@ export type GlossaryLookupResponse = {
 
 /**
  * GlossaryTermRead
+ *
  * Response model returned by GET /glossary endpoints.
  *
  * Mirrors GlossaryTermRecord but excludes internal fields (source_doc_id,
@@ -356,6 +400,42 @@ export type LivenessStatus = {
 };
 
 /**
+ * MatrixAuthStatus
+ */
+export type MatrixAuthStatus = {
+  /**
+   * Enabled
+   */
+  enabled: boolean;
+  /**
+   * Available
+   */
+  available: boolean;
+  /**
+   * Reason
+   */
+  reason?: "transport_error" | "unsupported" | "unexpected_status" | "incomplete_metadata" | null;
+};
+
+/**
+ * MatrixSessionStatus
+ */
+export type MatrixSessionStatus = {
+  /**
+   * Authenticated
+   */
+  authenticated: boolean;
+  /**
+   * User Id
+   */
+  user_id?: string | null;
+  /**
+   * Device Id
+   */
+  device_id?: string | null;
+};
+
+/**
  * PipelineStatus
  */
 export type PipelineStatus = {
@@ -381,6 +461,7 @@ export type PipelineStatus = {
 
 /**
  * RoomCreateRequest
+ *
  * Request body for creating a Matrix exchange room.
  */
 export type RoomCreateRequest = {
@@ -437,6 +518,24 @@ export type SearchResult = {
 };
 
 /**
+ * TranslatedPage
+ */
+export type TranslatedPage = {
+  /**
+   * Page
+   */
+  page: number;
+  /**
+   * Text
+   */
+  text: string;
+  /**
+   * Sections
+   */
+  sections?: Array<TranslationSection>;
+};
+
+/**
  * TranslationRequest
  */
 export type TranslationRequest = {
@@ -446,11 +545,13 @@ export type TranslationRequest = {
   document_id: string;
   /**
    * Source Language
+   *
    * ISO 639-1 or 'auto'
    */
   source_language?: string;
   /**
    * Target Language
+   *
    * ISO 639-1: en | de | fr
    */
   target_language: "en" | "de" | "fr";
@@ -460,6 +561,7 @@ export type TranslationRequest = {
   preserve_layout?: boolean;
   /**
    * Pages
+   *
    * Pre-extracted OCR pages: [{page: int, text: str}]. If omitted, translation runs on empty content (stub mode).
    */
   pages?: Array<{
@@ -482,9 +584,7 @@ export type TranslationResponse = {
   /**
    * Translated Pages
    */
-  translated_pages?: Array<{
-    [key: string]: unknown;
-  }>;
+  translated_pages?: Array<TranslatedPage>;
   /**
    * Error
    */
@@ -493,6 +593,24 @@ export type TranslationResponse = {
    * Download Url
    */
   download_url?: string | null;
+};
+
+/**
+ * TranslationSection
+ */
+export type TranslationSection = {
+  /**
+   * Index
+   */
+  index: number;
+  /**
+   * Source Text
+   */
+  source_text: string;
+  /**
+   * Translated Text
+   */
+  translated_text: string;
 };
 
 /**
@@ -580,16 +698,19 @@ export type SearchStreamApiV1SearchGetData = {
   query: {
     /**
      * Q
+     *
      * Natural-language query in any supported EU language
      */
     q: string;
     /**
      * Top K
+     *
      * Maximum number of results to return
      */
     top_k?: number;
     /**
      * Language
+     *
      * Query language (ISO 639-1: en, de, fr)
      */
     language?: string;
@@ -647,11 +768,13 @@ export type SearchDocumentsStreamApiV1SearchStreamGetData = {
   query: {
     /**
      * Query
+     *
      * Natural language search query
      */
     query: string;
     /**
      * Language
+     *
      * Query language (ISO 639-1)
      */
     language?: string;
@@ -670,6 +793,30 @@ export type SearchDocumentsStreamApiV1SearchStreamGetError =
   SearchDocumentsStreamApiV1SearchStreamGetErrors[keyof SearchDocumentsStreamApiV1SearchStreamGetErrors];
 
 export type SearchDocumentsStreamApiV1SearchStreamGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type ChatStreamApiV1ChatPostData = {
+  body: ChatRequest;
+  path?: never;
+  query?: never;
+  url: "/api/v1/chat/";
+};
+
+export type ChatStreamApiV1ChatPostErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type ChatStreamApiV1ChatPostError =
+  ChatStreamApiV1ChatPostErrors[keyof ChatStreamApiV1ChatPostErrors];
+
+export type ChatStreamApiV1ChatPostResponses = {
   /**
    * Successful Response
    */
@@ -797,6 +944,7 @@ export type DownloadTranslatedDocumentApiV1DocumentsDocumentIdDownloadGetError =
 export type DownloadTranslatedDocumentApiV1DocumentsDocumentIdDownloadGetResponses = {
   /**
    * Response Download Translated Document Api V1 Documents  Document Id  Download Get
+   *
    * Successful Response
    */
   200: unknown;
@@ -884,26 +1032,31 @@ export type LookupGlossaryApiV1GlossaryGetData = {
   query?: {
     /**
      * Domain
+     *
      * Glossary domain; only 'legal' is supported in MVP
      */
     domain?: string;
     /**
      * Source
+     *
      * Optional source language filter (en, de, fr)
      */
     source?: string | null;
     /**
      * Target
+     *
      * Optional target language hint (en, de, fr)
      */
     target?: string | null;
     /**
      * Q
+     *
      * Optional search query
      */
     q?: string | null;
     /**
      * Limit
+     *
      * Maximum number of terms to return
      */
     limit?: number;
@@ -937,26 +1090,31 @@ export type SearchGlossaryApiV1GlossarySearchGetData = {
   query: {
     /**
      * Domain
+     *
      * Glossary domain; only 'legal' is supported in MVP
      */
     domain?: string;
     /**
      * Source
+     *
      * Optional source language filter (en, de, fr)
      */
     source?: string | null;
     /**
      * Target
+     *
      * Optional target language hint (en, de, fr)
      */
     target?: string | null;
     /**
      * Q
+     *
      * Search query
      */
     q: string;
     /**
      * Limit
+     *
      * Maximum number of terms to return
      */
     limit?: number;
@@ -1031,6 +1189,7 @@ export type SendDocumentApiV1ExchangeSendPostError =
 export type SendDocumentApiV1ExchangeSendPostResponses = {
   /**
    * Response Send Document Api V1 Exchange Send Post
+   *
    * Successful Response
    */
   200: {
@@ -1061,6 +1220,7 @@ export type CreateRoomApiV1ExchangeRoomsPostError =
 export type CreateRoomApiV1ExchangeRoomsPostResponses = {
   /**
    * Response Create Room Api V1 Exchange Rooms Post
+   *
    * Successful Response
    */
   200: {
@@ -1101,6 +1261,7 @@ export type GetRoomEventsApiV1ExchangeRoomsRoomIdEventsGetError =
 export type GetRoomEventsApiV1ExchangeRoomsRoomIdEventsGetResponses = {
   /**
    * Response Get Room Events Api V1 Exchange Rooms  Room Id  Events Get
+   *
    * Successful Response
    */
   200: Array<{
@@ -1110,6 +1271,105 @@ export type GetRoomEventsApiV1ExchangeRoomsRoomIdEventsGetResponses = {
 
 export type GetRoomEventsApiV1ExchangeRoomsRoomIdEventsGetResponse =
   GetRoomEventsApiV1ExchangeRoomsRoomIdEventsGetResponses[keyof GetRoomEventsApiV1ExchangeRoomsRoomIdEventsGetResponses];
+
+export type AuthStatusApiV1AuthMatrixStatusGetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/matrix/status";
+};
+
+export type AuthStatusApiV1AuthMatrixStatusGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: MatrixAuthStatus;
+};
+
+export type AuthStatusApiV1AuthMatrixStatusGetResponse =
+  AuthStatusApiV1AuthMatrixStatusGetResponses[keyof AuthStatusApiV1AuthMatrixStatusGetResponses];
+
+export type MatrixLoginApiV1AuthMatrixLoginGetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/matrix/login";
+};
+
+export type MatrixLoginApiV1AuthMatrixLoginGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type MatrixCallbackApiV1AuthMatrixCallbackGetData = {
+  body?: never;
+  path?: never;
+  query?: {
+    /**
+     * Code
+     */
+    code?: string | null;
+    /**
+     * State
+     */
+    state?: string | null;
+    /**
+     * Error
+     */
+    error?: string | null;
+  };
+  url: "/api/v1/auth/matrix/callback";
+};
+
+export type MatrixCallbackApiV1AuthMatrixCallbackGetErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type MatrixCallbackApiV1AuthMatrixCallbackGetError =
+  MatrixCallbackApiV1AuthMatrixCallbackGetErrors[keyof MatrixCallbackApiV1AuthMatrixCallbackGetErrors];
+
+export type MatrixCallbackApiV1AuthMatrixCallbackGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
+
+export type SessionStatusApiV1AuthMatrixSessionGetData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/matrix/session";
+};
+
+export type SessionStatusApiV1AuthMatrixSessionGetResponses = {
+  /**
+   * Successful Response
+   */
+  200: MatrixSessionStatus;
+};
+
+export type SessionStatusApiV1AuthMatrixSessionGetResponse =
+  SessionStatusApiV1AuthMatrixSessionGetResponses[keyof SessionStatusApiV1AuthMatrixSessionGetResponses];
+
+export type LogoutApiV1AuthMatrixLogoutPostData = {
+  body?: never;
+  path?: never;
+  query?: never;
+  url: "/api/v1/auth/matrix/logout";
+};
+
+export type LogoutApiV1AuthMatrixLogoutPostResponses = {
+  /**
+   * Successful Response
+   */
+  200: unknown;
+};
 
 export type HealthCheckHealthGetData = {
   body?: never;
@@ -1121,6 +1381,7 @@ export type HealthCheckHealthGetData = {
 export type HealthCheckHealthGetResponses = {
   /**
    * Response Health Check Health Get
+   *
    * Successful Response
    */
   200: {
