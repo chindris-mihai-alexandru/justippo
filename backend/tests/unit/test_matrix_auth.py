@@ -217,7 +217,9 @@ def test_callback_rejects_missing_or_replayed_state(client: TestClient) -> None:
     # This prevents "Authorization grant already used" errors when the
     # browser sends concurrent requests to the callback URL.
     response = client.get(
-        "/auth/matrix/callback", params={"code": "code-1", "state": "unknown"}, follow_redirects=False
+        "/auth/matrix/callback",
+        params={"code": "code-1", "state": "unknown"},
+        follow_redirects=False,
     )
     assert response.status_code == 302
     assert response.headers["location"] == matrix_auth.settings.MATRIX_OAUTH_POST_LOGIN_URL
