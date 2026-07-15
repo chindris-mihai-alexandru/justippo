@@ -298,13 +298,9 @@ async def _consume_state(request: Request, state: str) -> dict[str, Any] | None:
         # SELECT then DELETE — the race window is acceptable because the
         # callback now redirects to dashboard instead of erroring when
         # state is already consumed.
-        record = await db.fetch_one(
-            "SELECT * FROM matrix_oauth_states WHERE state_hash = ?", [key]
-        )
+        record = await db.fetch_one("SELECT * FROM matrix_oauth_states WHERE state_hash = ?", [key])
         if record is not None:
-            await db.execute(
-                "DELETE FROM matrix_oauth_states WHERE state_hash = ?", [key]
-            )
+            await db.execute("DELETE FROM matrix_oauth_states WHERE state_hash = ?", [key])
     if record is None or int(record["expires_at"]) < int(time.time()):
         return None
     return record
