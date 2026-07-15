@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export type OnboardingViewState = "loading" | "success" | "error" | "empty";
 
@@ -35,6 +35,19 @@ export function useOnboarding({
   const [language, setLanguage] = useState<OnboardingLanguage | null>(null);
   const [useCase, setUseCase] = useState<OnboardingUseCase | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const completeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      if (completeTimerRef.current) {
+        clearTimeout(completeTimerRef.current);
+        completeTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const goNext = useCallback(() => {
     if (step === 1 && !language) {
@@ -65,7 +78,12 @@ export function useOnboarding({
       return;
     }
     setViewState("loading");
-    window.setTimeout(() => {
+    if (completeTimerRef.current) {
+      clearTimeout(completeTimerRef.current);
+    }
+    completeTimerRef.current = setTimeout(() => {
+      completeTimerRef.current = null;
+      if (!mountedRef.current) return;
       setViewState("success");
       onComplete?.();
     }, 500);
