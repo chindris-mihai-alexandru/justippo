@@ -712,12 +712,14 @@ jobs:
           LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY || '' }}
 
       - name: Download frontend artifact
+        if: needs.frontend.result == 'success'
         uses: actions/download-artifact@v8
         with:
           name: frontend-pages-${{ github.sha }}
           path: frontend/out
 
       - name: Deploy frontend to Cloudflare Pages
+        if: needs.frontend.result == 'success'
         working-directory: frontend
         run: npx wrangler pages deploy out --project-name evidence-eu-frontend --branch main
         env:
