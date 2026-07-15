@@ -128,6 +128,17 @@ export default Sentry.withSentry(
         }
         const responseHeaders = new Headers(response.headers);
         responseHeaders.set("X-Request-ID", requestId);
+
+        // Cloudflare Workers' Headers constructor drops Set-Cookie headers
+        // when copying from a service binding response. Use getSetCookie()
+        // to extract them and append manually — without this, the session
+        // cookie set by the Matrix OAuth callback is lost at the proxy,
+        // and the browser never receives it (causing the login redirect loop).
+        const setCookies = response.headers.getSetCookie?.() ?? [];
+        for (const cookie of setCookies) {
+          responseHeaders.append("Set-Cookie", cookie);
+        }
+
         console.log(
           JSON.stringify({
             event: "proxy_upstream_response",
