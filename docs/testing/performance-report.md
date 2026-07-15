@@ -1,8 +1,25 @@
 # Performance Test Report — `/api/v1/search/` SSE Endpoint
 
-**Latest load run:** 2026-07-13
+**Latest load run:** 2026-07-15
 
-**Target:** `https://evidence-eu-worker.mc146.workers.dev`
+**Target:** `https://evidence-eu-api.mc146.workers.dev` (self-hosted Hindsight on Modal)
+
+## 8. Self-hosted Hindsight (Modal) — 2026-07-15
+
+Hindsight Cloud was replaced with a self-hosted Modal deployment to eliminate rate-limit failures. Test uses the POST `/api/v1/search/` JSON endpoint (non-streaming).
+
+| Run | Completed | Failures | Search p50 | Search p95 | Search p99 | Requirement | Status |
+|-----|----------:|---------:|-----------:|-----------:|-----------:|-------------|--------|
+| 10 VUs (60s) | 64 | 0 (0.00%) | 10s | 11s | 12s | NFR-01: p95 ≤5s | ❌ |
+| 50 VUs (60s) | 322 | 0 (0.00%) | 1.3s | 31s | 38s | NFR-02: errors <1% | ✅ |
+
+**Key findings:**
+- **NFR-02 (error rate):** 0.00% — well under the 1% target. No 429 rate limits; Modal handles concurrency without throttling. Contrast with Hindsight Cloud's 20% failure rate.
+- **NFR-01 (latency):** p95 ~11s at 10 VUs exceeds the 5s target. Latency dominated by Modal cold-start scaling and Hindsight's 4-way hybrid search.
+
+**Warm-request latency** (excluding cold starts): min 815ms, indicating the retrieval path itself is fast once warmed. p50 at 50 VUs was 1.3s (median warm).
+
+Full report: `backend/reports/nfr02-modal.html`
 
 **Protocol:** Server-Sent Events (SSE)
 **Path:** Cloudflare proxy Worker → API Worker → Hindsight Cloud → Apertus answer generation

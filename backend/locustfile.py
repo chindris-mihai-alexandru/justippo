@@ -8,12 +8,12 @@ class RAGQueryUser(HttpUser):
     def search_documents(self):
         # GDPR consent required on all non-health requests (GDPRConsentMiddleware)
         payload = {
-            "query": "What are the visa requirements for Germany?",
+            "query": "What are the residence requirements for EU citizens?",
             "language": "en",
             "top_k": 5,
         }
         self.client.post(
-            "/api/v1/search",
+            "/api/v1/search/",
             json=payload,
             name="Search API",
             headers={"X-GDPR-Consent": "demo"},
@@ -21,7 +21,7 @@ class RAGQueryUser(HttpUser):
 
     @task(1)
     def health_check(self):
-        self.client.get("/api/v1/health", name="Health Check")
+        self.client.get("/api/v1/health/", name="Health Check")
 
 
 # === LIVE TESTING COMMANDS (once staging is deployed) ===
