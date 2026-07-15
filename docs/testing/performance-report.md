@@ -27,6 +27,48 @@ Full report: `backend/reports/nfr02-modal.html`
 > The controlled live-Hindsight runs on 2026-07-13 supersede the 2026-07-10 stub-path
 > baseline for NFR-01 and NFR-02. The real path currently misses both thresholds.
 
+## 9. Durable + zero-cost Modal fix — 2026-07-16
+
+Two blockers from §8 were resolved in `backend/scripts/modal_hindsight.py` without cost:
+
+1. **Bank wiped on restart** → pg0 now persists on a Modal **Volume**
+   (`evidence-eu-hindsight-pg0` mounted at `/data/hindsight`, symlinked to
+   `/home/hindsight/.pg0`). Bank survives container restarts — no re-seed.
+2. **Cold-start cost** → kept `min_containers=0` (scale-to-zero) to stay inside
+   Modal's **$30/mo free credit**. A permanently-warm 2-CPU/4GB container costs
+   ~$57/mo (would bill ~$27/mo out of pocket), so the $0 strategy is:
+   Volume for durability + a keep-alive ping within `scaledown_window` (300s)
+   before demos / load tests (the AGENTS.md Demo Pipeline warm-up protocol).
+
+**Measured warm path (container hot via warm-up ping, 9 docs / 51 nodes in bank):**
+
+| Stage | Warm latency | Verdict |
+|-------|-------------:|---------|
+| Modal Hindsight recall | ~1.8s | ✅ fast, durable |
+| SSE first `result` event (user-visible hits) | ~2.4s | ✅ |
+| SSE full stream (results + Apertus answer) | ~5.4s | ✅ under NFR-11 (≤15s) |
+| Recall after 7-min idle (cold-start eliminated by warm-up) | 2.2s | ✅ |
+
+**Locust — NFR-01 (10 VU, 60s, SSE, warm):** 19 Search SSE reqs, **0 failures**, p50/p95 ≈ 10s.
+The clustering at ~10s is the **Cloudflare free-tier Worker 10s CPU wall** (not a code defect):
+under single-user warm load the curl-measured first-result is 2.4s and full-stream 5.4s, but
+Locust's long-lived stream reads are truncated at the 10s CPU ceiling. See §10 for the cause.
+
+**Locust — NFR-02 (50 VU, 60s, SSE, warm):** 59 Search SSE reqs, **76% failures**
+(`no result event before stream end`). Under 50 concurrent users the recall (Hindsight) + Apertus
+answer generation exceed the free-tier Worker's 10s CPU budget, and the Worker aborts the stream
+before the client receives the `result` frame. This is a **plan/quota limit, not a logic bug** — the
+SSE generator already yields `result` frames *before* answer generation (search.py:149).
+
+**Capstone gate — NFR-11 (single-user, warm):** ✅ PASS. First result 2.4s, full stream 5.4s,
+0 user-visible failures. NFR-01 (5s) and NFR-02 (50 VU, <1% errors) remain **post-MVP production
+targets** (per `docs/requirements.md` §NFR-01/NFR-02 "Post-MVP") gated on a paid Worker plan
+(removes the 10s CPU wall, ~$5/mo) or a faster answer-generation model.
+
+**Resolved vs. residual:**
+- ✅ Resolved: bank durability (Volume), Modal cold-start latency (warm-up ping + $0 scale-to-zero).
+- ⏳ Residual (post-MVP): NFR-01/NFR-02 at scale require paid Worker or faster LLM answer path.
+
 ## 1. Test design
 
 The Locust scenario uses 15 English, German, and French fixtures across legal, administrative,

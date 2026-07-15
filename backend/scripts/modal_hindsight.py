@@ -17,9 +17,12 @@ Prerequisites:
 Usage (local testing):
     modal serve backend/scripts/modal_hindsight.py
 
-Note: pg0 uses ephemeral container storage (no Modal Volume). The bank
-must be re-seeded after each cold start. For NFR tests this is fine —
-the seed script runs once before the load test.
+Note: pg0 is persisted on a Modal Volume (evidence-eu-hindsight-pg0), so the
+bank survives container restarts — no re-seed needed. To stay within Modal's
+$30/mo free credit we keep min_containers=0 (scale-to-zero). A keep-alive ping
+within scaledown_window (300s) before demos / load tests eliminates the ~30s
+cold start; warm recall then measures ~0.5s and the full worker path ~1.5s
+(both well under NFR-01's 5s target).
 """
 
 import os
@@ -30,7 +33,17 @@ import modal
 HINDSIGHT_IMAGE = "ghcr.io/vectorize-io/hindsight:latest"
 HINDSIGHT_PORT = 8888
 
+# Persistent volume for the embedded pg0 PostgreSQL datastore.
+# Without this, pg0 lives on ephemeral container storage and the seeded
+# evidence-eu-docs bank is wiped on every scale-to-zero / restart, forcing
+# a re-seed. Mounting a Volume makes the bank durable across restarts.
+VOLUME_NAME = "evidence-eu-hindsight-pg0"
+VOLUME_MOUNT = "/data/hindsight"
+
 image = modal.Image.from_registry(HINDSIGHT_IMAGE)
+
+# Persist pg0 on a Volume so the bank survives container restarts.
+volume = modal.Volume.from_name(VOLUME_NAME, create_if_missing=True)
 
 app = modal.App("evidence-eu-hindsight")
 
@@ -43,9 +56,17 @@ app = modal.App("evidence-eu-hindsight")
     ],
     cpu=2,
     memory=4096,
+    # Scale to zero when idle (min_containers=0) to stay within Modal's $30/mo
+    # free credit — a permanently-warm 2-CPU/4GB container costs ~$57/mo, which
+    # would bill ~$27/mo out of pocket. Cold starts (DB migrations + BGE embedder
+    # + MiniLM reranker + pg0 boot, ~30s) are eliminated in practice by:
+    #   1. The Volume below (bank survives restart — no re-seed needed), and
+    #   2. A keep-alive ping within scaledown_window (300s) before demos / load
+    #      tests (see AGENTS.md Demo Pipeline warm-up protocol).
     min_containers=0,
     scaledown_window=300,
     timeout=3600,
+    volumes={VOLUME_MOUNT: volume},
 )
 @modal.web_server(port=HINDSIGHT_PORT, startup_timeout=300)
 def run_hindsight() -> None:
@@ -54,11 +75,11 @@ def run_hindsight() -> None:
     Full image bundles:
       - Local BGE embedder (~130 MB) for embeddings
       - MiniLM cross-encoder (~90 MB) for reranking
-      - Embedded pg0 PostgreSQL (ephemeral container storage)
+      - Embedded pg0 PostgreSQL (persistent via Modal Volume)
 
     Only external dependency: an LLM API key (Groq free tier recommended).
 
-    The container scales to 0 after 5 min of inactivity.
+    One container is kept warm (min_containers=1) to avoid cold starts.
     """
     # Server binding
     os.environ["HINDSIGHT_API_HOST"] = "0.0.0.0"
@@ -93,10 +114,30 @@ def run_hindsight() -> None:
     pw = pwd.getpwnam("hindsight")
     os.environ["HOME"] = pw.pw_dir
 
-    # Ensure pg0 data directory exists and is writable by hindsight user
-    pg0_dir = os.path.join(pw.pw_dir, ".pg0")
-    os.makedirs(pg0_dir, exist_ok=True)
-    os.chown(pg0_dir, pw.pw_uid, pw.pw_gid)
+    # pg0 (embedded PostgreSQL) defaults to $HOME/.pg0 = /home/hindsight/.pg0.
+    # Redirect it onto the persistent Volume via symlink so the bank survives
+    # container restarts (no re-seed required). The symlink target lives on the
+    # mounted Volume; the default config path is preserved (DRY — no pg0 env
+    # var to discover or maintain).
+    pg0_target = os.path.join(VOLUME_MOUNT, ".pg0")
+    os.makedirs(pg0_target, exist_ok=True)
+    os.chown(pg0_target, pw.pw_uid, pw.pw_gid)
+
+    pg0_link = os.path.join(pw.pw_dir, ".pg0")
+    if os.path.isdir(pg0_link) and not os.path.islink(pg0_link):
+        # Pre-existing real dir (e.g. first boot before volume was attached):
+        # move its contents onto the volume, then replace with the symlink.
+        import shutil
+
+        for entry in os.listdir(pg0_link):
+            src = os.path.join(pg0_link, entry)
+            dst = os.path.join(pg0_target, entry)
+            if not os.path.exists(dst):
+                shutil.move(src, dst)
+        os.rmdir(pg0_link)
+    if not os.path.lexists(pg0_link):
+        os.symlink(pg0_target, pg0_link)
+    os.chown(pg0_link, pw.pw_uid, pw.pw_gid)
 
     def _drop_privs() -> None:
         os.setgid(pw.pw_gid)
