@@ -31,96 +31,109 @@ export default Sentry.withSentry(
     tracesSampleRate: 0.1,
   }),
   {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    const url = new URL(request.url);
+    async fetch(request: Request, env: Env): Promise<Response> {
+      const url = new URL(request.url);
 
-    // ── Edge liveness probes ──────────────────────────────────────────────────
-    // Lightweight endpoints that return immediately without forwarding to the
-    // backend. Used by monitoring (Cloudflare Health Checks) and the post-deploy
-    // smoke test. `/__warm` additionally warms the proxy isolate to avoid TLS
-    // connection resets (curl 000) from simultaneous handshakes to a freshly
-    // deployed Worker.
-    if (url.pathname === "/__warm" || url.pathname === "/health") {
-      return new Response("OK", { status: 200 });
-    }
+      // ── Edge liveness probes ──────────────────────────────────────────────────
+      // Lightweight endpoints that return immediately without forwarding to the
+      // backend. Used by monitoring (Cloudflare Health Checks) and the post-deploy
+      // smoke test. `/__warm` additionally warms the proxy isolate to avoid TLS
+      // connection resets (curl 000) from simultaneous handshakes to a freshly
+      // deployed Worker.
+      if (url.pathname === "/__warm" || url.pathname === "/health") {
+        return new Response("OK", { status: 200 });
+      }
 
-    // Only proxy /api/v1/* — let everything else fall through to a 404
-    if (!url.pathname.startsWith("/api/v1/")) {
-      return new Response("Not Found", { status: 404 });
-    }
+      // Only proxy /api/v1/* — let everything else fall through to a 404
+      if (!url.pathname.startsWith("/api/v1/")) {
+        return new Response("Not Found", { status: 404 });
+      }
 
-    // Edge-level feature flag short-circuit for Matrix exchange routes.
-    // Does not forward to FastAPI at all when ENABLE_MATRIX_EXCHANGE is not "true".
-    if (url.pathname.startsWith("/api/v1/exchange/")) {
-      if (env.ENABLE_MATRIX_EXCHANGE !== "true") {
+      // Edge-level feature flag short-circuit for Matrix exchange routes.
+      // Does not forward to FastAPI at all when ENABLE_MATRIX_EXCHANGE is not "true".
+      if (url.pathname.startsWith("/api/v1/exchange/")) {
+        if (env.ENABLE_MATRIX_EXCHANGE !== "true") {
+          return new Response(
+            JSON.stringify({
+              detail: "feature not enabled",
+              flag: "ENABLE_MATRIX_EXCHANGE",
+            }),
+            { status: 403, headers: { "Content-Type": "application/json" } },
+          );
+        }
+      }
+
+      // Guard: if FASTAPI_ORIGIN is missing, return a clear 503
+      if (!env.FASTAPI_ORIGIN) {
         return new Response(
-          JSON.stringify({ detail: "feature not enabled", flag: "ENABLE_MATRIX_EXCHANGE" }),
-          { status: 403, headers: { "Content-Type": "application/json" } }
+          JSON.stringify({ error: "FASTAPI_ORIGIN not configured" }),
+          { status: 503, headers: { "Content-Type": "application/json" } },
         );
       }
-    }
 
-    // Guard: if FASTAPI_ORIGIN is missing, return a clear 503
-    if (!env.FASTAPI_ORIGIN) {
-      return new Response(
-        JSON.stringify({ error: "FASTAPI_ORIGIN not configured" }),
-        { status: 503, headers: { "Content-Type": "application/json" } }
-      );
-    }
+      const origin = env.FASTAPI_ORIGIN.replace(/\/$/, "");
+      const targetUrl = `${origin}${url.pathname}${url.search}`;
 
-    const origin = env.FASTAPI_ORIGIN.replace(/\/$/, "");
-    const targetUrl = `${origin}${url.pathname}${url.search}`;
-
-    // Clone and forward all original headers, fixing host + CF-Ray
-    const forwardedHeaders = new Headers(request.headers);
-    // Override host to match the target origin — Cloudflare rejects requests
-    // whose Host header doesn't match the worker's own subdomain.
-    forwardedHeaders.set("host", new URL(origin).host);
-    const cfRay = request.headers.get("CF-Ray");
-    if (cfRay) {
-      forwardedHeaders.set("CF-Ray", cfRay);
-    }
-
-    try {
-      let response: Response;
-      if (env.BACKEND) {
-        // Service binding path — direct Worker-to-Worker call, no HTTP overhead
-        // Service binding: normalise path with trailing slash so FastAPI
-      // doesn't 307-redirect us, then follow any remaining redirects.
-      const bindingUrl = targetUrl.endsWith("/") ? targetUrl : targetUrl + "/";
-      const bindingRequest = new Request(bindingUrl, ({
-          method: request.method,
-          headers: forwardedHeaders,
-          body: request.body,
-          redirect: "follow",
-          duplex: "half",
-        } as unknown) as RequestInit);
-        response = await env.BACKEND.fetch(bindingRequest);
-      } else {
-        // Fallback: HTTP fetch; use redirect: "manual" so 307s pass through
-        // to the client rather than being followed into a dead end.
-        response = await fetch(targetUrl, ({
-          method: request.method,
-          headers: forwardedHeaders,
-          body: request.body,
-          redirect: "manual",
-          duplex: "half",
-        } as unknown) as RequestInit);
+      // Clone and forward all original headers, fixing host + CF-Ray
+      const forwardedHeaders = new Headers(request.headers);
+      // Override host to match the target origin — Cloudflare rejects requests
+      // whose Host header doesn't match the worker's own subdomain.
+      forwardedHeaders.set("host", new URL(origin).host);
+      const cfRay = request.headers.get("CF-Ray");
+      if (cfRay) {
+        forwardedHeaders.set("CF-Ray", cfRay);
       }
-      return response;
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : String(err);
-      console.error(JSON.stringify({
-        message: "upstream fetch failed",
-        error: msg,
-        target: targetUrl,
-        pathname: url.pathname,
-        method: request.method,
-      }));
-      return new Response(
-        JSON.stringify({ error: "upstream fetch failed", detail: msg, target: targetUrl }),
-        { status: 502, headers: { "Content-Type": "application/json" } }
-      );
-    }
+
+      try {
+        let response: Response;
+        if (env.BACKEND) {
+          // Preserve the client's exact path. FastAPI routes intentionally mix
+          // trailing-slash and non-trailing-slash contracts, so changing the path
+          // here can trigger an avoidable framework redirect.
+          //
+          // Redirects must remain manual at this boundary. OAuth authorization
+          // and callback responses belong to the browser; following them inside
+          // the service binding loses the public redirect and session cookie.
+          const bindingRequest = new Request(targetUrl, {
+            method: request.method,
+            headers: forwardedHeaders,
+            body: request.body,
+            redirect: "manual",
+            duplex: "half",
+          } as unknown as RequestInit);
+          response = await env.BACKEND.fetch(bindingRequest);
+        } else {
+          // Fallback: HTTP fetch; use redirect: "manual" so 307s pass through
+          // to the client rather than being followed into a dead end.
+          response = await fetch(targetUrl, {
+            method: request.method,
+            headers: forwardedHeaders,
+            body: request.body,
+            redirect: "manual",
+            duplex: "half",
+          } as unknown as RequestInit);
+        }
+        return response;
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error(
+          JSON.stringify({
+            message: "upstream fetch failed",
+            error: msg,
+            target: targetUrl,
+            pathname: url.pathname,
+            method: request.method,
+          }),
+        );
+        return new Response(
+          JSON.stringify({
+            error: "upstream fetch failed",
+            detail: msg,
+            target: targetUrl,
+          }),
+          { status: 502, headers: { "Content-Type": "application/json" } },
+        );
+      }
+    },
   },
-});
+);
