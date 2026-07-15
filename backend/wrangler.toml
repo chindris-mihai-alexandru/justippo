@@ -14,7 +14,7 @@ MATRIX_HOMESERVER_URL = "https://matrix-client.matrix.org"
 MATRIX_OAUTH_CALLBACK_URL = "https://evidence-eu-worker.mc146.workers.dev/api/v1/auth/matrix/callback"
 MATRIX_OAUTH_POST_LOGIN_URL = "https://evidence-eu-frontend.pages.dev/dashboard"
 ENABLE_MATRIX_AUTH = "true"
-HINDSIGHT_API_URL = "https://api.hindsight.vectorize.io"
+HINDSIGHT_API_URL = "https://chindris-mihai-alexandru--evidence-eu-hindsight-run-hindsight.modal.run"
 # APP_SECRET_KEY is injected as a wrangler secret (not a plain var) via CI.
 
 
