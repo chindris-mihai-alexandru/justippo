@@ -8,9 +8,7 @@
   "paths": {
     "/api/v1/health/": {
       "get": {
-        "tags": [
-          "health"
-        ],
+        "tags": ["health"],
         "summary": "Health Check",
         "description": "Liveness probe \u2014 returns 200 if the app is running.",
         "operationId": "health_check_api_v1_health__get",
@@ -30,9 +28,7 @@
     },
     "/api/v1/health/ready": {
       "get": {
-        "tags": [
-          "health"
-        ],
+        "tags": ["health"],
         "summary": "Readiness Check",
         "description": "Readiness probe \u2014 checks all downstream dependencies.\nReturns 200 only if vector DB, LLM gateway, and database are reachable.",
         "operationId": "readiness_check_api_v1_health_ready_get",
@@ -52,9 +48,7 @@
     },
     "/api/v1/health/pipeline": {
       "get": {
-        "tags": [
-          "health"
-        ],
+        "tags": ["health"],
         "summary": "Pipeline Status",
         "description": "Pipeline health \u2014 lightweight ping of each demo component.\n\nUsed by the demo dry-run to confirm the full pipeline is live\nbefore presenting. Each check is a no-op import/config validation,\nNOT a full request to the downstream service.",
         "operationId": "pipeline_status_api_v1_health_pipeline_get",
@@ -74,9 +68,7 @@
     },
     "/api/v1/search/": {
       "get": {
-        "tags": [
-          "search"
-        ],
+        "tags": ["search"],
         "summary": "Search Stream",
         "description": "SSE streaming search \u2014 yields typed events as results arrive from HindsightRAGService.\n\nUses the httpx-based Hindsight REST client (Pyodide/Workers-safe).\nDelegates to HindsightRAGService.query() for 4-way hybrid search (dense + BM25 +\nsemantic reranking + graph).\n\nEvent types:\n  result  \u2014 one RAG chunk with selected provenance fields:\n            {\"id\", \"text\", \"type\", \"chunk_id\", \"entities\", \"rank\",\n             \"document_id\", \"source_url\", \"source_title\", \"source_language\"}\n  error   \u2014 upstream failure: {\"message\": \"<str>\"}\n  done    \u2014 end-of-stream sentinel: \"[DONE]\"",
         "operationId": "search_stream_api_v1_search__get",
@@ -141,9 +133,7 @@
         }
       },
       "post": {
-        "tags": [
-          "search"
-        ],
+        "tags": ["search"],
         "summary": "Search Documents",
         "description": "Non-streaming document search. Returns answer + citations.\n\nDelegates to the same RAG pipeline as the streaming endpoint\nbut collects all results before returning (DRY).",
         "operationId": "search_documents_api_v1_search__post",
@@ -183,9 +173,7 @@
     },
     "/api/v1/search/stream": {
       "get": {
-        "tags": [
-          "search"
-        ],
+        "tags": ["search"],
         "summary": "Search Documents Stream",
         "description": "Legacy SSE streaming search endpoint \u2014 kept for backward compatibility.\nPrefer GET / with q= param for new clients.",
         "operationId": "search_documents_stream_api_v1_search_stream_get",
@@ -238,9 +226,7 @@
     },
     "/api/v1/chat/": {
       "post": {
-        "tags": [
-          "chat"
-        ],
+        "tags": ["chat"],
         "summary": "Chat Stream",
         "description": "Stream grounded results, runtime model metadata, answer chunks, and `done`.",
         "operationId": "chat_stream_api_v1_chat__post",
@@ -276,9 +262,7 @@
     },
     "/api/v1/documents/": {
       "post": {
-        "tags": [
-          "documents"
-        ],
+        "tags": ["documents"],
         "summary": "Upload Document",
         "description": "Accept a document upload, run OCR extraction, and return structured page results.\n\n- Validates content type; rejects anything other than PDF/DOCX/PNG with HTTP 422.\n- Reads the file entirely into memory; no disk writes occur (EPHEMERAL guarantee).\n- Passes bytes to OCRService (Mistral OCR primary, Tesseract fallback).\n- Returns per-page OCR text and confidence scores.\n- target_lang is accepted for downstream translation by TranslationService.",
         "operationId": "upload_document_api_v1_documents__post",
@@ -318,9 +302,7 @@
     },
     "/api/v1/documents/{document_id}": {
       "get": {
-        "tags": [
-          "documents"
-        ],
+        "tags": ["documents"],
         "summary": "Get Document",
         "description": "Retrieve metadata and processing status for an uploaded document.",
         "operationId": "get_document_api_v1_documents__document_id__get",
@@ -361,9 +343,7 @@
     },
     "/api/v1/documents/{document_id}/classification": {
       "get": {
-        "tags": [
-          "documents"
-        ],
+        "tags": ["documents"],
         "summary": "Get Document Classification",
         "description": "Retrieve classification metadata for an uploaded document.\n\nThe current implementation uses an in-memory metadata seam until D1-backed\ndocument persistence lands. Missing IDs return 404 rather than fabricating data.",
         "operationId": "get_document_classification_api_v1_documents__document_id__classification_get",
@@ -404,9 +384,7 @@
     },
     "/api/v1/documents/{document_id}/download": {
       "get": {
-        "tags": [
-          "documents"
-        ],
+        "tags": ["documents"],
         "summary": "Download Translated Document",
         "description": "Download the layout-preserved translated version of a document.",
         "operationId": "download_translated_document_api_v1_documents__document_id__download_get",
@@ -457,9 +435,7 @@
     },
     "/api/v1/translate/": {
       "post": {
-        "tags": [
-          "translate"
-        ],
+        "tags": ["translate"],
         "summary": "Translate Document",
         "description": "Translate a document's extracted text to the target language.\n\nUses Cloudflare Workers AI @cf/meta/m2m100-1.2b (EN/DE/FR).\nPass `pages` from a prior OCR call; omit to run in stub mode (empty result).",
         "operationId": "translate_document_api_v1_translate__post",
@@ -499,9 +475,7 @@
     },
     "/api/v1/translate/status/{job_id}": {
       "get": {
-        "tags": [
-          "translate"
-        ],
+        "tags": ["translate"],
         "summary": "Get Translation Status",
         "description": "Poll translation job status by job_id.",
         "operationId": "get_translation_status_api_v1_translate_status__job_id__get",
@@ -542,9 +516,7 @@
     },
     "/api/v1/translate/languages": {
       "get": {
-        "tags": [
-          "translate"
-        ],
+        "tags": ["translate"],
         "summary": "List Supported Languages",
         "description": "Return all supported source\u2192target language pairs.",
         "operationId": "list_supported_languages_api_v1_translate_languages_get",
@@ -564,9 +536,7 @@
     },
     "/api/v1/glossary/": {
       "get": {
-        "tags": [
-          "glossary"
-        ],
+        "tags": ["glossary"],
         "summary": "Lookup Glossary",
         "operationId": "lookup_glossary_api_v1_glossary__get",
         "parameters": [
@@ -677,9 +647,7 @@
     },
     "/api/v1/glossary/search": {
       "get": {
-        "tags": [
-          "glossary"
-        ],
+        "tags": ["glossary"],
         "summary": "Search Glossary",
         "operationId": "search_glossary_api_v1_glossary_search_get",
         "parameters": [
@@ -783,9 +751,7 @@
     },
     "/api/v1/glossary/extract": {
       "post": {
-        "tags": [
-          "glossary"
-        ],
+        "tags": ["glossary"],
         "summary": "Extract Glossary Terms",
         "operationId": "extract_glossary_terms_api_v1_glossary_extract_post",
         "requestBody": {
@@ -824,9 +790,7 @@
     },
     "/api/v1/exchange/send": {
       "post": {
-        "tags": [
-          "exchange"
-        ],
+        "tags": ["exchange"],
         "summary": "Send Document",
         "description": "Send a document to a Matrix room.\n\nValidates feature flag (403 if off). Uploads file to Matrix homeserver\nand sends file event to the specified room. Deletes file bytes reference\nbefore returning (GDPR NFR-04).\n\nReturns {\"event_id\": str, \"room_id\": str, \"ephemeral\": true}.",
         "operationId": "send_document_api_v1_exchange_send_post",
@@ -868,9 +832,7 @@
     },
     "/api/v1/exchange/rooms": {
       "post": {
-        "tags": [
-          "exchange"
-        ],
+        "tags": ["exchange"],
         "summary": "Create Room",
         "description": "Create a secure Matrix room and invite participants.\n\nValidates all participant IDs as Matrix user IDs (@user:domain.tld).\nReturns {\"room_id\": str}.",
         "operationId": "create_room_api_v1_exchange_rooms_post",
@@ -914,9 +876,7 @@
     },
     "/api/v1/exchange/rooms/{room_id}/events": {
       "get": {
-        "tags": [
-          "exchange"
-        ],
+        "tags": ["exchange"],
         "summary": "Get Room Events",
         "description": "Retrieve recent events from a Matrix room.\n\nStrips any content.body fields containing raw document bytes.",
         "operationId": "get_room_events_api_v1_exchange_rooms__room_id__events_get",
@@ -972,9 +932,7 @@
     },
     "/api/v1/auth/matrix/status": {
       "get": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "summary": "Auth Status",
         "operationId": "auth_status_api_v1_auth_matrix_status_get",
         "responses": {
@@ -993,9 +951,7 @@
     },
     "/api/v1/auth/matrix/login": {
       "get": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "summary": "Matrix Login",
         "operationId": "matrix_login_api_v1_auth_matrix_login_get",
         "responses": {
@@ -1012,9 +968,7 @@
     },
     "/api/v1/auth/matrix/callback": {
       "get": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "summary": "Matrix Callback",
         "operationId": "matrix_callback_api_v1_auth_matrix_callback_get",
         "parameters": [
@@ -1091,9 +1045,7 @@
     },
     "/api/v1/auth/matrix/session": {
       "get": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "summary": "Session Status",
         "operationId": "session_status_api_v1_auth_matrix_session_get",
         "responses": {
@@ -1112,9 +1064,7 @@
     },
     "/api/v1/auth/matrix/logout": {
       "post": {
-        "tags": [
-          "auth"
-        ],
+        "tags": ["auth"],
         "summary": "Logout",
         "operationId": "logout_api_v1_auth_matrix_logout_post",
         "responses": {
@@ -1168,10 +1118,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "room_id",
-          "file"
-        ],
+        "required": ["room_id", "file"],
         "title": "Body_send_document_api_v1_exchange_send_post"
       },
       "Body_upload_document_api_v1_documents__post": {
@@ -1189,10 +1136,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "file",
-          "target_lang"
-        ],
+        "required": ["file", "target_lang"],
         "title": "Body_upload_document_api_v1_documents__post"
       },
       "ChatRequest": {
@@ -1205,11 +1149,7 @@
           },
           "language": {
             "type": "string",
-            "enum": [
-              "en",
-              "de",
-              "fr"
-            ],
+            "enum": ["en", "de", "fr"],
             "title": "Language",
             "default": "en"
           },
@@ -1230,9 +1170,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "message"
-        ],
+        "required": ["message"],
         "title": "ChatRequest",
         "description": "A stateless chat request; conversation history is never persisted."
       },
@@ -1240,10 +1178,7 @@
         "properties": {
           "role": {
             "type": "string",
-            "enum": [
-              "user",
-              "assistant"
-            ],
+            "enum": ["user", "assistant"],
             "title": "Role"
           },
           "content": {
@@ -1254,10 +1189,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "role",
-          "content"
-        ],
+        "required": ["role", "content"],
         "title": "ChatTurn",
         "description": "A bounded prior turn supplied from browser memory."
       },
@@ -1273,10 +1205,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "status",
-          "last_check_ms"
-        ],
+        "required": ["status", "last_check_ms"],
         "title": "ComponentStatus"
       },
       "DocumentClassification": {
@@ -1452,10 +1381,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "text",
-          "source_lang"
-        ],
+        "required": ["text", "source_lang"],
         "title": "GlossaryExtractRequest"
       },
       "GlossaryExtractResponse": {
@@ -1481,11 +1407,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "source_lang",
-          "extracted_count",
-          "persisted_count"
-        ],
+        "required": ["source_lang", "extracted_count", "persisted_count"],
         "title": "GlossaryExtractResponse"
       },
       "GlossaryExtractedTerm": {
@@ -1524,12 +1446,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "term_en",
-          "term_de",
-          "term_fr",
-          "definition"
-        ],
+        "required": ["term_en", "term_de", "term_fr", "definition"],
         "title": "GlossaryExtractedTerm"
       },
       "GlossaryLookupResponse": {
@@ -1584,10 +1501,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "domain",
-          "count"
-        ],
+        "required": ["domain", "count"],
         "title": "GlossaryLookupResponse"
       },
       "GlossaryTermRead": {
@@ -1691,11 +1605,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "status",
-          "version",
-          "dependencies"
-        ],
+        "required": ["status", "version", "dependencies"],
         "title": "HealthStatus"
       },
       "LanguagePairsResponse": {
@@ -1712,9 +1622,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "pairs"
-        ],
+        "required": ["pairs"],
         "title": "LanguagePairsResponse"
       },
       "LivenessStatus": {
@@ -1733,11 +1641,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "status",
-          "version",
-          "sprint"
-        ],
+        "required": ["status", "version", "sprint"],
         "title": "LivenessStatus"
       },
       "MatrixAuthStatus": {
@@ -1749,13 +1653,27 @@
           "available": {
             "type": "boolean",
             "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "transport_error",
+                  "unsupported",
+                  "unexpected_status",
+                  "incomplete_metadata"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           }
         },
         "type": "object",
-        "required": [
-          "enabled",
-          "available"
-        ],
+        "required": ["enabled", "available"],
         "title": "MatrixAuthStatus"
       },
       "MatrixSessionStatus": {
@@ -1788,9 +1706,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "authenticated"
-        ],
+        "required": ["authenticated"],
         "title": "MatrixSessionStatus"
       },
       "PipelineStatus": {
@@ -1816,12 +1732,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "status",
-          "components",
-          "version",
-          "environment"
-        ],
+        "required": ["status", "components", "version", "environment"],
         "title": "PipelineStatus"
       },
       "RoomCreateRequest": {
@@ -1835,9 +1746,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "participants"
-        ],
+        "required": ["participants"],
         "title": "RoomCreateRequest",
         "description": "Request body for creating a Matrix exchange room."
       },
@@ -1867,9 +1776,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "query"
-        ],
+        "required": ["query"],
         "title": "SearchRequest"
       },
       "SearchResult": {
@@ -1901,12 +1808,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "answer",
-          "sources",
-          "query_language",
-          "result_languages"
-        ],
+        "required": ["answer", "sources", "query_language", "result_languages"],
         "title": "SearchResult"
       },
       "TranslationRequest": {
@@ -1923,11 +1825,7 @@
           },
           "target_language": {
             "type": "string",
-            "enum": [
-              "en",
-              "de",
-              "fr"
-            ],
+            "enum": ["en", "de", "fr"],
             "title": "Target Language",
             "description": "ISO 639-1: en | de | fr"
           },
@@ -1954,10 +1852,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "document_id",
-          "target_language"
-        ],
+        "required": ["document_id", "target_language"],
         "title": "TranslationRequest"
       },
       "TranslationResponse": {
@@ -2003,10 +1898,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "job_id",
-          "status"
-        ],
+        "required": ["job_id", "status"],
         "title": "TranslationResponse"
       },
       "ValidationError": {
@@ -2042,11 +1934,7 @@
           }
         },
         "type": "object",
-        "required": [
-          "loc",
-          "msg",
-          "type"
-        ],
+        "required": ["loc", "msg", "type"],
         "title": "ValidationError"
       }
     }

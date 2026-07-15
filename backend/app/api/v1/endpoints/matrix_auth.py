@@ -12,7 +12,7 @@ import hashlib
 import logging
 import secrets
 import time
-from typing import Any, cast
+from typing import Any, Literal, cast
 from urllib.parse import urlencode
 
 import httpx
@@ -28,6 +28,12 @@ router = APIRouter(prefix="/matrix")
 _SCOPE_API = "urn:matrix:client:api:*"
 _SCOPE_DEVICE_PREFIX = "urn:matrix:client:device:"
 logger = logging.getLogger(__name__)
+MatrixDiscoveryReason = Literal[
+    "transport_error",
+    "unsupported",
+    "unexpected_status",
+    "incomplete_metadata",
+]
 
 # Local/test fallback only. Production requires D1 so OAuth state and sessions
 # survive isolate recycling without writing to disk.
@@ -38,6 +44,15 @@ _oauth_sessions: dict[str, dict[str, Any]] = {}
 class MatrixAuthStatus(BaseModel):
     enabled: bool
     available: bool
+    reason: MatrixDiscoveryReason | None = None
+
+
+class MatrixDiscoveryError(HTTPException):
+    """A public-safe discovery failure with no provider response data."""
+
+    def __init__(self, reason: MatrixDiscoveryReason, detail: str) -> None:
+        super().__init__(status_code=503, detail=detail)
+        self.reason = reason
 
 
 class MatrixSessionStatus(BaseModel):
@@ -60,6 +75,16 @@ def _pkce_challenge(verifier: str) -> str:
     return base64.urlsafe_b64encode(digest).decode().rstrip("=")
 
 
+def _metadata_to_python(payload: Any) -> dict[str, Any]:
+    """Normalize a Workers JavaScript JSON object at the Pyodide FFI boundary."""
+    to_py = getattr(payload, "to_py", None)
+    if callable(to_py):
+        payload = to_py()
+    if not isinstance(payload, dict):
+        raise TypeError("Matrix metadata payload is not an object")
+    return cast(dict[str, Any], payload)
+
+
 async def _fetch_metadata_with_workers(url: str) -> tuple[int, dict[str, Any]] | None:
     """Use the native Workers Fetch API when running inside Pyodide.
 
@@ -74,7 +99,7 @@ async def _fetch_metadata_with_workers(url: str) -> tuple[int, dict[str, Any]] |
     try:
         response = await workers_fetch(url, headers={"Accept": "application/json"})
         status = int(response.status)
-        payload = cast(dict[str, Any], await response.json()) if status == 200 else {}
+        payload = _metadata_to_python(await response.json()) if status == 200 else {}
         return status, payload
     except Exception as exc:  # JS FFI exceptions do not inherit from httpx.HTTPError
         logger.warning(
@@ -93,8 +118,10 @@ async def _fetch_metadata_with_httpx(url: str) -> tuple[int, dict[str, Any]]:
             "matrix_oauth_discovery transport=httpx outcome=error error_type=%s",
             type(exc).__name__,
         )
-        raise HTTPException(status_code=503, detail="Matrix authentication is unavailable") from exc
-    payload = cast(dict[str, Any], response.json()) if response.status_code == 200 else {}
+        raise MatrixDiscoveryError(
+            "transport_error", "Matrix authentication is unavailable"
+        ) from exc
+    payload = _metadata_to_python(response.json()) if response.status_code == 200 else {}
     return response.status_code, payload
 
 
@@ -107,12 +134,12 @@ async def _discover_metadata() -> dict[str, Any]:
 
     if status_code == 404:
         logger.warning("matrix_oauth_discovery outcome=unsupported status_code=404")
-        raise HTTPException(status_code=503, detail="Matrix OAuth is not supported")
+        raise MatrixDiscoveryError("unsupported", "Matrix OAuth is not supported")
     if status_code != 200:
         logger.warning(
             "matrix_oauth_discovery outcome=unexpected_status status_code=%s", status_code
         )
-        raise HTTPException(status_code=503, detail="Matrix authentication is unavailable")
+        raise MatrixDiscoveryError("unexpected_status", "Matrix authentication is unavailable")
 
     required = {
         "authorization_endpoint",
@@ -124,7 +151,7 @@ async def _discover_metadata() -> dict[str, Any]:
         "code_challenge_methods_supported", []
     ):
         logger.warning("matrix_oauth_discovery outcome=incomplete_metadata")
-        raise HTTPException(status_code=503, detail="Matrix OAuth metadata is incomplete")
+        raise MatrixDiscoveryError("incomplete_metadata", "Matrix OAuth metadata is incomplete")
     logger.info("matrix_oauth_discovery outcome=available pkce=S256")
     return metadata
 
@@ -265,14 +292,16 @@ def _set_session_cookie(response: Response, session_id: str) -> None:
     )
 
 
-@router.get("/status", response_model=MatrixAuthStatus)
+@router.get("/status", response_model=MatrixAuthStatus, response_model_exclude_none=True)
 async def auth_status() -> MatrixAuthStatus:
     if not settings.ENABLE_MATRIX_AUTH:
         return MatrixAuthStatus(enabled=False, available=False)
     try:
         await _discover_metadata()
+    except MatrixDiscoveryError as exc:
+        return MatrixAuthStatus(enabled=True, available=False, reason=exc.reason)
     except HTTPException:
-        return MatrixAuthStatus(enabled=True, available=False)
+        return MatrixAuthStatus(enabled=True, available=False, reason="transport_error")
     return MatrixAuthStatus(enabled=True, available=True)
 
 

@@ -58,6 +58,22 @@ def test_status_is_transparent_noop_when_disabled(
     assert response.json() == {"enabled": False, "available": False}
 
 
+def test_status_returns_public_safe_discovery_reason(client: TestClient) -> None:
+    error = matrix_auth.MatrixDiscoveryError(
+        "incomplete_metadata", "Matrix OAuth metadata is incomplete"
+    )
+    with patch.object(matrix_auth, "_discover_metadata", AsyncMock(side_effect=error)):
+        response = client.get("/auth/matrix/status")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "enabled": True,
+        "available": False,
+        "reason": "incomplete_metadata",
+    }
+    assert "Matrix OAuth metadata is incomplete" not in response.text
+
+
 @pytest.mark.asyncio
 async def test_production_discovery_prefers_native_workers_fetch(
     monkeypatch: pytest.MonkeyPatch,
@@ -112,6 +128,23 @@ async def test_native_discovery_log_excludes_exception_message(
     assert result is None
     assert "RuntimeError" in caplog.text
     assert "sensitive-value" not in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_native_discovery_converts_javascript_metadata_to_python() -> None:
+    class JavaScriptMetadata:
+        def to_py(self) -> dict[str, object]:
+            return METADATA
+
+    response = MagicMock(status=200)
+    response.json = AsyncMock(return_value=JavaScriptMetadata())
+    workers_module = ModuleType("workers")
+    workers_module.fetch = AsyncMock(return_value=response)  # type: ignore[attr-defined]
+
+    with patch.dict(sys.modules, {"workers": workers_module}):
+        result = await matrix_auth._fetch_metadata_with_workers("https://matrix.example")
+
+    assert result == (200, METADATA)
 
 
 def test_login_discovers_endpoints_and_builds_pkce_request(client: TestClient) -> None:

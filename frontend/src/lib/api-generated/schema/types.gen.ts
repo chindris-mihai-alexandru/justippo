@@ -411,6 +411,10 @@ export type MatrixAuthStatus = {
    * Available
    */
   available: boolean;
+  /**
+   * Reason
+   */
+  reason?: "transport_error" | "unsupported" | "unexpected_status" | "incomplete_metadata" | null;
 };
 
 /**

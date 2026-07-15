@@ -333,7 +333,9 @@ existing login remains active until Product Owner ratification.
 
 Returns `{ "enabled": false, "available": false }` while disabled. When enabled, the API discovers
 OAuth metadata from the configured homeserver and reports availability without exposing endpoint
-metadata to the browser.
+metadata to the browser. An unavailable response includes only a bounded diagnostic `reason`:
+`transport_error`, `unsupported`, `unexpected_status`, or `incomplete_metadata`. Provider URLs,
+response bodies, and exception messages remain server-only.
 
 ### `GET /api/v1/auth/matrix/login`
 

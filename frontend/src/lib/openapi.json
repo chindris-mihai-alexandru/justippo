@@ -1646,6 +1646,23 @@
           "available": {
             "type": "boolean",
             "title": "Available"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "transport_error",
+                  "unsupported",
+                  "unexpected_status",
+                  "incomplete_metadata"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
           }
         },
         "type": "object",
