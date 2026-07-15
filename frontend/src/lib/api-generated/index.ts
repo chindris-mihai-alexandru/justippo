@@ -61,8 +61,6 @@ export const GDPR_HEADERS = { "X-GDPR-Consent": "demo" } as const;
 
 // ─── Narrowed frontend types (OpenAPI pages are loosely typed objects) ────
 
-// ─── Narrowed frontend types (OpenAPI pages are loosely typed objects) ────
-
 export interface PageResult {
   readonly page: number;
   readonly text: string;
