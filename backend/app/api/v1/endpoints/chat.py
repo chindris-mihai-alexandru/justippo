@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Literal
 
 from fastapi import APIRouter, Request
@@ -84,7 +85,13 @@ def build_contextual_retrieval_query(message: str, history: list[ChatTurn]) -> s
     if not previous_question:
         return normalized
 
-    return f"{previous_question[:1_500]}\nUser clarification or follow-up: {normalized}"
+    assistant_questions = re.findall(r"[^.!?\n]{1,500}\?", latest_assistant)
+    clarification_question = assistant_questions[-1].strip() if assistant_questions else ""
+    context = [f"Original user goal: {previous_question[:1_500]}"]
+    if clarification_question:
+        context.append(f"Assistant clarification: {clarification_question}")
+    context.append(f"User answer or follow-up: {normalized}")
+    return "\n".join(context)
 
 
 @router.post(

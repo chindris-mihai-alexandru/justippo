@@ -50,6 +50,7 @@ describe("useChatView", () => {
     stream.isStreaming = false;
     stream.error = null;
     stream.send.mockReset();
+    stream.send.mockReturnValue(true);
     stream.retry.mockReset();
   });
 
@@ -72,6 +73,27 @@ describe("useChatView", () => {
     });
     expect(result.current.messages[1]).toMatchObject({ role: "assistant", content: "" });
     expect(result.current.query).toBe("");
+  });
+
+  it("does not append a duplicate turn when the stream rejects an in-flight submission", () => {
+    stream.send.mockReturnValueOnce(true).mockReturnValueOnce(false);
+    const { result } = renderHook(() => useChatView());
+
+    act(() => result.current.setQuery("yes it is recognized in my home country"));
+    act(() =>
+      result.current.handleSubmit({
+        preventDefault: vi.fn(),
+      } as unknown as FormEvent<HTMLFormElement>)
+    );
+    act(() => result.current.setQuery("yes it is recognized in my home country"));
+    act(() =>
+      result.current.handleSubmit({
+        preventDefault: vi.fn(),
+      } as unknown as FormEvent<HTMLFormElement>)
+    );
+
+    expect(stream.send).toHaveBeenCalledTimes(2);
+    expect(result.current.messages.filter((message) => message.role === "user")).toHaveLength(1);
   });
 
   it("streams the grounded answer and verified citation into the active turn", async () => {

@@ -76,6 +76,31 @@ describe("useChatSSE", () => {
     expect((request.headers as Record<string, string>)["X-GDPR-Consent"]).toBe("demo");
   });
 
+  it("accepts only one submission while a request is in flight", async () => {
+    let resolveResponse: ((response: Response) => void) | undefined;
+    const fetchMock = vi.fn().mockReturnValue(
+      new Promise<Response>((resolve) => {
+        resolveResponse = resolve;
+      })
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { result } = renderHook(() => useChatSSE());
+
+    let firstAccepted = false;
+    let duplicateAccepted = true;
+    act(() => {
+      firstAccepted = result.current.send("Original question", []);
+      duplicateAccepted = result.current.send("Original question", []);
+    });
+
+    expect(firstAccepted).toBe(true);
+    expect(duplicateAccepted).toBe(false);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+
+    resolveResponse?.(streamResponse());
+    await waitFor(() => expect(result.current.isStreaming).toBe(false));
+  });
+
   it("removes model attribution when answer generation fails", async () => {
     const response = new Response(
       [

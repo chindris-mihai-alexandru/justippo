@@ -64,7 +64,7 @@ interface ChatSSEState {
   readonly status: ChatStatus;
   readonly isStreaming: boolean;
   readonly error: string | null;
-  readonly send: (message: string, history: readonly ChatHistoryTurn[]) => void;
+  readonly send: (message: string, history: readonly ChatHistoryTurn[]) => boolean;
   readonly retry: () => void;
   readonly reset: () => void;
 }
@@ -108,6 +108,8 @@ export function useChatSSE(): ChatSSEState {
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestRef = useRef<ChatRequest | null>(null);
+  const requestSequenceRef = useRef(0);
+  const activeRequestIdRef = useRef<number | null>(null);
   const controllerRef = useRef<AbortController | null>(null);
   const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const retryResolveRef = useRef<(() => void) | null>(null);
@@ -137,7 +139,7 @@ export function useChatSSE(): ChatSSEState {
   }, [abort]);
 
   const startRequest = useCallback(
-    (request: ChatRequest) => {
+    (request: ChatRequest, requestId: number) => {
       abort();
       setResults([]);
       setAnswer("");
@@ -152,7 +154,13 @@ export function useChatSSE(): ChatSSEState {
         controllerRef.current = controller;
         let sawDone = false;
 
+        const isCurrentRequest = (): boolean =>
+          mountedRef.current &&
+          activeRequestIdRef.current === requestId &&
+          controllerRef.current === controller;
+
         const processEvent = (parsed: ParsedEvent): void => {
+          if (!isCurrentRequest()) return;
           if (parsed.event === "result" && typeof parsed.data === "object") {
             setResults((previous) => [...previous, parsed.data as SSEResult]);
             setStatus("success");
@@ -217,13 +225,14 @@ export function useChatSSE(): ChatSSEState {
           if (trailingEvent) processEvent(trailingEvent);
 
           if (!sawDone) throw new Error("Chat stream ended before done");
-          if (!mountedRef.current || controllerRef.current !== controller) return;
+          if (!isCurrentRequest()) return;
           controllerRef.current = null;
+          activeRequestIdRef.current = null;
           setStatus((previous) => (previous === "loading" ? "success" : previous));
           setIsStreaming(false);
           setError(null);
         } catch (caught) {
-          if (isAbortError(caught) || !mountedRef.current || controllerRef.current !== controller) {
+          if (isAbortError(caught) || !isCurrentRequest()) {
             return;
           }
 
@@ -248,6 +257,7 @@ export function useChatSSE(): ChatSSEState {
           }
 
           controllerRef.current = null;
+          activeRequestIdRef.current = null;
           setStatus("error");
           setIsStreaming(false);
           setError(SEARCH_ERROR_COPY.unavailable);
@@ -260,24 +270,34 @@ export function useChatSSE(): ChatSSEState {
   );
 
   const send = useCallback(
-    (message: string, history: readonly ChatHistoryTurn[]) => {
+    (message: string, history: readonly ChatHistoryTurn[]): boolean => {
+      if (activeRequestIdRef.current !== null) return false;
       const request: ChatRequest = {
         message: message.trim(),
         history: history.slice(-6),
         language: "en",
       };
+      requestSequenceRef.current += 1;
+      const requestId = requestSequenceRef.current;
+      activeRequestIdRef.current = requestId;
       requestRef.current = request;
-      startRequest(request);
+      startRequest(request, requestId);
+      return true;
     },
     [startRequest]
   );
 
   const retry = useCallback(() => {
-    if (requestRef.current) startRequest(requestRef.current);
+    if (!requestRef.current || activeRequestIdRef.current !== null) return;
+    requestSequenceRef.current += 1;
+    const requestId = requestSequenceRef.current;
+    activeRequestIdRef.current = requestId;
+    startRequest(requestRef.current, requestId);
   }, [startRequest]);
 
   const reset = useCallback(() => {
     abort();
+    activeRequestIdRef.current = null;
     requestRef.current = null;
     setResults([]);
     setAnswer("");

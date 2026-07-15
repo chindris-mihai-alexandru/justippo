@@ -174,15 +174,16 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
         content: "",
       };
 
-      activeAssistantIdRef.current = assistantMessage.id;
       const history = messages
         .filter((message) => message.content && message.content !== ANSWER_UNAVAILABLE)
         .slice(-6)
         .map(({ role, content }) => ({ role, content }));
+      if (!stream.send(submittedQuery, history)) return;
+
+      activeAssistantIdRef.current = assistantMessage.id;
       setMessages((previous) => [...previous, userMessage, assistantMessage]);
       setQuery("");
       setComposerPrompt(null);
-      stream.send(submittedQuery, history);
     },
     [isAuthenticated, messages, stream]
   );

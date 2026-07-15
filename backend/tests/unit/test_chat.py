@@ -27,7 +27,7 @@ def test_contextual_query_uses_latest_user_turn_for_follow_up() -> None:
     query = build_contextual_retrieval_query("What documents do I need?", history)
 
     assert "extend a residence permit in Germany" in query
-    assert query.endswith("User clarification or follow-up: What documents do I need?")
+    assert query.endswith("User answer or follow-up: What documents do I need?")
 
 
 def test_contextual_query_uses_declarative_answer_to_assistant_question() -> None:
@@ -45,9 +45,32 @@ def test_contextual_query_uses_declarative_answer_to_assistant_question() -> Non
     )
 
     assert "obtain a residence permit in Germany" in query
+    assert "Assistant clarification: Are you an EU citizen" in query
     assert query.endswith(
-        "User clarification or follow-up: I am a non-EU citizen and would like to work in Germany"
+        "User answer or follow-up: I am a non-EU citizen and would like to work in Germany"
     )
+
+
+def test_contextual_query_preserves_goal_for_short_status_answer() -> None:
+    history = [
+        ChatTurn(role="user", content="How do I get an EU Blue Card for IT work in Germany?"),
+        ChatTurn(
+            role="assistant",
+            content=(
+                "You will need proof of qualifications. "
+                "Are your IT qualifications recognized in your home country or another EU Member State?"
+            ),
+        ),
+    ]
+
+    query = build_contextual_retrieval_query(
+        "yes it is recognized in my home country",
+        history,
+    )
+
+    assert query.startswith("Original user goal: How do I get an EU Blue Card")
+    assert "Assistant clarification: Are your IT qualifications recognized" in query
+    assert query.endswith("User answer or follow-up: yes it is recognized in my home country")
 
 
 def test_contextual_query_keeps_new_topic_independent() -> None:
