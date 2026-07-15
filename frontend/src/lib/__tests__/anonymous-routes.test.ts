@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { shouldUseAnonymousLayout } from "../anonymous-routes";
+import { isAuthAwarePublicRoute, shouldUseAnonymousLayout } from "../anonymous-routes";
 
 describe("shouldUseAnonymousLayout", () => {
   it("uses anonymous layout for marketing routes", () => {
@@ -16,6 +16,12 @@ describe("shouldUseAnonymousLayout", () => {
   it("uses authenticated layout for search/chat when logged in", () => {
     expect(shouldUseAnonymousLayout("/search", true)).toBe(false);
     expect(shouldUseAnonymousLayout("/chat", true)).toBe(false);
+  });
+
+  it("identifies routes that must wait for session hydration", () => {
+    expect(isAuthAwarePublicRoute("/search")).toBe(true);
+    expect(isAuthAwarePublicRoute("/chat")).toBe(true);
+    expect(isAuthAwarePublicRoute("/login")).toBe(false);
   });
 
   it("uses authenticated layout for protected routes", () => {

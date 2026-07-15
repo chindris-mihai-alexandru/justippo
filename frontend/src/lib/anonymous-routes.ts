@@ -8,11 +8,15 @@ export function isPublicOnlyRoute(pathname: string): boolean {
   return (PUBLIC_ONLY_ROUTES as readonly string[]).includes(pathname);
 }
 
+export function isAuthAwarePublicRoute(pathname: string): boolean {
+  return (AUTH_AWARE_PUBLIC_ROUTES as readonly string[]).includes(pathname);
+}
+
 export function shouldUseAnonymousLayout(pathname: string, isAuthenticated: boolean): boolean {
   if (isPublicOnlyRoute(pathname)) {
     return true;
   }
-  if ((AUTH_AWARE_PUBLIC_ROUTES as readonly string[]).includes(pathname)) {
+  if (isAuthAwarePublicRoute(pathname)) {
     return !isAuthenticated;
   }
   return false;

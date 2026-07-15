@@ -1,6 +1,7 @@
 "use client";
 
 import styles from "./Sidebar.module.css";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import {
   GitCompare,
@@ -43,25 +44,25 @@ export function Sidebar({ isOpen, onClose }: Readonly<SidebarProps>) {
       >
         <nav className={styles.nav} aria-hidden={!isOpen}>
           {NAV_ITEMS.map((item) => (
-            <a
+            <Link
               key={item.href}
               href={item.href}
               className={styles.link}
               tabIndex={isOpen ? undefined : -1}
             >
               {item.label}
-            </a>
+            </Link>
           ))}
           {isAuthenticated &&
             AUTH_ITEMS.map((item) => (
-              <a
+              <Link
                 key={item.href}
                 href={item.href}
                 className={styles.link}
                 tabIndex={isOpen ? undefined : -1}
               >
                 {item.label}
-              </a>
+              </Link>
             ))}
         </nav>
       </aside>

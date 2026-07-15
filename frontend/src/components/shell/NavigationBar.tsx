@@ -1,6 +1,7 @@
 "use client";
 
 import styles from "./NavigationBar.module.css";
+import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/atoms";
 import { Menu, User } from "lucide-react";
@@ -27,31 +28,31 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
           >
             <Menu size={24} aria-hidden="true" />
           </button>
-          <a href="/" className={styles.brand} aria-label="EvidenceEU home">
+          <Link href="/" className={styles.brand} aria-label="EvidenceEU home">
             EvidenceEU
-          </a>
+          </Link>
         </div>
         <nav className={styles.links} aria-label="Main navigation">
-          <a href="/search" className={styles.navLink}>
+          <Link href="/search" className={styles.navLink}>
             Search
-          </a>
-          <a href="/chat" className={styles.navLink}>
+          </Link>
+          <Link href="/chat" className={styles.navLink}>
             Chat
-          </a>
-          <a href="/upload" className={styles.navLink}>
+          </Link>
+          <Link href="/upload" className={styles.navLink}>
             Upload
-          </a>
-          <a href="/translation" className={styles.navLink}>
+          </Link>
+          <Link href="/translation" className={styles.navLink}>
             Translate
-          </a>
+          </Link>
           {isAuthenticated && (
             <>
-              <a href="/dashboard" className={styles.navLink}>
+              <Link href="/dashboard" className={styles.navLink}>
                 Dashboard
-              </a>
-              <a href="/exchange" className={styles.navLink}>
+              </Link>
+              <Link href="/exchange" className={styles.navLink}>
                 Exchange
-              </a>
+              </Link>
             </>
           )}
         </nav>
@@ -80,9 +81,9 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
               Sign out
             </Button>
           ) : (
-            <a href="/login" className={styles.signInButton} data-testid="nav-btn-login">
+            <Link href="/login" className={styles.signInButton} data-testid="nav-btn-login">
               Sign in
-            </a>
+            </Link>
           )}
         </div>
       </div>
