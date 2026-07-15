@@ -88,7 +88,7 @@ test.describe("Multilingual Output Viewer", () => {
 
     await page.getByTestId("viewer-lang").selectOption("fr");
 
-    await expect(page.getByTestId("viewer-panel-translated-text-1")).toContainText("Formulaire", {
+    await expect(page.getByTestId("viewer-panel-translated").first()).toContainText("Formulaire", {
       timeout: 10000,
     });
 
