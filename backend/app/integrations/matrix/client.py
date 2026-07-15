@@ -2,25 +2,8 @@
 """
 Matrix Protocol Client — Secure Cross-Border Document Exchange
 
-Responsibilities:
-- Create encrypted Matrix rooms for document exchange
-- Send documents as file uploads to Matrix rooms
-- Retrieve room events for audit trail (GDPR Article 30)
-
-Architecture note — AI Gateway vs. Direct Homeserver:
-┌─────────────────────────────────────────────────────────────────────────────┐
-│ When to use AI Gateway (app/integrations/cloudflare/gateway.py):            │
-│   - LLM-backed Matrix bridge: e.g., AI-generated document summaries sent   │
-│     alongside documents, or NLP-based routing of documents to recipients.   │
-│     These calls go through Cloudflare AI Gateway for caching, rate-limit,   │
-│     and cost analytics.                                                     │
-│                                                                             │
-│ When direct homeserver calls are acceptable (this module):                  │
-│   - Plain Matrix homeserver operations: room creation, file upload,         │
-│     event retrieval. These are standard Matrix CS API calls to the          │
-│     configured homeserver — no LLM involvement, no AI Gateway needed.       │
-│     The homeserver URL is configured via MATRIX_HOMESERVER_URL.             │
-└─────────────────────────────────────────────────────────────────────────────┘
+Uses direct Matrix Client-Server API v3 HTTP calls via httpx (Pyodide-safe).
+No matrix-nio dependency — all operations are stateless HTTP requests.
 
 Security:
 - NEVER log doc_bytes or any derivative (hash, preview, slice).
@@ -30,8 +13,9 @@ Security:
 from __future__ import annotations
 
 import logging
-from io import BytesIO
 from typing import Any
+
+import httpx
 
 from app.core.config import settings
 
@@ -43,34 +27,27 @@ class MatrixClientError(Exception):
 
 
 class MatrixClient:
-    """Async Matrix client for secure document exchange using matrix-nio.
+    """Async Matrix client using direct HTTP API calls (httpx).
 
     Connects to the configured homeserver using access token authentication.
-    All operations are stateless — the client is created per-request or
-    kept as a lightweight singleton (no sync loop needed for send-only usage).
+    All operations are stateless — no persistent connection or sync loop needed.
+    Uses httpx (Pyodide-safe) instead of matrix-nio (requires socket/ssl/threading).
     """
 
     def __init__(self) -> None:
-        self._client: Any = None
+        self._base_url = settings.MATRIX_HOMESERVER_URL.rstrip("/")
+        self._token = settings.MATRIX_ACCESS_TOKEN
+        self._device_id = settings.MATRIX_DEVICE_ID
 
-    async def _get_client(self) -> Any:
-        """Lazily initialize and return the nio AsyncClient."""
-        if self._client is None:
-            from nio import AsyncClient
-
-            self._client = AsyncClient(
-                homeserver=settings.MATRIX_HOMESERVER_URL,
-            )
-            self._client.access_token = settings.MATRIX_ACCESS_TOKEN
-            self._client.device_id = settings.MATRIX_DEVICE_ID
-            # user_id is derived from the access token by the homeserver
-        return self._client
+    def _headers(self) -> dict[str, str]:
+        return {
+            "Authorization": f"Bearer {self._token}",
+            "Content-Type": "application/json",
+        }
 
     async def close(self) -> None:
-        """Close the underlying HTTP session."""
-        if self._client is not None:
-            await self._client.close()
-            self._client = None
+        """No-op — httpx clients are created per-request, no persistent state."""
+        pass
 
     async def create_secure_room(self, participants: list[str]) -> str:
         """Create an invite-only Matrix room and invite participants.
@@ -84,30 +61,38 @@ class MatrixClient:
         Raises:
             MatrixClientError: If room creation fails.
         """
-        client = await self._get_client()
+        logger.info("Creating secure room with %d participant(s)", len(participants))
 
-        logger.info(
-            "Creating secure room with %d participant(s)",
-            len(participants),
-        )
+        body: dict[str, Any] = {
+            "visibility": "private",
+            "invite": participants,
+            "name": f"{settings.MATRIX_ROOM_PREFIX}-exchange",
+            "preset": "trusted_private_chat",
+            "is_direct": len(participants) == 1,
+        }
 
-        from nio.api import RoomPreset, RoomVisibility
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                response = await client.post(
+                    f"{self._base_url}/_matrix/client/v3/createRoom",
+                    headers=self._headers(),
+                    json=body,
+                )
+        except httpx.HTTPError as exc:
+            raise MatrixClientError(f"Room creation transport error: {exc}") from exc
 
-        response = await client.room_create(
-            visibility=RoomVisibility.private,
-            is_direct=len(participants) == 1,
-            invite=participants,
-            name=f"{settings.MATRIX_ROOM_PREFIX}-exchange",
-            preset=RoomPreset.trusted_private_chat,
-        )
+        if response.status_code != 200:
+            raise MatrixClientError(
+                f"Room creation failed ({response.status_code}): {response.text[:200]}"
+            )
 
-        from nio import RoomCreateResponse
+        data = response.json()
+        room_id = data.get("room_id")
+        if not room_id:
+            raise MatrixClientError(f"Room creation response missing room_id: {data}")
 
-        if not isinstance(response, RoomCreateResponse):
-            raise MatrixClientError(f"Failed to create room: {response}")
-
-        logger.info("Created room %s", response.room_id)
-        return str(response.room_id)
+        logger.info("Created room %s", room_id)
+        return str(room_id)
 
     async def send_document(
         self,
@@ -133,9 +118,6 @@ class MatrixClient:
         Raises:
             MatrixClientError: If upload or send fails.
         """
-        client = await self._get_client()
-
-        # Log metadata only — NEVER log doc_bytes or derivatives (GDPR NFR-04)
         logger.info(
             "Sending document: filename=%s, mime_type=%s, size=%d bytes",
             filename,
@@ -143,42 +125,65 @@ class MatrixClient:
             len(doc_bytes),
         )
 
-        # Upload the file to the Matrix content repository
-        file_stream = BytesIO(doc_bytes)
-        upload_response, _encryption_keys = await client.upload(
-            file_stream,
-            content_type=mime_type,
-            filename=filename,
-            filesize=len(doc_bytes),
-        )
+        # Step 1: Upload file to Matrix content repository
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                upload_response = await client.post(
+                    f"{self._base_url}/_matrix/media/v3/upload",
+                    headers={
+                        "Authorization": f"Bearer {self._token}",
+                        "Content-Type": mime_type,
+                    },
+                    params={"filename": filename},
+                    content=doc_bytes,
+                )
+        except httpx.HTTPError as exc:
+            raise MatrixClientError(f"Upload transport error: {exc}") from exc
 
-        from nio import UploadResponse
+        if upload_response.status_code != 200:
+            raise MatrixClientError(
+                f"Upload failed ({upload_response.status_code}): {upload_response.text[:200]}"
+            )
 
-        if not isinstance(upload_response, UploadResponse):
-            raise MatrixClientError(f"Upload failed: {upload_response}")
+        content_uri = upload_response.json().get("content_uri")
+        if not content_uri:
+            raise MatrixClientError("Upload response missing content_uri")
 
-        # Send file event to room
-        content: dict[str, Any] = {
+        # Step 2: Send file event to room
+        message_content: dict[str, Any] = {
             "msgtype": "m.file",
             "body": filename,
-            "url": upload_response.content_uri,
+            "url": content_uri,
             "info": {
                 "mimetype": mime_type,
                 "size": len(doc_bytes),
             },
         }
 
-        send_response = await client.room_send(
-            room_id=room_id,
-            message_type="m.room.message",
-            content=content,
-        )
+        import secrets
 
-        if hasattr(send_response, "event_id"):
-            logger.info("Document sent: event_id=%s", send_response.event_id)
-            return str(send_response.event_id)
+        txn_id = secrets.token_urlsafe(16)
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                send_response = await client.put(
+                    f"{self._base_url}/_matrix/client/v3/rooms/{room_id}/send/m.room.message/{txn_id}",
+                    headers=self._headers(),
+                    json=message_content,
+                )
+        except httpx.HTTPError as exc:
+            raise MatrixClientError(f"Send transport error: {exc}") from exc
 
-        raise MatrixClientError(f"Send failed: {send_response}")
+        if send_response.status_code != 200:
+            raise MatrixClientError(
+                f"Send failed ({send_response.status_code}): {send_response.text[:200]}"
+            )
+
+        event_id = send_response.json().get("event_id")
+        if not event_id:
+            raise MatrixClientError("Send response missing event_id")
+
+        logger.info("Document sent: event_id=%s", event_id)
+        return str(event_id)
 
     async def get_room_events(self, room_id: str, limit: int = 20) -> list[dict[str, Any]]:
         """Retrieve recent events from a Matrix room.
@@ -196,35 +201,38 @@ class MatrixClient:
         Raises:
             MatrixClientError: If the messages request fails.
         """
-        client = await self._get_client()
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                response = await client.get(
+                    f"{self._base_url}/_matrix/client/v3/rooms/{room_id}/messages",
+                    headers=self._headers(),
+                    params={"dir": "b", "limit": str(limit)},
+                )
+        except httpx.HTTPError as exc:
+            raise MatrixClientError(f"Event retrieval transport error: {exc}") from exc
 
-        response = await client.room_messages(
-            room_id=room_id,
-            start="",  # from the latest
-            limit=limit,
-        )
+        if response.status_code != 200:
+            raise MatrixClientError(
+                f"Event retrieval failed ({response.status_code}): {response.text[:200]}"
+            )
 
-        from nio import RoomMessagesResponse
-
-        if not isinstance(response, RoomMessagesResponse):
-            raise MatrixClientError(f"Failed to get room events: {response}")
+        data = response.json()
+        chunk = data.get("chunk", [])
 
         events: list[dict[str, Any]] = []
-        for event in response.chunk:
+        for event in chunk:
             event_dict: dict[str, Any] = {
-                "event_id": getattr(event, "event_id", None),
-                "sender": getattr(event, "sender", None),
-                "type": getattr(event, "source", {}).get("type", "unknown"),
-                "timestamp": getattr(event, "server_timestamp", None),
+                "event_id": event.get("event_id"),
+                "sender": event.get("sender"),
+                "type": event.get("type", "unknown"),
+                "timestamp": event.get("origin_server_ts"),
             }
 
             # Include safe content fields, strip raw document bytes
-            source = getattr(event, "source", {})
-            content = source.get("content", {})
+            content = event.get("content", {})
             safe_content: dict[str, Any] = {}
 
             for key, value in content.items():
-                # Strip body if it could contain raw document data
                 if key == "body" and isinstance(value, (bytes, bytearray)):
                     safe_content[key] = "[REDACTED — binary content]"
                 else:
