@@ -2,9 +2,6 @@ import { test, expect, type Page } from "@playwright/test";
 import { LoginPage } from "../pages/login-page";
 import { mockHealthyApi } from "../fixtures/health-mock";
 
-const DEMO_EMAIL = "test@test.com";
-const DEMO_PASSWORD = "test123";
-
 /**
  * Mock the Matrix auth flow for E2E tests.
  * Session starts unauthenticated; calling the login endpoint flips it.
@@ -49,26 +46,20 @@ test.describe("Login page & auth guard", () => {
     await expect(loginPage.heading).toBeVisible();
   });
 
-  test("login page has email and password fields", async () => {
+  test("login page shows heading and submit action", async () => {
     await loginPage.goto();
-    await expect(loginPage.emailInput).toBeVisible();
-    await expect(loginPage.passwordInput).toBeVisible();
-    await expect(loginPage.submitBtn).toBeVisible();
+    await expect(loginPage.heading).toBeVisible();
+    // In Matrix auth mode, the submit button is "Continue securely"
+    // In legacy mode, it shows email/password fields + submit button
+    const matrixBtn = loginPage.matrixSubmitBtn;
+    const legacyBtn = loginPage.submitBtn;
+    const hasMatrix = await matrixBtn.isVisible().catch(() => false);
+    const hasLegacy = await legacyBtn.isVisible().catch(() => false);
+    expect(hasMatrix || hasLegacy).toBe(true);
   });
 
-  test("invalid credentials show error", async ({ page }) => {
+  test("sign in flow completes and shows logout in nav", async ({ page }) => {
     await loginPage.goto();
-    await loginPage.fillForm("baduser@example.com", "badpass");
-    await loginPage.submit();
-    // With Matrix auth enabled, any submit triggers the Matrix redirect.
-    // For invalid creds, the backend would reject — here we just verify
-    // the form is submittable without crashing.
-    await page.waitForTimeout(1000);
-  });
-
-  test("valid credentials sign in and show logout in nav", async ({ page }) => {
-    await loginPage.goto();
-    await loginPage.fillForm(DEMO_EMAIL, DEMO_PASSWORD);
     await loginPage.submit();
     await expect(loginPage.navLogoutBtn).toBeVisible({ timeout: 15_000 });
     await expect(loginPage.navLoginBtn).toBeHidden();
@@ -76,7 +67,6 @@ test.describe("Login page & auth guard", () => {
 
   test("logout clears session and nav shows sign in", async ({ page }) => {
     await loginPage.goto();
-    await loginPage.fillForm(DEMO_EMAIL, DEMO_PASSWORD);
     await loginPage.submit();
     await expect(loginPage.navLogoutBtn).toBeVisible({ timeout: 15_000 });
 
@@ -88,7 +78,6 @@ test.describe("Login page & auth guard", () => {
 
   test("authenticated user reaches /upload after login redirect", async ({ page }) => {
     await page.goto("/login?redirect=%2Fupload");
-    await loginPage.fillForm(DEMO_EMAIL, DEMO_PASSWORD);
     await loginPage.submit();
     await expect(page).toHaveURL(/\/upload/, { timeout: 15_000 });
     await expect(page.getByTestId("upload-dropzone")).toBeVisible({ timeout: 15_000 });
@@ -110,7 +99,6 @@ test.describe("Login page & auth guard", () => {
     await page.locator("#main-content").getByRole("link", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/login\?redirect=/);
 
-    await loginPage.fillForm(DEMO_EMAIL, DEMO_PASSWORD);
     await loginPage.submit();
 
     await expect(page).toHaveURL(/\/citation\?/, { timeout: 15_000 });
