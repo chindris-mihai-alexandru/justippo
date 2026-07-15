@@ -488,6 +488,13 @@ jobs:
           exitZeroOnChanges: true
           exitOnceUploaded: true
           autoAcceptChanges: true
+          # TEMPORARY: skip snapshot tests until Chromatic plan is upgraded.
+          # Free plan snapshot limit (5,000/month) is exhausted — without
+          # skip, the "UI Tests" GitHub check stays pending because no
+          # snapshots are taken. skip publishes Storybook without running
+          # tests, marking the check as "skipped" (neutral, not pending).
+          # Remove `skip` when Chromatic is upgraded to a paid plan.
+          skip: true
           workingDir: frontend
           storybookBuildDir: storybook-static
 
