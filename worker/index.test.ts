@@ -116,8 +116,33 @@ describe("Worker / Proxy Entry Point", () => {
       expect(forwardedReq.url).toBe("https://mock-backend.test/api/v1/users");
       expect(forwardedReq.method).toBe("POST");
       expect(forwardedReq.headers.get("CF-Ray")).toBe("ray-123");
+      expect(forwardedReq.headers.get("X-Request-ID")).toMatch(
+        /^[0-9a-f-]{36}$/,
+      );
+      expect(response.headers.get("X-Request-ID")).toBe(
+        forwardedReq.headers.get("X-Request-ID"),
+      );
       expect(forwardedReq.headers.get("host")).toBe("mock-backend.test");
       expect(forwardedReq.redirect).toBe("manual");
+    });
+
+    it("preserves a valid caller request ID across the proxy boundary", async () => {
+      const mockFetch = vi
+        .fn()
+        .mockResolvedValue(new Response("OK", { status: 200 }));
+      const request = new Request("http://localhost/api/v1/health", {
+        headers: { "X-Request-ID": "test-request_123" },
+      });
+
+      const response = await fetchWorker(
+        request,
+        getMockEnv({ BACKEND: { fetch: mockFetch } }),
+        getMockCtx(),
+      );
+      const forwardedReq: Request = mockFetch.mock.calls[0][0];
+
+      expect(forwardedReq.headers.get("X-Request-ID")).toBe("test-request_123");
+      expect(response.headers.get("X-Request-ID")).toBe("test-request_123");
     });
 
     it("passes OAuth redirects through the service binding unchanged", async () => {
@@ -154,12 +179,19 @@ describe("Worker / Proxy Entry Point", () => {
       const response = await fetchWorker(request, testEnv, getMockCtx());
 
       expect(response.status).toBe(502);
-      const body = await response.json();
+      const body = (await response.json()) as {
+        error: string;
+        detail: string;
+        target: string;
+        request_id: string;
+      };
       expect(body).toEqual({
         error: "upstream fetch failed",
         detail: "Network Error",
         target: "https://mock-backend.test/api/v1/users",
+        request_id: expect.stringMatching(/^[0-9a-f-]{36}$/),
       });
+      expect(response.headers.get("X-Request-ID")).toBe(body.request_id);
     });
   });
 });

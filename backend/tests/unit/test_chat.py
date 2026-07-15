@@ -69,6 +69,7 @@ def test_spain_tax_guidance_is_relevant_and_uses_curated_authority() -> None:
         "Remote employment",
         "Self-employment",
     ]
+    assert all(option["action"] == "submit" for option in guidance["options"])
     assert guidance["references"][0]["url"].startswith("https://sede.agenciatributaria.gob.es/")
 
 
@@ -77,7 +78,25 @@ def test_generic_guidance_preserves_topic_without_unrelated_examples() -> None:
 
     assert guidance["reason"] == "no_verified_source"
     assert "Germany" not in str(guidance)
-    assert all("Romanian diploma" in option["query"] for option in guidance["options"])
+    assert guidance["options"][0]["action"] == "compose"
+    assert "query" not in guidance["options"][0]
+    assert all("Romanian diploma" in option["query"] for option in guidance["options"][1:])
+
+
+def test_german_work_permit_guidance_collects_real_status() -> None:
+    guidance = build_empty_result_guidance("How do I get a work permit in Germany?")
+
+    assert guidance["reason"] == "national_law"
+    assert guidance["options"][0] == {
+        "label": "Add my status",
+        "action": "compose",
+        "prompt": (
+            "Describe your citizenship, where you currently live, whether you have "
+            "a German job offer, and the type of work you plan to do."
+        ),
+    }
+    assert guidance["options"][1]["query"].startswith("I am an EU")
+    assert guidance["options"][2]["query"].startswith("I am a non-EU")
 
 
 def test_chat_rejects_more_than_six_history_turns() -> None:

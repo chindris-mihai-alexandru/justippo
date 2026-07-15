@@ -17,8 +17,21 @@ export interface ChatModelInfo {
   readonly display_name: string;
 }
 
-export interface ChatGuidanceOption {
+export type ChatGuidanceOption =
+  | {
+      readonly label: string;
+      readonly action: "submit";
+      readonly query: string;
+    }
+  | {
+      readonly label: string;
+      readonly action: "compose";
+      readonly prompt: string;
+    };
+
+export interface LegacyChatGuidanceOption {
   readonly label: string;
+  readonly action?: undefined;
   readonly query: string;
 }
 
@@ -31,7 +44,7 @@ export interface ChatGuidance {
   readonly reason: "national_law" | "no_verified_source";
   readonly message: string;
   readonly question: string;
-  readonly options: readonly ChatGuidanceOption[];
+  readonly options: readonly (ChatGuidanceOption | LegacyChatGuidanceOption)[];
   readonly references: readonly ChatGuidanceReference[];
 }
 

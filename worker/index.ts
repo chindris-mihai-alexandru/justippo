@@ -13,6 +13,15 @@
 
 import * as Sentry from "@sentry/cloudflare";
 
+const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
+
+function requestIdFor(request: Request): string {
+  const supplied = request.headers.get("X-Request-ID");
+  return supplied && REQUEST_ID_PATTERN.test(supplied)
+    ? supplied
+    : crypto.randomUUID();
+}
+
 export interface Env {
   /** Base URL of the FastAPI backend, e.g. https://evidence-eu-api.mc146.workers.dev */
   FASTAPI_ORIGIN: string;
@@ -73,12 +82,14 @@ export default Sentry.withSentry(
 
       const origin = env.FASTAPI_ORIGIN.replace(/\/$/, "");
       const targetUrl = `${origin}${url.pathname}${url.search}`;
+      const requestId = requestIdFor(request);
 
       // Clone and forward all original headers, fixing host + CF-Ray
       const forwardedHeaders = new Headers(request.headers);
       // Override host to match the target origin — Cloudflare rejects requests
       // whose Host header doesn't match the worker's own subdomain.
       forwardedHeaders.set("host", new URL(origin).host);
+      forwardedHeaders.set("X-Request-ID", requestId);
       const cfRay = request.headers.get("CF-Ray");
       if (cfRay) {
         forwardedHeaders.set("CF-Ray", cfRay);
@@ -113,7 +124,22 @@ export default Sentry.withSentry(
             duplex: "half",
           } as unknown as RequestInit);
         }
-        return response;
+        const responseHeaders = new Headers(response.headers);
+        responseHeaders.set("X-Request-ID", requestId);
+        console.log(
+          JSON.stringify({
+            event: "proxy_upstream_response",
+            request_id: requestId,
+            pathname: url.pathname,
+            method: request.method,
+            status: response.status,
+          }),
+        );
+        return new Response(response.body, {
+          status: response.status,
+          statusText: response.statusText,
+          headers: responseHeaders,
+        });
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
         console.error(
@@ -123,6 +149,7 @@ export default Sentry.withSentry(
             target: targetUrl,
             pathname: url.pathname,
             method: request.method,
+            request_id: requestId,
           }),
         );
         return new Response(
@@ -130,8 +157,15 @@ export default Sentry.withSentry(
             error: "upstream fetch failed",
             detail: msg,
             target: targetUrl,
+            request_id: requestId,
           }),
-          { status: 502, headers: { "Content-Type": "application/json" } },
+          {
+            status: 502,
+            headers: {
+              "Content-Type": "application/json",
+              "X-Request-ID": requestId,
+            },
+          },
         );
       }
     },

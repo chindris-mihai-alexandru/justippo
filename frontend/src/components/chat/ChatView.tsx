@@ -94,10 +94,10 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
                     <div className={styles.guidanceOptions} aria-label="Suggested next questions">
                       {msg.guidance.options.map((option) => (
                         <button
-                          key={option.query}
+                          key={`${option.action ?? "submit"}-${option.label}`}
                           type="button"
                           className={styles.guidanceOption}
-                          onClick={() => chat.selectGuidanceOption(option.query)}
+                          onClick={() => chat.selectGuidanceOption(option, msg.id)}
                           disabled={chat.isSubmitting}
                         >
                           {option.label}

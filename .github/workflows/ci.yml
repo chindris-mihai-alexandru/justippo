@@ -307,9 +307,6 @@ jobs:
           NEXT_PUBLIC_NEW_RELIC_TRUST_KEY: ${{ secrets.NEXT_PUBLIC_NEW_RELIC_TRUST_KEY || '' }}
           NEXT_PUBLIC_TOLGEE_API_KEY: ${{ secrets.NEXT_PUBLIC_TOLGEE_API_KEY || '' }}
           NEXT_PUBLIC_TOLGEE_API_URL: https://app.tolgee.io
-          # ADD: Laminar — browser-safe project API key for frontend tracing
-          NEXT_PUBLIC_LMNR_PROJECT_API_KEY: ${{ secrets.NEXT_PUBLIC_LMNR_PROJECT_API_KEY || '' }}
-          NEXT_PUBLIC_LMNR_ENABLED: ${{ secrets.NEXT_PUBLIC_LMNR_PROJECT_API_KEY && 'true' || 'false' }}
           # ADD: Langfuse — browser-safe project public key for frontend tracing
           NEXT_PUBLIC_LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY || '' }}
           NEXT_PUBLIC_LANGFUSE_ENABLED: ${{ secrets.LANGFUSE_PUBLIC_KEY && 'true' || 'false' }}
@@ -734,8 +731,8 @@ jobs:
             "$LIVE_FRONTEND_URL"
 
   # ── Post-deployment live E2E ────────────────────────────────────────────────
-  # A separate deployed-browser suite with no request interception. It verifies
-  # the canonical email/password flow and the real OCR → translation → SSE path.
+  # A separate deployed-browser suite that stubs only the opaque Matrix session
+  # status boundary. OCR, translation, and SSE search use the real deployed APIs.
   e2e-live:
     name: Post-deploy live E2E
     runs-on: [self-hosted, macOS, ARM64]
@@ -782,8 +779,6 @@ jobs:
         working-directory: frontend
         env:
           LIVE_FRONTEND_URL: ${{ env.LIVE_FRONTEND_URL }}
-          LIVE_TEST_EMAIL: ${{ secrets.LIVE_TEST_EMAIL }}
-          LIVE_TEST_PASSWORD: ${{ secrets.LIVE_TEST_PASSWORD }}
         run: npx playwright test --config=playwright.live.config.ts
 
       - name: Upload live Playwright report

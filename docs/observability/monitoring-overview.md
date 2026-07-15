@@ -18,7 +18,6 @@
 | **New Relic** | Frontend browser | Browser agent (script tag) | `frontend/src/lib/newrelic-config.ts` | Apdex score, transaction traces |
 | **BrowserStack** | Cross-browser E2E | BrowserStack Playwright SDK on Automate | `frontend/browserstack.yml` + `.github/workflows/ci.yml` | Remote Firefox/WebKit coverage |
 | **Laminar** | Backend pipeline | Custom OTLP/HTTP/json forwarder (httpx) | `backend/app/integrations/laminar.py` | Pipeline tracing, latency per stage |
-| **Laminar** | Frontend browser | Custom browser OTLP forwarder (fetch) | `frontend/src/components/LaminarInit.tsx` | Page-load tracing, user journey |
 | **Langfuse** | Backend LLM calls | Custom Basic Auth OTLP dispatch (httpx) | `backend/app/integrations/langfuse.py` | Model, tokens, cost per LLM call, prompt quality |
 
 ---
@@ -49,7 +48,6 @@
 | `NEXT_PUBLIC_NEW_RELIC_LICENSE_KEY` | New Relic browser agent | Browser license key ≠ API key |
 | `NEXT_PUBLIC_NEW_RELIC_AGENT_ID` | New Relic browser agent | Agent ID is public |
 | `NEXT_PUBLIC_NEW_RELIC_TRUST_KEY` | New Relic browser agent | Trust key is public |
-| `NEXT_PUBLIC_LMNR_PROJECT_API_KEY` | Laminar browser forwarder | Project API key is public by design |
 | `NEXT_PUBLIC_LANGFUSE_PUBLIC_KEY` | Langfuse browser tracing | Public key is public by design |
 
 ### CI-only (GitHub secrets, never in code)
@@ -64,7 +62,6 @@
 | `BROWSERSTACK_USERNAME` | BrowserStack E2E job |
 | `BROWSERSTACK_ACCESS_KEY` | BrowserStack E2E job |
 | `LMNR_PROJECT_API_KEY` | CI → Worker secret push |
-| `NEXT_PUBLIC_LMNR_PROJECT_API_KEY` | CI → frontend build env |
 | `LANGFUSE_PUBLIC_KEY` | CI → Worker secret push |
 | `LANGFUSE_SECRET_KEY` | CI → Worker secret push |
 | `NEXT_PUBLIC_LANGFUSE_PUBLIC_KEY` | CI → frontend build env |

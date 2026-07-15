@@ -3,7 +3,6 @@ import Script from "next/script";
 import localFont from "next/font/local";
 import "./globals.css";
 import { DatadogInit } from "@/components/DatadogInit";
-import { LaminarInit } from "@/components/LaminarInit";
 import { NEW_RELIC_AGENT_URL, getNewRelicScript, isNewRelicEnabled } from "@/lib/newrelic-config";
 import { TolgeeClientProvider } from "@/components/TolgeeClientProvider";
 import { AuthProvider } from "@/context/AuthContext";
@@ -57,7 +56,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
             </DemoProviderWrapper>
           </AuthProvider>
           <DatadogInit />
-          <LaminarInit />
         </TolgeeClientProvider>
         {/*
          * New Relic browser agent — deferred to afterInteractive so the RUM

@@ -15,7 +15,9 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import json
 import logging
+import re
 import time
 from collections.abc import AsyncGenerator
 from typing import Any
@@ -43,6 +45,16 @@ from app.services.rag_service import HindsightRAGService, build_rag_prompt
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
+_REQUEST_ID_PATTERN = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
+
+
+def _request_id(request: Request) -> str:
+    """Return a log-safe correlation ID propagated by the proxy."""
+    for header in ("x-request-id", "cf-ray"):
+        value = request.headers.get(header)
+        if isinstance(value, str) and _REQUEST_ID_PATTERN.fullmatch(value):
+            return value
+    return "unavailable"
 
 
 # ── Pydantic models ────────────────────────────────────────────────────────────
@@ -225,9 +237,13 @@ async def _sse_generator(
     conversation_history: list[dict[str, str]] | None = None,
     guidance: bool = False,
     emit_model: bool = False,
+    request_id: str | None = None,
 ) -> AsyncGenerator[str, None]:
-    """Bind and clean up the request-local Datadog stage batch."""
+    """Bind metrics and record one structured terminal stream outcome."""
     batch_token = begin_search_stage_batch()
+    correlation_id = request_id or _request_id(request)
+    outcome = "premature_termination"
+    saw_application_error = False
     try:
         async for frame in _sse_events(
             q=q,
@@ -240,15 +256,37 @@ async def _sse_generator(
             guidance=guidance,
             emit_model=emit_model,
         ):
+            if frame.startswith("event: error\n"):
+                saw_application_error = True
+            elif frame.startswith("event: done\n"):
+                outcome = "application_error" if saw_application_error else "done"
             yield frame
+        if outcome == "premature_termination" and await request.is_disconnected():
+            outcome = "client_disconnect"
+    except asyncio.CancelledError:
+        outcome = "client_disconnect"
+        raise
     finally:
         reset_search_stage_batch(batch_token)
+        logger.info(
+            json.dumps(
+                {
+                    "event": "sse_stream_outcome",
+                    "request_id": correlation_id,
+                    "outcome": outcome,
+                    "endpoint": "chat" if emit_model else "search",
+                },
+                separators=(",", ":"),
+            )
+        )
 
 
 # ── SSE response factory ───────────────────────────────────────────────────────
 
 
-def _sse_response(generator: AsyncGenerator[str, None]) -> StreamingResponse:
+def _sse_response(
+    generator: AsyncGenerator[str, None], request_id: str | None = None
+) -> StreamingResponse:
     """
     Wrap a generator in a StreamingResponse with SSE-compliant headers.
 
@@ -272,6 +310,7 @@ def _sse_response(generator: AsyncGenerator[str, None]) -> StreamingResponse:
         headers={
             "Cache-Control": "no-cache",
             "X-Accel-Buffering": "no",
+            **({"X-Request-ID": request_id} if request_id else {}),
         },
     )
 
@@ -313,9 +352,10 @@ async def search_stream(
         rag=rag,
         request=request,
         lang=normalized_language,
+        request_id=_request_id(request),
     )
 
-    return _sse_response(generator)
+    return _sse_response(generator, _request_id(request))
 
 
 @router.post("/", response_model=SearchResult)

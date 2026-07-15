@@ -15,7 +15,11 @@ const stream = vi.hoisted(() => ({
     reason: "national_law" | "no_verified_source";
     message: string;
     question: string;
-    options: Array<{ label: string; query: string }>;
+    options: Array<
+      | { label: string; action: "submit"; query: string }
+      | { label: string; action: "compose"; prompt: string }
+      | { label: string; query: string }
+    >;
     references: Array<{ title: string; url: string }>;
   },
   status: "empty" as "empty" | "loading" | "success" | "error",
@@ -191,6 +195,7 @@ describe("useChatView", () => {
       options: [
         {
           label: "Tax residency",
+          action: "submit",
           query: "How is individual tax residency determined in Spain?",
         },
       ],
@@ -211,10 +216,51 @@ describe("useChatView", () => {
       expect(result.current.messages[1].guidance?.options[0].label).toBe("Tax residency");
     });
 
-    act(() => result.current.selectGuidanceOption(stream.guidance?.options[0].query ?? ""));
+    const guidance = result.current.messages[1].guidance;
+    act(() => result.current.selectGuidanceOption(guidance!.options[0], "chat-assistant-1"));
     expect(stream.send).toHaveBeenLastCalledWith(
       "How is individual tax residency determined in Spain?",
       expect.any(Array)
     );
+  });
+
+  it("opens a guided composer without submitting or repeating the original question", async () => {
+    const { result, rerender } = renderHook(() => useChatView());
+    act(() => result.current.setQuery("How do I get a work permit in Germany?"));
+    act(() =>
+      result.current.handleSubmit({
+        preventDefault: vi.fn(),
+      } as unknown as FormEvent<HTMLFormElement>)
+    );
+
+    stream.guidance = {
+      reason: "national_law",
+      message: "The applicable route depends on your situation.",
+      question: "Tell me which situation applies to you:",
+      options: [
+        {
+          label: "Add my status",
+          action: "compose",
+          prompt: "Describe your citizenship and whether you have a German job offer.",
+        },
+      ],
+      references: [],
+    };
+    stream.status = "success";
+    stream.isStreaming = false;
+    rerender();
+
+    await waitFor(() => expect(result.current.messages[1].guidance).toBeDefined());
+    act(() =>
+      result.current.selectGuidanceOption(
+        result.current.messages[1].guidance!.options[0],
+        "chat-assistant-1"
+      )
+    );
+
+    expect(stream.send).toHaveBeenCalledTimes(1);
+    expect(result.current.query).toBe("");
+    expect(result.current.placeholder).toContain("citizenship");
+    expect(result.current.messages[1].guidance).toBeUndefined();
   });
 });

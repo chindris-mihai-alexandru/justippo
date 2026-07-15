@@ -1,6 +1,6 @@
 #!/bin/bash
-# Post-deploy smoke test — 5 checks run in parallel.
-# Serial time was ~25s (5 × 10s curl max-time). Parallel = ~12s (slowest single check).
+# Post-deploy smoke test — 6 checks run in parallel.
+# Parallel execution keeps total time bounded by the slowest single check.
 # Usage: scripts/smoke.sh <api_url> <frontend_url>
 
 set -uo pipefail  # -e intentionally omitted — individual check failures are handled below
@@ -25,7 +25,7 @@ _with_retry() {
   return 1
 }
 
-echo "=== Smoke Test (5 checks in parallel) ==="
+echo "=== Smoke Test (6 checks in parallel) ==="
 
 # ── Phase 1: Warm proxy isolate (no backend dependency) ────────────────────────
 # Hit /__warm 5 times with 1s delay to ensure the proxy Worker's edge isolate
@@ -132,8 +132,55 @@ _check_security_headers() {
   fi
 }
 
+_check_chat_stream() {
+  # Validate the production chat transport contract without retaining or
+  # printing response content. A complete stream must return 200, advertise
+  # SSE, and finish with the terminal `done` event.
+  _probe_chat_stream() {
+    local body_file headers_file status content_type
+    body_file=$(mktemp "${TMPDIR:-/tmp}/evidence-eu-chat-body.XXXXXX") || return 1
+    headers_file=$(mktemp "${TMPDIR:-/tmp}/evidence-eu-chat-headers.XXXXXX") || {
+      rm -f "$body_file"
+      return 1
+    }
+
+    status=$(curl -sS --max-time 100 \
+      -D "$headers_file" \
+      -o "$body_file" \
+      -w "%{http_code}" \
+      -X POST \
+      -H "Accept: text/event-stream" \
+      -H "Content-Type: application/json" \
+      -H "X-GDPR-Consent: smoke-test" \
+      --data '{"message":"Welche EU-Regeln gelten für einen Umzug nach Spanien?","history":[],"language":"de"}' \
+      "$1/api/v1/chat/" 2>/dev/null) || {
+      rm -f "$body_file" "$headers_file"
+      return 1
+    }
+
+    content_type=$(grep -i '^content-type:' "$headers_file" | tail -1 | tr -d '\r')
+    if [ "$status" = "200" ] && \
+       echo "$content_type" | grep -qi 'text/event-stream' && \
+       grep -q '^event: done\r\{0,1\}$' "$body_file"; then
+      rm -f "$body_file" "$headers_file"
+      echo "complete"
+      return 0
+    fi
+
+    rm -f "$body_file" "$headers_file"
+    return 1
+  }
+
+  if _with_retry "chat" 3 3 _probe_chat_stream "$API_URL" >/dev/null; then
+    echo "  [✓] Chat stream returns 200 SSE with terminal done event"
+  else
+    echo "  [✗] Chat stream did not complete after 3 attempts"
+    exit 1
+  fi
+}
+
 # ── Run all checks concurrently (staggered 200ms) ────────────────────────────
-# Stagger prevents TLS thundering herd: 5 simultaneous connections to a freshly
+# Stagger prevents TLS thundering herd: simultaneous connections to a freshly
 # deployed Worker can trigger Cloudflare edge connection resets (curl 000).
 # 200ms between each launch spreads the TLS handshakes across edge servers
 # without adding meaningful latency (~800ms total stagger).
@@ -141,7 +188,8 @@ _check_backend_health   & P1=$!; sleep 0.2
 _check_frontend         & P2=$!; sleep 0.2
 _check_api_404          & P3=$!; sleep 0.2
 _check_readiness        & P4=$!; sleep 0.2
-_check_security_headers & P5=$!
+_check_security_headers & P5=$!; sleep 0.2
+_check_chat_stream      & P6=$!
 
 # Collect results — wait for each PID so we get correct exit codes
 FAIL=0
@@ -150,6 +198,7 @@ wait $P2 || FAIL=1
 wait $P3 || FAIL=1
 wait $P4 || FAIL=1
 wait $P5 || FAIL=1
+wait $P6 || FAIL=1
 
 echo ""
 if [ $FAIL -ne 0 ]; then

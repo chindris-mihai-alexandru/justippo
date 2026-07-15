@@ -110,7 +110,7 @@ describe("useChatSSE", () => {
       reason: "national_law",
       message: "Spanish tax obligations are primarily governed by national law.",
       question: "Which part would you like to explore next?",
-      options: [{ label: "Tax residency", query: "Tax residency in Spain" }],
+      options: [{ label: "Tax residency", action: "submit", query: "Tax residency in Spain" }],
       references: [],
     };
     const response = new Response(

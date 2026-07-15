@@ -158,7 +158,13 @@ A custom forwarder can be built using:
 
 ---
 
-## 4. Frontend (Next.js) Integration
+## 4. Frontend (Next.js) Integration — Retired
+
+> **Current decision (2026-07-15):** EvidenceEU does not export Laminar traces directly
+> from the browser. Browser-to-Laminar OTLP requests were rejected by Laminar's CORS
+> policy and produced noisy console failures. Pipeline telemetry remains server-side via
+> `backend/app/integrations/laminar.py`; browser performance and errors remain covered by
+> Datadog RUM, Sentry, and New Relic.
 
 ### 4.1 SDK Compatibility
 
@@ -332,7 +338,10 @@ The existing `GDPRConsentMiddleware` gates all document/translation endpoints. L
 - Default: no prompt/response content in spans (GDPR-safe)
 - No-op contract: if `LMNR_PROJECT_API_KEY` is empty, all functions return immediately
 
-### Phase 2: Frontend SDK Integration (Medium Value)
+### Phase 2: Frontend SDK Integration (Retired)
+
+This phase was evaluated and removed. Do not restore browser-side Laminar credentials or
+direct browser OTLP export unless Laminar publishes a supported browser ingestion contract.
 
 **Files to create:**
 - `frontend/src/lib/laminar-config.ts` — config wrapper

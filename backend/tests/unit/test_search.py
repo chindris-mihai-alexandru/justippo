@@ -18,6 +18,7 @@ No real network calls are made.
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import AsyncGenerator
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -184,6 +185,33 @@ class TestSseGeneratorHappyPath:
         flush_metric.assert_awaited_once()
         assert order == ["flush", "event: done"]
 
+    @pytest.mark.asyncio
+    async def test_logs_correlated_done_outcome(self, caplog: pytest.LogCaptureFixture) -> None:
+        caplog.set_level(logging.INFO)
+        rag = _fake_rag([])
+        request = _fake_request()
+
+        with patch("app.api.v1.endpoints.search.settings") as mock_settings:
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            await _collect(
+                _sse_generator(
+                    q="q",
+                    top_k=5,
+                    rag=rag,
+                    request=request,
+                    request_id="request-123",
+                    emit_model=True,
+                )
+            )
+
+        record = next(record for record in caplog.records if "sse_stream_outcome" in record.message)
+        assert json.loads(record.message) == {
+            "event": "sse_stream_outcome",
+            "request_id": "request-123",
+            "outcome": "done",
+            "endpoint": "chat",
+        }
+
 
 # ---------------------------------------------------------------------------
 # _sse_generator — upstream error propagation
@@ -235,6 +263,22 @@ class TestSseGeneratorUpstreamError:
         result_frames = [f for f in frames if f.startswith("event: result")]
         assert result_frames == []
 
+    @pytest.mark.asyncio
+    async def test_logs_application_error_outcome(self, caplog: pytest.LogCaptureFixture) -> None:
+        caplog.set_level(logging.INFO)
+        rag = MagicMock()
+        rag.query = AsyncMock(side_effect=RuntimeError("unavailable"))
+        request = _fake_request()
+
+        with patch("app.api.v1.endpoints.search.settings") as mock_settings:
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            await _collect(
+                _sse_generator(q="q", top_k=5, rag=rag, request=request, request_id="request-error")
+            )
+
+        record = next(record for record in caplog.records if "sse_stream_outcome" in record.message)
+        assert json.loads(record.message)["outcome"] == "application_error"
+
 
 # ---------------------------------------------------------------------------
 # _sse_generator — client disconnect
@@ -274,6 +318,50 @@ class TestSseGeneratorClientDisconnect:
             frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
 
         assert frames == []
+
+    @pytest.mark.asyncio
+    async def test_logs_client_disconnect_outcome(self, caplog: pytest.LogCaptureFixture) -> None:
+        caplog.set_level(logging.INFO)
+        rag = _fake_rag([{"id": "1"}])
+        request = _fake_request(disconnected_after=0)
+
+        with patch("app.api.v1.endpoints.search.settings") as mock_settings:
+            mock_settings.SSE_CHUNK_DELAY_MS = 0
+            await _collect(
+                _sse_generator(
+                    q="q", top_k=5, rag=rag, request=request, request_id="request-disconnect"
+                )
+            )
+
+        record = next(record for record in caplog.records if "sse_stream_outcome" in record.message)
+        assert json.loads(record.message)["outcome"] == "client_disconnect"
+
+
+class TestSseGeneratorPrematureTermination:
+    @pytest.mark.asyncio
+    async def test_logs_missing_done_as_premature_termination(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        caplog.set_level(logging.INFO)
+        request = _fake_request()
+
+        async def incomplete_events(**_kwargs: Any) -> AsyncGenerator[str, None]:
+            yield _sse_frame("result", {"id": "1"})
+
+        with patch("app.api.v1.endpoints.search._sse_events", side_effect=incomplete_events):
+            frames = await _collect(
+                _sse_generator(
+                    q="q",
+                    top_k=5,
+                    rag=_fake_rag([]),
+                    request=request,
+                    request_id="request-incomplete",
+                )
+            )
+
+        assert len(frames) == 1
+        record = next(record for record in caplog.records if "sse_stream_outcome" in record.message)
+        assert json.loads(record.message)["outcome"] == "premature_termination"
 
 
 # ---------------------------------------------------------------------------

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
-from app.api.v1.endpoints.search import _sse_generator, _sse_response
+from app.api.v1.endpoints.search import _request_id, _sse_generator, _sse_response
 from app.db.d1_client import D1Client
 from app.repositories.glossary_repo import GlossaryRepo
 from app.services.rag_service import HindsightRAGService
@@ -97,6 +97,7 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
     history = [turn.model_dump() for turn in body.history]
     retrieval_query = build_contextual_retrieval_query(body.message, body.history)
     rag = HindsightRAGService(glossary_repo=GlossaryRepo(D1Client.from_scope(request.scope)))
+    request_id = _request_id(request)
 
     generator = _sse_generator(
         q=body.message,
@@ -108,5 +109,6 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
         conversation_history=history,
         guidance=True,
         emit_model=True,
+        request_id=request_id,
     )
-    return _sse_response(generator)
+    return _sse_response(generator, request_id)

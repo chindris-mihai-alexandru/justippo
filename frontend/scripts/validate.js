@@ -24,7 +24,6 @@ const EXEMPT_FILES = ["tokens.css", "styles/tokens.css"];
 // Infrastructure KEEP files — exempt from logic/placeholder rules
 const INFRA_KEEP = [
   "DatadogInit.tsx",
-  "LaminarInit.tsx",
   "TolgeeClientProvider.tsx",
   "types/index.ts",
   "shell/NavigationBar.tsx",

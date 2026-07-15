@@ -3,7 +3,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { CHAT_AUTH_PROMPT, CHAT_EMPTY_PROMPT, CHAT_MESSAGES } from "@/data/mockData";
-import { useChatSSE, type ChatGuidance, type ChatModelInfo } from "@/hooks/useChatSSE";
+import {
+  useChatSSE,
+  type ChatGuidance,
+  type ChatGuidanceOption,
+  type ChatModelInfo,
+  type LegacyChatGuidanceOption,
+} from "@/hooks/useChatSSE";
 import { trustedCitationUrl, trustedGuidanceUrl } from "@/hooks/useCitationAccess";
 
 export type ChatViewState = "loading" | "success" | "error" | "empty";
@@ -43,7 +49,10 @@ interface UseChatViewResult {
   readonly query: string;
   readonly setQuery: (value: string) => void;
   readonly handleSubmit: (event: FormEvent<HTMLFormElement>) => void;
-  readonly selectGuidanceOption: (query: string) => void;
+  readonly selectGuidanceOption: (
+    option: ChatGuidanceOption | LegacyChatGuidanceOption,
+    messageId: string
+  ) => void;
   readonly retry: () => void;
 }
 
@@ -74,6 +83,7 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
   const { isAuthenticated } = useAuth();
   const stream = useChatSSE();
   const [query, setQuery] = useState("");
+  const [composerPrompt, setComposerPrompt] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const activeAssistantIdRef = useRef<string | null>(null);
   const sequenceRef = useRef(0);
@@ -171,6 +181,7 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
         .map(({ role, content }) => ({ role, content }));
       setMessages((previous) => [...previous, userMessage, assistantMessage]);
       setQuery("");
+      setComposerPrompt(null);
       stream.send(submittedQuery, history);
     },
     [isAuthenticated, messages, stream]
@@ -188,7 +199,24 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
   );
 
   const selectGuidanceOption = useCallback(
-    (selectedQuery: string) => sendMessage(selectedQuery.trim()),
+    (option: ChatGuidanceOption | LegacyChatGuidanceOption, messageId: string) => {
+      setMessages((previous) =>
+        previous.map((message) => {
+          if (message.id !== messageId) return message;
+          const { guidance: _guidance, ...withoutGuidance } = message;
+          return withoutGuidance;
+        })
+      );
+
+      if (option.action === "compose") {
+        setQuery("");
+        setComposerPrompt(option.prompt);
+        window.setTimeout(() => document.getElementById("chat-query")?.focus(), 0);
+        return;
+      }
+
+      sendMessage(option.query.trim());
+    },
     [sendMessage]
   );
 
@@ -204,7 +232,7 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
       viewState,
       heading: prompt.heading,
       corpusLabel: prompt.corpusLabel,
-      placeholder: prompt.placeholder,
+      placeholder: composerPrompt ?? prompt.placeholder,
       isAuthenticated,
       isInputEnabled,
       isSubmitDisabled,
@@ -225,6 +253,7 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
     }),
     [
       forcedState,
+      composerPrompt,
       handleSubmit,
       isAuthenticated,
       isInputEnabled,
