@@ -31,6 +31,7 @@ const DEMO_TRANSLATE_DELAY_MS = 400;
 export function useTranslate(): TranslateHookState {
   const { isOfflineMode, fallbackData } = useOfflineMode();
   const live = useTranslationState();
+  const liveTranslate = live.translate;
 
   const [demoStatus, setDemoStatus] = useState<TranslationStatus>("empty");
   const [demoResult, setDemoResult] = useState<TranslateResponse | null>(null);
@@ -90,9 +91,9 @@ export function useTranslate(): TranslateHookState {
         runFallbackTranslate();
         return;
       }
-      live.translate(_documentId, _sourceLang, _targetLang, _pages);
+      liveTranslate(_documentId, _sourceLang, _targetLang, _pages);
     },
-    [useFallback, runFallbackTranslate, live.translate]
+    [useFallback, runFallbackTranslate, liveTranslate]
   );
 
   const reset = useCallback(() => {
