@@ -378,8 +378,26 @@ async def _refresh_session(request: Request, record: dict[str, Any]) -> dict[str
         expires_at=now + int(payload.get("expires_in", settings.MATRIX_OAUTH_SESSION_TTL_S)),
         updated_at=now,
     )
-    await _delete_session(request, str(record["session_id"]))
-    await _store_session(request, str(record["session_id"]), record)
+    # Use UPDATE instead of DELETE+INSERT to avoid race condition
+    # when two concurrent requests refresh the same session.
+    db = D1Client.from_scope(request.scope)
+    if db is None:
+        _oauth_sessions[str(record["session_id"])] = record
+    else:
+        await db.execute(
+            """UPDATE matrix_oauth_sessions
+            SET access_token = ?, refresh_token = ?, token_type = ?,
+                expires_at = ?, updated_at = ?
+            WHERE session_id = ?""",
+            [
+                record["access_token"],
+                record.get("refresh_token"),
+                record["token_type"],
+                record["expires_at"],
+                record["updated_at"],
+                str(record["session_id"]),
+            ],
+        )
     return record
 
 
@@ -531,6 +549,16 @@ async def session_status(request: Request) -> MatrixSessionStatus:
 @router.post("/logout")
 async def logout(request: Request) -> JSONResponse:
     _require_enabled()
+    # CSRF protection: verify Origin header matches our API origin.
+    # SameSite=None cookies (required for Pages→Worker cross-site fetch)
+    # are vulnerable to CSRF — this check prevents cross-site POST attacks.
+    origin = request.headers.get("origin", "")
+    if origin and origin not in (
+        settings.MATRIX_OAUTH_POST_LOGIN_URL.rsplit("/", 1)[0],  # dashboard URL origin
+        "https://evidence-eu-frontend.pages.dev",
+        "http://localhost:3000",
+    ):
+        raise HTTPException(status_code=403, detail="Cross-origin request blocked")
     session_id = request.cookies.get(settings.MATRIX_OAUTH_COOKIE_NAME)
     if session_id:
         record = await _get_session(request, session_id)
