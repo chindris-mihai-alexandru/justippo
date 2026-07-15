@@ -31,6 +31,8 @@ export interface Env {
   ENABLE_MATRIX_EXCHANGE?: string;
   /** Sentry DSN for error monitoring (unset → no-op, graceful degradation) */
   SENTRY_DSN?: string;
+  /** D1 database binding for session cleanup (shared with backend) */
+  DB?: D1Database;
 }
 
 export default Sentry.withSentry(
@@ -166,6 +168,52 @@ export default Sentry.withSentry(
               "X-Request-ID": requestId,
             },
           },
+        );
+      }
+    },
+
+    // ── Scheduled handler: clean up expired Matrix OAuth sessions ────────────
+    // Runs hourly via Cloudflare Cron Trigger. Deletes expired OAuth states
+    // and sessions from D1 to prevent accumulation (ADR-019).
+    // No-op when DB binding is unavailable or ENABLE_MATRIX_AUTH is not set.
+    async scheduled(
+      _event: ScheduledEvent,
+      env: Env,
+      ctx: ExecutionContext,
+    ): Promise<void> {
+      if (!env.DB) return;
+
+      const now = Math.floor(Date.now() / 1000);
+
+      try {
+        await env.DB.prepare(
+          "DELETE FROM matrix_oauth_states WHERE expires_at < ?",
+        )
+          .bind(now)
+          .run();
+
+        await env.DB.prepare(
+          "DELETE FROM matrix_oauth_sessions WHERE expires_at < ?",
+        )
+          .bind(now)
+          .run();
+
+        console.log(
+          JSON.stringify({
+            event: "session_cleanup",
+            timestamp: now,
+            status: "ok",
+          }),
+        );
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : String(err);
+        console.error(
+          JSON.stringify({
+            event: "session_cleanup",
+            timestamp: now,
+            status: "error",
+            error: msg,
+          }),
         );
       }
     },
