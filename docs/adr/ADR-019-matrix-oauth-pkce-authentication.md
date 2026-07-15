@@ -133,7 +133,8 @@ OAuth capability or session check must fail closed.
 
 ## Implementation acceptance criteria
 
-- [x] Project team authorizes rollout and selects Matrix.org as the homeserver.
+- [x] Project team authorizes rollout and selects Matrix.org using its
+      delegated `matrix-client.matrix.org` client base URL.
 - [x] Production discovery returns valid metadata with PKCE `S256` support.
 - [x] OAuth client registration and exact HTTPS redirect URIs are configured.
 - [x] State, PKCE verifier, and callback replay protections have automated tests.

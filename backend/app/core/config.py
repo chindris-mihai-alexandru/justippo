@@ -139,7 +139,7 @@ class Settings(BaseSettings):
     )
 
     # ── Matrix Protocol ───────────────────────────────────────────────────
-    MATRIX_HOMESERVER_URL: str = "https://matrix.org"
+    MATRIX_HOMESERVER_URL: str = "https://matrix-client.matrix.org"
     MATRIX_ACCESS_TOKEN: str = ""
     MATRIX_DEVICE_ID: str = ""
     MATRIX_CLIENT_ID: str = ""
