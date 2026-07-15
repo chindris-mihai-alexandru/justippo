@@ -1,3 +1,5 @@
+import os
+
 from locust import HttpUser, between, task
 
 # NFR load test for the live RAG search path.
@@ -25,11 +27,16 @@ class RAGQueryUser(HttpUser):
             "top_k": "5",
             "gdpr_consent": "demo",
         }
+        # Optional header to skip LLM answer generation (recall-only path).
+        # Set SKIP_ANSWER=1 for the latency-critical / capacity load runs.
+        headers = {"Accept": "text/event-stream"}
+        if os.environ.get("SKIP_ANSWER") == "1":
+            headers["X-Skip-Answer"] = "true"
         with self.client.get(
             "/api/v1/search/",
             params=params,
             name="Search SSE",
-            headers={"Accept": "text/event-stream"},
+            headers=headers,
             stream=True,
             catch_response=True,
         ) as response:

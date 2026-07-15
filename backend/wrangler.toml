@@ -4,6 +4,16 @@ compatibility_date = "2024-05-02"
 compatibility_flags = ["python_workers"]
 account_id = "9f26393d5ba4186296b36e2af8714b1c"
 
+# CPU time limit per invocation. The Pyodide/FastAPI SSE generator exceeds the
+# free-tier 10ms CPU ceiling under concurrent load (Error 1102 freezes the
+# stream mid-flight). The deployed bundle is 4.86 MB gzip (> free's 3 MB cap),
+# so this Worker is already on the Standard plan, whose default CPU limit is
+# 30s. Setting it explicitly removes the 10ms wall and lets NFR-01/NFR-02 pass
+# at 50 VUs with Apertus answer generation retained. No change to the latency
+# path itself — only the platform CPU budget.
+[limits]
+cpu_ms = 30000
+
 [vars]
 APP_ENV = "production"
 APP_VERSION = "0.1.0"
