@@ -146,7 +146,15 @@ class Settings(BaseSettings):
     MATRIX_CLIENT_SECRET: str = ""
     MATRIX_ROOM_PREFIX: str = "evidence-eu"
     MATRIX_OAUTH_CALLBACK_URL: str = (
-        "https://evidence-eu-api.mc146.workers.dev/api/v1/auth/matrix/callback"
+        # MUST go through the proxy Worker (evidence-eu-worker), NOT directly
+        # to the API Worker (evidence-eu-api). The session cookie is set on
+        # whichever domain serves the callback response. If the callback goes
+        # to the API Worker directly, the cookie is set on evidence-eu-api.*
+        # but the frontend's session check fetch goes to evidence-eu-worker.*
+        # (API_BASE) — the cookie won't be sent and the user appears logged out.
+        # The proxy Worker forwards /api/v1/* to the backend and passes through
+        # Set-Cookie headers, so the cookie lands on the proxy domain.
+        "https://evidence-eu-worker.mc146.workers.dev/api/v1/auth/matrix/callback"
     )
     MATRIX_OAUTH_POST_LOGIN_URL: str = "https://evidence-eu-frontend.pages.dev/dashboard"
     MATRIX_OAUTH_COOKIE_NAME: str = "evidenceeu_session"
