@@ -17,6 +17,24 @@ export interface ChatModelInfo {
   readonly display_name: string;
 }
 
+export interface ChatGuidanceOption {
+  readonly label: string;
+  readonly query: string;
+}
+
+export interface ChatGuidanceReference {
+  readonly title: string;
+  readonly url: string;
+}
+
+export interface ChatGuidance {
+  readonly reason: "national_law" | "no_verified_source";
+  readonly message: string;
+  readonly question: string;
+  readonly options: readonly ChatGuidanceOption[];
+  readonly references: readonly ChatGuidanceReference[];
+}
+
 interface ChatRequest {
   readonly message: string;
   readonly history: readonly ChatHistoryTurn[];
@@ -29,6 +47,7 @@ interface ChatSSEState {
   readonly results: readonly SSEResult[];
   readonly answer: string;
   readonly model: ChatModelInfo | null;
+  readonly guidance: ChatGuidance | null;
   readonly status: ChatStatus;
   readonly isStreaming: boolean;
   readonly error: string | null;
@@ -71,6 +90,7 @@ export function useChatSSE(): ChatSSEState {
   const [results, setResults] = useState<SSEResult[]>([]);
   const [answer, setAnswer] = useState("");
   const [model, setModel] = useState<ChatModelInfo | null>(null);
+  const [guidance, setGuidance] = useState<ChatGuidance | null>(null);
   const [status, setStatus] = useState<ChatStatus>("empty");
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -109,6 +129,7 @@ export function useChatSSE(): ChatSSEState {
       setResults([]);
       setAnswer("");
       setModel(null);
+      setGuidance(null);
       setStatus("loading");
       setIsStreaming(true);
       setError(null);
@@ -130,8 +151,12 @@ export function useChatSSE(): ChatSSEState {
               setAnswer((previous) => previous + text);
               setStatus("success");
             }
+          } else if (parsed.event === "guidance" && typeof parsed.data === "object") {
+            setGuidance(parsed.data as ChatGuidance);
+            setStatus("success");
           } else if (parsed.event === "answer_error") {
             setModel(null);
+            setGuidance(null);
           } else if (parsed.event === "error") {
             throw new Error("Chat application error");
           } else if (parsed.event === "done") {
@@ -193,6 +218,7 @@ export function useChatSSE(): ChatSSEState {
             setResults([]);
             setAnswer("");
             setModel(null);
+            setGuidance(null);
             setError(SEARCH_ERROR_COPY.retrying);
             await new Promise<void>((resolve) => {
               retryResolveRef.current = resolve;
@@ -243,10 +269,11 @@ export function useChatSSE(): ChatSSEState {
     setResults([]);
     setAnswer("");
     setModel(null);
+    setGuidance(null);
     setStatus("empty");
     setIsStreaming(false);
     setError(null);
   }, [abort]);
 
-  return { results, answer, model, status, isStreaming, error, send, retry, reset };
+  return { results, answer, model, guidance, status, isStreaming, error, send, retry, reset };
 }

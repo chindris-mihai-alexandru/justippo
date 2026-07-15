@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 
 from app.api.v1.endpoints.chat import ChatTurn, build_contextual_retrieval_query, router
 from app.integrations.llm.answer_generation import AnswerModelInfo
+from app.services.chat_guidance import build_empty_result_guidance
 
 
 def _app() -> FastAPI:
@@ -55,6 +56,28 @@ def test_contextual_query_keeps_new_topic_independent() -> None:
     query = build_contextual_retrieval_query("Explain Spanish remote-work tax rules", history)
 
     assert query == "Explain Spanish remote-work tax rules"
+
+
+def test_spain_tax_guidance_is_relevant_and_uses_curated_authority() -> None:
+    guidance = build_empty_result_guidance("What are the tax rules in Spain?")
+
+    assert guidance["reason"] == "national_law"
+    assert "Spanish tax obligations" in guidance["message"]
+    assert "Germany" not in str(guidance)
+    assert [option["label"] for option in guidance["options"]] == [
+        "Tax residency",
+        "Remote employment",
+        "Self-employment",
+    ]
+    assert guidance["references"][0]["url"].startswith("https://sede.agenciatributaria.gob.es/")
+
+
+def test_generic_guidance_preserves_topic_without_unrelated_examples() -> None:
+    guidance = build_empty_result_guidance("Recognition of a Romanian diploma")
+
+    assert guidance["reason"] == "no_verified_source"
+    assert "Germany" not in str(guidance)
+    assert all("Romanian diploma" in option["query"] for option in guidance["options"])
 
 
 def test_chat_rejects_more_than_six_history_turns() -> None:
@@ -151,3 +174,31 @@ def test_chat_streams_grounded_answer_model_and_citations() -> None:
     assert "[CONVERSATION_HISTORY_START]" in prompt
     assert "provide concise next steps" in prompt
     assert "[SOURCE 1: Directive 2004/38/EC]" in prompt
+
+
+def test_chat_streams_guidance_when_retrieval_is_empty() -> None:
+    fake_rag = MagicMock()
+    fake_rag.query = AsyncMock(return_value=[])
+
+    with (
+        patch("app.api.v1.endpoints.chat.HindsightRAGService", return_value=fake_rag),
+        patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+        patch(
+            "app.api.v1.endpoints.search.flush_search_stage_batch",
+            new_callable=AsyncMock,
+        ),
+        patch("app.api.v1.endpoints.search.settings") as settings,
+    ):
+        settings.SSE_CHUNK_DELAY_MS = 0
+        with TestClient(_app()) as client:
+            response = client.post(
+                "/api/v1/chat/",
+                json={"message": "What are the tax rules in Spain?", "language": "en"},
+            )
+
+    assert response.status_code == 200
+    assert "event: guidance" in response.text
+    assert '"reason": "national_law"' in response.text
+    assert "Spanish Tax Agency" in response.text
+    assert "Germany" not in response.text
+    assert response.text.endswith("event: done\ndata: [DONE]\n\n")

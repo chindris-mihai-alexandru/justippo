@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildCitationGatewayHref, trustedCitationUrl } from "./useCitationAccess";
+import {
+  buildCitationGatewayHref,
+  trustedCitationUrl,
+  trustedGuidanceUrl,
+} from "./useCitationAccess";
 
 describe("citation URL helpers", () => {
   it("accepts official EUR-Lex HTTPS URLs", () => {
@@ -20,5 +24,17 @@ describe("citation URL helpers", () => {
     );
     expect(href).toMatch(/^\/citation\?/);
     expect(new URLSearchParams(href.split("?")[1]).get("title")).toBe("Directive 2004/38/EC");
+  });
+});
+
+describe("trustedGuidanceUrl", () => {
+  it("allows the curated Spanish Tax Agency host", () => {
+    const source = "https://sede.agenciatributaria.gob.es/Sede/en_gb/no-residentes.html";
+    expect(trustedGuidanceUrl(source)).toBe(source);
+  });
+
+  it("rejects uncurated and credential-bearing URLs", () => {
+    expect(trustedGuidanceUrl("https://example.com/tax")).toBeNull();
+    expect(trustedGuidanceUrl("https://user@sede.agenciatributaria.gob.es/tax")).toBeNull();
   });
 });

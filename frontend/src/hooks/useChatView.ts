@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useAuth } from "@/context/AuthContext";
 import { CHAT_AUTH_PROMPT, CHAT_EMPTY_PROMPT, CHAT_MESSAGES } from "@/data/mockData";
-import { useChatSSE, type ChatModelInfo } from "@/hooks/useChatSSE";
-import { trustedCitationUrl } from "@/hooks/useCitationAccess";
+import { useChatSSE, type ChatGuidance, type ChatModelInfo } from "@/hooks/useChatSSE";
+import { trustedCitationUrl, trustedGuidanceUrl } from "@/hooks/useCitationAccess";
 
 export type ChatViewState = "loading" | "success" | "error" | "empty";
 
@@ -19,6 +19,7 @@ interface ChatMessage {
   readonly content: string;
   readonly sources?: readonly ChatSource[];
   readonly model?: ChatModelInfo;
+  readonly guidance?: ChatGuidance;
 }
 
 interface UseChatViewOptions {
@@ -42,11 +43,12 @@ interface UseChatViewResult {
   readonly query: string;
   readonly setQuery: (value: string) => void;
   readonly handleSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  readonly selectGuidanceOption: (query: string) => void;
   readonly retry: () => void;
 }
 
 const EMPTY_ANSWER =
-  "I could not find a verified EUR-Lex source for that wording. This may depend on national rules. Try restating the full goal (for example, ‘Which EU rules apply to a non-EU citizen who wants to work in Germany?’), or add your job type and whether you already have an offer.";
+  "I could not find a verified source that directly answers this question. Try adding the country, legal topic, and details about your situation.";
 const ANSWER_UNAVAILABLE = "Search is temporarily unavailable — please try again.";
 
 function sourcesFromResults(
@@ -97,6 +99,31 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
     if (!activeAssistantIdRef.current) return;
 
     const sources = sourcesFromResults(stream.results);
+    if (stream.guidance) {
+      const guidance = {
+        ...stream.guidance,
+        references: stream.guidance.references.flatMap((reference) => {
+          const url = trustedGuidanceUrl(reference.url);
+          return url ? [{ ...reference, url }] : [];
+        }),
+      };
+      const activeId = activeAssistantIdRef.current;
+      if (activeId) {
+        setMessages((previous) =>
+          previous.map((message) =>
+            message.id === activeId
+              ? {
+                  ...message,
+                  content: guidance.message,
+                  sources: [],
+                  guidance,
+                }
+              : message
+          )
+        );
+      }
+      return;
+    }
     if (stream.status === "error") {
       updateActiveAssistant(ANSWER_UNAVAILABLE, sources, null);
       return;
@@ -112,6 +139,7 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
     }
   }, [
     stream.answer,
+    stream.guidance,
     stream.isStreaming,
     stream.model,
     stream.results,
@@ -119,10 +147,8 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
     updateActiveAssistant,
   ]);
 
-  const handleSubmit = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
-      event.preventDefault();
-      const submittedQuery = query.trim();
+  const sendMessage = useCallback(
+    (submittedQuery: string) => {
       if (!isAuthenticated || !submittedQuery || stream.isStreaming) return;
 
       sequenceRef.current += 1;
@@ -147,7 +173,23 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
       setQuery("");
       stream.send(submittedQuery, history);
     },
-    [isAuthenticated, messages, query, stream]
+    [isAuthenticated, messages, stream]
+  );
+
+  const handleSubmit = useCallback(
+    (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      const submittedQuery = query.trim();
+      if (!submittedQuery) return;
+      setQuery("");
+      sendMessage(submittedQuery);
+    },
+    [query, sendMessage]
+  );
+
+  const selectGuidanceOption = useCallback(
+    (selectedQuery: string) => sendMessage(selectedQuery.trim()),
+    [sendMessage]
   );
 
   const prompt = isAuthenticated ? CHAT_AUTH_PROMPT : CHAT_EMPTY_PROMPT;
@@ -178,6 +220,7 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
       query,
       setQuery,
       handleSubmit,
+      selectGuidanceOption,
       retry: stream.retry,
     }),
     [
@@ -188,6 +231,7 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
       isSubmitDisabled,
       prompt,
       query,
+      selectGuidanceOption,
       stream.error,
       stream.isStreaming,
       stream.retry,

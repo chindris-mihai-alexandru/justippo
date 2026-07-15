@@ -57,6 +57,8 @@
 
 .chatInput:focus-visible,
 .sourceLink:focus-visible,
+.guidanceOption:focus-visible,
+.guidanceReferences a:focus-visible,
 .loginLink:focus-visible,
 .retryLink:focus-visible {
   outline: 3px solid var(--stitch-focus);
@@ -203,6 +205,58 @@
   flex-wrap: wrap;
   gap: var(--stitch-spacing-xs);
   margin-top: var(--stitch-spacing-xs);
+}
+
+.guidance {
+  margin-top: var(--stitch-spacing-sm);
+  padding-top: var(--stitch-spacing-sm);
+  border-top: 1px solid var(--stitch-outline-variant);
+}
+
+.guidanceQuestion {
+  margin: 0 0 var(--stitch-spacing-xs);
+  font-size: var(--stitch-text-sm);
+  font-weight: var(--stitch-weight-semibold);
+}
+
+.guidanceOptions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stitch-spacing-xs);
+}
+
+.guidanceOption {
+  padding: var(--stitch-spacing-xs) var(--stitch-spacing-sm);
+  color: var(--stitch-primary);
+  background: var(--stitch-surface-container-lowest);
+  border: 1px solid var(--stitch-primary);
+  border-radius: var(--stitch-radius-full);
+  font: inherit;
+  font-size: var(--stitch-text-sm);
+  cursor: pointer;
+}
+
+.guidanceOption:hover:not(:disabled) {
+  background: var(--stitch-primary-container);
+}
+
+.guidanceOption:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.guidanceReferences {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--stitch-spacing-xs);
+  margin-top: var(--stitch-spacing-sm);
+  font-size: var(--stitch-text-xs);
+  color: var(--stitch-on-surface-variant);
+}
+
+.guidanceReferences a {
+  color: var(--stitch-primary);
+  font-weight: var(--stitch-weight-semibold);
 }
 
 .sourceLink {

@@ -11,6 +11,13 @@ const stream = vi.hoisted(() => ({
     model: string;
     display_name: string;
   },
+  guidance: null as null | {
+    reason: "national_law" | "no_verified_source";
+    message: string;
+    question: string;
+    options: Array<{ label: string; query: string }>;
+    references: Array<{ title: string; url: string }>;
+  },
   status: "empty" as "empty" | "loading" | "success" | "error",
   isStreaming: false,
   error: null as string | null,
@@ -34,6 +41,7 @@ describe("useChatView", () => {
     stream.results = [];
     stream.answer = "";
     stream.model = null;
+    stream.guidance = null;
     stream.status = "empty";
     stream.isStreaming = false;
     stream.error = null;
@@ -166,9 +174,9 @@ describe("useChatView", () => {
     });
   });
 
-  it("offers an actionable refinement when no verified source is found", async () => {
+  it("renders query-relevant guidance without introducing an unrelated country", async () => {
     const { result, rerender } = renderHook(() => useChatView());
-    act(() => result.current.setQuery("I am a non-EU citizen"));
+    act(() => result.current.setQuery("What are the tax rules in Spain?"));
     act(() => {
       result.current.handleSubmit({
         preventDefault: vi.fn(),
@@ -176,13 +184,37 @@ describe("useChatView", () => {
     });
 
     stream.results = [];
+    stream.guidance = {
+      reason: "national_law",
+      message: "Spanish tax obligations are primarily governed by national law.",
+      question: "Which part would you like to explore next?",
+      options: [
+        {
+          label: "Tax residency",
+          query: "How is individual tax residency determined in Spain?",
+        },
+      ],
+      references: [
+        {
+          title: "Spanish Tax Agency — tax residency",
+          url: "https://sede.agenciatributaria.gob.es/Sede/en_gb/no-residentes/residencia-personas-fisicas-juridicas.html",
+        },
+      ],
+    };
     stream.status = "success";
     stream.isStreaming = false;
     rerender();
 
     await waitFor(() => {
-      expect(result.current.messages[1].content).toContain("This may depend on national rules");
-      expect(result.current.messages[1].content).toContain("whether you already have an offer");
+      expect(result.current.messages[1].content).toContain("Spanish tax obligations");
+      expect(result.current.messages[1].content).not.toContain("Germany");
+      expect(result.current.messages[1].guidance?.options[0].label).toBe("Tax residency");
     });
+
+    act(() => result.current.selectGuidanceOption(stream.guidance?.options[0].query ?? ""));
+    expect(stream.send).toHaveBeenLastCalledWith(
+      "How is individual tax residency determined in Spain?",
+      expect.any(Array)
+    );
   });
 });

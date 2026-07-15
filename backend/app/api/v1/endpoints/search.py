@@ -38,6 +38,7 @@ from app.integrations.llm.answer_generation import active_model_info, generate_a
 from app.integrations.llm.answer_generation import generate_answer as apertus_generate
 from app.integrations.llm.answer_generation import is_enabled as apertus_enabled
 from app.repositories.glossary_repo import GlossaryRepo
+from app.services.chat_guidance import build_empty_result_guidance
 from app.services.rag_service import HindsightRAGService, build_rag_prompt
 
 logger = logging.getLogger(__name__)
@@ -137,6 +138,9 @@ async def _sse_events(
 
             if settings.SSE_CHUNK_DELAY_MS > 0:
                 await asyncio.sleep(settings.SSE_CHUNK_DELAY_MS / 1000)
+
+        if guidance and not results and not await request.is_disconnected():
+            yield sse_frame("guidance", build_empty_result_guidance(q))
 
         # ── Generate a grounded answer with the configured provider ────
         # After all retrieved chunks are streamed, generate a single grounded

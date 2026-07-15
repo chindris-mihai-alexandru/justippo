@@ -105,6 +105,35 @@ describe("useChatSSE", () => {
     expect(result.current.model).toBeNull();
   });
 
+  it("consumes structured empty-result guidance", async () => {
+    const guidance = {
+      reason: "national_law",
+      message: "Spanish tax obligations are primarily governed by national law.",
+      question: "Which part would you like to explore next?",
+      options: [{ label: "Tax residency", query: "Tax residency in Spain" }],
+      references: [],
+    };
+    const response = new Response(
+      [
+        "event: guidance",
+        `data: ${JSON.stringify(guidance)}`,
+        "",
+        "event: done",
+        "data: [DONE]",
+        "",
+      ].join("\n"),
+      { status: 200 }
+    );
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+    const { result } = renderHook(() => useChatSSE());
+
+    act(() => result.current.send("What are the tax rules in Spain?", []));
+
+    await waitFor(() => expect(result.current.isStreaming).toBe(false));
+    expect(result.current.guidance).toEqual(guidance);
+    expect(result.current.status).toBe("success");
+  });
+
   it("handles CRLF delimiters split across stream chunks", async () => {
     const encoder = new TextEncoder();
     const chunks = [

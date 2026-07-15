@@ -88,6 +88,39 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
                     ))}
                   </div>
                 )}
+                {msg.role === "assistant" && msg.guidance && (
+                  <div className={styles.guidance}>
+                    <p className={styles.guidanceQuestion}>{msg.guidance.question}</p>
+                    <div className={styles.guidanceOptions} aria-label="Suggested next questions">
+                      {msg.guidance.options.map((option) => (
+                        <button
+                          key={option.query}
+                          type="button"
+                          className={styles.guidanceOption}
+                          onClick={() => chat.selectGuidanceOption(option.query)}
+                          disabled={chat.isSubmitting}
+                        >
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                    {msg.guidance.references.length > 0 && (
+                      <div className={styles.guidanceReferences}>
+                        <span>Official reference:</span>
+                        {msg.guidance.references.map((reference) => (
+                          <a
+                            key={reference.url}
+                            href={reference.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {reference.title}
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           ))}

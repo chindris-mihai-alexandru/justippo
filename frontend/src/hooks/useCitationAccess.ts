@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 
 const DEFAULT_CITATION_TITLE = "Official EU source";
+const TRUSTED_GUIDANCE_HOSTS = new Set(["sede.agenciatributaria.gob.es"]);
 
 export function trustedCitationUrl(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -19,6 +20,22 @@ export function trustedCitationUrl(value: string | null | undefined): string | n
       return null;
     }
 
+    return url.toString();
+  } catch {
+    return null;
+  }
+}
+
+export function trustedGuidanceUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+
+  try {
+    const url = new URL(value);
+    const trustedHost = TRUSTED_GUIDANCE_HOSTS.has(url.hostname.toLowerCase());
+    const trustedPort = url.port === "" || url.port === "443";
+    if (url.protocol !== "https:" || !trustedHost || !trustedPort || url.username || url.password) {
+      return null;
+    }
     return url.toString();
   } catch {
     return null;
