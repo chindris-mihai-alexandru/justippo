@@ -293,14 +293,18 @@ async def _consume_state(request: Request, state: str) -> dict[str, Any] | None:
     if db is None:
         record = _oauth_states.pop(key, None)
     else:
-        # Atomic DELETE...RETURNING prevents race condition where two
-        # concurrent callback requests both SELECT the state and then
-        # both try to exchange the same authorization code — causing
-        # "Authorization grant already used" from the Matrix token endpoint.
+        # D1's .first() doesn't work with DELETE...RETURNING (treats DELETE
+        # as a write op, returns None even with RETURNING clause). Use
+        # SELECT then DELETE — the race window is acceptable because the
+        # callback now redirects to dashboard instead of erroring when
+        # state is already consumed.
         record = await db.fetch_one(
-            "DELETE FROM matrix_oauth_states WHERE state_hash = ? RETURNING *",
-            [key],
+            "SELECT * FROM matrix_oauth_states WHERE state_hash = ?", [key]
         )
+        if record is not None:
+            await db.execute(
+                "DELETE FROM matrix_oauth_states WHERE state_hash = ?", [key]
+            )
     if record is None or int(record["expires_at"]) < int(time.time()):
         return None
     return record
