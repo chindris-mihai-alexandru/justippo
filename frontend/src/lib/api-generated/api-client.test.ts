@@ -78,6 +78,28 @@ describe("api-generated facade", () => {
     );
   });
 
+  it("translateDocument forwards request cancellation", async () => {
+    mockTranslate.mockResolvedValue({
+      data: { job_id: "j1", status: "done", translated_pages: [] },
+      response: { ok: true, status: 200 },
+    });
+    const controller = new AbortController();
+
+    await translateDocument(
+      {
+        document_id: "doc-1",
+        target_language: "de",
+        pages: [{ page: 1, text: "Hello" }],
+      },
+      undefined,
+      controller.signal
+    );
+
+    expect(mockTranslate).toHaveBeenCalledWith(
+      expect.objectContaining({ signal: controller.signal })
+    );
+  });
+
   it("checkHealth throws on non-ok response", async () => {
     mockHealth.mockResolvedValue({
       data: undefined,

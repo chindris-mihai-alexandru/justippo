@@ -161,10 +161,12 @@ export async function getDocument(
 
 export async function translateDocument(
   req: TranslateRequest,
-  headers?: Record<string, string>
+  headers?: Record<string, string>,
+  signal?: AbortSignal
 ): Promise<TranslateResponse> {
   const result = await translateDocumentApiV1TranslatePost({
     body: req,
+    signal,
     headers: {
       ...mergeHeaders(headers),
       "Content-Type": "application/json",

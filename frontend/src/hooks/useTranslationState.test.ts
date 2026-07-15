@@ -1,6 +1,7 @@
 import { renderHook, act, waitFor } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useTranslationState } from "./useTranslationState";
+import { TRANSLATION_ERROR_COPY } from "@/data/mockData";
 
 vi.mock("@/lib/api-generated", () => ({
   translateDocument: vi.fn(),
@@ -12,6 +13,7 @@ const mockTranslate = vi.mocked(translateDocument);
 describe("useTranslationState", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.useRealTimers();
   });
 
   it("starts in empty state", () => {
@@ -56,5 +58,49 @@ describe("useTranslationState", () => {
     });
     await waitFor(() => expect(result.current.status).toBe("error"));
     expect(result.current.error).toContain("Translation failed");
+  });
+
+  it("times out a stalled translation and exposes a recoverable error", async () => {
+    vi.useFakeTimers();
+    mockTranslate.mockImplementation(
+      (_request, _headers, signal) =>
+        new Promise((_resolve, reject) => {
+          signal?.addEventListener("abort", () => {
+            reject(new DOMException("Aborted", "AbortError"));
+          });
+        })
+    );
+    const { result } = renderHook(() => useTranslationState());
+
+    act(() => {
+      result.current.translate("doc-1", "en", "de", [{ page: 1, text: "Hello World" }]);
+    });
+    expect(result.current.status).toBe("loading");
+
+    await act(async () => {
+      vi.advanceTimersByTime(30_000);
+      await Promise.resolve();
+    });
+
+    expect(result.current.status).toBe("error");
+    expect(result.current.error).toBe(TRANSLATION_ERROR_COPY.timeout);
+  });
+
+  it("cancels a superseded translation request", () => {
+    const signals: AbortSignal[] = [];
+    mockTranslate.mockImplementation((_request, _headers, signal) => {
+      if (signal) signals.push(signal);
+      return new Promise(() => undefined);
+    });
+    const { result } = renderHook(() => useTranslationState());
+
+    act(() => {
+      result.current.translate("doc-1", "en", "de", [{ page: 1, text: "Hello" }]);
+      result.current.translate("doc-1", "en", "fr", [{ page: 1, text: "Hello" }]);
+    });
+
+    expect(signals).toHaveLength(2);
+    expect(signals[0].aborted).toBe(true);
+    expect(signals[1].aborted).toBe(false);
   });
 });
