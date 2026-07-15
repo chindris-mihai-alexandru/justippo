@@ -212,9 +212,15 @@ def test_login_discovers_endpoints_and_builds_pkce_request(client: TestClient) -
 
 
 def test_callback_rejects_missing_or_replayed_state(client: TestClient) -> None:
-    response = client.get("/auth/matrix/callback", params={"code": "code-1", "state": "unknown"})
-    assert response.status_code == 400
-    assert response.json()["detail"] == "Invalid or expired state parameter"
+    # When state is unknown (already consumed or never created), the
+    # callback redirects to the post-login URL instead of erroring.
+    # This prevents "Authorization grant already used" errors when the
+    # browser sends concurrent requests to the callback URL.
+    response = client.get(
+        "/auth/matrix/callback", params={"code": "code-1", "state": "unknown"}, follow_redirects=False
+    )
+    assert response.status_code == 302
+    assert response.headers["location"] == matrix_auth.settings.MATRIX_OAUTH_POST_LOGIN_URL
 
 
 def test_callback_exchanges_code_verifies_identity_and_sets_opaque_cookie(

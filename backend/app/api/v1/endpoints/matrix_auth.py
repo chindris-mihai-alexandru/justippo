@@ -293,9 +293,14 @@ async def _consume_state(request: Request, state: str) -> dict[str, Any] | None:
     if db is None:
         record = _oauth_states.pop(key, None)
     else:
-        record = await db.fetch_one("SELECT * FROM matrix_oauth_states WHERE state_hash = ?", [key])
-        if record is not None:
-            await db.execute("DELETE FROM matrix_oauth_states WHERE state_hash = ?", [key])
+        # Atomic DELETE...RETURNING prevents race condition where two
+        # concurrent callback requests both SELECT the state and then
+        # both try to exchange the same authorization code — causing
+        # "Authorization grant already used" from the Matrix token endpoint.
+        record = await db.fetch_one(
+            "DELETE FROM matrix_oauth_states WHERE state_hash = ? RETURNING *",
+            [key],
+        )
     if record is None or int(record["expires_at"]) < int(time.time()):
         return None
     return record
@@ -476,7 +481,12 @@ async def matrix_callback(
         raise HTTPException(status_code=400, detail="Matrix authorization was not completed")
     transaction = await _consume_state(request, state)
     if transaction is None:
-        raise HTTPException(status_code=400, detail="Invalid or expired state parameter")
+        # State already consumed by a concurrent callback request (e.g.,
+        # browser prefetch or redirect retry). The first request already
+        # created the session — redirect to dashboard instead of erroring.
+        # The session cookie (if set) will authenticate; if not, the
+        # frontend will redirect to login.
+        return RedirectResponse(settings.MATRIX_OAUTH_POST_LOGIN_URL, status_code=302)
     metadata = await _discover_metadata()
     try:
         token_status, token = await _provider_request(
