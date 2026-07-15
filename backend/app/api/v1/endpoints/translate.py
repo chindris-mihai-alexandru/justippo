@@ -73,6 +73,10 @@ class TranslationResponse(BaseModel):
     download_url: str | None = None  # Sprint 3: R2 signed URL
 
 
+def _validated_pages(pages: list[dict[str, object]]) -> list[TranslatedPage]:
+    return [TranslatedPage.model_validate(page) for page in pages]
+
+
 class LanguagePairsResponse(BaseModel):
     pairs: list[dict[str, str]]
 
@@ -99,7 +103,7 @@ async def translate_document(
     return TranslationResponse(
         job_id=job.job_id,
         status=job.status,
-        translated_pages=job.translated_pages,
+        translated_pages=_validated_pages(job.translated_pages),
         error=job.error,
     )
 
@@ -113,7 +117,7 @@ async def get_translation_status(job_id: str) -> TranslationResponse:
     return TranslationResponse(
         job_id=job.job_id,
         status=job.status,
-        translated_pages=job.translated_pages,
+        translated_pages=_validated_pages(job.translated_pages),
         error=job.error,
     )
 
