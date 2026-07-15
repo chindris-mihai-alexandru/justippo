@@ -33,3 +33,8 @@ Implementation is a Sprint 3 placeholder (`ENABLE_MATRIX_EXCHANGE=false` feature
 - TI-Messenger compatibility positions EvidenceEU for German healthcare Phase 2 without architectural changes
 - The `exchange` API router and `ExchangePage` frontend are stubbed and feature-flagged
 - Full E2EE implementation (key management, device verification) is out of capstone scope — demo uses basic Matrix room sharing
+
+## References
+
+- [ADR-018](ADR-018-matrix-authentication.md) — Matrix authentication (superseded by ADR-019)
+- [ADR-019](ADR-019-matrix-oauth-pkce-authentication.md) — Matrix OAuth 2.0 PKCE authentication (complements this ADR)
