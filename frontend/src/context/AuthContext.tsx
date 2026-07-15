@@ -8,7 +8,7 @@ interface AuthContextValue {
   readonly isLoading: boolean;
   readonly isMatrixAuthEnabled: boolean;
   readonly login: () => void;
-  readonly loginWithCredentials: (email: string, password: string) => boolean;
+  readonly loginWithCredentials: (email: string, password: string, returnPath?: string) => boolean;
   readonly logout: () => void;
 }
 

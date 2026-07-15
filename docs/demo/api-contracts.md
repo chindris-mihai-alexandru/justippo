@@ -323,11 +323,11 @@ request completes.
 Returns 1–100 recent room events; `limit` defaults to 20. Raw document bodies are removed from the
 returned event content.
 
-## Matrix OAuth authentication preview
+## Matrix OAuth authentication
 
 ADR-019 authentication is independently gated by `ENABLE_MATRIX_AUTH` on the backend and
-`NEXT_PUBLIC_MATRIX_AUTH_PREVIEW_ENABLED` in the frontend build. Both default to `false`; the
-existing login remains active until Product Owner ratification.
+`NEXT_PUBLIC_MATRIX_AUTH_PREVIEW_ENABLED` in the frontend build. Production enables both gates;
+local environments can leave them disabled when no Matrix OAuth client is configured.
 
 ### `GET /api/v1/auth/matrix/status`
 

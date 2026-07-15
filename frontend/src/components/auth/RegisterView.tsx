@@ -16,6 +16,7 @@ export function RegisterView({ forcedState }: Readonly<RegisterViewProps>) {
   const authDestination = useAuthDestination("/onboarding");
   const register = useRegister({
     forcedState,
+    returnPath: authDestination.destination,
     onSuccess: () => router.push(authDestination.destination),
   });
 
@@ -61,99 +62,117 @@ export function RegisterView({ forcedState }: Readonly<RegisterViewProps>) {
             register.submit();
           }}
         >
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="register-name">
-              Full name
-            </label>
-            <Input
-              id="register-name"
-              value={register.fullName}
-              onChange={(event) => register.setFullName(event.target.value)}
-              onBlur={() => register.validateFieldOnBlur("fullName")}
-              data-testid="register-name"
-            />
-            {register.fieldErrors.fullName && (
-              <p className={styles.fieldError}>{register.fieldErrors.fullName}</p>
-            )}
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="register-email">
-              Email
-            </label>
-            <Input
-              id="register-email"
-              type="email"
-              value={register.email}
-              onChange={(event) => register.setEmail(event.target.value)}
-              onBlur={() => register.validateFieldOnBlur("email")}
-              data-testid="register-email"
-            />
-            {register.fieldErrors.email && (
-              <p className={styles.fieldError}>{register.fieldErrors.email}</p>
-            )}
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="register-password">
-              Password
-            </label>
-            <div className={styles.passwordWrap}>
-              <Input
-                id="register-password"
-                type={register.showPassword ? "text" : "password"}
-                value={register.password}
-                onChange={(event) => register.setPassword(event.target.value)}
-                onBlur={() => register.validateFieldOnBlur("password")}
-                data-testid="register-password"
-              />
-              <button
-                type="button"
-                className={styles.toggleButton}
-                onClick={register.toggleShowPassword}
-                aria-label={register.showPassword ? "Hide password" : "Show password"}
+          {register.isMatrixAuthEnabled ? (
+            <>
+              <p className={styles.subheading}>
+                Continue to the secure account service to create your account.
+              </p>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={register.isSubmitDisabled}
+                data-testid="matrix-register-submit"
               >
-                {register.showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
-            <ul className={styles.requirements} aria-label="Password requirements">
-              {register.passwordRequirements.map((req) => (
-                <li
-                  key={req.id}
-                  className={`${styles.requirement} ${req.met ? styles.requirementMet : ""}`}
-                >
-                  <Check size={14} aria-hidden="true" />
-                  {req.label}
-                </li>
-              ))}
-            </ul>
-          </div>
+                Continue securely
+              </Button>
+            </>
+          ) : (
+            <>
+              <div className={styles.field}>
+                <label className={styles.label} htmlFor="register-name">
+                  Full name
+                </label>
+                <Input
+                  id="register-name"
+                  value={register.fullName}
+                  onChange={(event) => register.setFullName(event.target.value)}
+                  onBlur={() => register.validateFieldOnBlur("fullName")}
+                  data-testid="register-name"
+                />
+                {register.fieldErrors.fullName && (
+                  <p className={styles.fieldError}>{register.fieldErrors.fullName}</p>
+                )}
+              </div>
 
-          <div className={styles.field}>
-            <label className={styles.label} htmlFor="register-confirm">
-              Confirm password
-            </label>
-            <Input
-              id="register-confirm"
-              type="password"
-              value={register.confirmPassword}
-              onChange={(event) => register.setConfirmPassword(event.target.value)}
-              onBlur={() => register.validateFieldOnBlur("confirmPassword")}
-              data-testid="register-confirm"
-            />
-            {register.fieldErrors.confirmPassword && (
-              <p className={styles.fieldError}>{register.fieldErrors.confirmPassword}</p>
-            )}
-          </div>
+              <div className={styles.field}>
+                <label className={styles.label} htmlFor="register-email">
+                  Email
+                </label>
+                <Input
+                  id="register-email"
+                  type="email"
+                  value={register.email}
+                  onChange={(event) => register.setEmail(event.target.value)}
+                  onBlur={() => register.validateFieldOnBlur("email")}
+                  data-testid="register-email"
+                />
+                {register.fieldErrors.email && (
+                  <p className={styles.fieldError}>{register.fieldErrors.email}</p>
+                )}
+              </div>
 
-          <Button
-            type="submit"
-            variant="primary"
-            disabled={register.isSubmitDisabled}
-            data-testid="register-submit"
-          >
-            Create account
-          </Button>
+              <div className={styles.field}>
+                <label className={styles.label} htmlFor="register-password">
+                  Password
+                </label>
+                <div className={styles.passwordWrap}>
+                  <Input
+                    id="register-password"
+                    type={register.showPassword ? "text" : "password"}
+                    value={register.password}
+                    onChange={(event) => register.setPassword(event.target.value)}
+                    onBlur={() => register.validateFieldOnBlur("password")}
+                    data-testid="register-password"
+                  />
+                  <button
+                    type="button"
+                    className={styles.toggleButton}
+                    onClick={register.toggleShowPassword}
+                    aria-label={register.showPassword ? "Hide password" : "Show password"}
+                  >
+                    {register.showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+                <ul className={styles.requirements} aria-label="Password requirements">
+                  {register.passwordRequirements.map((req) => (
+                    <li
+                      key={req.id}
+                      className={`${styles.requirement} ${req.met ? styles.requirementMet : ""}`}
+                    >
+                      <Check size={14} aria-hidden="true" />
+                      {req.label}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className={styles.field}>
+                <label className={styles.label} htmlFor="register-confirm">
+                  Confirm password
+                </label>
+                <Input
+                  id="register-confirm"
+                  type="password"
+                  value={register.confirmPassword}
+                  onChange={(event) => register.setConfirmPassword(event.target.value)}
+                  onBlur={() => register.validateFieldOnBlur("confirmPassword")}
+                  data-testid="register-confirm"
+                />
+                {register.fieldErrors.confirmPassword && (
+                  <p className={styles.fieldError}>{register.fieldErrors.confirmPassword}</p>
+                )}
+              </div>
+
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={register.isSubmitDisabled}
+                data-testid="register-submit"
+              >
+                Create account
+              </Button>
+            </>
+          )}
         </form>
 
         <p className={styles.footerText}>

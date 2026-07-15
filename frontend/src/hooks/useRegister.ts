@@ -7,6 +7,7 @@ export type RegisterViewState = "loading" | "success" | "error" | "empty";
 
 interface UseRegisterOptions {
   readonly onSuccess?: () => void;
+  readonly returnPath?: string;
   readonly forcedState?: RegisterViewState;
 }
 
@@ -27,6 +28,7 @@ interface UseRegisterResult {
   readonly formError: string | null;
   readonly passwordRequirements: readonly PasswordRequirement[];
   readonly isSubmitDisabled: boolean;
+  readonly isMatrixAuthEnabled: boolean;
   readonly setFullName: (value: string) => void;
   readonly setEmail: (value: string) => void;
   readonly setPassword: (value: string) => void;
@@ -51,9 +53,10 @@ function buildRequirements(password: string): readonly PasswordRequirement[] {
 
 export function useRegister({
   onSuccess,
+  returnPath = "/onboarding",
   forcedState,
 }: Readonly<UseRegisterOptions> = {}): UseRegisterResult {
-  const { login } = useAuth();
+  const { isMatrixAuthEnabled, login, loginWithCredentials } = useAuth();
   const [viewState, setViewState] = useState<RegisterViewState>("empty");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -113,15 +116,22 @@ export function useRegister({
   );
 
   const isSubmitDisabled =
-    !fullName.trim() ||
-    !email.trim() ||
-    !password ||
-    !confirmPassword ||
-    !allRequirementsMet ||
-    password !== confirmPassword ||
-    Object.keys(fieldErrors).length > 0;
+    !isMatrixAuthEnabled &&
+    (!fullName.trim() ||
+      !email.trim() ||
+      !password ||
+      !confirmPassword ||
+      !allRequirementsMet ||
+      password !== confirmPassword ||
+      Object.keys(fieldErrors).length > 0);
 
   const submit = useCallback(() => {
+    if (isMatrixAuthEnabled) {
+      setViewState("loading");
+      setFormError(null);
+      loginWithCredentials("", "", returnPath);
+      return;
+    }
     validateFieldOnBlur("fullName");
     validateFieldOnBlur("email");
     validateFieldOnBlur("password");
@@ -156,9 +166,12 @@ export function useRegister({
     confirmPassword,
     email,
     fullName,
+    isMatrixAuthEnabled,
     login,
+    loginWithCredentials,
     onSuccess,
     password,
+    returnPath,
     validateFieldOnBlur,
   ]);
 
@@ -174,6 +187,7 @@ export function useRegister({
       formError: forcedState === "error" ? "Check the highlighted fields and try again." : null,
       passwordRequirements: buildRequirements(forcedState === "empty" ? "" : "Password1"),
       isSubmitDisabled: forcedState !== "empty",
+      isMatrixAuthEnabled,
       setFullName: () => {},
       setEmail: () => {},
       setPassword: () => {},
@@ -195,6 +209,7 @@ export function useRegister({
     formError,
     passwordRequirements,
     isSubmitDisabled,
+    isMatrixAuthEnabled,
     setFullName,
     setEmail,
     setPassword,

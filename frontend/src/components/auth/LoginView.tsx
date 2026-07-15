@@ -16,6 +16,7 @@ export function LoginView({ forcedState }: Readonly<LoginViewProps>) {
   const authDestination = useAuthDestination("/dashboard");
   const login = useLogin({
     forcedState,
+    returnPath: authDestination.destination,
     onSuccess: () => {
       router.push(authDestination.destination);
     },

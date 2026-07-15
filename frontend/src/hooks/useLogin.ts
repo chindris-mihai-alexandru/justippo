@@ -7,6 +7,7 @@ export type LoginViewState = "loading" | "success" | "error" | "empty";
 
 interface UseLoginOptions {
   readonly onSuccess?: () => void;
+  readonly returnPath?: string;
   readonly forcedState?: LoginViewState;
 }
 
@@ -36,6 +37,7 @@ function isValidEmail(email: string): boolean {
 
 export function useLogin({
   onSuccess,
+  returnPath = "/dashboard",
   forcedState,
 }: Readonly<UseLoginOptions> = {}): UseLoginResult {
   const { isMatrixAuthEnabled, loginWithCredentials } = useAuth();
@@ -92,7 +94,7 @@ export function useLogin({
     if (isMatrixAuthEnabled) {
       setViewState("loading");
       setFormError(null);
-      loginWithCredentials("", "");
+      loginWithCredentials("", "", returnPath);
       return;
     }
     validateEmailOnBlur();
@@ -124,6 +126,7 @@ export function useLogin({
   }, [
     email,
     password,
+    returnPath,
     isMatrixAuthEnabled,
     loginWithCredentials,
     onSuccess,

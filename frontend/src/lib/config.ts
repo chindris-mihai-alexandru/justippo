@@ -7,7 +7,6 @@
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "https://evidence-eu-worker.mc146.workers.dev";
 
-// ADR-019 preview gate. False unless explicitly enabled at build time; the
-// existing login remains untouched while the Product Owner reviews the ADR.
+// ADR-019 deployment gate. Production builds enable the Matrix OAuth/PKCE flow.
 export const MATRIX_AUTH_PREVIEW_ENABLED =
   process.env.NEXT_PUBLIC_MATRIX_AUTH_PREVIEW_ENABLED === "true";
