@@ -147,6 +147,49 @@ async def test_native_discovery_converts_javascript_metadata_to_python() -> None
     assert result == (200, METADATA)
 
 
+@pytest.mark.asyncio
+async def test_native_provider_request_encodes_form_without_logging_secrets() -> None:
+    class JavaScriptPayload:
+        def to_py(self) -> dict[str, object]:
+            return {"access_token": "matrix-secret"}
+
+    response = MagicMock(status=200)
+    response.json = AsyncMock(return_value=JavaScriptPayload())
+    workers_module = ModuleType("workers")
+    workers_module.fetch = AsyncMock(return_value=response)  # type: ignore[attr-defined]
+
+    with patch.dict(sys.modules, {"workers": workers_module}):
+        result = await matrix_auth._provider_request_with_workers(
+            "https://account.example/oauth2/token",
+            method="POST",
+            form={"code": "one-time-code", "code_verifier": "pkce-secret"},
+        )
+
+    assert result == (200, {"access_token": "matrix-secret"})
+    request = workers_module.fetch.await_args  # type: ignore[attr-defined]
+    assert request.kwargs["method"] == "POST"
+    assert request.kwargs["headers"]["Content-Type"] == ("application/x-www-form-urlencoded")
+    assert request.kwargs["body"] == "code=one-time-code&code_verifier=pkce-secret"
+
+
+@pytest.mark.asyncio
+async def test_production_provider_request_does_not_fall_back_to_httpx(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "APP_ENV", "production")
+    native = AsyncMock(return_value=None)
+    fallback = AsyncMock()
+
+    with (
+        patch.object(matrix_auth, "_provider_request_with_workers", native),
+        patch.object(matrix_auth, "_provider_request_with_httpx", fallback),
+        pytest.raises(matrix_auth.MatrixProviderTransportError),
+    ):
+        await matrix_auth._provider_request("https://account.example/oauth2/token")
+
+    fallback.assert_not_awaited()
+
+
 def test_login_discovers_endpoints_and_builds_pkce_request(client: TestClient) -> None:
     with patch.object(matrix_auth, "_discover_metadata", AsyncMock(return_value=METADATA)):
         response = client.get("/auth/matrix/login", follow_redirects=False)
@@ -185,27 +228,24 @@ def test_callback_exchanges_code_verifies_identity_and_sets_opaque_cookie(
         "expires_at": int(time.time()) + 300,
         "created_at": int(time.time()),
     }
-    token_response = MagicMock(status_code=200)
-    token_response.json.return_value = {
-        "access_token": "matrix-access-secret",
-        "refresh_token": "matrix-refresh-secret",
-        "token_type": "Bearer",
-        "expires_in": 3600,
-    }
-    whoami_response = MagicMock(status_code=200)
-    whoami_response.json.return_value = {
-        "user_id": "@alice:matrix.example",
-        "device_id": "DEVICE1234",
-    }
-    http_client = AsyncMock()
-    http_client.__aenter__.return_value = http_client
-    http_client.__aexit__.return_value = None
-    http_client.post.return_value = token_response
-    http_client.get.return_value = whoami_response
+    provider = AsyncMock(
+        side_effect=[
+            (
+                200,
+                {
+                    "access_token": "matrix-access-secret",
+                    "refresh_token": "matrix-refresh-secret",
+                    "token_type": "Bearer",
+                    "expires_in": 3600,
+                },
+            ),
+            (200, {"user_id": "@alice:matrix.example", "device_id": "DEVICE1234"}),
+        ]
+    )
 
     with (
         patch.object(matrix_auth, "_discover_metadata", AsyncMock(return_value=METADATA)),
-        patch("app.api.v1.endpoints.matrix_auth.httpx.AsyncClient", return_value=http_client),
+        patch.object(matrix_auth, "_provider_request", provider),
     ):
         response = client.get(
             "/auth/matrix/callback",
@@ -222,9 +262,11 @@ def test_callback_exchanges_code_verifies_identity_and_sets_opaque_cookie(
     assert "matrix-access-secret" not in cookie
     assert matrix_auth._state_hash(state) not in matrix_auth._oauth_states
     assert len(matrix_auth._oauth_sessions) == 1
-    token_call = http_client.post.await_args
-    assert token_call.kwargs["data"]["code_verifier"] == "v" * 64
-    assert "Authorization" not in str(token_call.kwargs["data"])
+    token_call = provider.await_args_list[0]
+    assert token_call.kwargs["form"]["code_verifier"] == "v" * 64
+    assert "Authorization" not in str(token_call.kwargs["form"])
+    whoami_call = provider.await_args_list[1]
+    assert whoami_call.kwargs["bearer_token"] == "matrix-access-secret"
 
 
 def test_production_cookie_is_secure_and_cross_site(
@@ -289,20 +331,19 @@ def test_logout_revokes_tokens_deletes_session_and_cookie(client: TestClient) ->
         "refresh_token": "refresh",
         "expires_at": int(time.time()) + 300,
     }
-    http_client = AsyncMock()
-    http_client.__aenter__.return_value = http_client
-    http_client.__aexit__.return_value = None
+    provider = AsyncMock(return_value=(200, {}))
 
     with (
         patch.object(matrix_auth, "_discover_metadata", AsyncMock(return_value=METADATA)),
-        patch("app.api.v1.endpoints.matrix_auth.httpx.AsyncClient", return_value=http_client),
+        patch.object(matrix_auth, "_provider_request", provider),
     ):
         client.cookies.set(matrix_auth.settings.MATRIX_OAUTH_COOKIE_NAME, "session-1")
         response = client.post("/auth/matrix/logout")
 
     assert response.status_code == 200
     assert "session-1" not in matrix_auth._oauth_sessions
-    assert http_client.post.await_count == 2
+    assert provider.await_count == 2
+    assert all(call.kwargs["expect_json"] is False for call in provider.await_args_list)
     assert "Max-Age=0" in response.headers["set-cookie"]
 
 

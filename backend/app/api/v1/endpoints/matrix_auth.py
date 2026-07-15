@@ -55,6 +55,10 @@ class MatrixDiscoveryError(HTTPException):
         self.reason = reason
 
 
+class MatrixProviderTransportError(Exception):
+    """Internal provider transport failure with no sensitive response detail."""
+
+
 class MatrixSessionStatus(BaseModel):
     authenticated: bool
     user_id: str | None = None
@@ -75,13 +79,13 @@ def _pkce_challenge(verifier: str) -> str:
     return base64.urlsafe_b64encode(digest).decode().rstrip("=")
 
 
-def _metadata_to_python(payload: Any) -> dict[str, Any]:
+def _json_object_to_python(payload: Any) -> dict[str, Any]:
     """Normalize a Workers JavaScript JSON object at the Pyodide FFI boundary."""
     to_py = getattr(payload, "to_py", None)
     if callable(to_py):
         payload = to_py()
     if not isinstance(payload, dict):
-        raise TypeError("Matrix metadata payload is not an object")
+        raise TypeError("Matrix provider payload is not an object")
     return cast(dict[str, Any], payload)
 
 
@@ -99,7 +103,7 @@ async def _fetch_metadata_with_workers(url: str) -> tuple[int, dict[str, Any]] |
     try:
         response = await workers_fetch(url, headers={"Accept": "application/json"})
         status = int(response.status)
-        payload = _metadata_to_python(await response.json()) if status == 200 else {}
+        payload = _json_object_to_python(await response.json()) if status == 200 else {}
         return status, payload
     except Exception as exc:  # JS FFI exceptions do not inherit from httpx.HTTPError
         logger.warning(
@@ -121,8 +125,108 @@ async def _fetch_metadata_with_httpx(url: str) -> tuple[int, dict[str, Any]]:
         raise MatrixDiscoveryError(
             "transport_error", "Matrix authentication is unavailable"
         ) from exc
-    payload = _metadata_to_python(response.json()) if response.status_code == 200 else {}
+    payload = _json_object_to_python(response.json()) if response.status_code == 200 else {}
     return response.status_code, payload
+
+
+async def _provider_request_with_workers(
+    url: str,
+    *,
+    method: str = "GET",
+    form: dict[str, str] | None = None,
+    bearer_token: str | None = None,
+    expect_json: bool = True,
+) -> tuple[int, dict[str, Any]] | None:
+    """Call a Matrix OAuth endpoint through the native Workers Fetch API."""
+    try:
+        from workers import fetch as workers_fetch  # noqa: PLC0415
+    except ImportError:
+        return None
+
+    headers = {"Accept": "application/json"}
+    if bearer_token:
+        headers["Authorization"] = f"Bearer {bearer_token}"
+    kwargs: dict[str, Any] = {"method": method, "headers": headers}
+    if form is not None:
+        headers["Content-Type"] = "application/x-www-form-urlencoded"
+        kwargs["body"] = urlencode(form)
+
+    try:
+        response = await workers_fetch(url, **kwargs)
+        status = int(response.status)
+        payload = (
+            _json_object_to_python(await response.json()) if expect_json and status == 200 else {}
+        )
+        return status, payload
+    except Exception as exc:  # JS FFI exceptions do not inherit from httpx.HTTPError
+        logger.warning(
+            "matrix_oauth_provider transport=workers_fetch outcome=error error_type=%s",
+            type(exc).__name__,
+        )
+        raise MatrixProviderTransportError from exc
+
+
+async def _provider_request_with_httpx(
+    url: str,
+    *,
+    method: str = "GET",
+    form: dict[str, str] | None = None,
+    bearer_token: str | None = None,
+    expect_json: bool = True,
+) -> tuple[int, dict[str, Any]]:
+    headers = {"Accept": "application/json"}
+    if bearer_token:
+        headers["Authorization"] = f"Bearer {bearer_token}"
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            response = await client.request(
+                method,
+                url,
+                data=form,
+                headers=headers,
+            )
+    except httpx.HTTPError as exc:
+        logger.warning(
+            "matrix_oauth_provider transport=httpx outcome=error error_type=%s",
+            type(exc).__name__,
+        )
+        raise MatrixProviderTransportError from exc
+    payload = (
+        _json_object_to_python(response.json())
+        if expect_json and response.status_code == 200
+        else {}
+    )
+    return response.status_code, payload
+
+
+async def _provider_request(
+    url: str,
+    *,
+    method: str = "GET",
+    form: dict[str, str] | None = None,
+    bearer_token: str | None = None,
+    expect_json: bool = True,
+) -> tuple[int, dict[str, Any]]:
+    """Use native fetch in production and httpx only outside Workers."""
+    if settings.is_production:
+        result = await _provider_request_with_workers(
+            url,
+            method=method,
+            form=form,
+            bearer_token=bearer_token,
+            expect_json=expect_json,
+        )
+        if result is None:
+            logger.warning("matrix_oauth_provider transport=workers_fetch outcome=unavailable")
+            raise MatrixProviderTransportError
+        return result
+    return await _provider_request_with_httpx(
+        url,
+        method=method,
+        form=form,
+        bearer_token=bearer_token,
+        expect_json=expect_json,
+    )
 
 
 async def _discover_metadata() -> dict[str, Any]:
@@ -252,19 +356,20 @@ async def _refresh_session(request: Request, record: dict[str, Any]) -> dict[str
     if not refresh_token:
         return None
     metadata = await _discover_metadata()
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        response = await client.post(
+    try:
+        status_code, payload = await _provider_request(
             metadata["token_endpoint"],
-            data={
+            method="POST",
+            form={
                 "grant_type": "refresh_token",
-                "refresh_token": refresh_token,
+                "refresh_token": str(refresh_token),
                 "client_id": settings.MATRIX_CLIENT_ID,
             },
-            headers={"Accept": "application/json"},
         )
-    if response.status_code != 200:
+    except MatrixProviderTransportError:
         return None
-    payload = response.json()
+    if status_code != 200:
+        return None
     now = int(time.time())
     record.update(
         access_token=payload["access_token"],
@@ -355,28 +460,30 @@ async def matrix_callback(
     if transaction is None:
         raise HTTPException(status_code=400, detail="Invalid or expired state parameter")
     metadata = await _discover_metadata()
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        token_response = await client.post(
+    try:
+        token_status, token = await _provider_request(
             metadata["token_endpoint"],
-            data={
+            method="POST",
+            form={
                 "grant_type": "authorization_code",
                 "code": code,
-                "redirect_uri": transaction["redirect_uri"],
+                "redirect_uri": str(transaction["redirect_uri"]),
                 "client_id": settings.MATRIX_CLIENT_ID,
-                "code_verifier": transaction["code_verifier"],
+                "code_verifier": str(transaction["code_verifier"]),
             },
-            headers={"Accept": "application/json"},
         )
-        if token_response.status_code != 200:
+        if token_status != 200:
             raise HTTPException(status_code=401, detail="Matrix token exchange failed")
-        token = token_response.json()
-        whoami_response = await client.get(
+        whoami_status, identity = await _provider_request(
             f"{settings.MATRIX_HOMESERVER_URL.rstrip('/')}/_matrix/client/v3/account/whoami",
-            headers={"Authorization": f"Bearer {token['access_token']}"},
+            bearer_token=str(token["access_token"]),
         )
-    if whoami_response.status_code != 200:
+    except MatrixProviderTransportError as exc:
+        raise HTTPException(
+            status_code=503, detail="Matrix authentication provider unavailable"
+        ) from exc
+    if whoami_status != 200:
         raise HTTPException(status_code=401, detail="Matrix identity verification failed")
-    identity = whoami_response.json()
     now = int(time.time())
     session_id = secrets.token_urlsafe(32)
     await _store_session(
@@ -430,14 +537,18 @@ async def logout(request: Request) -> JSONResponse:
         if record is not None:
             try:
                 metadata = await _discover_metadata()
-                async with httpx.AsyncClient(timeout=10.0) as client:
-                    for token in (record.get("refresh_token"), record.get("access_token")):
-                        if token:
-                            await client.post(
-                                metadata["revocation_endpoint"],
-                                data={"token": token, "client_id": settings.MATRIX_CLIENT_ID},
-                            )
-            except (HTTPException, httpx.HTTPError):
+                for token in (record.get("refresh_token"), record.get("access_token")):
+                    if token:
+                        await _provider_request(
+                            metadata["revocation_endpoint"],
+                            method="POST",
+                            form={
+                                "token": str(token),
+                                "client_id": settings.MATRIX_CLIENT_ID,
+                            },
+                            expect_json=False,
+                        )
+            except (HTTPException, MatrixProviderTransportError):
                 pass
         await _delete_session(request, session_id)
     response = JSONResponse({"status": "ok"})
