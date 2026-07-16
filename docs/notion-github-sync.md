@@ -57,6 +57,27 @@ Required:
 
 The `Status` property (select) stores sprint assignment. The `Task Status` property (Notion native status) tracks completion with To Do / In Progress / Done columns. The `Sprint` property was added to preserve sprint info when Status is eventually removed. The `Completed` checkbox is kept for backward compatibility.
 
+## ClickUp Sync (Temporary)
+
+`sync-notion-to-clickup.yml` mirrors Notion → ClickUp:
+- Runs every 4 hours + manual dispatch
+- Updates status, description, priority on existing ClickUp tasks
+- Matches by GitHub issue ref (primary) or normalized task name (fallback)
+- Only touches EvidenceEU Capstone folder lists (Sprint 1/2/3, Backlog)
+- **Temporary**: remove after capstone submission (regenerate ClickUp API token)
+
+### Secrets
+
+- `CLICKUP_API_TOKEN`: ClickUp personal API token
+
+### Removal
+
+```bash
+git rm .github/workflows/sync-notion-to-clickup.yml
+# Delete CLICKUP_API_TOKEN from GitHub Secrets
+# Regenerate ClickUp API token (invalidate shared one)
+```
+
 ## Notes
 
 Both workflows use self-contained Python scripts with identical Notion API helpers (`notion_request`, `notion_query_all`). This duplication is intentional — GitHub Actions workflows are easier to maintain when self-contained.
