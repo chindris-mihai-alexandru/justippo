@@ -58,17 +58,13 @@
 **Phase 1 (shipped):** cross-border document intelligence for migrants, legal, and HR — RAG search, layout-preserving translation, and E2EE document exchange on Cloudflare's EU edge with GDPR built in.
 **Phase 2 (roadmap):** extend the same multilingual engine into healthcare — an "OpenEvidence for Europe" clinical decision-support layer aligned with the European Health Data Space (EHDS) for secure cross-border medical document exchange (TI-Messenger-compatible), with a `medical` terminology domain the architecture already supports. Design and routing are built to grow into medtech without a rebrand.
 
-**[📋 Task Board](https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d)** — 58 tasks (46 across 3 sprints + 12 in product backlog) with full descriptions, assignees, and implementation evidence.
-
 ### Capstone Submission Deliverables
 
 Per the Quantic MSSE Capstone Handbook:
 
-1. **Software repository** — this GitHub repo (shared with `quantic-grader`).
-2. **Deployed version** — Frontend: [https://evidence-eu-frontend.pages.dev](https://evidence-eu-frontend.pages.dev) · API Worker: [https://evidence-eu-api.mc146.workers.dev](https://evidence-eu-api.mc146.workers.dev) · Proxy Worker: [https://evidence-eu-worker.mc146.workers.dev](https://evidence-eu-worker.mc146.workers.dev)
-3. **Agile task board** — [Notion Scrum Board](https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d)
-4. **Design & testing document** — [docs/design-and-testing.md](docs/design-and-testing.md) (architecture decisions, patterns, and testing strategy)
-5. **Recorded demonstration** — TBD (15–20 min capstone demo, all members present on camera with ID)
+1. **Agile task board** — [📋 Notion Scrum Board](https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d) — 58 tasks (46 across 3 sprints + 12 in product backlog) with full descriptions, assignees, and implementation evidence.
+2. **Design & testing document** — [docs/design-and-testing.md](docs/design-and-testing.md) (architecture decisions, patterns, and testing strategy)
+3. **Recorded demonstration** — TBD (15–20 min capstone demo, all members present on camera with ID)
 
 ---
 
