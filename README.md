@@ -24,7 +24,13 @@
 [![Bun](https://img.shields.io/badge/Bun-1.3.14-000000?logo=bun&logoColor=white)](https://bun.sh)
 [![Turborepo](https://img.shields.io/badge/Turborepo-2.10-EF4444?logo=turborepo&logoColor=white)](https://turbo.build)
 [![Storybook](https://img.shields.io/badge/Storybook-8.6-FF4785?logo=storybook&logoColor=white)](https://storybook.js.org)
+
+**Testing**
+
 [![Playwright](https://img.shields.io/badge/Playwright-E2E-45ba4b?logo=playwright&logoColor=white)](https://playwright.dev)
+[![BrowserStack](https://img.shields.io/badge/BrowserStack-cross--browser%20E2E-F86014?logo=browserstack&logoColor=white)](https://www.browserstack.com)
+[![Locust](https://img.shields.io/badge/Locust-performance%20testing-00E676?logo=python&logoColor=white)](https://locust.io)
+[![k6](https://img.shields.io/badge/k6-load%20testing-7A64FF?logo=k6&logoColor=white)](https://k6.io)
 
 **AI & Infrastructure**
 
@@ -37,7 +43,6 @@
 [![Sentry](https://img.shields.io/badge/Sentry-error%20monitoring-362D59?logo=sentry&logoColor=white)](https://sentry.io)
 [![Datadog](https://img.shields.io/badge/Datadog-metrics%20%26%20RUM-632CA6?logo=datadog&logoColor=white)](https://www.datadoghq.com)
 [![New Relic](https://img.shields.io/badge/New%20Relic-browser%20APM-1CE783?logo=newrelic&logoColor=white)](https://newrelic.com)
-[![BrowserStack](https://img.shields.io/badge/BrowserStack-cross--browser%20E2E-F86014?logo=browserstack&logoColor=white)](https://www.browserstack.com)
 [![Laminar](https://img.shields.io/badge/Laminar-OTLP%20pipeline%20tracing-FF6F61)](https://laminar.sh)
 [![Langfuse](https://img.shields.io/badge/Langfuse-LLM%20quality%20tracing-000000)](https://langfuse.com)
 [![PostHog](https://img.shields.io/badge/PostHog-product%20analytics-291B5A?logo=posthog&logoColor=white)](https://posthog.com)
@@ -50,7 +55,6 @@
 
 [![Task Board](https://img.shields.io/badge/board-Notion-000000?logo=notion)](https://interesting-crawdad-5e0.notion.site/EvidenceEU-38cbf1cf330680aabda5e32554524599)
 [![GitHub Issues](https://img.shields.io/badge/issues-GitHub-181717?logo=github)](https://github.com/chindris-mihai-alexandru/evidence-eu/issues?q=is%3Aissue)
-[![Built with Zed IDE](https://img.shields.io/badge/Built%20with-Zed%20IDE-FF6F61)](https://zed.dev/)
 [![DeepWiki](https://img.shields.io/badge/DeepWiki-chindris--mihai--alexandru/evidence--eu-blue)](https://deepwiki.com/chindris-mihai-alexandru/evidence-eu)
 
 **Multilingual Document Intelligence for Cross-Border Europe**
