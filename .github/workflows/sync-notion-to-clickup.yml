@@ -138,7 +138,7 @@ jobs:
           # ── Matching helpers ─────────────────────────────────────────────
 
           _EMOJI_RE = re.compile(
-              r"[\u2600-\u27BF\u2702-\u27B0\uFE00-\uFE0F\u{1F000}-\u{1FFFF}]+",
+              r"[\u2600-\u27BF\u2702-\u27B0\uFE00-\uFE0F\U0001F000-\U0001FFFF]+",
               re.UNICODE,
           )
           _PREFIX_RE = re.compile(
