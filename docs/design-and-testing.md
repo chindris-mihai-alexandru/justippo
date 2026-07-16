@@ -131,7 +131,7 @@ FastAPI Application       (GDPRConsentMiddleware → routers → services → AI
 The UI architecture follows a clean, two-column layout for complex interactions, paired with a modern Matrix-federated modal for authentication. The core upload, viewer, search, and exchange flows are wireframed below:
 
 #### Upload Flow
-![UI Wireframes - Upload Flow](wireframes/sprint-1-upload-flow.png)
+![UI Wireframes - Upload Flow](wireframes/upload-flow.png)
 **Component Mapping:** `UploadView` (`frontend/src/components/upload/UploadView.tsx`). Legacy `/upload` route redirects to `/translation?start=upload`.
 
 #### Translation Viewer
