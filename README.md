@@ -55,8 +55,9 @@
 
 *The multilingual document platform for cross-border Europe, built for migrants, legal professionals, and HR teams who need to search, understand, and translate official documents across EN, DE and FR, without losing a single table or signature.*
 
-**Phase 1 (shipped):** cross-border document intelligence for migrants, legal, and HR — RAG search, layout-preserving translation, and E2EE document exchange on Cloudflare's EU edge with GDPR built in.
-**Phase 2 (roadmap):** extend the same multilingual engine into healthcare — an "OpenEvidence for Europe" clinical decision-support layer aligned with the European Health Data Space (EHDS) for secure cross-border medical document exchange (TI-Messenger-compatible), with a `medical` terminology domain the architecture already supports. Design and routing are built to grow into medtech without a rebrand.
+**Phase 1 (current scope, per capstone deliverables):** cross-border document intelligence for migrants, legal, and HR — RAG search, layout-preserving translation, and E2EE document exchange on Cloudflare's EU edge with GDPR built in.
+
+**Phase 2 (planned post-submission extension):** extend the same multilingual engine into healthcare as an EU-native clinical decision-support layer aligned with the European Health Data Space (EHDS) for secure cross-border medical document exchange (TI-Messenger-compatible), with a `medical` terminology domain the architecture already supports. Design and routing are built to grow into medtech without a rebrand.
 
 ### Capstone Submission Deliverables
 
