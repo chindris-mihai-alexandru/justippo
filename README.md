@@ -306,7 +306,7 @@ evidence-eu/
 ├── assets/                   # Project visuals (tech stack, architecture, banner, tldraw sources)
 ├── assets/                   # already listed above
 ├── docs/
-│   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-018)
+│   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-020)
 │   ├── infrastructure/       # Bun migration rollback + benchmark docs
 │   ├── planning/             # Sprint planning + task impact classification
 │   ├── security/             # GDPR compliance report
@@ -368,6 +368,8 @@ evidence-eu/
 | [ADR-016](docs/adr/ADR-016-hindsight-hosting-strategy.md) | Hindsight hosting strategy — managed Cloud (reversible to BYOC / EU self-host) |
 | [ADR-017](docs/adr/ADR-017-capstone-mvp-operating-envelope.md) | Capstone MVP operating envelope — scope, sprint, and submission constraints |
 | [ADR-018](docs/adr/ADR-018-matrix-authentication.md) | Matrix authentication — `matrix.org` homeserver as user store, no separate DB needed |
+| [ADR-019](docs/adr/ADR-019-matrix-oauth-pkce-authentication.md) | Matrix OAuth PKCE — delegated OAuth flow with PKCE for secure token exchange |
+| [ADR-020](docs/adr/ADR-020-ocr-strategy-and-form-parsing.md) | OCR strategy — three-path document routing (scanned → Mistral OCR, fillable → PyPDF2 form parsing, XFA → fallback); dots.ocr deferred post-capstone |
 
 ---
 
