@@ -231,7 +231,7 @@ The following 13 user stories define the EvidenceEU product backlog. Each follow
 | Translation quality for domain-specific terms | Medium     | Medium | Start with general bureaucratic/legal language (lower bar than clinical); iterate with user feedback; terminology management via Hindsight memory |
 | GDPR compliance complexity                    | Medium     | Medium | Use synthetic/public data for capstone, local LLM deployment option, Cloudflare's GDPR-compliant edge infrastructure                              |
 | Limited access to European public documents   | Low        | Medium | EU publications are openly available; start with EUR-Lex, national registers, and openly published guidelines                                     |
-| Team coordination across time zones           | Low        | Medium | Weekly sync + async collaboration tools (tldraw, Slack)                                                                                           |
+| Team coordination across time zones           | Low        | Medium | Weekly sync + async collaboration tools (Slack)                                                                                                   |
 | BabelDOC limitations long-term                | Medium     | Low    | Evaluate alternatives during Sprint 2; modular architecture allows swapping                                                                       |
 | Cloudflare Students eligibility (non-US)      | Medium     | Low    | Cloudflare free tier still generous; fallback to Render/Railway if Students program unavailable                                                   |
 

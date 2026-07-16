@@ -118,3 +118,6 @@ docs/design-reference-bootcamp.md
 
 # Locust load test reports (should never be committed)
 backend/reports/
+
+# Local tools (team-only, not committed)
+tools/

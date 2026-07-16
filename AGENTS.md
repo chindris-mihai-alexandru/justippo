@@ -496,8 +496,6 @@ If the live API fails mid-demo:
 |-----------|------|-------------|
 | `backend/` | `backend/AGENTS.md` | Writing Python/Pyodide code, adding endpoints, modifying services |
 | `frontend/` | `frontend/AGENTS.md` | Writing React/Next.js/Tailwind code, Storybook stories |
-| `.zed/` | `.zed/settings.json` | Zed IDE config (stitch-mcp, agent settings) |
-| `.agents/skills/evidenceeu/` | `SKILL.md` | EvidenceEU project conventions (CSS, animation, DRY, testing) — **NOTE: file does not exist yet (stale reference, create or remove)** |
 
 ---
 
@@ -511,7 +509,7 @@ If the live API fails mid-demo:
 | `docs/requirements.md` | SRS spec |
 | `docs/adr/` | Architecture decision records (21 total) |
 | `docs/testing/` | Test cases, benchmark results |
-| `diagrams/*.json` | tldraw architecture diagrams |
+| `assets/` | OverViz architecture + tech stack diagrams (PNG) |
 
 ---
 

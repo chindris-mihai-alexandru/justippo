@@ -419,8 +419,6 @@ evidence-eu/
 │   ├── smoke.sh                      # Post-deploy smoke test
 │   ├── validate.js                   # Frontend validation
 │   └── ...                           # 25+ scripts (deploy, capture, stitch, notion sync, etc.)
-├── tools/
-│   └── contribution-analytics/        # Team contribution analytics
 ├── docs/
 │   ├── requirements.md               # SRS (ISO/IEC/IEEE 29148, v2.0)
 │   ├── design-and-testing.md         # Design & testing document (v3.1)
@@ -436,22 +434,21 @@ evidence-eu/
 │   ├── translation/                  # Translation QA, PDF reference API contract
 │   ├── wireframes/                   # UI wireframe PNGs
 │   ├── stitch-reference/             # Stitch design reference screenshots
+│   ├── reference/                    # Design reference, revamp guide, production component guide
 │   └── visual-audit/                 # Visual audit results
-├── assets/                           # Project visuals (architecture, tech stack, banner, tldraw)
+├── assets/                           # Project visuals (architecture, tech stack, banner — OverViz-generated PNGs)
 ├── LICENSES/                         # License texts (AGPL-3.0, MIT, CC-BY-4.0, Commercial)
 ├── .github/workflows/
 │   ├── ci.yml                        # Main CI (lint → test → coverage → deploy)
 │   ├── license-check.yml             # Dependency license audit
 │   ├── test-translation-accuracy.yml # Translation accuracy tests
 │   └── sync-*.yml                    # Notion ↔ GitHub ↔ ClickUp sync workflows
-├── .zed/settings.json                # Zed IDE config (stitch-mcp, agent settings)
 ├── bunfig.toml                       # Root Bun config (linker = hoisted)
 ├── package.json                      # Root workspace (frontend + worker) + Turborepo scripts
 ├── turbo.json                        # Turborepo task pipeline (build, test, lint, dev)
 ├── bun.lock                          # Bun workspace lockfile
 ├── docker-compose.yml                # Local dev: backend + frontend + chromadb + hindsight + propella
 ├── Makefile                          # dev, test, lint, seed, clean (bun run for frontend)
-├── pyproject.toml                    # Python dependencies + tool config (uv, ruff, mypy, pytest)
 ├── codecov.yml                       # Codecov config
 ├── CONTRIBUTING.md                   # Contribution guidelines
 ├── AGENTS.md                         # AI coding agent instructions
