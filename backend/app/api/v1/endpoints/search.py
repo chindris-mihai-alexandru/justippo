@@ -163,7 +163,8 @@ async def _sse_events(
         # 50-VU concurrency from blocking on the LLM call. Apertus chunks
         # stream in AFTER this as a progressive enhancement; the final `done`
         # (emitted by the wrapping generator) marks true stream end.
-        yield sse_frame("results_complete", "[RESULTS_READY]")
+        if not await request.is_disconnected():
+            yield sse_frame("results_complete", "[RESULTS_READY]")
 
         # ── Generate a grounded answer with the configured provider ────
         # Streamed AFTER `done`: retrieved chunks are already on the client.

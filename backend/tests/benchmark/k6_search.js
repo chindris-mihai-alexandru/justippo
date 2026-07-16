@@ -58,9 +58,13 @@ export const options = {
     },
   },
   thresholds: {
-    sse_ttfb_ms: ["p(95)<2000"], // TTFB p95 < 2s
-    sse_full_stream_ms: ["p(95)<5000"], // Full stream p95 < 5s
-    sse_success_rate: ["rate>0.95"], // >95% success
+    // NFR-01: results-ready (results_complete) p95 <= 5s. res.timings.waiting
+    // approximates time-to-first-byte, which closely tracks results_complete
+    // since chunks stream immediately after retrieval.
+    sse_ttfb_ms: ["p(95)<5000"],
+    // NFR-11: full stream (incl. optional Apertus answer) p95 <= 15s.
+    sse_full_stream_ms: ["p(95)<15000"],
+    sse_success_rate: ["rate>0.95"], // >95% success (NFR-02: errors <5%)
     http_req_failed: ["rate<0.05"], // <5% HTTP failures
   },
 };
@@ -103,19 +107,24 @@ export default function () {
 
   // ── Parse SSE body ───────────────────────────────────────────────────────
   // Note: k6 buffers the entire response — no true streaming support.
-  // TTFB is approximated via res.timings.waiting.
+  // Event order (post async-redesign): result(s) -> results_complete ->
+  // answer_chunk(s, optional) -> done. `results_complete` is the
+  // user-perceived completion marker (NFR-01 target); `done` is full stream
+  // end (incl. optional Apertus answer).
 
   const body = res.body || "";
   const lines = body.split("\n");
   let eventCount = 0;
   let hasError = false;
   let hasDone = false;
+  let hasResultsComplete = false;
 
   for (const line of lines) {
     if (line.startsWith("event: ")) {
       const eventType = line.substring(7).trim();
       if (eventType === "result") eventCount++;
       else if (eventType === "error") hasError = true;
+      else if (eventType === "results_complete") hasResultsComplete = true;
       else if (eventType === "done") hasDone = true;
     }
   }
@@ -128,6 +137,7 @@ export default function () {
   eventCountTrend.add(eventCount);
 
   const streamValid = check(res, {
+    "SSE has results_complete sentinel": () => hasResultsComplete,
     "SSE has done sentinel": () => hasDone,
     "SSE no error events": () => !hasError,
     "SSE has at least 1 event": () => eventCount >= 1 || hasDone,

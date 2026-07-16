@@ -121,6 +121,14 @@ export function useSearchSSE(): SearchSSEState {
         }
       });
 
+      es.addEventListener("results_complete", () => {
+        // Retrieved RAG hits are fully delivered; the client can render them
+        // now. The answer (if any) streams in after this as a progressive
+        // enhancement and does not block result display.
+        if (!mountedRef.current || esRef.current !== es) return;
+        setStatus((prev) => (prev === "loading" ? "success" : prev));
+      });
+
       es.addEventListener("done", () => {
         if (!mountedRef.current || esRef.current !== es) return;
         closeConnection();

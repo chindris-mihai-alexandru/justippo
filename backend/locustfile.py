@@ -45,27 +45,22 @@ class RAGQueryUser(HttpUser):
                 return
             # Drain the SSE stream until the terminal `done` sentinel. The measured
             # latency is the full-stream time (retrieval + LLM answer generation),
-            # which is what NFR-11 (full-stream p95 <= 15s) governs. Locust uses
-            # urllib3 under the hood; response.raw is an HTTPResponse we read in
-            # bounded chunks until `event: done` appears.
+            # which is what NFR-11 (full-stream p95 <= 15s) governs. We use
+            # iter_lines() (line-oriented) rather than raw.read(), because this
+            # Worker's chunked SSE response blocks Python's urllib3 raw stream
+            # reads (curl consumes it fine — the app is healthy). iter_lines()
+            # yields decoded lines and detects event: result / event: done reliably.
             saw_result = False
             saw_done = False
-            buffer = b""
             try:
-                while True:
-                    chunk = response.raw.read(1024)
-                    if not chunk:
-                        break
-                    buffer += chunk
-                    text = buffer.decode("utf-8", errors="replace")
-                    if "event: result" in text:
+                for line in response.iter_lines(decode_unicode=True):
+                    if line is None:
+                        continue
+                    if "event: result" in line:
                         saw_result = True
-                    if "event: done" in text:
+                    if "event: done" in line:
                         saw_done = True
                         break
-                    # Keep the buffer bounded to avoid unbounded growth.
-                    if len(buffer) > 1_000_000:
-                        buffer = buffer[-65536:]
             except Exception as exc:  # noqa: BLE001
                 response.failure(f"stream read error: {exc}")
                 return

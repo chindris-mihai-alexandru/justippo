@@ -131,10 +131,11 @@ class TestSseGeneratorHappyPath:
             mock_settings.SSE_CHUNK_DELAY_MS = 0
             frames = await _collect(_sse_generator(q="test", top_k=5, rag=rag, request=request))
 
-        assert len(frames) == 3  # 2 results + 1 done
+        assert len(frames) == 4  # 2 results + results_complete + done
         assert frames[0].startswith("event: result\n")
         assert frames[1].startswith("event: result\n")
-        assert frames[2] == "event: done\ndata: [DONE]\n\n"
+        assert frames[2].startswith("event: results_complete\n")
+        assert frames[3] == "event: done\ndata: [DONE]\n\n"
 
     @pytest.mark.asyncio
     async def test_result_payload_matches_rag_output(self) -> None:
@@ -160,7 +161,7 @@ class TestSseGeneratorHappyPath:
             mock_settings.SSE_CHUNK_DELAY_MS = 0
             frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
 
-        assert frames == ["event: done\ndata: [DONE]\n\n"]
+        assert frames == ["event: results_complete\ndata: [RESULTS_READY]\n\n", "event: done\ndata: [DONE]\n\n"]
 
     @pytest.mark.asyncio
     async def test_flushes_stage_metrics_before_done(self) -> None:
@@ -183,7 +184,9 @@ class TestSseGeneratorHappyPath:
                 order.append(frame.splitlines()[0])
 
         flush_metric.assert_awaited_once()
-        assert order == ["flush", "event: done"]
+        # results_complete is emitted by the inner generator; stage metrics are
+        # flushed by the wrapping generator just before the terminal done.
+        assert order == ["event: results_complete", "flush", "event: done"]
 
     @pytest.mark.asyncio
     async def test_logs_correlated_done_outcome(self, caplog: pytest.LogCaptureFixture) -> None:
@@ -512,7 +515,7 @@ class TestSearchStreamEndpoint:
             for line in body.splitlines()
             if line.startswith("event: ")
         ]
-        assert event_types == ["result", "result", "done"]
+        assert event_types == ["result", "result", "results_complete", "done"]
 
     def test_search_stream_wires_glossary_repo_and_language(self) -> None:
         app = self._make_app()
@@ -606,12 +609,13 @@ class TestApertusAnswerGeneration:
             mock_settings.SSE_CHUNK_DELAY_MS = 0
             frames = await _collect(_sse_generator(q="permit", top_k=5, rag=rag, request=request))
 
-        # 1 result + 2 chunks + 1 done = 4 frames
-        assert len(frames) == 4
+        # 1 result + results_complete + 2 chunks + 1 done = 5 frames
+        assert len(frames) == 5
         assert frames[0].startswith("event: result\n")
-        assert frames[1].startswith("event: answer_chunk\n")
+        assert frames[1].startswith("event: results_complete\n")
         assert frames[2].startswith("event: answer_chunk\n")
-        assert frames[3] == "event: done\ndata: [DONE]\n\n"
+        assert frames[3].startswith("event: answer_chunk\n")
+        assert frames[4] == "event: done\ndata: [DONE]\n\n"
 
         # Verify build_rag_prompt was used (prompt passed to generate)
         mock_gen.assert_called_once()
@@ -664,10 +668,11 @@ class TestApertusAnswerGeneration:
             mock_settings.SSE_CHUNK_DELAY_MS = 0
             frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
 
-        # 1 result + 1 done = 2 frames (no answer event)
-        assert len(frames) == 2
+        # 1 result + results_complete + 1 done = 3 frames (no answer event)
+        assert len(frames) == 3
         assert frames[0].startswith("event: result\n")
-        assert frames[1] == "event: done\ndata: [DONE]\n\n"
+        assert frames[1].startswith("event: results_complete\n")
+        assert frames[2] == "event: done\ndata: [DONE]\n\n"
 
     @pytest.mark.asyncio
     async def test_answer_skipped_on_empty_results(self) -> None:
