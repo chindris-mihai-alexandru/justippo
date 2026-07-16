@@ -60,6 +60,16 @@
 
 **[📋 Task Board](https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d)** — 58 tasks (46 across 3 sprints + 12 in product backlog) with full descriptions, assignees, and implementation evidence.
 
+### Capstone Submission Deliverables
+
+Per the Quantic MSSE Capstone Handbook:
+
+1. **Software repository** — this GitHub repo (shared with `quantic-grader`).
+2. **Deployed version** — Frontend: [https://evidence-eu-frontend.pages.dev](https://evidence-eu-frontend.pages.dev) · API Worker: [https://evidence-eu-api.mc146.workers.dev](https://evidence-eu-api.mc146.workers.dev) · Proxy Worker: [https://evidence-eu-worker.mc146.workers.dev](https://evidence-eu-worker.mc146.workers.dev)
+3. **Agile task board** — [Notion Scrum Board](https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d)
+4. **Design & testing document** — [docs/design-and-testing.md](docs/design-and-testing.md) (architecture decisions, patterns, and testing strategy)
+5. **Recorded demonstration** — TBD (15–20 min capstone demo, all members present on camera with ID)
+
 ---
 
 ## Problem Statement
