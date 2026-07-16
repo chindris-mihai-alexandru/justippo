@@ -152,7 +152,7 @@ Translation and RAG queries are routed through [Not Diamond](https://www.notdiam
 
 ### Method A: Running with Docker (Recommended)
 
-This starts the entire stack: Next.js Frontend (`:3000`), FastAPI Backend (`:8000`), [ChromaDB](https://www.trychroma.com) (`:8500`), and [Hindsight](https://hindsight.vectorize.io) RAG service (`:8600`/`:9999`).
+This starts the entire stack: Next.js Frontend (`:3000`), FastAPI Backend (`:8000`), [ChromaDB](https://www.trychroma.com) (`:8500`), [Hindsight](https://hindsight.vectorize.io) RAG service (`:8600` API / `:9999` control panel), [propella](https://github.com/sgl-project/sglang) document classifier (`:8700`), and optionally [BabelDOC](https://github.com/funstory-ai/BabelDOC) PDF translation sidecar (`:8750`, requires `--profile babeldoc`).
 
 ```bash
 # 1. Clone the repository
@@ -166,13 +166,16 @@ cp frontend/.env.local.example frontend/.env.local
 
 # 3. Edit .env and set your Groq API key (required for Hindsight RAG)
 #    Get a free key at https://console.groq.com/keys
-sed -i 's/^HINDSIGHT_LLM_API_KEY=.*/HINDSIGHT_LLM_API_KEY=your-groq-key-here/' .env
+sed -i.bak 's/^HINDSIGHT_LLM_API_KEY=.*/HINDSIGHT_LLM_API_KEY=your-groq-key-here/' .env && rm -f .env.bak
 
 # 4. Install Python deps for the seed script (on host, not in Docker)
 uv pip install hindsight-client
 
 # 5. Spin up the containers (with file-system watch enabled)
 make dev
+
+# Optional: Start BabelDOC sidecar for layout-preserving PDF translation
+# docker compose --profile babeldoc up babeldoc -d
 
 # 6. Seed the initial document corpus (runs RAG ingestion)
 make seed
@@ -182,6 +185,7 @@ Once running:
 - **Web App:** [http://localhost:3000](http://localhost:3000)
 - **Backend API Docs (Swagger):** [http://localhost:8000/docs](http://localhost:8000/docs)
 - **Hindsight Control Panel:** [http://localhost:9999](http://localhost:9999)
+- **Propella Classifier:** [http://localhost:8700](http://localhost:8700)
 
 ---
 
@@ -230,7 +234,7 @@ EvidenceEU uses **Bun for local development and CI/CD speed**, while **Cloudflar
 
 **Troubleshooting:**
 - If `bun install` fails, try: `bun install --frozen-lockfile`
-- If Cloudflare Pages build fails, verify `bunfig.toml` exists and Bun version matches `.bun-version`
+- If Cloudflare Pages build fails, verify `bunfig.toml` exists and Bun version matches `frontend/.bun-version`
 - If Playwright tests fail under `bunx`, use `npx playwright test` instead (Node.js fallback)
 
 ---
