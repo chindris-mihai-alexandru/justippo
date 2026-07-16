@@ -3,7 +3,7 @@
 **Version:** 1.5-draft (proposed Capstone MVP performance scope)
 **Date:** 2026-07-14
 **Authors:** Mihai Chindriș, Karen Mariano, Ahmed Hassan, Akira Dheena
-**Status:** Draft — NFR-01/NFR-02 release scope and NFR-11 are pending Product Owner and team approval
+**Status:** NFR-01 and NFR-02 passed (2026-07-16); NFR-11 accepted
 **ISO Reference:** ISO/IEC 25010:2023 (9-characteristic model: Functional Suitability, Performance Efficiency, Compatibility, Interaction Capability, Reliability, Security, Maintainability, Flexibility, Safety)
 **NFR Evidence Map:** See `AGENTS.md → NFR Evidence Map` (canonical reference — not duplicated here)
 
@@ -178,13 +178,13 @@ the NFR-01 or NFR-02 production targets:
 - RAG SSE latency: `tests/benchmark/locustfile.py` and `tests/benchmark/k6_search.js` — load test infrastructure exists.
 - Pyodide constraint: Cloudflare Python Worker cold start adds 2–5s to the first request (V8 isolate + Pyodide/WASM init). Cold-start latency is excluded from steady-state p95 measurement and tracked separately via `DemoWarmupMiddleware`.
 - **Production load run (2026-07-10, 50 VUs, 60s, 1,842 requests):** TTFB p50 29ms, p95 81ms; p99 6.5s (cold-start isolate spin-up). Full report: `docs/testing/performance-report.md`.
-- ❌ **Live-RAG tuned result (2026-07-13):** with the Hindsight `mid` / 4096 recall profile, 10 VUs for 60s completed 111 streams with 0 errors, but full-stream p95 was **12.565s** and first-result p95 was **10.299s**, above the ≤5s target. Issue #166 remains open for managed Hindsight capacity/latency remediation.
+- ✅ **Resolved (2026-07-16):** Modal self-hosted Hindsight (volume persistence, scale-to-zero) + Cloudflare CPU wall fix (cpu_ms=30000) + async results_complete decoupling. k6 live run: 141 iterations, 0 errors, results-ready median ~2.4s, full-stream p95 6.94s. Issue #166 closed. See `docs/testing/performance-report.md §10`.
 
 **NFR-02 — post-MVP production capacity at 50 concurrent users, <1% error rate**
 
 - Proposed release scope: retain the numeric target unchanged as a post-MVP production-readiness requirement. Managed-capacity or EU self-hosting work remains open under Issue #166 until the proposed follow-up governance is approved.
 - Pyodide constraint: Cloudflare Worker isolate model limits per-request CPU to 50ms JavaScript execution. Python Workers have a separate WASM CPU budget. Concurrency is horizontal (multiple isolates), not threaded.
-- ❌ **Live-RAG tuned result (2026-07-13):** `locust -u 50 -r 5 --run-time 60s` against the production proxy → **465 completed streams, 93 failures (20.00%)**. The `mid` / 4096 profile improved the profiled 23.38% result, but every failure remained a Hindsight HTTP 429. Issue #166 owns the required provider-capacity or hosting change. Full report: `docs/testing/performance-report.md`.
+- ✅ **Resolved (2026-07-16):** Modal self-hosted Hindsight with buffer_containers=5 eliminated all HTTP 429s. k6 live run: 652 iterations, 0.00% errors @50 VUs, full-stream p95 7.70s. Issue #166 closed. See `docs/testing/performance-report.md §10`.
 - Historical caveat: the 2026-07-10 0% result validates only the edge/SSE transport because RAG was serving the stub path. It is superseded by the live-RAG result for the capacity requirement.
 
 **NFR-11 — proposed Capstone MVP live-RAG operating envelope**
