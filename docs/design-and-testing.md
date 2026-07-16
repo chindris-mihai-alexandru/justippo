@@ -1,7 +1,7 @@
 # EvidenceEU — Final Design & Testing Document
 
-**Version:** 3.0  
-**Date:** 2026-06-27  
+**Version:** 3.1  
+**Date:** 2026-07-16  
 **Author:** Mihai Chindriș  
 **Contributors:** Karen Mariano (Translation/UX/DE Testing), Ahmed Hassan (Frontend), Akira Dheena (QA/Docs)  
 **Program:** MSSE Capstone, Quantic School of Business and Technology  
@@ -145,6 +145,28 @@ The UI architecture follows a clean, two-column layout for complex interactions,
 #### Matrix Federated Login
 ![UI Wireframes - Matrix Federated Login](wireframes/matrix-login.png)
 **Component Mapping:** `MatrixLoginModal` (`frontend/src/components/ui/MatrixLoginModal.tsx`)
+
+### 3.5 Architecturally Significant Requirements (ASRs)
+
+Architecturally Significant Requirements are the subset of requirements that have a measurable effect on the system's architecture and drove the decisions recorded in our ADRs. The table below makes this mapping explicit — linking each ASR to the requirement that captures it and the ADR(s) that address it.
+
+| ASR | Requirement | Rationale | ADR(s) |
+|-----|------------|-----------|--------|
+| Edge-native compute with no origin server | NFR-01, NFR-02, NFR-04 | Workers isolate model determines concurrency (horizontal scaling), latency (cold start), and ephemerality (no disk) | ADR-004 |
+| Pyodide/WASM runtime constraint | NFR-01, NFR-03, NFR-04 | No threading/socket/ssl/disk shapes observability (custom forwarders), LLM routing (httpx-only), and processing model | ADR-004 |
+| All LLM via AI Gateway | NFR-03 | Single routing point for cost control, caching, audit — no direct provider URLs allowed | ADR-004 |
+| Ephemeral document processing | NFR-04 | No persistence = no right-to-erasure complexity, but requires in-memory design patterns | ADR-004 |
+| GDPR data minimisation | NFR-05 | Consent middleware, 451 responses, PII log sanitizer, metadata-only audit trail | ADR-009 |
+| E2EE cross-border exchange | NFR-10 | Matrix protocol federated with TI-Messenger — drives authentication architecture | ADR-003, ADR-019 |
+| AGPL license isolation | ADR-008 | BabelDOC sidecar HTTP boundary prevents copyleft propagation to MIT frontend | ADR-008, ADR-012 |
+| Layout-preserving translation | FR-03, NFR-T1 | m2m100 for plain text (capstone); BabelDOC sidecar for PDF layout (community tier) | ADR-002, ADR-012, ADR-015 |
+| Multilingual RAG with glossary | FR-05, FR-06, FR-04 | 4-way hybrid retrieval + D1-backed glossary + cross-language query expansion | ADR-001, ADR-005, ADR-007 |
+| Type-safe LLM interface | ADR-010 | BAML for structured generation — prevents runtime schema drift in translation/RAG | ADR-010 |
+| WCAG 2.1 AA accessibility | NFR-06 | Design tokens, axe-core enforcement, ARIA live regions — shapes all frontend components | ADR-011 |
+| 3-language MVP constraint | FR-14 | EN/DE/FR limits glossary scope, test matrix (6 pairs), and model selection | ADR-002, ADR-005 |
+| Post-capstone model sovereignty | ADR-015 | Apertus 8B (Apache 2.0, Swiss) replaces m2m100 (CC-BY-NC) for cheap translation tier | ADR-015 |
+
+> **Reading this table:** Each ASR represents a requirement that *constrained design choices* or *forced architectural decisions*. Requirements not listed here (e.g., NFR-07 coverage target, NFR-08 CI gates) are important but do not shape the system's architecture — they are quality gates on the implementation, not architectural drivers.
 
 ---
 
@@ -534,4 +556,4 @@ See: [`docs/licensing/compliance-checklist.md`](licensing/compliance-checklist.m
 
 ---
 
-_Document version 3.0 — Final (Sprint 3 close). Last updated 2026-06-27 by Mihai Chindriș._
+_Document version 3.1 — ASR mapping added. Last updated 2026-07-16 by Mihai Chindriș._
