@@ -399,6 +399,8 @@ Each subsection groups related functional requirements by user-facing feature. E
 - Known mistranslation list with word-boundary-safe matching
 - Source-term leakage fallback
 
+**FR-03 vs FR-04 Clarification:** FR-03 is the translation behavior (m2m100 + glossary post-replacement). FR-04 is the glossary enforcement mechanism (term extraction, replacement, ß/casefold). FR-12 is the API access to glossary data.
+
 **Implementation:**
 - `backend/app/services/translation_service.py` — `TranslationService.translate()`
 - `_call_m2m100()` sends ISO 639-1 codes restricted to `{"en", "de", "fr"}`
@@ -472,6 +474,12 @@ Each subsection groups related functional requirements by user-facing feature. E
 - Field-level alignment for passports, diplomas, contracts
 - Mode toggle (unified/split view)
 - Accessibility compliant
+
+**Implementation:**
+- `frontend/src/lib/diff.ts` — pure TypeScript LCS diff engine (`lcsDiff()`, `computeFieldAlignment()`)
+- `frontend/src/components/compare/DocumentComparison.tsx` — comparison view component
+- Mode toggle: unified/split view rendering
+- **Status:** **IMPLEMENTED** (Sprint 3)
 
 **Test Evidence:**
 - Playwright E2E: `tests/e2e/specs/viewer.spec.ts`, `tests/e2e/specs/compare.spec.ts`
