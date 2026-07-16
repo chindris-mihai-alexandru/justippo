@@ -363,7 +363,7 @@ evidence-eu/
 | ADR | Decision |
 |-----|---------|
 | [ADR-001](docs/adr/ADR-001-rag-vector-db.md) | ChromaDB (dev) + Cloudflare Vectorize (prod) |
-| [ADR-002](docs/adr/ADR-002-translation-babeldoc.md) | Translation strategy — m2m100-1.2b via Cloudflare Workers AI for EN/DE/FR; BabelDOC remains the post-capstone sidecar |
+| [ADR-002](docs/adr/ADR-002-translation-babeldoc.md) | Translation engine — BabelDOC (layout-preserving, capstone) via Cloudflare Workers AI; m2m100-1.2b text-only fallback |
 | [ADR-003](docs/adr/ADR-003-matrix-protocol.md) | Matrix protocol for secure cross-border exchange |
 | [ADR-004](docs/adr/ADR-004-cloudflare-infrastructure.md) | Cloudflare-native edge infrastructure |
 | [ADR-005](docs/adr/ADR-005-glossary-terminology.md) | Domain glossary for legal term consistency (EN/DE/FR) |
@@ -382,6 +382,7 @@ evidence-eu/
 | [ADR-018](docs/adr/ADR-018-matrix-authentication.md) | Matrix authentication — `matrix.org` homeserver as user store, no separate DB needed |
 | [ADR-019](docs/adr/ADR-019-matrix-oauth-pkce-authentication.md) | Matrix OAuth PKCE — delegated OAuth flow with PKCE for secure token exchange |
 | [ADR-020](docs/adr/ADR-020-ocr-strategy-and-form-parsing.md) | OCR strategy — three-path document routing (scanned → Mistral OCR, fillable → PyPDF2 form parsing, XFA → fallback); dots.ocr deferred post-capstone |
+| [ADR-021](docs/adr/ADR-021-composed-fillable-pdf-translation.md) | Composed PDF reference translation — native-text & fillable PDF understanding, EU-law context (extends ADR-002/006/012) |
 
 ---
 

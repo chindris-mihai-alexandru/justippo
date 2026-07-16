@@ -1,8 +1,8 @@
-# ADR-020: Composed PDF Reference Translation and Understanding
+# ADR-021: Composed PDF Reference Translation and Understanding
 
 **Date:** 2026-07-16
 
-**Status:** ACCEPTED — Phases 2–8 implemented; live-provider enablement pending
+**Status:** Accepted — Phases 2–8 implemented; live-provider enablement pending
 
 **Decision owner for this phase:** Karen Mariano (Translation/UX)
 
