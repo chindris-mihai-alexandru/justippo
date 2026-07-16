@@ -110,6 +110,19 @@ class Settings(BaseSettings):
     MISTRAL_OCR_ENABLED: bool = True  # Set to false to skip Mistral and use Tesseract directly
     TESSERACT_LANG: str = "eng"  # Tesseract language pack(s), e.g. "eng+deu+fra"
 
+    # ── Azure Document Intelligence ─────────────────────────────────────
+    # Direct REST integration only; no Azure SDK dependency. Disabled by
+    # default and transparent until endpoint/key secrets are configured.
+    AZURE_DOCUMENT_INTELLIGENCE_ENABLED: bool = False
+    AZURE_DOCUMENT_INTELLIGENCE_TIER: Literal["F0", "S0"] = "F0"
+    AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT: str = ""
+    AZURE_DOCUMENT_INTELLIGENCE_KEY: str = ""
+    AZURE_DOCUMENT_INTELLIGENCE_API_VERSION: str = "2024-11-30"
+    AZURE_DOCUMENT_INTELLIGENCE_MODEL_ID: str = "prebuilt-layout"
+    AZURE_DOCUMENT_INTELLIGENCE_TIMEOUT_S: float = 30.0
+    AZURE_DOCUMENT_INTELLIGENCE_POLL_INTERVAL_S: float = 1.0
+    AZURE_DOCUMENT_INTELLIGENCE_MAX_POLLS: int = 120
+
     # ── Document Classification ───────────────────────────────────────────
     PROPELLA_ENABLED: bool = True
     PROPELLA_BASE_URL: str = "http://propella:8700"

@@ -671,6 +671,7 @@ jobs:
           printf '%s' "$CF_AIG_AUTHORIZATION" | wrangler secret put CF_AIG_AUTHORIZATION --name evidence-eu-api &
           printf '%s' "$CLOUDFLARE_API_TOKEN" | wrangler secret put CLOUDFLARE_API_TOKEN --name evidence-eu-api &
           printf '%s' "$CF_WORKERS_AI_API_TOKEN" | wrangler secret put CF_WORKERS_AI_API_TOKEN --name evidence-eu-api &
+          printf '%s' "$AZURE_DOCUMENT_INTELLIGENCE_KEY" | wrangler secret put AZURE_DOCUMENT_INTELLIGENCE_KEY --name evidence-eu-api &
           printf '%s' "${MATRIX_ACCESS_TOKEN:-}"  | wrangler secret put MATRIX_ACCESS_TOKEN  --name evidence-eu-api &
           printf '%s' "${MATRIX_DEVICE_ID:-}"     | wrangler secret put MATRIX_DEVICE_ID     --name evidence-eu-api &
           printf '%s' "${MATRIX_CLIENT_ID:-}"     | wrangler secret put MATRIX_CLIENT_ID     --name evidence-eu-api &
@@ -700,6 +701,7 @@ jobs:
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           CF_AIG_AUTHORIZATION: ${{ secrets.CF_AIG_AUTHORIZATION }}
           CF_WORKERS_AI_API_TOKEN: ${{ secrets.CF_WORKERS_AI_API_TOKEN || '' }}
+          AZURE_DOCUMENT_INTELLIGENCE_KEY: ${{ secrets.AZURE_DOCUMENT_INTELLIGENCE_KEY }}
           MATRIX_ACCESS_TOKEN: ${{ secrets.MATRIX_ACCESS_TOKEN || '' }}
           MATRIX_DEVICE_ID: ${{ secrets.MATRIX_DEVICE_ID || '' }}
           MATRIX_CLIENT_ID: ${{ secrets.MATRIX_CLIENT_ID || '' }}

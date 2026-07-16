@@ -19,6 +19,7 @@ import {
   searchDocumentsApiV1SearchPost,
   sendDocumentApiV1ExchangeSendPost,
   translateDocumentApiV1TranslatePost,
+  translatePdfReferenceDocumentApiV1TranslatePdfReferencePost,
   uploadDocumentApiV1DocumentsPost,
 } from "./gen/sdk.gen";
 import type {
@@ -28,6 +29,7 @@ import type {
   LanguagePairsResponse,
   LivenessStatus,
   PipelineStatus as ApiPipelineStatus,
+  PdfReferenceTranslationResult,
   SearchRequest,
   SearchResult,
   TranslationRequest,
@@ -89,6 +91,39 @@ export type TranslateRequest = TranslationRequest;
 export type TranslateResponse = Omit<GeneratedTranslationResponse, "translated_pages"> & {
   readonly translated_pages?: readonly TranslatedPage[];
 };
+
+type DeepReadonly<T> =
+  T extends ReadonlyArray<infer Item>
+    ? ReadonlyArray<DeepReadonly<Item>>
+    : T extends object
+      ? { readonly [Key in keyof T]: DeepReadonly<T[Key]> }
+      : T;
+
+export type PdfReferenceTranslationResponse = DeepReadonly<PdfReferenceTranslationResult>;
+
+export type PdfReferenceErrorCode =
+  | "INVALID_PDF"
+  | "FILE_TOO_LARGE"
+  | "PAGE_LIMIT_EXCEEDED"
+  | "PASSWORD_REQUIRED"
+  | "UNSUPPORTED_LANGUAGE"
+  | "INVALID_LANGUAGE_PAIR"
+  | "AZURE_ANALYSIS_FAILED"
+  | "BABELDOC_TRANSLATION_FAILED"
+  | "PROCESSING_TIMEOUT"
+  | "SERVICE_UNAVAILABLE";
+
+export class PdfReferenceApiError extends Error {
+  readonly code: PdfReferenceErrorCode | "UNKNOWN";
+  readonly retryable: boolean;
+
+  constructor(code: PdfReferenceErrorCode | "UNKNOWN", message: string, retryable = false) {
+    super(message);
+    this.name = "PdfReferenceApiError";
+    this.code = code;
+    this.retryable = retryable;
+  }
+}
 
 export type HealthStatus = ReadinessHealthStatus;
 export type PipelineStatus = ApiPipelineStatus;
@@ -180,6 +215,38 @@ export async function translateDocument(
     },
   });
   return assertOk(result, "Translation failed") as TranslateResponse;
+}
+
+export async function translatePdfReference(
+  file: File,
+  sourceLanguage: string,
+  targetLanguage: string,
+  expectedPageCount: number,
+  headers?: Record<string, string>,
+  signal?: AbortSignal
+): Promise<PdfReferenceTranslationResponse> {
+  const result = await translatePdfReferenceDocumentApiV1TranslatePdfReferencePost({
+    body: {
+      file: file as unknown as string,
+      source_language: sourceLanguage,
+      target_language: targetLanguage,
+      expected_page_count: expectedPageCount,
+    },
+    signal,
+    headers: mergeHeaders(headers),
+  });
+  if (result.error || !result.response.ok || result.data === undefined) {
+    const error = result.error as
+      | { detail?: { code?: string; message?: string; retryable?: boolean } }
+      | undefined;
+    const detail = error?.detail;
+    throw new PdfReferenceApiError(
+      (detail?.code as PdfReferenceErrorCode | undefined) ?? "UNKNOWN",
+      detail?.message ?? "PDF reference translation failed",
+      detail?.retryable ?? false
+    );
+  }
+  return result.data;
 }
 
 export async function getTranslationStatus(

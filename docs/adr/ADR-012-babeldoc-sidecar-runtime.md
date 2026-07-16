@@ -5,6 +5,10 @@
 **Deciders:** Mihai Chindriș (architect), Karen Mariano (translation/UX)
 **Context source:** ADR-008 (AGPL strategy), ADR-006 (PDF extraction license), BabelDOC GitHub
 
+**Composed reference translation:** ADR-020 defines how this sidecar participates in the proposed
+Azure Document Intelligence + BabelDOC PDF reference pipeline. ADR-020 is additive and does not
+change this endpoint until its phased implementation is approved and verified.
+
 ---
 
 ## Context
@@ -151,21 +155,24 @@ Content-Type: application/json
 2. **Docker image available**: Either community PDFMathTranslate-next image or custom thin wrapper
 3. **Karen's integration tests**: EN↔DE/FR sample documents validated against sidecar contract
 
-### Current Skeleton Status (2026-06-19)
+### Runtime Status (updated 2026-07-16)
 
-The repository now includes the HTTP sidecar skeleton in `sidecars/babeldoc/`.
-It provides:
+The repository includes the HTTP sidecar runtime in `sidecars/babeldoc/`. It
+provides:
 
 - Docker Compose profile `babeldoc`
 - `GET /health`
-- `POST /translate` request validation
+- `POST /translate` request validation and BabelDOC CLI execution
 - ADR-012 error envelopes
 - glossary CSV contract validation
 - Dockerized contract tests wired into CI
+- request-local temporary storage with cleanup on success and failure
+- a mode `0600` temporary BabelDOC config so gateway credentials do not appear
+  in the subprocess argument list
 
-The skeleton intentionally does not run real BabelDOC translation yet. The
-future execution path will use Workers AI through the approved Cloudflare
-Gateway-backed LLM backend after #42 / ADR-008 are resolved.
+The runtime uses an OpenAI-compatible model exclusively through the approved
+Cloudflare AI Gateway endpoint. Live infrastructure configuration remains a
+deployment concern; missing configuration returns `SERVICE_UNAVAILABLE`.
 
 Legal and operational references:
 
@@ -196,6 +203,7 @@ Legal and operational references:
 
 - [ADR-008](ADR-008-licensing-strategy.md) — AGPL Open Core licensing strategy
 - [ADR-006](ADR-006-pdf-extraction-license.md) — PDF extraction license
+- [ADR-020](ADR-020-composed-fillable-pdf-translation.md) — composed PDF reference translation
 - GitHub: [#42](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/42) — Licensing decision
 - GitHub: [#45](https://github.com/chindris-mihai-alexandru/evidence-eu/issues/45) — BabelDOC sidecar runtime
 - BabelDOC upstream: [funstory-ai/BabelDOC](https://github.com/funstory-ai/BabelDOC)

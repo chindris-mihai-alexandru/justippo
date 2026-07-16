@@ -352,6 +352,53 @@ export const TRANSLATION_SAMPLE_RESULT = {
   ],
 } as const;
 
+export const PDF_REFERENCE_SAMPLE_RESULT = {
+  request_id: "request-reference-001",
+  status: "done" as const,
+  ephemeral: true as const,
+  output_mode: "reference" as const,
+  original_unchanged: true as const,
+  form_filling_supported: false as const,
+  source_language: "de" as const,
+  target_language: "en" as const,
+  translated_pdf_b64: "JVBERi0xLjcKJSVFT0Y=",
+  translated_pdf_content_type: "application/pdf" as const,
+  detected_source_language: "de",
+  layout_preserved: true,
+  pages_processed: 2,
+  classification: {
+    document_type: "residence_application",
+    language_code: "de",
+    quality_score: 0.94,
+    geographic_relevance: ["Germany", "European"],
+    safety_flags: [],
+    confidence: 0.91,
+  },
+  document_explanation: {
+    document_type: "residence_application",
+    language: "en",
+    requirements: [
+      { text: "Proof of residence", kind: "field" as const, page_number: 1 },
+      { text: "You must attach a current passport copy.", kind: "instruction" as const },
+    ],
+    explanation:
+      "The retrieved EU source describes residence rights and supporting conditions [SOURCE 1].",
+    legal_context_status: "grounded" as const,
+    citations: [
+      {
+        source_number: 1,
+        title: "Directive 2004/38/EC",
+        url: "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:32004L0038",
+        excerpt: "Article 7 describes residence rights and supporting conditions.",
+        language: "en",
+        document_id: "eurlex-32004L0038-en",
+      },
+    ],
+    warnings: [],
+  },
+  warnings: ["REFERENCE_COPY_ONLY"],
+} as const;
+
 export const COMPARE_SAMPLE_FILENAME = "residence-permit-application.pdf";
 
 export const COMPARE_SAMPLE_SOURCE_TEXT =

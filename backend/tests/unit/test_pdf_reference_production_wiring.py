@@ -1,0 +1,31 @@
+"""Production configuration checks for the PDF reference Azure adapter."""
+
+from __future__ import annotations
+
+import tomllib
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+_AZURE_ENDPOINT = "https://evidenceeu-docintel-km-2026.cognitiveservices.azure.com"
+
+
+def test_production_wrangler_enables_f0_azure_resource() -> None:
+    """Production uses the approved EU F0 resource and never commits its key."""
+    config = tomllib.loads((_REPO_ROOT / "backend" / "wrangler.toml").read_text())
+    variables = config["vars"]
+
+    assert variables["AZURE_DOCUMENT_INTELLIGENCE_ENABLED"] == "true"
+    assert variables["AZURE_DOCUMENT_INTELLIGENCE_TIER"] == "F0"
+    assert variables["AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT"] == _AZURE_ENDPOINT
+    assert "AZURE_DOCUMENT_INTELLIGENCE_KEY" not in variables
+
+
+def test_ci_delivers_azure_key_as_worker_secret() -> None:
+    """GitHub Actions is the source of truth for the encrypted runtime key."""
+    workflow = (_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text()
+
+    assert "wrangler secret put AZURE_DOCUMENT_INTELLIGENCE_KEY --name evidence-eu-api" in workflow
+    assert (
+        "AZURE_DOCUMENT_INTELLIGENCE_KEY: "
+        "${{ secrets.AZURE_DOCUMENT_INTELLIGENCE_KEY }}" in workflow
+    )

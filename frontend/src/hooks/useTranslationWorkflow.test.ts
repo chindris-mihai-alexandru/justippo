@@ -41,6 +41,16 @@ describe("useTranslationWorkflow", () => {
     await waitFor(() => expect(result.current.stage).toBe("upload"));
   });
 
+  it("requires the original PDF again after a page reload", async () => {
+    sessionStorage.setItem(
+      "evidence-eu-document-data",
+      JSON.stringify({ ...DOCUMENT_SESSION, pdfReferenceEligible: true })
+    );
+    const { result } = renderHook(() => useTranslationWorkflow());
+
+    await waitFor(() => expect(result.current.stage).toBe("upload"));
+  });
+
   it("preserves the contextual comparison intent", async () => {
     window.history.replaceState(null, "", "/translation?view=compare");
     sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
@@ -66,12 +76,23 @@ describe("useTranslationWorkflow", () => {
     const { result } = renderHook(() => useTranslationWorkflow());
     await waitFor(() => expect(result.current.stage).toBe("translate"));
 
-    act(() => result.current.onContinue("fr"));
+    act(() => result.current.onContinue("fr", null));
 
     const stored = JSON.parse(
       sessionStorage.getItem("evidence-eu-document-data") ?? "{}"
     ) as typeof DOCUMENT_SESSION;
     expect(stored.targetLang).toBe("fr");
     expect(result.current.stage).toBe("translate");
+  });
+
+  it("keeps the original PDF in memory for the composed workflow", async () => {
+    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
+    const { result } = renderHook(() => useTranslationWorkflow());
+    await waitFor(() => expect(result.current.stage).toBe("translate"));
+    const file = new File(["%PDF-1.7"], "permit.pdf", { type: "application/pdf" });
+
+    act(() => result.current.onContinue("fr", file));
+
+    expect(result.current.referenceFile).toBe(file);
   });
 });

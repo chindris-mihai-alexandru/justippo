@@ -10,12 +10,14 @@ export type TranslationWorkflowStage = "checking" | "upload" | "translate";
 interface TranslationWorkflowState {
   readonly stage: TranslationWorkflowStage;
   readonly resultMode: TranslationResultMode;
-  readonly onContinue: (targetLang: string) => void;
+  readonly referenceFile: File | null;
+  readonly onContinue: (targetLang: string, file: File | null) => void;
 }
 
 export function useTranslationWorkflow(): TranslationWorkflowState {
   const [stage, setStage] = useState<TranslationWorkflowStage>("checking");
   const [resultMode, setResultMode] = useState<TranslationResultMode>("translation");
+  const [referenceFile, setReferenceFile] = useState<File | null>(null);
   const searchParams = useSearchParams();
 
   useEffect(() => {
@@ -25,13 +27,18 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
       return;
     }
     const session = readUploadSession();
-    setStage(session.documentId && session.sourcePages.length > 0 ? "translate" : "upload");
+    setStage(
+      !session.pdfReferenceEligible && session.documentId && session.sourcePages.length > 0
+        ? "translate"
+        : "upload"
+    );
   }, [searchParams]);
 
-  const onContinue = useCallback((targetLang: string) => {
+  const onContinue = useCallback((targetLang: string, file: File | null) => {
     updateUploadSessionTargetLanguage(targetLang);
+    setReferenceFile(file?.type === "application/pdf" ? file : null);
     setStage("translate");
   }, []);
 
-  return { stage, resultMode, onContinue };
+  return { stage, resultMode, referenceFile, onContinue };
 }

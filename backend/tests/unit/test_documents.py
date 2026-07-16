@@ -91,6 +91,20 @@ class TestContentTypeValidation:
             )
         assert response.status_code == 200
 
+    def test_invalid_pdf_signature_returns_typed_422(self, client: TestClient) -> None:
+        with patch(
+            "app.api.v1.endpoints.documents._ocr.process", new_callable=AsyncMock
+        ) as mock_ocr:
+            response = client.post(
+                "/api/v1/documents/",
+                data={"target_lang": "de"},
+                files={"file": ("doc.pdf", b"not actually a PDF", "application/pdf")},
+            )
+
+        assert response.status_code == 422
+        assert response.json()["detail"]["code"] == "INVALID_PDF"
+        mock_ocr.assert_not_awaited()
+
     def test_docx_accepted(self, client: TestClient) -> None:
         with patch(
             "app.api.v1.endpoints.documents._ocr.process", new_callable=AsyncMock
@@ -144,6 +158,26 @@ class TestUploadResponseShape:
         assert data["ephemeral"] is True
         assert data["page_count"] == 1
         assert len(data["pages"]) == 1
+        assert data["pdf_processing"] == {
+            "route": "pdf_reference_translation",
+            "output_mode": "reference",
+            "original_unchanged": True,
+            "form_filling_supported": False,
+        }
+
+    def test_non_pdf_has_no_pdf_processing_profile(self, client: TestClient) -> None:
+        with patch(
+            "app.api.v1.endpoints.documents._ocr.process", new_callable=AsyncMock
+        ) as mock_ocr:
+            mock_ocr.return_value = _ocr_pages("Image text")
+            response = client.post(
+                "/api/v1/documents/",
+                data={"target_lang": "fr"},
+                files={"file": ("scan.png", b"\x89PNG", "image/png")},
+            )
+
+        assert response.status_code == 200
+        assert response.json()["pdf_processing"] is None
 
     def test_multi_page_response(self, client: TestClient) -> None:
         with patch(

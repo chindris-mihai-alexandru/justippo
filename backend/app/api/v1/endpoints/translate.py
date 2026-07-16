@@ -14,13 +14,18 @@ Sprint 3: replace in-memory job store with D1, add SSE progress streaming.
 from __future__ import annotations
 
 import re
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, field_validator
 
 from app.db.d1_client import D1Client
+from app.models.pdf_reference_translation import PDFReferenceTranslationResult
 from app.repositories.glossary_repo import GlossaryRepo
+from app.services.pdf_reference_translation_service import (
+    PDFReferenceTranslationError,
+    translate_pdf_reference,
+)
 from app.services.translation_service import TranslationService
 
 router = APIRouter()
@@ -79,6 +84,52 @@ def _validated_pages(pages: list[dict[str, object]]) -> list[TranslatedPage]:
 
 class LanguagePairsResponse(BaseModel):
     pairs: list[dict[str, str]]
+
+
+@router.post(
+    "/pdf-reference",
+    response_model=PDFReferenceTranslationResult,
+    status_code=200,
+)
+async def translate_pdf_reference_document(
+    file: Annotated[UploadFile, File(description="PDF to translate as a reference copy")],
+    source_language: Annotated[str, Form(description="Source language: en | de | fr")],
+    target_language: Annotated[str, Form(description="Target language: en | de | fr")],
+    expected_page_count: Annotated[
+        int,
+        Form(
+            ge=1,
+            le=20,
+            description="Page count returned by the preceding upload analysis",
+        ),
+    ],
+) -> PDFReferenceTranslationResult:
+    """Translate and explain a PDF without retaining or modifying the original."""
+    if file.content_type != "application/pdf":
+        raise HTTPException(
+            status_code=422,
+            detail={
+                "code": "INVALID_PDF",
+                "message": "PDF reference translation accepts PDF files only",
+                "retryable": False,
+            },
+        )
+
+    document_bytes = await file.read()
+    try:
+        return await translate_pdf_reference(
+            document_bytes,
+            source_language,
+            target_language,
+            expected_page_count,
+        )
+    except PDFReferenceTranslationError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail=exc.detail.model_dump(),
+        ) from exc
+    finally:
+        del document_bytes
 
 
 @router.post("/", response_model=TranslationResponse, status_code=200)
