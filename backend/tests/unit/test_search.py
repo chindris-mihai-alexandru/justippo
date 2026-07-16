@@ -161,7 +161,10 @@ class TestSseGeneratorHappyPath:
             mock_settings.SSE_CHUNK_DELAY_MS = 0
             frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
 
-        assert frames == ["event: results_complete\ndata: [RESULTS_READY]\n\n", "event: done\ndata: [DONE]\n\n"]
+        assert frames == [
+            "event: results_complete\ndata: [RESULTS_READY]\n\n",
+            "event: done\ndata: [DONE]\n\n",
+        ]
 
     @pytest.mark.asyncio
     async def test_flushes_stage_metrics_before_done(self) -> None:
