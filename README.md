@@ -401,7 +401,7 @@ See the [Team](#team) section for the core human contributors and their roles.
 
 ### AI coding tools
 
-Built alongside: [@adal-cli](https://github.com/adal-cli) · [@cursoragent](https://github.com/cursoragent) · [@OpenCode](https://github.com/opencode-ai) · [@claude](https://github.com/anthropics) · [@Copilot](https://github.com/github-copilot) · [@google-labs-jules](https://github.com/google-labs-jules)
+Built alongside: [@adal-cli](https://github.com/adal-cli) · [@cursoragent](https://github.com/cursoragent) · [@OpenCode](https://github.com/anomalyco/opencode) · [@claude](https://github.com/anthropics) · [@Copilot](https://github.com/github-copilot) · [@google-labs-jules](https://github.com/google-labs-jules)
 
 ---
 
