@@ -44,8 +44,8 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 **FR-02**
 
 - Implementation: `backend/app/services/ocr_service.py` → `OCRService.process()`
-- Mistral path: `_process_with_mistral()` → Mistral OCR API via AI Gateway
-- Tesseract fallback: `_process_with_tesseract()` triggered when Mistral returns error or `MISTRAL_OCR_ENABLED=false`
+- Mistral path: `_process_mistral()` → Mistral OCR API via AI Gateway
+- Tesseract fallback: `_process_tesseract()` triggered when Mistral returns error or `MISTRAL_OCR_ENABLED=false`
 - Status: **IMPLEMENTED** — 16 benchmark tests passing (see `tests/benchmark/`)
 
 **FR-03**
@@ -58,9 +58,9 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 **FR-04**
 
 - Implementation: `backend/app/services/translation_service.py` → `_apply_glossary_enforcement()`
-- Mechanism: post-translation regex replacement using `parse_mistranslations()` and `_replace_term()`. Term extraction via `GlossaryService.extract_terms()` (BAML).
+- Mechanism: post-translation regex replacement using `parse_mistranslations()` and `_replace_term()`. Term extraction via `extract_terms()` (BAML).
 - Supports: known mistranslations list, source-term leakage fallback, word-boundary-safe matching, ß/casefold normalization.
-- Status: **IMPLEMENTED** — 6 unit tests covering all paths
+- Status: **IMPLEMENTED** — 8 unit tests covering all paths
 
 **FR-07**
 
@@ -117,7 +117,7 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 **FR-14** — EN/DE/FR language support
 
 - Implementation: `TranslationService._call_m2m100()` sends ISO 639-1 codes, restricted to `{"en", "de", "fr"}` via `_SUPPORTED_LANGUAGES` frozenset.
-- Translation accuracy: 26 test cases in `docs/testing/translation-test-cases.yaml` covering all 6 language pairs.
+- Translation accuracy: 30 test cases in `docs/testing/translation-test-cases.yaml` covering all 6 language pairs.
 - Status: **IMPLEMENTED** — 3 languages, 6 pairs, glossary enforcement, accuracy test suite
 
 ### Translation Accuracy Acceptance Criteria (Karen Mariano, 2026-06-22)
@@ -245,8 +245,8 @@ the NFR-01 or NFR-02 production targets:
 | FR-13       | Health check endpoints (liveness/readiness/pipeline)                    | #8            | Sprint 2                     | tests/unit/test_demo_pipeline.py                                                                                                   |
 | FR-14       | EN/DE/FR language support                                               | #14, #25      | Sprint 2, 3                  | tests/integration/test_translation_accuracy.py                                                                                     |
 | FR-15       | Citation-grounded conversational guidance with runtime model disclosure | —             | Current                      | tests/unit/test_chat.py, frontend/src/hooks/useChatSSE.test.ts, Playwright chat E2E                                                |
-| NFR-01      | Post-MVP production query latency ≤ 5s (p95)                            | #8, #16, #166 | Post-MVP                     | ❌ Tuned live-RAG 10-VU run 2026-07-13: full-stream p95 12.565s (`docs/testing/performance-report.md`)                             |
-| NFR-02      | Post-MVP production capacity: 50 concurrent users, <1% errors           | #28, #166     | Post-MVP                     | ❌ Tuned live-RAG 50-VU run 2026-07-13: 20.00% errors; all failures were Hindsight HTTP 429 (`docs/testing/performance-report.md`) |
+| NFR-01      | Post-MVP production query latency ≤ 5s (p95)                            | #8, #16, #166 | Post-MVP                     | ✅ k6 live run 2026-07-16: 141 iters, 0 errors, full-stream p95 6.94s (`docs/testing/performance-report.md §10`)                  |
+| NFR-02      | Post-MVP production capacity: 50 concurrent users, <1% errors           | #28, #166     | Post-MVP                     | ✅ k6 live run 2026-07-16: 652 iters, 0.00% errors @50 VUs, full-stream p95 7.70s (`docs/testing/performance-report.md §10`)       |
 | NFR-03      | All LLM calls via AI Gateway                                            | #6            | Sprint 1                     | CI REM-8 grep check                                                                                                                |
 | NFR-04      | Ephemeral document processing (GDPR)                                    | #26           | Sprint 1                     | Architecture (Pyodide — no disk)                                                                                                   |
 | NFR-05      | GDPR Article 5 data minimisation                                        | #26           | Sprint 1                     | GDPRConsentMiddleware + AuditLogMiddleware                                                                                         |

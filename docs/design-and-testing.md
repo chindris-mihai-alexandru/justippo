@@ -14,7 +14,7 @@
 
 EvidenceEU is a multilingual document intelligence platform designed for cross-border document users in Europe — migrants, legal professionals, and HR departments. The system provides RAG-powered search across EU public documents, layout-preserving translation (EN/DE/FR), and secure cross-border document exchange via Matrix protocol.
 
-The platform is deployed as an edge-native stack on Cloudflare Workers (Python backend via Pyodide, TypeScript proxy), with a React/Next.js 14 frontend, Storybook-driven UI testing via Chromatic, and a comprehensive CI/CD pipeline via GitHub Actions. All design decisions are recorded in 13 Architecture Decision Records (ADRs), and all test evidence is maintained in dedicated reports under `docs/testing/`.
+The platform is deployed as an edge-native stack on Cloudflare Workers (Python backend via Pyodide, TypeScript proxy), with a React/Next.js 14 frontend, Storybook-driven UI testing via Chromatic, and a comprehensive CI/CD pipeline via GitHub Actions. All design decisions are recorded in 21 Architecture Decision Records (ADRs), and all test evidence is maintained in dedicated reports under `docs/testing/`.
 
 **Final metrics (Sprint 3 close, 2026-06-27):**
 
@@ -22,9 +22,9 @@ The platform is deployed as an edge-native stack on Cloudflare Workers (Python b
 | ---------------------------- | --------------------------------------------- | ------------- |
 | Backend test coverage        | **92%** (460 passed, 37 skipped)              | ≥70% (NFR-07) |
 | Frontend unit tests (Vitest) | **43/43 passing**                             | —             |
-| Playwright E2E tests         | **53 tests** (6 specs)                        | —             |
+| Playwright E2E tests         | **23 tests** (5 specs)                        | —             |
 | Security tests               | **33 passing** (28 hardening + 5 adversarial) | —             |
-| Storybook component stories  | **12 stories** with axe-core a11y             | —             |
+| Storybook component stories  | **29 stories** with axe-core a11y             | —             |
 | GDPR compliance domains      | **8/8 — PASS**                                | All domains   |
 | WCAG 2.1 AA violations       | **0** (33 resolved)                           | 0             |
 | CI pipeline duration (warm)  | **~2.5 min**                                  | <5 min        |
@@ -68,7 +68,7 @@ Security hardening, GDPR finalization, frontend features, and demo:
 - **Prompt injection hardening (#49):** 3-layer defense (propella-1 + 16 regex patterns + delimiters + audit log), 33 security tests
 - **GDPR compliance finalization (#26):** PII log sanitizer, input validation (Literal target_lang + UUID4 document_id), all 8 domains **PASS**
 - **Licensing (#42, #46):** AGPL-3.0 open core, SPDX headers on 67 source files, Commercial.txt placeholder
-- **Multilingual viewer (#18):** /viewer page, DocumentPanel, LanguageSelector, 5 Storybook stories, 5 E2E tests
+- **Multilingual viewer (#18):** /viewer page, DocumentViewer, LanguageSelector, 5 Storybook stories, 5 E2E tests
 - **Document comparison (#24):** /compare page, pure TypeScript LCS diff engine, DocumentComparison reuse (DRY), 4 stories, 5 E2E tests
 - **Demo pipeline (#21):** 15-step demo script, enhanced fallback JSON, Playwright capture script
 - **Production deploy:** v1.0.0 release, Cloudflare Pages + Workers stable
@@ -124,7 +124,7 @@ FastAPI Application       (GDPRConsentMiddleware → routers → services → AI
 | `POST` | `/api/v1/documents/`      | **Live**     | FR-01, FR-02, NFR-04        |
 | `GET`  | `/api/v1/search/`         | **Live** (SSE) | FR-05, FR-06, FR-07, NFR-01 |
 | `POST` | `/api/v1/translate/`      | **Live**     | FR-03, FR-04                |
-| `GET`  | `/api/v1/exchange/`       | **Live**     | FR-11                       |
+| `GET`  | `/api/v1/exchange/rooms/{id}/events` | **Live**     | FR-11                       |
 
 ### 3.4 UI Wireframes
 
@@ -192,11 +192,13 @@ All Architecture Decision Records are maintained in `docs/adr/` and follow the N
 | ADR-012 | BabelDOC Sidecar Runtime        | Accepted    | AGPL isolation via HTTP boundary                           |
 | ADR-013 | Release Tagging Strategy        | Accepted    | Pre-1.0 semver per sprint                                  |
 | ADR-014 | Defer AdaL SDK & Cloud Agents   | Accepted    | In-house RAG + translation backend sufficient              |
-| ADR-015 | Translation Model Replacement   | Accepted    | Apertus 8B replaces m2m100 post-capstone                  |
+| ADR-015 | Translation Model Replacement   | Proposed    | Apertus 8B replaces m2m100 post-capstone                  |
 | ADR-016 | Hindsight Hosting Strategy      | Accepted    | Managed Cloud (reversible to BYOC / EU self-host)          |
-| ADR-017 | Capstone MVP Operating Envelope | Accepted    | Scope, sprint, and submission constraints                  |
+| ADR-017 | Capstone MVP Operating Envelope | Proposed    | Scope, sprint, and submission constraints                  |
 | ADR-018 | Matrix Authentication           | Superseded  | Replaced by ADR-019; must not be implemented                |
 | ADR-019 | Matrix OAuth 2.0 + PKCE          | Proposed    | Discovery-driven OAuth with backend-managed session        |
+| ADR-020 | OCR Strategy & Fillable PDF Parsing | Accepted | Three-path routing (scanned → Mistral OCR, fillable → pypdf, XFA → fallback) |
+| ADR-021 | Composed PDF Reference Translation | Accepted | Native-text & fillable PDF understanding + EU-law context (extends ADR-002/006/012) |
 
 ---
 
@@ -209,7 +211,7 @@ The project follows a **pyramid testing strategy** with automated enforcement at
 | Level           | Framework                 | Scope                                        | Count                     |
 | --------------- | ------------------------- | -------------------------------------------- | ------------------------- |
 | **E2E**         | Playwright                | Full page journeys, cross-browser            | 23 tests (5 specs)        |
-| **Component**   | Storybook 8.6 + Chromatic | Isolated components, a11y enforcement        | 12 stories                |
+| **Component**   | Storybook 8.6 + Chromatic | Isolated components, a11y enforcement        | 29 stories                |
 | **Integration** | pytest                    | Translation accuracy, API contract, security | 58 tests                  |
 | **Unit**        | pytest + Vitest           | Functions, services, API client              | 460 backend + 43 frontend |
 
@@ -239,7 +241,7 @@ The project follows a **pyramid testing strategy** with automated enforcement at
 | ---------------------------- | ------------------ | --------------------------------------------- | ------------------------------------------------------- |
 | Unit tests (Vitest)          | 43/43 passed       | Vitest + React Testing Library                | CI artifact                                             |
 | Diff engine                  | 16/16 passed       | Vitest                                        | `src/lib/__tests__/diff.test.ts`                        |
-| Storybook a11y + interaction | 12 stories         | axe-core 4.12 + @storybook/test-runner        | [`docs/testing/a11y-report.md`](testing/a11y-report.md) |
+| Storybook a11y + interaction | 29 stories         | axe-core 4.12 + @storybook/test-runner        | [`docs/testing/a11y-report.md`](testing/a11y-report.md) |
 | Visual regression            | Automated per-push | Chromatic TurboSnap                           | Chromatic dashboard                                     |
 | E2E (Playwright)             | 23 tests, 5 specs  | Chromium (CI) + Firefox/WebKit (BrowserStack) | `playwright-report/`                                    |
 
@@ -454,7 +456,7 @@ Full posture document: [`docs/testing/ai-safety-posture.md`](testing/ai-safety-p
 | L-06 | Real m2m100 translation QA gated, not default CI        | Medium   | `TRANSLATION_INTEGRATION_TESTS=true` protects Workers AI quota           |
 | L-07 | Prompt injection defense is input-side only             | Medium   | No output validation layer; post-graduation target                       |
 | L-08 | Graph spreading RAG mode not activated                  | Low      | Requires larger entity-relationship corpus                               |
-| L-09 | Glossary lookup API (FR-12) not implemented             | Medium   | Glossary _extraction_ exists; lookup API tracked in Issue #32            |
+| L-09 | Glossary lookup API (FR-12) implemented                | —        | `endpoints/glossary.py` — GET /, GET /search, POST /extract live        |
 | L-10 | ß/SS case folding not handled by regex layer            | Low      | Documented; `normalize_for_comparison()` handles in tests                |
 | L-11 | NFR-T1 production evidence gap                          | Low      | Local runs within target; formal k6 run needed                           |
 
@@ -483,10 +485,10 @@ Full posture document: [`docs/testing/ai-safety-posture.md`](testing/ai-safety-p
 | FR-05  | Multilingual RAG indexing           | `services/rag_service.py`               | `docs/testing/multilingual-recall.md`            | ADR-001, ADR-007 |
 | FR-06  | Cross-lingual retrieval + citations | `endpoints/search.py`                   | Performance test suite                           | ADR-001, ADR-007 |
 | FR-07  | SSE streaming results               | `endpoints/search.py`                   | `locustfile.py`, `k6_search.js`                  | —                |
-| FR-08  | Upload UI + progress                | `DocumentUploader.tsx`                  | Storybook stories + Vitest                       | ADR-011          |
-| FR-09  | Side-by-side viewer                 | `/viewer` page + `DocumentPanel.tsx`    | `viewer.spec.ts` E2E                             | ADR-011          |
+| FR-08  | Upload UI + progress                | `UploadView.tsx`                       | Storybook stories + Vitest                       | ADR-011          |
+| FR-09  | Side-by-side viewer                 | `/viewer` page + `DocumentViewer.tsx`  | `viewer.spec.ts` E2E                             | ADR-011          |
 | FR-10  | Document comparison view            | `/compare` page + `diff.ts`             | `compare.spec.ts` E2E + 16 Vitest                | ADR-011          |
-| FR-11  | Matrix secure exchange              | `ExchangePanel.tsx`                     | Storybook stories                                | ADR-003          |
+| FR-11  | Matrix secure exchange              | `ExchangeView.tsx`                     | Storybook stories                                | ADR-003          |
 | FR-12  | Glossary lookup API                 | `endpoints/glossary.py`               | `tests/unit/test_glossary_endpoint.py`, `tests/unit/test_glossary_repo.py`, `tests/unit/test_glossary_service.py` | ADR-005          |
 | FR-13  | Health check endpoint               | `endpoints/health.py`                   | `tests/unit/test_health.py`                      | ADR-004          |
 | FR-14  | 3-language MVP (EN/DE/FR)           | All services                            | Translation test cases (21 TCs)                  | ADR-002          |
@@ -553,7 +555,7 @@ See: [`docs/licensing/compliance-checklist.md`](licensing/compliance-checklist.m
 | Demo Script                         | [`docs/demo/demo-script.md`](demo/demo-script.md)                                                                        |
 | API Contracts                       | [`docs/demo/api-contracts.md`](demo/api-contracts.md)                                                                    |
 | Licensing Compliance                | [`docs/licensing/compliance-checklist.md`](licensing/compliance-checklist.md)                                            |
-| ADRs (001–013)                      | [`docs/adr/`](adr/)                                                                                                      |
+| ADRs (001–021)                      | [`docs/adr/`](adr/)                                                                                                      |
 | CI/CD Pipeline                      | [`.github/workflows/ci.yml`](https://github.com/chindris-mihai-alexandru/evidence-eu/blob/main/.github/workflows/ci.yml) |
 
 ---
