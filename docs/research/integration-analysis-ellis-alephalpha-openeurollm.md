@@ -218,7 +218,7 @@ Upload → OCR → propella-1 classification → metadata enrichment → RAG ind
 
 **Net Sprint 2 impact:** Minimal disruption. propella-1 integration is an *additive* metadata layer that enriches the existing pipeline without changing its structure.
 
-### Sprint 3 (Jun 29 – Jul 12)
+### Sprint 3 (Jun 29 – completion)
 
 | Current Task | Integration Impact | Change Type |
 |--------------|-------------------|-------------|

@@ -11,7 +11,7 @@
 | -------- | --------------------- | -------------------------------------- |
 | Sprint 1 | May 18 – Jun 14, 2026 | ✅ Complete                            |
 | Sprint 2 | Jun 15 – Jun 28, 2026 | ✅ Complete                            |
-| Sprint 3 | Jun 29 – Jul 12, 2026 | ✅ Complete (v1.0.0 tagged 2026-06-27) |
+| Sprint 3 | Jun 29 – completion | ✅ Complete (v1.0.0 tagged 2026-06-27) |
 
 ---
 

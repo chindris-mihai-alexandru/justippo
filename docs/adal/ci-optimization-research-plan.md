@@ -2,8 +2,8 @@
 
 **Date:** 2026-07-08
 **POC:** Mihai / AdaL
-**Deadline constraint:** July 12 capstone. User directive: "nothing post-capstone — all done now."
-**TL;DR:** Validate (with external evidence) which of the 8 CI candidates + inferred wins are genuinely worth doing *before July 12*. Honest pushback where "do it now" is wrong (e.g. Depot private-repo block). Apply DRY.
+**Deadline constraint:** Capstone submission. User directive: "nothing post-capstone — all done now."
+**TL;DR:** Validate (with external evidence) which of the 8 CI candidates + inferred wins are genuinely worth doing *before the capstone submission*. Honest pushback where "do it now" is wrong (e.g. Depot private-repo block). Apply DRY.
 
 ## Research questions
 1. Playwright E2E in GitHub Actions — is a parallel *split job* or *sharding matrix* the best practice? Artifact-reuse pattern? Cost of runner fan-out vs saving?
@@ -30,4 +30,4 @@ Validation: search for contradicting evidence on remote-cache value at low volum
 2. Evidence per candidate (perf numbers, complexity, break risk)
 3. DRY analysis (duplication in current pipeline)
 4. Revised "all now" priority table + realistic time targets
-5. Explicit risks / what I'd refuse to do before July 12
+5. Explicit risks / what I'd refuse to do before the capstone submission

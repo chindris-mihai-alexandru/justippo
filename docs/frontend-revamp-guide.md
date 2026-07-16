@@ -2,7 +2,7 @@
 
 **Companion to:** Issue #30 (backend↔frontend wiring + full UI/UX revamp) and `docs/production-component-guide.md` (component mechanics) + `docs/demo/api-contracts.md` (backend contract).
 **Status:** Sprint 3 · **Owner:** Ahmed Hassan (Frontend) · **Execution:** AdaL Engineer mode (loop engineering)
-**Deadline:** Jul 12, 2026
+**Status:** Capstone complete (v1.0.0). Phase 2 (healthcare/EHDS) on roadmap.
 
 ---
 

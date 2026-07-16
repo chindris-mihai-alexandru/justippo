@@ -25,7 +25,7 @@ EvidenceEU uses **pre-1.0 semantic versioning** during development:
 
 - **`v0.x.0`** — Sprint releases (MINOR bump per sprint)
 - **`v0.x.y`** — Hotfix/patch releases within a sprint (PATCH bump)
-- **`v1.0.0`** — First production-ready release (capstone submission, Jul 12, 2026)
+- **`v1.0.0`** — First production-ready release (capstone submission)
 
 **When do we hit v1.0.0?** The capstone submission marks the first time the product is feature-complete, deployed to production, demoed end-to-end, and documented. The three core pillars (search, translation, exchange) are all working. Staying at 0.x forever signals "not ready" — v1.0.0 communicates that the product is usable. Post-capstone, v1.x.y would be feature updates and v2.0.0 would be a major platform shift (e.g., adding healthcare/EHDS from Phase 2 scope).
 
@@ -35,8 +35,8 @@ EvidenceEU uses **pre-1.0 semantic versioning** during development:
 |-----|--------|------------|-------------|--------|
 | `v0.1.0` | Sprint 1 | May 14 – May 30 | Infra & RAG foundation | ✅ Complete |
 | `v0.2.0` | Sprint 2 | Jun 2 – Jun 29 | Translation & UI | ⚠️ In progress (5 issues remaining for Sprint 2) |
-| `v0.3.0` | Sprint 3 | Jun 25 – Jul 12 | Matrix, Polish & Demo | 🔜 At sprint completion |
-| `v1.0.0` | Capstone | Jul 12 | First production-ready release | 🔜 At capstone submission |
+| `v0.3.0` | Sprint 3 | Jun 25 – completion | Matrix, Polish & Demo | ✅ Complete |
+| `v1.0.0` | Capstone | — | First production-ready release | ✅ Released (v1.0.0) |
 
 ### Incomplete Sprint Releases
 
@@ -56,7 +56,7 @@ This preserves an accurate timeline — the tag marks *what was deployed at that
 2. Misrepresent the state of the codebase
 3. Violate the "tag = deployed milestone" principle
 
-The `v0.3.0` tag will be created when Sprint 3 closes — either at the capstone submission (Jul 12) or when the team declares Sprint 3 done. If `v0.3.0` and `v1.0.0` coincide (Sprint 3 completion = capstone submission), both tags point to the same commit.
+The `v0.3.0` tag will be created when Sprint 3 closes — either at the capstone submission or when the team declares Sprint 3 done. If `v0.3.0` and `v1.0.0` coincide (Sprint 3 completion = capstone submission), both tags point to the same commit.
 
 ### SRS Document Tags (Independent Timeline)
 

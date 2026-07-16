@@ -1,6 +1,6 @@
 # EvidenceEU — Pre-Freeze Checklist
 **Status:** 🔄 IN PROGRESS — updated incrementally as sprints close
-**Hard deadline:** July 12, 2026
+**Status:** Capstone submission complete (v1.0.0)
 **Owner:** Mihai (PO/lead dev)
 **Last updated:** 2026-07-10
 
@@ -80,7 +80,7 @@ The final pass of this checklist runs the week of July 7–12 before tagging `v1
 - [ ] **Notion board URL** included in submission form:
   https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d
 - [ ] **Design & Testing doc** link included in submission form
-- [ ] Submission form filled and submitted before **23:59 July 12, 2026**
+- [ ] Submission form filled and submitted
 
 ---
 
@@ -92,7 +92,7 @@ The final pass of this checklist runs the week of July 7–12 before tagging `v1
   ```
 - [ ] Tag the submission commit:
   ```bash
-  git tag -a v1.0.0-capstone -m "Capstone submission — July 12 2026"
+  git tag -a v1.0.0-capstone -m "Capstone submission — v1.0.0"
   git push origin v1.0.0-capstone
   ```
 - [ ] GitHub issue `[SUBMISSION] Capstone freeze notice` opened after tagging
@@ -115,7 +115,7 @@ The final pass of this checklist runs the week of July 7–12 before tagging `v1
 |--------|-------|--------|
 | Sprint 1 | May 18 – Jun 14 | ✅ Complete |
 | Sprint 2 | Jun 15 – Jun 28 | ✅ Complete |
-| Sprint 3 | Jun 29 – Jul 12 | ✅ Complete (`v1.0.0` tagged 2026-06-27; see `sprint-3-final.md`) |
+| Sprint 3 | Jun 29 – completion | ✅ Complete (`v1.0.0` tagged 2026-06-27; see `sprint-3-final.md`) |
 
 > Reconciled 2026-07-10 to match `docs/planning/sprints/sprint-3-final.md`. Remaining open items
 > before final close are tracked there: demo video recording (#29) and Quantic dashboard

@@ -8,7 +8,7 @@
 
 AdaL offers three ways to build with it: (1) the CLI/IDE agent used for development, (2) the **AdaL Agent SDK** — a Python SDK for embedding the agent runtime inside your own application, and (3) **AdaL Cloud Agents** — a hosted, HTTP-callable agent runtime for production agents serving end users.
 
-We evaluated whether the SDK or Cloud Agents are needed for the EvidenceEU capstone (cross-border multilingual document intelligence; deadline Jul 12, 2026).
+We evaluated whether the SDK or Cloud Agents are needed for the EvidenceEU capstone (cross-border multilingual document intelligence).
 
 EvidenceEU already has its own backend:
 - **FastAPI (Pyodide/Cloudflare Worker)** with its own agent loop for OCR, translation, and glossary extraction.

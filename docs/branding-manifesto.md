@@ -12,7 +12,11 @@
 ### Brand identity
 
 **EvidenceEU** is a multilingual document intelligence platform for cross-border
-users in Europe. The visual brand blends two qualities:
+users in Europe. Phase 1 (shipped) serves migrants, legal professionals, and HR
+with search, translation, and secure exchange; Phase 2 (roadmap) extends the same
+engine into healthcare and the European Health Data Space (EHDS) as an
+"OpenEvidence for Europe" clinical decision-support layer. The visual brand blends
+two qualities:
 
 1. **Institutional trustworthiness** — as credible as a European public
    institution (EU Commission, Court of Justice). Authoritative but not

@@ -61,7 +61,7 @@ Translation pipeline, UI testing, and performance infrastructure:
 - **Performance baseline:** Locust + k6 SSE endpoint suite
 - **Translation accuracy QA:** 21 mock-based integration tests (7 check functions)
 
-### 2.3 Sprint 3 (Jun 29 – Jul 12, 2026)
+### 2.3 Sprint 3 (Jun 29 – completion)
 
 Security hardening, GDPR finalization, frontend features, and demo:
 

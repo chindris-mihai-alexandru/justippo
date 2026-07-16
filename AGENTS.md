@@ -6,7 +6,7 @@ Runtime instruction set for AI coding agents. Every line prevents a mistake or t
 
 ## Project Overview
 
-**EvidenceEU** — Multilingual document intelligence platform for cross-border document users in Europe (NOT healthcare). MSSE Capstone, Quantic School of Business and Technology. Deadline: Jul 12, 2026.
+**EvidenceEU** — Multilingual document intelligence platform for cross-border document users in Europe. Phase 1 (capstone): legal/administrative/HR documents. Phase 2 (roadmap): healthcare/EHDS — "OpenEvidence for Europe" clinical decision support. MSSE Capstone, Quantic School of Business and Technology.
 
 **Team:** Mihai Chindriș (PO/Dev), Ahmed Hassan (Frontend), Karen Mariano (Translation/UX), Akira Dheena (QA/Docs)
 

@@ -2,14 +2,14 @@
 
 **Date:** 2026-07-08
 **Author:** AdaL (research + analysis)
-**Constraint:** July 12 capstone. User directive: *"do the best things only, all now, nothing post-capstone."*
+**Constraint:** Capstone submission. User directive: *"do the best things only, all now, nothing post-capstone."*
 **Method:** Grounded in the actual `.github/workflows/ci.yml` (675 lines, optimization round R4), validated against external evidence (Playwright docs, Depot pricing, Mercari's remote-cache production benchmark, Docker buildx benchmark).
 
 ---
 
 ## 1. Executive verdict
 
-The directive is "do everything now." After researching each candidate against real-world evidence, my honest finding is that **"everything" is the wrong goal — and doing some of these now would actively hurt you before July 12.** The pipeline is already at ~2.5 min after four documented optimization rounds; the low-hanging fruit is gone. The evidence changes the ranking materially versus the raw candidate list.
+The directive is "do everything now." After researching each candidate against real-world evidence, my honest finding is that **"everything" is the wrong goal — and doing some of these now would actively hurt you before the capstone submission.** The pipeline is already at ~2.5 min after four documented optimization rounds; the low-hanging fruit is gone. The evidence changes the ranking materially versus the raw candidate list.
 
 **Three things are worth doing now (net positive, low risk):**
 1. **Playwright E2E → parallel job with artifact reuse** — the only change that cuts the *actual* critical path.
@@ -57,7 +57,7 @@ The Turn-0 hypothesis that Depot is blocked for private repos is now **confirmed
 - The Developer plan costs $20 per month and is limited to 1 user [3, lines 12-18], including 500 Docker build minutes and 2,000 GitHub Actions minutes [3, lines 88-92].
 - On the OSS discount specifically: discounts for non-profits and open-source projects are available only upon contacting the company [3, lines 492-498] — it is not a self-serve free tier, and EvidenceEU is a **private** repo, so it does not qualify for the public-fork OSS build path at all.
 
-So "apply the AGPL OSS discount now" is not actionable in the July 12 window: it requires an email thread, a sales response, and eligibility review for a private repo. Even if free, Depot's value is Docker-build acceleration — and our only CI Docker build (BabelDOC) is non-blocking and off the critical path. **Zero critical-path benefit, real cost, and a dependency on a third-party approval loop. Skip.**
+So "apply the AGPL OSS discount now" is not actionable in the capstone window: it requires an email thread, a sales response, and eligibility review for a private repo. Even if free, Depot's value is Docker-build acceleration — and our only CI Docker build (BabelDOC) is non-blocking and off the critical path. **Zero critical-path benefit, real cost, and a dependency on a third-party approval loop. Skip.**
 
 ### 2.4 Docker buildx cache (BabelDOC) — DO NOT DO NOW (right technique, wrong target)
 
@@ -77,7 +77,7 @@ No action. Re-implementing would be redundant work — a DRY violation in itself
 
 ## 3. DRY analysis — duplication in the current pipeline
 
-Applying DRY as a first-class lens, three real duplications exist. Only one is worth fixing before July 12.
+Applying DRY as a first-class lens, three real duplications exist. Only one is worth fixing before the capstone submission.
 
 1. **Deploy job re-runs full tool setup (worth fixing now).** The `deploy` job independently sets up Bun, Node 22, and re-runs `bun install --frozen-lockfile` + `uv sync --group workers` — work the `frontend` and `backend` jobs already did. The frontend *artifact* is correctly reused (good), but the tooling setup and dependency installs are duplicated (~30-40s). The Bun/Node re-setup is pure duplication; the backend `uv sync --group workers` is *semantically different* from the dev-group sync (deploy needs the `workers` group), so that part is legitimate, not duplication. **Fix the tooling duplication; keep the workers-group install.**
 
@@ -99,7 +99,7 @@ Applying DRY as a first-class lens, three real duplications exist. Only one is w
 
 ## 5. Revised "do it now" priority table
 
-| Rank | Action | Critical-path saving | Complexity | Risk | Do before Jul 12? |
+| Rank | Action | Critical-path saving | Complexity | Risk | Do before capstone? |
 |------|--------|---------------------|------------|------|-------------------|
 | **1** | **Playwright E2E → parallel job, reuse `frontend-pages` artifact** | ~25s (blocking path) | Medium | Medium — must reuse artifact + update `ci-ok` needs | ✅ YES |
 | **2** | **Gate off broken Storybook build/test-runner steps** | ~10-20s (cache-miss) | Low | Very low (already non-blocking) | ✅ YES |

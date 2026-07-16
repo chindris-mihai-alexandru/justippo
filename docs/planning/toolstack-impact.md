@@ -3,8 +3,8 @@
 **Date:** 2026-06-12  
 **Author:** AdaL (Impact analysis; authored for team review)  
 **Context:** Prompt A — planning-phase impact mapping across all 35 open GitHub issues (mirroring ClickUp tasks)  
-**Scope:** Sprint 1 (Jun 1–14) → Sprint 2 (Jun 15–28) → Sprint 3 (Jun 29–Jul 12)  
-**Deadline:** Capstone submission Jul 12, 2026 (~4 weeks / 4 people)  
+**Scope:** Sprint 1 (Jun 1–14) → Sprint 2 (Jun 15–28) → Sprint 3 (Jun 29 – completion)  
+**Scope:** Capstone submission (~4 weeks / 4 people)  
 **Self-Corrected:** 2026-06-12 — see §11 Corrections for full audit trail
 
 ---
@@ -263,13 +263,13 @@ Given **4 weeks / 4 people** and the existing fully-loaded Sprint 2–3 boards:
 | **#4** | BAML | ⏸️ **DEFER** | Zero generation calls exist yet. Becomes relevant when answer-synthesis or glossary (#32) is implemented. If glossary ships this sprint, introduce BAML there as one .baml function. ADR-010 in backlog. |
 | **#5** | AdalFlow | ⏸️ **DEFER** | "Future Work" slide. Optional time-boxed spike only after everything else ships. Never introduce alongside BAML without a written split doc. |
 
-**If you can only do two:** #1 (Storybook+Chromatic) and #2 (scoped Reducto). They map onto existing tasks, produce concrete demo artifacts (live a11y CI + a parser benchmark), and don't risk the Jul 12 submission.
+**If you can only do two:** #1 (Storybook+Chromatic) and #2 (scoped Reducto). They map onto existing tasks, produce concrete demo artifacts (live a11y CI + a parser benchmark), and don't risk the capstone submission.
 
 ---
 
 ## 6. Timing & Scope Reality Check
 
-**Today = 2026-06-12.** Sprint 1 closes Jun 14 (2 days). Sprint 2 runs Jun 15–28 (2 weeks). Sprint 3 runs Jun 29–Jul 12 (2 weeks). Total runway: ~4 weeks with 4 people.
+**Today = 2026-06-12.** Sprint 1 closes Jun 14 (2 days). Sprint 2 runs Jun 15–28 (2 weeks). Sprint 3 runs Jun 29 – completion (2 weeks). Total runway: ~4 weeks with 4 people.
 
 **Current board load:**
 - Sprint 2: 7 To-Do + 4 In-Progress (already full)
@@ -307,7 +307,7 @@ Given **4 weeks / 4 people** and the existing fully-loaded Sprint 2–3 boards:
 - ✏️ **#36:** "Write Playwright E2E tests for upload & translation flow" → add note: "scope to full E2E only; component behavior covered by Storybook interaction tests" · 🧑 Ahmed
 - ➕ **New (optional):** "ADR-011 — Storybook+Chromatic for UI testing" · 🧑 Akira · Normal · 🏷️ adr
 
-### Sprint 3 — Matrix, Polish & Demo (Jun 29–Jul 12)
+### Sprint 3 — Matrix, Polish & Demo (Jun 29 – completion)
 
 - 🎯 **#39:** "Accessibility audit (a11y) for frontend" → retarget: "A11y: review Chromatic CI a11y results + fix violations" (audit is now continuous via Chromatic, not one-off) · 🧑 Akira · Normal
 - ✏️ **#25 (closed):** "Add German + French document index" → add subtask:

@@ -9,7 +9,7 @@
 
 ## TL;DR
 
-An AI-powered platform that helps cross-border document users — migrants, legal professionals, compliance officers, and HR departments — search, understand, and translate bureaucratic, legal, and administrative documents across EU languages with formatting preserved. Think "DeepL that doesn't break your tables" combined with a multilingual research assistant for public-sector and regulatory paperwork.
+An AI-powered platform that helps cross-border document users — migrants, legal professionals, compliance officers, and HR departments — search, understand, and translate bureaucratic, legal, and administrative documents across EU languages with formatting preserved. Think "DeepL that doesn't break your tables" combined with a multilingual research assistant for public-sector and regulatory paperwork. Phase 1 (capstone) targets legal/administrative/HR documents; Phase 2 (roadmap) extends the same multilingual engine into healthcare and the European Health Data Space (EHDS) as an "OpenEvidence for Europe" clinical decision-support layer.
 
 ---
 
@@ -170,7 +170,7 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 | ------------ | --------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | **Sprint 1** | May 18 – Jun 14 | Cloudflare infrastructure, RAG pipeline, EU document corpus               | ✅ Working RAG search, OCR, SSE streaming, CI/CD                      |
 | **Sprint 2** | Jun 15 – Jun 28 | Translation pipeline, frontend, Storybook, performance testing, licensing | ✅ EN/DE/FR translation, Playwright E2E, AGPL open core, 92% coverage |
-| **Sprint 3** | Jun 29 – Jul 12 | Security hardening, GDPR, viewer/compare, Matrix, production deploy       | ✅ v1.0.0 released, all 8 GDPR domains, 33 security tests, demo ready |
+| **Sprint 3** | Jun 29 – completion | Security hardening, GDPR, viewer/compare, Matrix, production deploy       | ✅ v1.0.0 released, all 8 GDPR domains, 33 security tests, demo ready |
 
 ### Roles & Responsibilities
 
