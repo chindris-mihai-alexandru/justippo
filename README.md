@@ -397,14 +397,7 @@ evidence-eu/
 
 ## Contributors
 
-### Core team
-
-| Member | Role |
-| ------ | ---- |
-| [@chindris-mihai-alexandru](https://github.com/chindris-mihai-alexandru) | Product Owner & Backend |
-| [@karenmariano](https://github.com/karenmariano) | Translation / UX |
-| [@ahmedhassan-dev](https://github.com/ahmedhassan-dev) | Frontend |
-| [@akira](https://github.com/akiradheena-pro) | QA & Docs |
+See the [Team](#team) section for the core human contributors and their roles.
 
 ### AI coding tools
 
