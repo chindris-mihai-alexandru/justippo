@@ -56,6 +56,26 @@ describe("usePdfReferenceTranslation", () => {
     expect(result.current.error).not.toContain("provider detail");
   });
 
+  it("turns a malformed translated PDF into a recoverable error", async () => {
+    mockTranslate.mockResolvedValue({
+      ...PDF_REFERENCE_SAMPLE_RESULT,
+      translated_pdf_b64: "not valid base64!",
+    });
+    const { result } = renderHook(() => usePdfReferenceTranslation(file));
+
+    act(() => {
+      result.current.translate(file, "de", "en", 2);
+    });
+    await waitFor(() => expect(result.current.status).toBe("error"));
+
+    expect(result.current.error).toBe(
+      "PDF reference translation could not be completed. Please try again."
+    );
+    expect(result.current.result).toBeNull();
+    expect(result.current.translatedPdfUrl).toBeNull();
+    expect(URL.createObjectURL).toHaveBeenCalledTimes(1);
+  });
+
   it("cancels a superseded request", () => {
     const signals: AbortSignal[] = [];
     mockTranslate.mockImplementation((_file, _source, _target, _pages, _headers, signal) => {

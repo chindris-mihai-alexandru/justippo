@@ -31,6 +31,9 @@ interface PdfReferenceTranslationState {
 }
 
 const PDF_REFERENCE_TIMEOUT_MS = 310_000;
+const PDF_REFERENCE_ERROR_COPY =
+  "PDF reference translation could not be completed. Please try again.";
+const BASE64_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
 const WARNING_COPY: Readonly<Record<string, string>> = {
   NO_VERIFIED_EU_LAW_SOURCE: "No verified EU-law source was found for this document.",
@@ -49,7 +52,7 @@ function errorCopy(error: unknown, aborted: boolean): string {
     return "PDF translation took too long. Please try again.";
   }
   if (!(error instanceof PdfReferenceApiError)) {
-    return "PDF reference translation could not be completed. Please try again.";
+    return PDF_REFERENCE_ERROR_COPY;
   }
   switch (error.code) {
     case "PASSWORD_REQUIRED":
@@ -65,12 +68,26 @@ function errorCopy(error: unknown, aborted: boolean): string {
     case "SERVICE_UNAVAILABLE":
       return "PDF reference translation is temporarily unavailable. Please try again later.";
     default:
-      return "PDF reference translation could not be completed. Please try again.";
+      return PDF_REFERENCE_ERROR_COPY;
   }
 }
 
-function pdfBlobFromBase64(value: string): Blob {
-  const binary = window.atob(value);
+function pdfBlobFromBase64(value: unknown): Blob {
+  if (
+    typeof value !== "string" ||
+    value.length === 0 ||
+    value.length % 4 !== 0 ||
+    !BASE64_PATTERN.test(value)
+  ) {
+    throw new Error("Invalid translated PDF payload");
+  }
+
+  let binary: string;
+  try {
+    binary = window.atob(value);
+  } catch {
+    throw new Error("Invalid translated PDF payload");
+  }
   const bytes = new Uint8Array(binary.length);
   for (let index = 0; index < binary.length; index += 1) {
     bytes[index] = binary.charCodeAt(index);
@@ -119,9 +136,16 @@ export function usePdfReferenceTranslation(sourceFile: File | null): PdfReferenc
       setTranslatedPdfUrl(null);
       return;
     }
-    const url = URL.createObjectURL(pdfBlobFromBase64(result.translated_pdf_b64));
-    setTranslatedPdfUrl(url);
-    return () => URL.revokeObjectURL(url);
+    try {
+      const url = URL.createObjectURL(pdfBlobFromBase64(result.translated_pdf_b64));
+      setTranslatedPdfUrl(url);
+      return () => URL.revokeObjectURL(url);
+    } catch {
+      setTranslatedPdfUrl(null);
+      setResult(null);
+      setError(PDF_REFERENCE_ERROR_COPY);
+      setStatus("error");
+    }
   }, [result]);
 
   const translate = useCallback(
