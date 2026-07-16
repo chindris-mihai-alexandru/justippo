@@ -395,6 +395,27 @@ evidence-eu/
 
 ---
 
+## Contributors
+
+### Core team
+
+| Member | Role |
+| ------ | ---- |
+| [@chindris-mihai-alexandru](https://github.com/chindris-mihai-alexandru) | Product Owner & Backend |
+| [@karenmariano](https://github.com/karenmariano) | Translation / UX |
+| [@ahmedhassan-dev](https://github.com/ahmedhassan-dev) | Frontend |
+| [@akira](https://github.com/akiradheena-pro) | QA & Docs |
+
+### Special thanks
+
+[@vava-nessa](https://github.com/vava-nessa) · [@erwinh22](https://github.com/erwinh22) · [@whit3rabbit](https://github.com/whit3rabbit) · [@skylaweber](https://github.com/skylaweber) · [@PhucTruong-ctrl](https://github.com/PhucTruong-ctrl) · [@serajbaltu](https://github.com/serajbaltu) · [@stgreenb](https://github.com/stgreenb) · [@MoriDanWork](https://github.com/MoriDanWork)
+
+### AI coding tools
+
+Built alongside: [@adal-cli](https://github.com/adal-cli) · [@cursoragent](https://github.com/cursoragent) · [@OpenCode](https://github.com/opencode-ai) · [@claude](https://github.com/anthropics) · [@Copilot](https://github.com/github-copilot) · [@google-labs-jules](https://github.com/google-labs-jules)
+
+---
+
 ## License
 
 This project uses an **Open Core** licensing model:
