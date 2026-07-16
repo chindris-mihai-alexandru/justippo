@@ -40,5 +40,5 @@ All 15 representative searches across English, German, and French completed succ
 ⚠️ **Citation Functionality Impaired**: Due to staging infrastructure issues (CORS/CSP), citations were not retrieved — but system remained stable and responsive.  
 📌 **Recommendation**: Address CORS/CSP issues pre-demo if citation display is critical for reviewers. Otherwise, document as known limitation for Capstone submission.
 
-## Evidence Support for ADR-019
+## Evidence Support for ADR-017
 This test validates that the Capstone MVP operates within its defined single-user envelope (<15s latency, graceful degradation when data unavailable). Infrastructure gaps (tracing, corpus) are noted for post-MVP resolution.
