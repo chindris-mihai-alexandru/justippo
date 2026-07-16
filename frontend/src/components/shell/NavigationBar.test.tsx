@@ -29,11 +29,11 @@ describe("NavigationBar", () => {
   it("renders main navigation", () => {
     renderWithAuth();
     const navigation = screen.getByLabelText("Main navigation");
-    expect(within(navigation).getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "Search",
-      "Chat",
-      "Translate",
-    ]);
+    expect(
+      within(navigation)
+        .getAllByRole("link")
+        .map((link) => link.textContent)
+    ).toEqual(["Search", "Chat", "Translate"]);
   });
 
   it("renders authenticated navigation and settings as an account utility", async () => {

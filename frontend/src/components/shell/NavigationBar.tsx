@@ -56,11 +56,7 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
                   <option value="fr">FR</option>
                 </select>
               </label>
-              <Link
-                href="/settings"
-                className={styles.accountLink}
-                aria-label="Account settings"
-              >
+              <Link href="/settings" className={styles.accountLink} aria-label="Account settings">
                 <User size={18} aria-hidden="true" />
               </Link>
             </>

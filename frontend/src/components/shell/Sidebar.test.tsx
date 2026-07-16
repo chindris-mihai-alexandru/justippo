@@ -20,11 +20,11 @@ describe("Sidebar", () => {
     renderSidebar();
 
     const navigation = screen.getByLabelText("Sidebar navigation");
-    expect(within(navigation).getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "Search",
-      "Chat",
-      "Translate",
-    ]);
+    expect(
+      within(navigation)
+        .getAllByRole("link")
+        .map((link) => link.textContent)
+    ).toEqual(["Search", "Chat", "Translate"]);
   });
 
   it("renders the canonical authenticated navigation", async () => {

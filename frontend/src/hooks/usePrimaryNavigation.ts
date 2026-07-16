@@ -15,9 +15,7 @@ const AUTHENTICATED_NAVIGATION_ITEMS: readonly PrimaryNavigationItem[] = [
 ];
 
 /** Returns the canonical primary navigation in its product-defined order. */
-export function usePrimaryNavigation(
-  isAuthenticated: boolean
-): readonly PrimaryNavigationItem[] {
+export function usePrimaryNavigation(isAuthenticated: boolean): readonly PrimaryNavigationItem[] {
   return isAuthenticated
     ? [...PUBLIC_NAVIGATION_ITEMS, ...AUTHENTICATED_NAVIGATION_ITEMS]
     : PUBLIC_NAVIGATION_ITEMS;
