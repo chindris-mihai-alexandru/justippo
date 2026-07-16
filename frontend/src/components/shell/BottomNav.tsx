@@ -1,9 +1,11 @@
 import styles from "./BottomNav.module.css";
 import Link from "next/link";
+import { useAuth } from "@/context/AuthContext";
 import { usePrimaryNavigation } from "@/hooks/usePrimaryNavigation";
 
 export function BottomNav() {
-  const items = usePrimaryNavigation(true);
+  const { isAuthenticated } = useAuth();
+  const items = usePrimaryNavigation(isAuthenticated);
 
   return (
     <nav className={styles.bottomNav} aria-label="Mobile navigation">

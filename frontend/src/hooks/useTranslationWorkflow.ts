@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { readUploadSession, updateUploadSessionTargetLanguage } from "@/lib/upload-session";
 import type { TranslationResultMode } from "./useTranslationView";
 
@@ -15,9 +16,9 @@ interface TranslationWorkflowState {
 export function useTranslationWorkflow(): TranslationWorkflowState {
   const [stage, setStage] = useState<TranslationWorkflowStage>("checking");
   const [resultMode, setResultMode] = useState<TranslationResultMode>("translation");
+  const searchParams = useSearchParams();
 
   useEffect(() => {
-    const searchParams = new URLSearchParams(window.location.search);
     setResultMode(searchParams.get("view") === "compare" ? "compare" : "translation");
     if (searchParams.get("start") === "upload") {
       setStage("upload");
@@ -25,7 +26,7 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
     }
     const session = readUploadSession();
     setStage(session.documentId && session.sourcePages.length > 0 ? "translate" : "upload");
-  }, []);
+  }, [searchParams]);
 
   const onContinue = useCallback((targetLang: string) => {
     updateUploadSessionTargetLanguage(targetLang);

@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { DocumentViewer } from "./DocumentViewer";
 import { UploadView } from "@/components/upload/UploadView";
 import {
@@ -49,12 +50,8 @@ function TranslationResultStep({
   );
 }
 
-export function TranslationView({ className = "", forcedState }: Readonly<TranslationViewProps>) {
+function TranslationWorkflowStep({ className }: Readonly<Pick<TranslationViewProps, "className">>) {
   const workflow = useTranslationWorkflow();
-
-  if (forcedState) {
-    return <TranslationResultStep className={className} forcedState={forcedState} />;
-  }
 
   if (workflow.stage === "checking") {
     return (
@@ -71,4 +68,22 @@ export function TranslationView({ className = "", forcedState }: Readonly<Transl
   }
 
   return <TranslationResultStep className={className} initialResultMode={workflow.resultMode} />;
+}
+
+export function TranslationView({ className = "", forcedState }: Readonly<TranslationViewProps>) {
+  if (forcedState) {
+    return <TranslationResultStep className={className} forcedState={forcedState} />;
+  }
+
+  return (
+    <Suspense
+      fallback={
+        <div className={`${styles.checking} ${className}`} role="status">
+          Preparing translation workflow…
+        </div>
+      }
+    >
+      <TranslationWorkflowStep className={className} />
+    </Suspense>
+  );
 }

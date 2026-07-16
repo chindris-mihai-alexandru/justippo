@@ -1,6 +1,10 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useTranslationWorkflow } from "./useTranslationWorkflow";
+
+vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(window.location.search),
+}));
 
 const DOCUMENT_SESSION = {
   filename: "permit.pdf",
@@ -44,6 +48,17 @@ describe("useTranslationWorkflow", () => {
 
     await waitFor(() => expect(result.current.stage).toBe("translate"));
     expect(result.current.resultMode).toBe("compare");
+  });
+
+  it("reacts when client-side navigation requests a fresh upload", async () => {
+    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
+    const { result, rerender } = renderHook(() => useTranslationWorkflow());
+    await waitFor(() => expect(result.current.stage).toBe("translate"));
+
+    window.history.pushState(null, "", "/translation?start=upload");
+    rerender();
+
+    await waitFor(() => expect(result.current.stage).toBe("upload"));
   });
 
   it("persists the selected language before continuing", async () => {
