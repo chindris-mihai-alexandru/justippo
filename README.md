@@ -402,6 +402,13 @@ evidence-eu/
 | Submission Manifest | [docs/submission/manifest.md](docs/submission/manifest.md) | All capstone submission artifacts in one place |
 | Demo Script | [docs/demo/demo-script.md](docs/demo/demo-script.md) | 15-step EN→DE pipeline demo script with fallback plan |
 
+### Product & Brand
+
+| Document | Path | Purpose |
+|----------|------|---------|
+| Use Case | [use-case.md](use-case.md) | Product vision, market validation, problem/solution, capstone scope |
+| Branding Manifesto | [docs/branding-manifesto.md](docs/branding-manifesto.md) | Visual identity, design tokens, medtech extensibility |
+
 ---
 
 ## Contributors
