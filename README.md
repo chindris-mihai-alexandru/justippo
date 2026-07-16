@@ -307,50 +307,155 @@ make clean
 
 ```
 evidence-eu/
-├── backend/                  # FastAPI Python backend (Cloudflare Python Worker)
+├── backend/                          # FastAPI Python backend (Cloudflare Python Worker)
 │   ├── app/
-│   │   ├── main.py           # FastAPI app entry point + lifespan
-│   │   ├── worker.py         # Cloudflare WorkerEntrypoint + sys.modules injection
+│   │   ├── main.py                   # FastAPI app entry point + lifespan
+│   │   ├── worker.py                 # Cloudflare WorkerEntrypoint + sys.modules injection
 │   │   ├── core/
-│   │   │   ├── config.py     # Pydantic settings (12-factor, feature flags)
-│   │   │   └── middleware.py # GDPR consent + audit log middleware
-│   │   ├── api/v1/
-│   │   │   └── endpoints/    # health, search, documents, translate, exchange
-│   │   ├── services/         # rag_service, translation_service, ocr_service, glossary_service
-│   │   └── integrations/     # cloudflare/, ocr/, translation/, rag/, matrix/, observability (sentry, datadog, laminar, langfuse — all custom Pyodide-safe forwarders via shared otlp_builder.py + http_forwarder.py)
-│   ├── baml_src/             # BAML type-safe LLM generation (glossary extraction)
-│   └── tests/                # pytest unit + integration tests
-├── worker/                   # TypeScript Proxy Worker (routes /api/v1/* via Service Binding)
-│   ├── index.ts
-│   └── wrangler.toml
-├── frontend/                 # Next.js 14 App Router frontend (Bun 1.3 + Turborepo)
+│   │   │   ├── config.py             # Pydantic settings (12-factor, feature flags)
+│   │   │   ├── dependencies.py       # FastAPI dependency injection
+│   │   │   ├── lang_detect.py        # Language detection
+│   │   │   ├── middleware.py         # GDPR consent + audit log + cold-start + Datadog middleware
+│   │   │   └── sse.py               # SSE helper utilities
+│   │   ├── api/v1/endpoints/
+│   │   │   ├── chat.py              # Conversational RAG (FR-15)
+│   │   │   ├── documents.py         # Upload + OCR (FR-01, FR-02)
+│   │   │   ├── exchange.py          # Matrix E2EE document exchange (FR-11)
+│   │   │   ├── glossary.py          # Glossary lookup/search/extract (FR-12)
+│   │   │   ├── health.py            # Liveness, readiness, pipeline (FR-13)
+│   │   │   ├── healthcare.py        # Healthcare endpoints (Phase 2)
+│   │   │   ├── matrix_auth.py       # Matrix OAuth 2.0 + PKCE (ADR-019)
+│   │   │   ├── search.py            # SSE streaming RAG search (FR-05, FR-06, FR-07)
+│   │   │   └── translate.py         # Translation pipeline (FR-03, FR-04)
+│   │   ├── services/
+│   │   │   ├── audit_service.py     # GDPR Art. 30 audit logging
+│   │   │   ├── chat_guidance.py     # Citation-grounded chat guidance
+│   │   │   ├── classification_service.py  # propella-1 document classification
+│   │   │   ├── document_explanation_service.py  # Document explanation
+│   │   │   ├── glossary_service.py  # Glossary domain logic
+│   │   │   ├── ocr_service.py       # Mistral OCR + Tesseract fallback (FR-02)
+│   │   │   ├── pdf_intake_service.py # PDF intake processing
+│   │   │   ├── pdf_reference_translation_service.py  # BabelDOC PDF translation
+│   │   │   ├── rag_service.py       # Hindsight 4-way hybrid RAG (FR-05, FR-06)
+│   │   │   ├── storage_service.py   # Ephemeral storage
+│   │   │   └── translation_service.py  # m2m100 translation + glossary (FR-03, FR-04)
+│   │   ├── integrations/
+│   │   │   ├── cloudflare/          # AI Gateway + Workers AI bindings
+│   │   │   │   └── gateway.py       # Single LLM routing point (NFR-03, CI-enforced)
+│   │   │   ├── llm/                 # LLM integration helpers
+│   │   │   ├── matrix/              # Matrix Client-Server API
+│   │   │   │   └── client.py        # MatrixClient (FR-11)
+│   │   │   ├── ocr/                 # OCR integrations
+│   │   │   ├── rag/                 # RAG integration helpers
+│   │   │   ├── routing/             # Model routing
+│   │   │   │   └── not_diamond.py   # Not Diamond router (feature-flagged)
+│   │   │   ├── translation/         # Translation integrations
+│   │   │   ├── babeldoc_adapter.py  # BabelDOC sidecar HTTP boundary (AGPL-isolated, ADR-012)
+│   │   │   ├── azure_document_intelligence.py  # Azure Doc Intelligence
+│   │   │   ├── sentry.py            # Custom Sentry envelope forwarder (Pyodide-safe)
+│   │   │   ├── datadog.py           # Custom Datadog metrics forwarder (Pyodide-safe)
+│   │   │   ├── laminar.py           # Custom Laminar OTLP forwarder (Pyodide-safe)
+│   │   │   ├── langfuse.py          # Custom Langfuse OTLP forwarder (Pyodide-safe)
+│   │   │   ├── http_forwarder.py    # Shared fire-and-forget HTTP (DRY: sentry/datadog/laminar/langfuse)
+│   │   │   └── otlp_builder.py      # Shared OTLP HTTP+JSON builder (DRY: laminar/langfuse)
+│   │   ├── db/                      # Database helpers
+│   │   ├── models/                  # Data models
+│   │   ├── repositories/            # D1 repository layer
+│   │   └── schemas/                 # Pydantic request/response schemas
+│   ├── baml_src/                     # BAML type-safe LLM generation (glossary extraction)
+│   ├── migrations/                   # D1 SQL migrations (0001–0005)
+│   └── tests/                        # pytest unit + integration tests (460+ tests, 92% coverage)
+├── worker/                           # TypeScript Proxy Worker (routes /api/v1/* via Service Binding)
+│   ├── index.ts                      # Worker entry + withSentry wrapper
+│   ├── index.test.ts                 # Vitest tests for proxy routing
+│   ├── wrangler.toml                 # Wrangler config with Service Binding to API Worker
+│   └── vitest.config.ts              # Vitest config for worker tests
+├── frontend/                         # Next.js 14 App Router frontend (Bun 1.3 + Turborepo)
 │   ├── src/
-│   │   ├── app/              # Pages: /, /search, /upload, /viewer, /compare, /exchange
-│   │   ├── components/       # UI components with Storybook stories
-│   │   ├── lib/api.ts        # Typed API client
-│   │   └── types/index.ts    # Shared TypeScript types
-│   ├── bunfig.toml           # Bun config (install cache)
-│   └── .bun-version          # Pins Bun 1.3.14
+│   │   ├── app/                      # 15 routes (App Router)
+│   │   │   ├── page.tsx              # / (landing)
+│   │   │   ├── search/               # /search — RAG search with SSE streaming
+│   │   │   ├── upload/               # /upload — document upload + OCR
+│   │   │   ├── translation/          # /translation — translation pipeline
+│   │   │   ├── viewer/               # /viewer — side-by-side bilingual display
+│   │   │   ├── compare/              # /compare — cross-border diff view
+│   │   │   ├── chat/                 # /chat — conversational RAG
+│   │   │   ├── exchange/             # /exchange — Matrix E2EE document exchange
+│   │   │   ├── citation/             # /citation — source citation detail
+│   │   │   ├── dashboard/            # /dashboard — user dashboard
+│   │   │   ├── settings/             # /settings — GDPR, language, security prefs
+│   │   │   ├── login/                # /login — Matrix OAuth 2.0 + PKCE
+│   │   │   ├── register/             # /register — account registration
+│   │   │   ├── onboarding/           # /onboarding — first-run experience
+│   │   │   └── public/               # /public — public document access
+│   │   ├── components/               # UI components (Storybook stories, axe-core a11y)
+│   │   │   ├── atoms/                # Atomic components
+│   │   │   ├── search/               # SearchView, SearchResults
+│   │   │   ├── translation/          # TranslationView, DocumentViewer
+│   │   │   ├── compare/              # DocumentComparison (LCS diff engine)
+│   │   │   ├── chat/                 # ChatView
+│   │   │   ├── exchange/             # ExchangeView
+│   │   │   ├── document/             # Document components
+│   │   │   ├── auth/                 # LoginView
+│   │   │   ├── settings/             # Settings components
+│   │   │   ├── landing/              # Home page
+│   │   │   └── shell/                # Layout shell
+│   │   ├── hooks/                    # React hooks (useSearchSSE, useChatSSE, etc.)
+│   │   ├── lib/                      # Utilities (api.ts, diff.ts, datadog-config.ts, etc.)
+│   │   ├── locales/                  # Tolgee i18n (EN/DE/FR)
+│   │   ├── styles/                   # Tailwind + design tokens (tokens.css)
+│   │   ├── context/                  # React context providers
+│   │   ├── data/                     # Static data
+│   │   ├── types/                    # Shared TypeScript types
+│   │   └── middleware.ts             # Next.js middleware (routing, auth)
+│   ├── bunfig.toml                   # Bun config (install cache)
+│   └── .bun-version                  # Pins Bun 1.3.14
+├── sidecars/                         # External service sidecars
+│   └── babeldoc/                     # BabelDOC sidecar (AGPL-isolated, Docker)
 ├── experiments/
-│   └── adalflow/             # Offline Text-Grad prompt optimization (not production)
-├── scripts/
-│   └── seed_documents.py     # EU public document indexing (Reducto + multilingual)
-├── assets/                   # Project visuals (tech stack, architecture, banner, tldraw sources)
-├── assets/                   # already listed above
+│   └── adalflow/                     # Offline Text-Grad prompt optimization (not production)
+├── scripts/                          # Automation scripts
+│   ├── seed_documents.py             # EU public document indexing (Reducto + multilingual)
+│   ├── smoke.sh                      # Post-deploy smoke test
+│   ├── validate.js                   # Frontend validation
+│   └── ...                           # 25+ scripts (deploy, capture, stitch, notion sync, etc.)
+├── tools/
+│   └── contribution-analytics/        # Team contribution analytics
 ├── docs/
-│   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-021; MADR convention)
-│   ├── infrastructure/       # Bun migration rollback + benchmark docs
-│   ├── planning/             # Sprint planning + task impact classification
-│   ├── security/             # GDPR compliance report
-│   └── testing/              # OCR benchmark, a11y report, performance report
-├── .github/workflows/ci.yml  # GitHub Actions CI (lint → test → deploy, ~2.5 min warm cache)
-├── bunfig.toml               # Root Bun config (linker = hoisted for Storybook/Playwright compat)
-├── package.json              # Root workspace (frontend + worker) + Turborepo scripts
-├── turbo.json                # Turborepo task pipeline (build, test, lint, dev)
-├── bun.lock                  # Bun workspace lockfile
-├── docker-compose.yml        # Local dev: backend + frontend + chromadb + hindsight
-├── Makefile                  # dev, test, lint, seed, clean (bun run for frontend)
-└── pyproject.toml            # Python dependencies + tool config
+│   ├── requirements.md               # SRS (ISO/IEC/IEEE 29148, v2.0)
+│   ├── design-and-testing.md         # Design & testing document (v3.1)
+│   ├── branding-manifesto.md         # Platform visual identity (v1.0)
+│   ├── adr/                          # Architecture Decision Records (ADR-001 to ADR-021)
+│   ├── api/                          # OpenAPI spec (openapi.json)
+│   ├── demo/                         # API contracts, demo recordings, fallback JSON
+│   ├── infrastructure/               # Bun migration rollback + benchmark docs
+│   ├── observability/                # Monitoring overview (Sentry, Datadog, New Relic, Laminar, Langfuse)
+│   ├── planning/                     # Sprint planning + task impact classification
+│   ├── security/                     # GDPR compliance report, AI safety posture
+│   ├── testing/                      # OCR benchmark, a11y report, performance report, translation test cases
+│   ├── translation/                  # Translation QA, PDF reference API contract
+│   ├── wireframes/                   # UI wireframe PNGs
+│   ├── stitch-reference/             # Stitch design reference screenshots
+│   └── visual-audit/                 # Visual audit results
+├── assets/                           # Project visuals (architecture, tech stack, banner, tldraw)
+├── LICENSES/                         # License texts (AGPL-3.0, MIT, CC-BY-4.0, Commercial)
+├── .github/workflows/
+│   ├── ci.yml                        # Main CI (lint → test → coverage → deploy)
+│   ├── license-check.yml             # Dependency license audit
+│   ├── test-translation-accuracy.yml # Translation accuracy tests
+│   └── sync-*.yml                    # Notion ↔ GitHub ↔ ClickUp sync workflows
+├── .zed/settings.json                # Zed IDE config (stitch-mcp, agent settings)
+├── bunfig.toml                       # Root Bun config (linker = hoisted)
+├── package.json                      # Root workspace (frontend + worker) + Turborepo scripts
+├── turbo.json                        # Turborepo task pipeline (build, test, lint, dev)
+├── bun.lock                          # Bun workspace lockfile
+├── docker-compose.yml                # Local dev: backend + frontend + chromadb + hindsight + propella
+├── Makefile                          # dev, test, lint, seed, clean (bun run for frontend)
+├── pyproject.toml                    # Python dependencies + tool config (uv, ruff, mypy, pytest)
+├── codecov.yml                       # Codecov config
+├── CONTRIBUTING.md                   # Contribution guidelines
+├── AGENTS.md                         # AI coding agent instructions
+└── use-case.md                       # Product use case (v3.0, canonical)
 ```
 
 ---
