@@ -65,7 +65,7 @@ Per the Quantic MSSE Capstone Handbook:
 
 1. **Agile task board** — [📋 Notion Scrum Board](https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d) — 58 tasks (46 across 3 sprints + 12 in product backlog) with full descriptions, assignees, and implementation evidence.
 
-   *Note: the team originally tracked work in [ClickUp](https://app.clickup.com/90121672895/v/f/901211405830/90127249325), but ClickUp does not allow publicly sharing a board link without the viewer creating an account, whereas Notion lets anyone view the board without registering. We migrated the board to Notion so graders and reviewers can access it without signing up.*
+   *Note: We originally tracked work in [ClickUp](https://app.clickup.com/90121672895/v/f/901211405830/90127249325), but ClickUp does not allow publicly sharing a board link without the viewer creating an account, whereas Notion lets anyone view the board without registering. We migrated the board to Notion so graders and reviewers can access it without signing up.*
 2. **Design & testing document** — [docs/design-and-testing.md](docs/design-and-testing.md) (architecture decisions, patterns, and testing strategy)
 3. **Recorded demonstration** — TBD (15–20 min capstone demo, all members present on camera with ID)
 
