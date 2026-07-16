@@ -8,7 +8,7 @@
 
 **Supersedes:** n/A — fills a gap in the original document processing pipeline
 
-**Related:** Karen Mariano's fillable PDF analysis (Slack 2026-07-16), BabelDOC sidecar (ADR-008), Hindsight hosting (ADR-016)
+**Related:** Karen Mariano's fillable PDF analysis (Slack 2026-07-16), BabelDOC sidecar (ADR-012), Hindsight hosting (ADR-016)
 
 ---
 
@@ -43,7 +43,7 @@ We adopt a **three-path document processing strategy** with a PDF type router
 
 ### Path 2: Fillable AcroForm PDFs → Direct form field parsing (new, pre-capstone)
 
-- Use PyPDF2 or pdfminer.six to read the PDF's native text layer and AcroForm
+- Use pypdf or pdfminer.six to read the PDF's native text layer and AcroForm
   widgets directly — no OCR, no rasterization.
 - Extract: field labels, field values, tooltips, section headings, instructions.
 - Produce a **translated reference copy** (labels/headings translated, original
@@ -100,7 +100,7 @@ However:
 
 - Introduces a third cloud provider (Azure) with its own account, billing, secrets.
 - The free tier is sufficient for the capstone, but adds operational complexity.
-- The same form-parsing capability is achievable with PyPDF2/pdfminer.six ($0,
+- The same form-parsing capability is achievable with pypdf/pdfminer.six ($0,
   pure Python, no new cloud dependency).
 - **Deferred to post-capstone** if the pure-Python libraries prove insufficient
   for complex German government forms.
@@ -110,11 +110,11 @@ However:
 ### Immediate (pre-capstone)
 
 - Build `PDFDocumentRouter` in `app/services/` to classify PDFs by type
-  (scanned / AcroForm / XFA) using PyPDF2's `PdfReader.get_fields()` or
+  (scanned / AcroForm / XFA) using pypdf's `PdfReader.get_fields()` or
   pdfminer.six's `extract_text()` fallback detection.
 - Wire AcroForm path into `translate.py` endpoint — extract form fields,
   translate labels/headings, return translated reference + original form.
-- The BabelDOC sidecar (ADR-008) remains the layout-preserving translation
+- The BabelDOC sidecar (ADR-012) remains the layout-preserving translation
   engine for scanned documents. It handles a different stage (render) than
   the form parser (understand).
 
@@ -124,5 +124,5 @@ However:
   vs. Mistral OCR, especially for tables and mixed-language content.
 - If adopted, deploy as a Modal GPU sidecar with `min_containers=0`
   (scale-to-zero, per-page billing). Budget impact: ~$0.50/month at 500 pages.
-- Evaluate Azure DI only if PyPDF2/pdfminer.six cannot handle XFA forms or
+- Evaluate Azure DI only if pypdf/pdfminer.six cannot handle XFA forms or
   the complexity of specific Ausländerbehörde form templates.

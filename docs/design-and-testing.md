@@ -25,7 +25,7 @@ The platform is deployed as an edge-native stack on Cloudflare Workers (Python b
 | Playwright E2E tests         | **53 tests** (6 specs)                        | —             |
 | Security tests               | **33 passing** (28 hardening + 5 adversarial) | —             |
 | Storybook component stories  | **12 stories** with axe-core a11y             | —             |
-| GDPR compliance domains      | **8/8 ✅ PASS**                               | All domains   |
+| GDPR compliance domains      | **8/8 — PASS**                                | All domains   |
 | WCAG 2.1 AA violations       | **0** (33 resolved)                           | 0             |
 | CI pipeline duration (warm)  | **~2.5 min**                                  | <5 min        |
 
@@ -66,7 +66,7 @@ Translation pipeline, UI testing, and performance infrastructure:
 Security hardening, GDPR finalization, frontend features, and demo:
 
 - **Prompt injection hardening (#49):** 3-layer defense (propella-1 + 16 regex patterns + delimiters + audit log), 33 security tests
-- **GDPR compliance finalization (#26):** PII log sanitizer, input validation (Literal target_lang + UUID4 document_id), all 8 domains ✅ PASS
+- **GDPR compliance finalization (#26):** PII log sanitizer, input validation (Literal target_lang + UUID4 document_id), all 8 domains **PASS**
 - **Licensing (#42, #46):** AGPL-3.0 open core, SPDX headers on 67 source files, Commercial.txt placeholder
 - **Multilingual viewer (#18):** /viewer page, DocumentPanel, LanguageSelector, 5 Storybook stories, 5 E2E tests
 - **Document comparison (#24):** /compare page, pure TypeScript LCS diff engine, DocumentComparison reuse (DRY), 4 stories, 5 E2E tests
@@ -119,12 +119,12 @@ FastAPI Application       (GDPRConsentMiddleware → routers → services → AI
 
 | Method | Path                      | Status        | SRS Reference               |
 | ------ | ------------------------- | ------------- | --------------------------- |
-| `GET`  | `/api/v1/health`          | ✅ Live       | NFR-01, NFR-02              |
-| `GET`  | `/api/v1/health/pipeline` | ✅ Live       | NFR-01                      |
-| `POST` | `/api/v1/documents/`      | ✅ Live       | FR-01, FR-02, NFR-04        |
-| `GET`  | `/api/v1/search/`         | ✅ Live (SSE) | FR-05, FR-06, FR-07, NFR-01 |
-| `POST` | `/api/v1/translate/`      | ✅ Live       | FR-03, FR-04                |
-| `GET`  | `/api/v1/exchange/`       | ✅ Live       | FR-11                       |
+| `GET`  | `/api/v1/health`          | **Live**     | NFR-01, NFR-02              |
+| `GET`  | `/api/v1/health/pipeline` | **Live**     | NFR-01                      |
+| `POST` | `/api/v1/documents/`      | **Live**     | FR-01, FR-02, NFR-04        |
+| `GET`  | `/api/v1/search/`         | **Live** (SSE) | FR-05, FR-06, FR-07, NFR-01 |
+| `POST` | `/api/v1/translate/`      | **Live**     | FR-03, FR-04                |
+| `GET`  | `/api/v1/exchange/`       | **Live**     | FR-11                       |
 
 ### 3.4 UI Wireframes
 
@@ -287,8 +287,8 @@ Python's `re.IGNORECASE` does not handle German `ß` → `SS` (simple case foldi
 
 **NFR evidence:**
 
-- **NFR-T1 (translation latency <2s):** ⚠️ Evidence gap — real-model suite not run in default CI. Local runs show ~1.5s per block (within target), but production evidence requires a k6 load test against the live Workers AI endpoint.
-- **NFR-T2 (terminology consistency):** ✅ Mock evidence complete (glossary_enforcement check). Real-model validation pending `TRANSLATION_INTEGRATION_TESTS=true` run.
+- **NFR-T1 (translation latency <2s):** *Evidence gap* — real-model suite not run in default CI. Local runs show ~1.5s per block (within target), but production evidence requires a k6 load test against the live Workers AI endpoint.
+- **NFR-T2 (terminology consistency):** Mock evidence complete (glossary_enforcement check). Real-model validation pending `TRANSLATION_INTEGRATION_TESTS=true` run.
 
 See: [`docs/testing/translation-test-cases.yaml`](testing/translation-test-cases.yaml), [`docs/testing/translation-qa-domain-review.md`](testing/translation-qa-domain-review.md)
 
@@ -487,7 +487,7 @@ Full posture document: [`docs/testing/ai-safety-posture.md`](testing/ai-safety-p
 | FR-09  | Side-by-side viewer                 | `/viewer` page + `DocumentPanel.tsx`    | `viewer.spec.ts` E2E                             | ADR-011          |
 | FR-10  | Document comparison view            | `/compare` page + `diff.ts`             | `compare.spec.ts` E2E + 16 Vitest                | ADR-011          |
 | FR-11  | Matrix secure exchange              | `ExchangePanel.tsx`                     | Storybook stories                                | ADR-003          |
-| FR-12  | Glossary lookup API                 | 🟡 Not implemented (tracked in #32)     | —                                                | ADR-005          |
+| FR-12  | Glossary lookup API                 | *Not implemented* (tracked in #32) | —                                                | ADR-005          |
 | FR-13  | Health check endpoint               | `endpoints/health.py`                   | `tests/unit/test_health.py`                      | ADR-004          |
 | FR-14  | 3-language MVP (EN/DE/FR)           | All services                            | Translation test cases (21 TCs)                  | ADR-002          |
 | NFR-01 | p95 latency ≤ 5s                    | SSE endpoint + AI Gateway               | `k6_search.js` thresholds                        | ADR-004          |
@@ -502,17 +502,17 @@ Full posture document: [`docs/testing/ai-safety-posture.md`](testing/ai-safety-p
 
 | Sprint | Description                    | GitHub Issue | Status           |
 | ------ | ------------------------------ | ------------ | ---------------- |
-| 1      | Infrastructure + core pipeline | #12          | ✅ Complete      |
-| 2      | Translation accuracy QA        | #20          | ✅ Complete      |
-| 2      | Performance test suite         | #38          | ✅ Complete      |
-| 2      | A11y: Chromatic CI + fix       | #39          | ✅ Complete      |
-| 3      | Prompt injection hardening     | #49          | ✅ Complete      |
-| 3      | GDPR compliance finalization   | #26          | ✅ Complete      |
-| 3      | Licensing implementation       | #42, #46     | ✅ Complete      |
-| 3      | Multilingual viewer            | #18          | ✅ Complete      |
-| 3      | Document comparison            | #24          | ✅ Complete      |
-| 3      | E2E demo pipeline              | #21          | ✅ Complete      |
-| 3      | Final D&T document             | #27          | ✅ This document |
+| 1      | Infrastructure + core pipeline | #12          | **Complete**     |
+| 2      | Translation accuracy QA        | #20          | **Complete**     |
+| 2      | Performance test suite         | #38          | **Complete**     |
+| 2      | A11y: Chromatic CI + fix       | #39          | **Complete**     |
+| 3      | Prompt injection hardening     | #49          | **Complete**     |
+| 3      | GDPR compliance finalization   | #26          | **Complete**     |
+| 3      | Licensing implementation       | #42, #46     | **Complete**     |
+| 3      | Multilingual viewer            | #18          | **Complete**     |
+| 3      | Document comparison            | #24          | **Complete**     |
+| 3      | E2E demo pipeline              | #21          | **Complete**     |
+| 3      | Final D&T document             | #27          | **This document** |
 
 ---
 

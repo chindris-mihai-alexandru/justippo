@@ -29,26 +29,26 @@ architectural and engineering decisions.
 
 ## Index
 
-| ADR | Title | Decision |
-|-----|-------|----------|
-| [ADR-001](ADR-001-rag-vector-db.md) | RAG Vector Database Strategy | ChromaDB (dev) + Cloudflare Vectorize (prod) |
-| [ADR-002](ADR-002-translation-babeldoc.md) | Document Translation Engine — BabelDOC | BabelDOC (layout-preserving, capstone) via Cloudflare Workers AI; m2m100-1.2b text-only fallback |
-| [ADR-003](ADR-003-matrix-protocol.md) | Secure Cross-Border Document Exchange — Matrix | Matrix protocol for E2EE federated exchange |
-| [ADR-004](ADR-004-cloudflare-infrastructure.md) | Infrastructure — Cloudflare-Native Edge | Cloudflare Workers/Pages/D1/Vectorize/AI Gateway |
-| [ADR-005](ADR-005-glossary-terminology.md) | Domain Glossary & Terminology | Legal term consistency (EN/DE/FR), `medical` domain reserved |
-| [ADR-006](ADR-006-pdf-extraction-license.md) | PDF Extraction Library | License-driven choice (PyMuPDF → pypdfium2) |
-| [ADR-007](ADR-007-memory-rag-layer.md) | Memory / RAG Layer | Single-vendor discipline (Hindsight; Letta/Cognee deferred) |
-| [ADR-008](ADR-008-licensing-strategy.md) | Licensing Strategy | AGPL open core with dual licensing |
-| [ADR-009](ADR-009-reducto-vs-inhouse-ocr.md) | Reducto vs In-House OCR | Reducto public-corpus only; in-house OCR for user uploads (GDPR) |
-| [ADR-010](ADR-010-baml-llm-interface.md) | BAML Type-Safe LLM Interface | BAML for glossary only + AdalFlow offline prompt optimization |
-| [ADR-011](ADR-011-ui-testing.md) | UI Testing Strategy | Storybook 8.6 + Chromatic TurboSnap + Vitest boundary (Playwright deferred) |
-| [ADR-012](ADR-012-babeldoc-sidecar-runtime.md) | BabelDOC HTTP Sidecar Runtime | External HTTP sidecar, AGPL isolation, Docker container |
-| [ADR-013](ADR-013-release-tagging-strategy.md) | Release Tagging Strategy | Pre-1.0 semver per sprint, SRS tags, GitHub Releases |
-| [ADR-014](ADR-014-defer-adal-sdk-cloud-agents.md) | Defer AdaL SDK & Cloud Agents | Post-capstone; in-house RAG + translation sufficient |
-| [ADR-015](ADR-015-translation-model-replacement-strategy.md) | Translation Model Replacement | Apertus 8B replaces m2m100 post-capstone; EuroLLM-22B as Phase 2 |
-| [ADR-016](ADR-016-hindsight-hosting-strategy.md) | Hindsight Hosting Strategy | Managed Cloud (reversible to BYOC / EU self-host) |
-| [ADR-017](ADR-017-capstone-mvp-operating-envelope.md) | Capstone MVP Operating Envelope | Scope, sprint, and submission constraints |
-| [ADR-018](ADR-018-matrix-authentication.md) | Matrix Authentication | `matrix.org` homeserver as user store (superseded by ADR-019) |
-| [ADR-019](ADR-019-matrix-oauth-pkce-authentication.md) | Matrix OAuth 2.0 + PKCE | Delegated OAuth flow with PKCE (supersedes ADR-018) |
-| [ADR-020](ADR-020-ocr-strategy-and-form-parsing.md) | OCR Strategy & Fillable PDF Parsing | Three-path routing (scanned → Mistral OCR, fillable → PyPDF2, XFA → fallback); dots.ocr deferred |
-| [ADR-021](ADR-021-composed-fillable-pdf-translation.md) | Composed PDF Reference Translation | Native-text & fillable PDF understanding + EU-law context (extends ADR-002/006/012) |
+| ADR | Title | Status | Decision |
+|-----|-------|--------|----------|
+| [ADR-001](ADR-001-rag-vector-db.md) | RAG Vector Database Strategy | Accepted | ChromaDB (dev) + Cloudflare Vectorize (prod) |
+| [ADR-002](ADR-002-translation-babeldoc.md) | Document Translation Engine — BabelDOC | Accepted | BabelDOC (layout-preserving, capstone) via HTTP sidecar; m2m100-1.2b text-only fallback via Cloudflare Workers AI |
+| [ADR-003](ADR-003-matrix-protocol.md) | Secure Cross-Border Document Exchange — Matrix Protocol | Accepted | Matrix protocol for E2EE federated exchange |
+| [ADR-004](ADR-004-cloudflare-infrastructure.md) | Infrastructure — Cloudflare-Native Edge Stack | Accepted | Cloudflare Workers/Pages/D1/Vectorize/AI Gateway |
+| [ADR-005](ADR-005-glossary-terminology.md) | Domain Glossary & Terminology Management | Accepted | Legal term consistency (EN/DE/FR), `medical` domain reserved |
+| [ADR-006](ADR-006-pdf-extraction-license.md) | PDF Extraction Library | Accepted | License-driven choice (PyMuPDF → pypdfium2) |
+| [ADR-007](ADR-007-memory-rag-layer.md) | Memory / RAG Layer | Accepted | Single-vendor discipline (Hindsight; Letta/Cognee deferred) |
+| [ADR-008](ADR-008-licensing-strategy.md) | Licensing Strategy | Accepted | AGPL open core with dual licensing |
+| [ADR-009](ADR-009-reducto-vs-inhouse-ocr.md) | Reducto vs In-House OCR | Accepted | Reducto public-corpus only; in-house OCR for user uploads (GDPR) |
+| [ADR-010](ADR-010-baml-llm-interface.md) | BAML Type-Safe LLM Generation Interface | Accepted | BAML for glossary only + AdalFlow offline prompt optimization |
+| [ADR-011](ADR-011-ui-testing.md) | UI Testing Strategy | Accepted | Storybook 8.6 + Chromatic TurboSnap + Vitest boundary (Playwright deferred) |
+| [ADR-012](ADR-012-babeldoc-sidecar-runtime.md) | BabelDOC HTTP Sidecar Runtime | Accepted | External HTTP sidecar, AGPL isolation, Docker container |
+| [ADR-013](ADR-013-release-tagging-strategy.md) | Release Tagging Strategy | Accepted | Pre-1.0 semver per sprint, SRS tags, GitHub Releases |
+| [ADR-014](ADR-014-defer-adal-sdk-cloud-agents.md) | Defer AdaL SDK & Cloud Agents | Accepted | Post-capstone; in-house RAG + translation sufficient |
+| [ADR-015](ADR-015-translation-model-replacement-strategy.md) | Translation Model Replacement | Proposed | Apertus 8B replaces m2m100 post-capstone; EuroLLM-22B as Phase 2 |
+| [ADR-016](ADR-016-hindsight-hosting-strategy.md) | Hindsight Hosting Strategy | Accepted | Managed Cloud (reversible to BYOC / EU self-host) |
+| [ADR-017](ADR-017-capstone-mvp-operating-envelope.md) | Capstone MVP Operating Envelope | Proposed | Scope, sprint, and submission constraints |
+| [ADR-018](ADR-018-matrix-authentication.md) | Matrix Authentication | Superseded | `matrix.org` homeserver as user store (superseded by ADR-019) |
+| [ADR-019](ADR-019-matrix-oauth-pkce-authentication.md) | Matrix OAuth 2.0 + PKCE | Proposed | Delegated OAuth flow with PKCE (supersedes ADR-018) |
+| [ADR-020](ADR-020-ocr-strategy-and-form-parsing.md) | OCR Strategy & Fillable PDF Parsing | Accepted | Three-path routing (scanned → Mistral OCR, fillable → pypdf, XFA → fallback); dots.ocr deferred |
+| [ADR-021](ADR-021-composed-fillable-pdf-translation.md) | Composed PDF Reference Translation | Accepted | Native-text & fillable PDF understanding + EU-law context (extends ADR-002/006/012) |
