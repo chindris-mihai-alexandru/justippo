@@ -18,11 +18,12 @@ Usage (local testing):
     modal serve backend/scripts/modal_hindsight.py
 
 Note: pg0 is persisted on a Modal Volume (evidence-eu-hindsight-pg0), so the
-bank survives container restarts — no re-seed needed. To stay within Modal's
-$30/mo free credit we keep min_containers=0 (scale-to-zero). A keep-alive ping
-within scaledown_window (300s) before demos / load tests eliminates the ~30s
-cold start; warm recall then measures ~0.5s and the full worker path ~1.5s
-(both well under NFR-01's 5s target).
+bank survives container restarts — no re-seed needed. Embedded PostgreSQL must
+have exclusive ownership of that volume: Modal Volumes do not provide
+distributed file locking, so this deployment is intentionally limited to one
+container. To stay within Modal's $30/mo free credit we keep min_containers=0
+(scale-to-zero). A keep-alive ping within scaledown_window (300s) before demos /
+load tests eliminates the cold start.
 """
 
 import os
@@ -63,12 +64,15 @@ app = modal.App("evidence-eu-hindsight")
     #   1. The Volume below (bank survives restart — no re-seed needed), and
     #   2. A keep-alive ping within scaledown_window (300s) before demos / load
     #      tests (see AGENTS.md Demo Pipeline warm-up protocol).
-    # buffer_containers provisions extra warm containers during bursts (e.g. the
-    # 50-VU NFR-02 run) so concurrent recalls don't serialize on one container.
-    # This is $0: billed only for active compute (within the free credit); scales
-    # back to zero when idle. Resolves the 10-concurrent → 8s queueing tail.
+    # pg0 is an embedded PostgreSQL instance stored on the mounted Modal Volume.
+    # Multiple containers would each start PostgreSQL against the same data
+    # directory. Modal Volumes provide neither distributed locking nor coherent
+    # concurrent modification of the same files, which corrupts PostgreSQL WAL.
+    # Keep one database-owning container and let its FastAPI server handle
+    # concurrent HTTP requests within that process.
     min_containers=0,
-    buffer_containers=5,
+    max_containers=1,
+    buffer_containers=0,
     scaledown_window=300,
     timeout=3600,
     volumes={VOLUME_MOUNT: volume},
@@ -84,7 +88,8 @@ def run_hindsight() -> None:
 
     Only external dependency: an LLM API key (Groq free tier recommended).
 
-    One container is kept warm (min_containers=1) to avoid cold starts.
+    At most one container runs so embedded PostgreSQL has exclusive volume
+    ownership. The deployment still scales to zero when idle.
     """
     # Server binding
     os.environ["HINDSIGHT_API_HOST"] = "0.0.0.0"
