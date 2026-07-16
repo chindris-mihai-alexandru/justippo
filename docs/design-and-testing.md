@@ -487,7 +487,7 @@ Full posture document: [`docs/testing/ai-safety-posture.md`](testing/ai-safety-p
 | FR-09  | Side-by-side viewer                 | `/viewer` page + `DocumentPanel.tsx`    | `viewer.spec.ts` E2E                             | ADR-011          |
 | FR-10  | Document comparison view            | `/compare` page + `diff.ts`             | `compare.spec.ts` E2E + 16 Vitest                | ADR-011          |
 | FR-11  | Matrix secure exchange              | `ExchangePanel.tsx`                     | Storybook stories                                | ADR-003          |
-| FR-12  | Glossary lookup API                 | *Not implemented* (tracked in #32) | —                                                | ADR-005          |
+| FR-12  | Glossary lookup API                 | `endpoints/glossary.py`               | `tests/unit/test_glossary_endpoint.py`, `tests/unit/test_glossary_repo.py`, `tests/unit/test_glossary_service.py` | ADR-005          |
 | FR-13  | Health check endpoint               | `endpoints/health.py`                   | `tests/unit/test_health.py`                      | ADR-004          |
 | FR-14  | 3-language MVP (EN/DE/FR)           | All services                            | Translation test cases (21 TCs)                  | ADR-002          |
 | NFR-01 | p95 latency ≤ 5s                    | SSE endpoint + AI Gateway               | `k6_search.js` thresholds                        | ADR-004          |

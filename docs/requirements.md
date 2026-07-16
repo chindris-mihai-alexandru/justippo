@@ -106,8 +106,13 @@ EvidenceEU is a multilingual document intelligence platform for cross-border use
 
 **FR-12** — Glossary API endpoint
 
-- Implementation: NO REST ENDPOINT EXISTS. The glossary service (`app/services/glossary_service.py`) is used internally by `TranslationService._apply_glossary_enforcement()` for post-translation replacement, but there is no public `GET /api/v1/glossary` endpoint.
-- Status: **NOT IMPLEMENTED** — internal glossary usage works; REST endpoint pending
+- Implementation: `backend/app/api/v1/endpoints/glossary.py` — three routes:
+  - `GET /api/v1/glossary/` — lookup by domain, source, target, query
+  - `GET /api/v1/glossary/search` — search by query string
+  - `POST /api/v1/glossary/extract` — BAML extraction + D1 persist
+- Registered in `app/api/v1/__init__.py` with prefix `/glossary`.
+- Uses `GlossaryRepo` (D1-backed) with graceful degradation when D1 unavailable.
+- Status: **IMPLEMENTED** — lookup, search, and extract endpoints live
 
 **FR-14** — EN/DE/FR language support
 
