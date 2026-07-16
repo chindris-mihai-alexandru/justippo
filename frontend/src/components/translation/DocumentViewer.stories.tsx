@@ -16,9 +16,12 @@ const baseArgs = {
   filename: "residence-permit-application.pdf",
   sourceLang: "de",
   targetLang: "en",
+  resultMode: "translation" as const,
   languageOptions: TARGET_LANGUAGE_OPTIONS,
   sourcePages: TRANSLATION_SAMPLE_SOURCE_PAGES,
   onLanguageChange: () => undefined,
+  onShowTranslation: () => undefined,
+  onShowComparison: () => undefined,
   onReset: () => undefined,
   onUploadClick: () => undefined,
 };

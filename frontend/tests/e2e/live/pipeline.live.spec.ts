@@ -38,7 +38,7 @@ test("deployed authenticated OCR, translation, and SSE search pipeline", async (
   await page.goto("/dashboard");
   await expect(page.getByTestId("nav-btn-logout")).toBeVisible();
 
-  await page.goto("/upload");
+  await page.goto("/translation?start=upload");
   const uploadResponse = page.waitForResponse(
     (response) =>
       response.request().method() === "POST" && response.url().includes("/api/v1/documents/")
@@ -48,7 +48,6 @@ test("deployed authenticated OCR, translation, and SSE search pipeline", async (
     .setInputFiles(
       path.resolve(__dirname, "../../../../docs/visual-audit/upload/desktop/success.png")
     );
-  await page.getByTestId("upload-lang-select").selectOption("de");
   await page.getByTestId("upload-gdpr-consent").check();
   await page.getByRole("button", { name: "Upload for analysis" }).click();
   const completedUploadResponse = await uploadResponse;
@@ -63,7 +62,8 @@ test("deployed authenticated OCR, translation, and SSE search pipeline", async (
     (response) =>
       response.request().method() === "POST" && response.url().includes("/api/v1/translate/")
   );
-  await page.goto("/translation");
+  await page.getByTestId("translation-lang-select").selectOption("de");
+  await page.getByRole("button", { name: "Continue to translation" }).click();
   const completedTranslationResponse = await translationResponse;
   expect(completedTranslationResponse.ok()).toBe(true);
   const translationResult = (await completedTranslationResponse.json()) as {

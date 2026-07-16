@@ -189,6 +189,7 @@ describe("useUpload", () => {
     const stored = JSON.parse(sessionStorage.getItem("evidence-eu-document-data") ?? "{}");
     expect(stored.documentId).toBe("demo-001");
     expect(stored.filename).toBe("permit.pdf");
+    expect(stored.targetLang).toBe("de");
   });
 
   it("reset clears demo fallback state", () => {

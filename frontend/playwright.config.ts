@@ -4,6 +4,7 @@ const CI = !!process.env.CI;
 const IS_BROWSERSTACK = process.env.BROWSERSTACK === "true";
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
 const IS_REMOTE = !BASE_URL.startsWith("http://localhost");
+const LOCAL_PORT = new URL(BASE_URL).port || "3000";
 
 export default defineConfig({
   testDir: "./tests/e2e/specs",
@@ -33,7 +34,7 @@ export default defineConfig({
     : [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: BASE_URL.startsWith("http://localhost")
     ? {
-        command: "npx serve out --listen 3000 --no-clipboard",
+        command: `npx serve out --listen ${LOCAL_PORT} --no-clipboard`,
         url: BASE_URL,
         reuseExistingServer: !CI,
         timeout: 120_000,

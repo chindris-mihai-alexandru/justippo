@@ -26,17 +26,22 @@ test.describe("Upload → OCR → translation flow", () => {
     });
   });
 
-  test("selects a valid file, changes target language, and submits", async ({ page }) => {
+  test("uploads, reviews OCR, selects a language, and translates", async ({ page }) => {
     await mockUploadSuccess(page);
     const upload = new UploadPage(page);
     await upload.goto();
     await setValidFile(page, "passport.pdf");
-    await page.getByTestId("upload-lang-select").selectOption("de");
     const consent = page.getByTestId("upload-gdpr-consent");
     if (await consent.count()) await consent.check();
     await expect(upload.submitBtn).toBeEnabled();
     await upload.submitBtn.click();
     await expect(upload.successHeading).toBeVisible({ timeout: 15_000 });
+    await upload.langSelect.selectOption("de");
+    await upload.continueBtn.click();
+    await expect(page.getByRole("heading", { name: "Translation result" })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByTestId("viewer-panel-translated")).toBeVisible();
   });
 
   test("cancels a selected file", async ({ page }) => {

@@ -1,12 +1,5 @@
-"use client";
-
-import { RequireAuth } from "@/components/shell";
-import { UploadView } from "@/components/upload";
+import { LegacyWorkflowRedirect } from "@/components/translation";
 
 export default function UploadPage() {
-  return (
-    <RequireAuth>
-      <UploadView />
-    </RequireAuth>
-  );
+  return <LegacyWorkflowRedirect destination="/translation?start=upload" />;
 }

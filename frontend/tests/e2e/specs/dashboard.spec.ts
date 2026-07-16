@@ -12,9 +12,9 @@ test.describe("Dashboard privacy contract", () => {
   test("shows real actions and ephemeral-processing guidance", async ({ page }) => {
     await expect(page.getByRole("heading", { name: "Private by design" })).toBeVisible();
     await expect(page.getByText(/processed ephemerally/i)).toBeVisible();
-    await expect(page.getByRole("link", { name: "Upload document" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Translate document" })).toHaveAttribute(
       "href",
-      "/upload"
+      "/translation?start=upload"
     );
     await expect(page.getByText("System Status")).toBeVisible();
   });

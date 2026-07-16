@@ -14,11 +14,12 @@ const PUBLIC_ROUTES = [
 ] as const;
 
 const AUTHENTICATED_ROUTES = [
-  { name: "upload", path: "/upload" },
   { name: "translation", path: "/translation" },
+  { name: "fresh translation", path: "/translation?start=upload" },
   { name: "dashboard", path: "/dashboard" },
   { name: "settings", path: "/settings" },
-  { name: "compare", path: "/compare" },
+  { name: "legacy upload redirect", path: "/upload" },
+  { name: "legacy compare redirect", path: "/compare" },
   { name: "exchange", path: "/exchange" },
 ] as const;
 

@@ -27,6 +27,7 @@ export type UploadViewState = "loading" | "success" | "error" | "empty";
 
 interface UseUploadViewOptions {
   readonly forcedState?: UploadViewState;
+  readonly onContinue?: (targetLang: string) => void;
 }
 
 interface UploadPageRow {
@@ -67,6 +68,7 @@ interface UseUploadViewResult {
   readonly onFileInputChange: (event: ChangeEvent<HTMLInputElement>) => void;
   readonly onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   readonly onReset: () => void;
+  readonly onContinueToTranslation: () => void;
   readonly onClearFile: () => void;
   readonly fileInputRef: RefObject<HTMLInputElement>;
 }
@@ -116,6 +118,7 @@ function buildPreviewNotice(result: UploadResponse, previewLimit: number): strin
 
 export function useUploadView({
   forcedState,
+  onContinue,
 }: Readonly<UseUploadViewOptions> = {}): UseUploadViewResult {
   const uploadState = useUpload();
   const drag = useDragAndDrop();
@@ -190,6 +193,10 @@ export function useUploadView({
     drag.clearFile();
     setConsentError(null);
   }, [drag]);
+
+  const onContinueToTranslation = useCallback(() => {
+    onContinue?.(targetLang);
+  }, [onContinue, targetLang]);
 
   useEffect(() => {
     if (forcedState) {
@@ -279,6 +286,7 @@ export function useUploadView({
     onFileInputChange,
     onSubmit,
     onReset,
+    onContinueToTranslation,
     onClearFile,
     fileInputRef,
   };

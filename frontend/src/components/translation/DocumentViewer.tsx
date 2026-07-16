@@ -4,9 +4,10 @@ import styles from "./DocumentViewer.module.css";
 import type { ChangeEvent } from "react";
 import { Button, Badge, Skeleton, SkeletonText } from "@/components/atoms";
 import { LanguagePairBadge } from "./LanguagePairBadge";
-import type { DocumentViewerState } from "@/hooks/useTranslationView";
+import type { DocumentViewerState, TranslationResultMode } from "@/hooks/useTranslationView";
 import type { TranslateResponse } from "@/lib/api-generated";
 import { getLanguageLabel } from "@/lib/language-codes";
+import { Columns2, Languages } from "lucide-react";
 
 interface SourcePage {
   readonly page: number;
@@ -30,6 +31,7 @@ interface DocumentViewerProps {
   readonly filename: string;
   readonly sourceLang: string;
   readonly targetLang: string;
+  readonly resultMode: TranslationResultMode;
   readonly languageOptions: readonly LanguageOption[];
   readonly sourcePages: readonly SourcePage[];
   readonly sourceSections: readonly SourceSection[];
@@ -37,6 +39,8 @@ interface DocumentViewerProps {
   readonly isTruncated: boolean;
   readonly error: string | null;
   readonly onLanguageChange: (event: ChangeEvent<HTMLSelectElement>) => void;
+  readonly onShowTranslation: () => void;
+  readonly onShowComparison: () => void;
   readonly onReset: () => void;
   readonly onUploadClick: () => void;
 }
@@ -47,6 +51,7 @@ export function DocumentViewer({
   filename,
   sourceLang,
   targetLang,
+  resultMode,
   languageOptions,
   sourcePages,
   sourceSections,
@@ -54,6 +59,8 @@ export function DocumentViewer({
   isTruncated,
   error,
   onLanguageChange,
+  onShowTranslation,
+  onShowComparison,
   onReset,
   onUploadClick,
 }: Readonly<DocumentViewerProps>) {
@@ -61,13 +68,39 @@ export function DocumentViewer({
     <div className={styles.toolbar} data-testid="viewer-toolbar">
       <div className={styles.toolbarStart}>
         <h1 className={styles.title} data-testid="viewer-title">
-          Document Viewer
+          Translation result
         </h1>
         <div className={styles.filename} data-testid="viewer-filename">
           {filename}
         </div>
       </div>
       <div className={styles.toolbarEnd}>
+        {viewState === "success" && (
+          <div className={styles.viewToggle} role="group" aria-label="Result view">
+            <button
+              type="button"
+              className={`${styles.viewToggleButton} ${
+                resultMode === "translation" ? styles.viewToggleButtonActive : ""
+              }`}
+              aria-pressed={resultMode === "translation"}
+              onClick={onShowTranslation}
+            >
+              <Languages size={16} aria-hidden="true" />
+              Translation
+            </button>
+            <button
+              type="button"
+              className={`${styles.viewToggleButton} ${
+                resultMode === "compare" ? styles.viewToggleButtonActive : ""
+              }`}
+              aria-pressed={resultMode === "compare"}
+              onClick={onShowComparison}
+            >
+              <Columns2 size={16} aria-hidden="true" />
+              Compare
+            </button>
+          </div>
+        )}
         <LanguagePairBadge sourceLang={sourceLang} targetLang={targetLang} />
         <select
           data-testid="viewer-lang"
@@ -98,7 +131,7 @@ export function DocumentViewer({
                 </Badge>
                 <p className={styles.pageText}>{section.text}</p>
               </div>
-              <div className={styles.panel} aria-label="Translation pending">
+              <div className={styles.panel} role="group" aria-label="Translation pending">
                 <Skeleton height="1rem" width="140px" borderRadius="var(--stitch-radius-sm)" />
                 <SkeletonText lines={3} lastLineWidth="55%" />
               </div>
@@ -136,7 +169,11 @@ export function DocumentViewer({
           </div>
         )}
 
-        <div className={styles.sideBySide} data-testid="viewer-panels-content">
+        <div
+          className={styles.sideBySide}
+          data-testid="viewer-panels-content"
+          data-result-mode={resultMode}
+        >
           {result.translated_pages.flatMap((page) => {
             const sections =
               page.sections && page.sections.length > 0
@@ -152,20 +189,33 @@ export function DocumentViewer({
                   ];
 
             return sections.map((section) => (
-              <div key={`${page.page}-${section.index}`} className={styles.pageRow}>
-                <div className={styles.panel} data-testid="viewer-panel-original">
-                  <Badge variant="info">
-                    Page {page.page}, section {section.index + 1} — {getLanguageLabel(sourceLang)}
-                  </Badge>
-                  <p
-                    className={styles.pageText}
-                    data-testid={`viewer-panel-original-text-${page.page}-${section.index}`}
+              <div
+                key={`${page.page}-${section.index}`}
+                className={`${styles.pageRow} ${
+                  resultMode === "translation" ? styles.translationOnlyRow : ""
+                }`}
+              >
+                {resultMode === "compare" && (
+                  <div
+                    className={styles.panel}
+                    lang={sourceLang}
+                    data-testid="viewer-panel-original"
                   >
-                    {section.source_text}
-                  </p>
-                </div>
+                    <Badge variant="info">
+                      Page {page.page}, section {section.index + 1} — {getLanguageLabel(sourceLang)}
+                    </Badge>
+                    <p
+                      className={styles.pageText}
+                      data-testid={`viewer-panel-original-text-${page.page}-${section.index}`}
+                    >
+                      {section.source_text}
+                    </p>
+                  </div>
+                )}
                 <div
-                  className={styles.panel}
+                  className={`${styles.panel} ${
+                    resultMode === "translation" ? styles.translationPanel : ""
+                  }`}
                   lang={targetLang}
                   data-testid="viewer-panel-translated"
                 >
@@ -193,10 +243,10 @@ export function DocumentViewer({
       <div className={styles.centerState}>
         <h2 className={styles.heading}>Translation</h2>
         <p className={styles.stateText}>
-          No document loaded. Upload a document first to translate it.
+          No document loaded. Start a translation to select and process a document.
         </p>
         <Button variant="primary" onClick={onUploadClick} data-testid="viewer-upload-cta">
-          Upload document
+          Start translation
         </Button>
       </div>
     </div>

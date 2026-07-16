@@ -69,12 +69,15 @@ test.describe("Multilingual Output Viewer", () => {
     await page.goto(VIEWER_ROUTE);
 
     await expect(page.getByTestId("viewer-title")).toBeVisible();
-    await expect(page.getByTestId("viewer-title")).toHaveText("Document Viewer");
+    await expect(page.getByTestId("viewer-title")).toHaveText("Translation result");
 
     await expect(page.getByTestId("viewer-filename")).toContainText("residence-permit.pdf");
 
-    await expect(page.getByTestId("viewer-panel-original").first()).toBeVisible();
     await expect(page.getByTestId("viewer-panel-translated").first()).toBeVisible();
+    await expect(page.getByTestId("viewer-panel-original")).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Compare" }).click();
+    await expect(page.getByTestId("viewer-panel-original").first()).toBeVisible();
 
     const panels = page.getByTestId("viewer-panels");
     await expect(panels).toBeVisible();

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { DocumentViewer } from "./DocumentViewer";
 import { TRANSLATION_SAMPLE_RESULT, TRANSLATION_SAMPLE_SOURCE_PAGES } from "@/data/mockData";
@@ -12,6 +12,7 @@ describe("DocumentViewer", () => {
         filename="Document"
         sourceLang="en"
         targetLang="de"
+        resultMode="translation"
         languageOptions={TARGET_LANGUAGE_OPTIONS}
         sourcePages={[]}
         sourceSections={[]}
@@ -19,23 +20,26 @@ describe("DocumentViewer", () => {
         isTruncated={false}
         error={null}
         onLanguageChange={vi.fn()}
+        onShowTranslation={vi.fn()}
+        onShowComparison={vi.fn()}
         onReset={vi.fn()}
         onUploadClick={vi.fn()}
       />
     );
-    expect(screen.getByTestId("viewer-upload-cta")).toBeDefined();
+    expect(screen.getByRole("button", { name: "Start translation" })).toBeDefined();
     expect(
-      screen.getByText("No document loaded. Upload a document first to translate it.")
+      screen.getByText("No document loaded. Start a translation to select and process a document.")
     ).toBeDefined();
   });
 
-  it("renders success state with language pair badge and split panels", () => {
+  it("renders success state with language pair badge and comparison panels", () => {
     render(
       <DocumentViewer
         viewState="success"
         filename="residence-permit-application.pdf"
         sourceLang="de"
         targetLang="en"
+        resultMode="compare"
         languageOptions={TARGET_LANGUAGE_OPTIONS}
         sourcePages={TRANSLATION_SAMPLE_SOURCE_PAGES}
         sourceSections={[]}
@@ -43,6 +47,8 @@ describe("DocumentViewer", () => {
         isTruncated
         error={null}
         onLanguageChange={vi.fn()}
+        onShowTranslation={vi.fn()}
+        onShowComparison={vi.fn()}
         onReset={vi.fn()}
         onUploadClick={vi.fn()}
       />
@@ -55,6 +61,39 @@ describe("DocumentViewer", () => {
     expect(screen.getByTestId("viewer-panel-translated-text-1-0")).toBeDefined();
   });
 
+  it("defaults to a focused translated-document result mode", () => {
+    const onShowComparison = vi.fn();
+    render(
+      <DocumentViewer
+        viewState="success"
+        filename="residence-permit-application.pdf"
+        sourceLang="de"
+        targetLang="en"
+        resultMode="translation"
+        languageOptions={TARGET_LANGUAGE_OPTIONS}
+        sourcePages={TRANSLATION_SAMPLE_SOURCE_PAGES}
+        sourceSections={[]}
+        result={TRANSLATION_SAMPLE_RESULT}
+        isTruncated={false}
+        error={null}
+        onLanguageChange={vi.fn()}
+        onShowTranslation={vi.fn()}
+        onShowComparison={onShowComparison}
+        onReset={vi.fn()}
+        onUploadClick={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByTestId("viewer-panel-original")).toBeNull();
+    expect(screen.getAllByTestId("viewer-panel-translated")).toHaveLength(3);
+    expect(screen.getByRole("button", { name: "Translation" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Compare" }));
+    expect(onShowComparison).toHaveBeenCalledOnce();
+  });
+
   it("renders error state with retry action", () => {
     render(
       <DocumentViewer
@@ -62,6 +101,7 @@ describe("DocumentViewer", () => {
         filename="Document"
         sourceLang="en"
         targetLang="de"
+        resultMode="translation"
         languageOptions={TARGET_LANGUAGE_OPTIONS}
         sourcePages={[]}
         sourceSections={[]}
@@ -69,6 +109,8 @@ describe("DocumentViewer", () => {
         isTruncated={false}
         error="Translation could not be completed."
         onLanguageChange={vi.fn()}
+        onShowTranslation={vi.fn()}
+        onShowComparison={vi.fn()}
         onReset={vi.fn()}
         onUploadClick={vi.fn()}
       />
@@ -86,6 +128,7 @@ describe("DocumentViewer", () => {
         filename="Document"
         sourceLang="en"
         targetLang="de"
+        resultMode="translation"
         languageOptions={TARGET_LANGUAGE_OPTIONS}
         sourcePages={[{ page: 1, text: "Source section" }]}
         sourceSections={[{ page: 1, index: 0, text: "Source section" }]}
@@ -93,6 +136,8 @@ describe("DocumentViewer", () => {
         isTruncated={false}
         error={null}
         onLanguageChange={vi.fn()}
+        onShowTranslation={vi.fn()}
+        onShowComparison={vi.fn()}
         onReset={vi.fn()}
         onUploadClick={vi.fn()}
       />
@@ -109,6 +154,7 @@ describe("DocumentViewer", () => {
         filename="form.pdf"
         sourceLang="de"
         targetLang="en"
+        resultMode="compare"
         languageOptions={TARGET_LANGUAGE_OPTIONS}
         sourcePages={[{ page: 1, text: "Abschnitt eins\n\nAbschnitt zwei" }]}
         sourceSections={[]}
@@ -129,6 +175,8 @@ describe("DocumentViewer", () => {
         isTruncated={false}
         error={null}
         onLanguageChange={vi.fn()}
+        onShowTranslation={vi.fn()}
+        onShowComparison={vi.fn()}
         onReset={vi.fn()}
         onUploadClick={vi.fn()}
       />

@@ -35,7 +35,7 @@ export function useUploadState(): UploadState {
       if (mountedRef.current) {
         setResult(res);
         setStatus("success");
-        saveUploadSession(file, res);
+        saveUploadSession(file, res, targetLang);
       }
     } catch (err) {
       if (mountedRef.current) {

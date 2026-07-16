@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/atoms";
 import { Menu, User } from "lucide-react";
+import { usePrimaryNavigation } from "@/hooks/usePrimaryNavigation";
 
 interface NavigationBarProps {
   readonly onMenuToggle?: () => void;
@@ -12,6 +13,7 @@ interface NavigationBarProps {
 
 export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
   const { isAuthenticated, logout } = useAuth();
+  const navigationItems = usePrimaryNavigation(isAuthenticated);
 
   return (
     <header className={styles.nav}>
@@ -33,28 +35,11 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
           </Link>
         </div>
         <nav className={styles.links} aria-label="Main navigation">
-          <Link href="/search" className={styles.navLink}>
-            Search
-          </Link>
-          <Link href="/chat" className={styles.navLink}>
-            Chat
-          </Link>
-          <Link href="/upload" className={styles.navLink}>
-            Upload
-          </Link>
-          <Link href="/translation" className={styles.navLink}>
-            Translate
-          </Link>
-          {isAuthenticated && (
-            <>
-              <Link href="/dashboard" className={styles.navLink}>
-                Dashboard
-              </Link>
-              <Link href="/exchange" className={styles.navLink}>
-                Exchange
-              </Link>
-            </>
-          )}
+          {navigationItems.map((item) => (
+            <Link key={item.href} href={item.href} className={styles.navLink}>
+              {item.label}
+            </Link>
+          ))}
         </nav>
         <div className={styles.right}>
           {isAuthenticated && (
@@ -71,9 +56,9 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
                   <option value="fr">FR</option>
                 </select>
               </label>
-              <span className={styles.avatar} role="img" aria-label="Signed-in user">
+              <Link href="/settings" className={styles.accountLink} aria-label="Account settings">
                 <User size={18} aria-hidden="true" />
-              </span>
+              </Link>
             </>
           )}
           {isAuthenticated ? (
