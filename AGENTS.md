@@ -506,7 +506,7 @@ If the live API fails mid-demo:
 | `docs/branding-manifesto.md` | **Platform visual identity (v1.0)** — single source of truth for brand, colors, typography, component rules. Read first for any UI work. |
 | `docs/design-and-testing.md` | Testing strategy, architecture details |
 | `docs/requirements.md` | SRS spec |
-| `docs/adr/` | Architecture decision records (13 total) |
+| `docs/adr/` | Architecture decision records (20 total) |
 | `docs/testing/` | Test cases, benchmark results |
 | `diagrams/*.json` | tldraw architecture diagrams |
 
