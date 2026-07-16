@@ -30,6 +30,7 @@
 
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-edge-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
 [![BAML](https://img.shields.io/badge/BAML-type--safe%20LLM-6E3FF3)](https://boundaryml.com)
+[![Modal](https://img.shields.io/badge/Modal-self--hosted%20Hindsight-1705FF?logo=modal&logoColor=white)](https://modal.com)
 
 **Observability**
 
@@ -39,6 +40,7 @@
 [![BrowserStack](https://img.shields.io/badge/BrowserStack-cross--browser%20E2E-F86014?logo=browserstack&logoColor=white)](https://www.browserstack.com)
 [![Laminar](https://img.shields.io/badge/Laminar-OTLP%20pipeline%20tracing-FF6F61)](https://laminar.sh)
 [![Langfuse](https://img.shields.io/badge/Langfuse-LLM%20quality%20tracing-000000)](https://langfuse.com)
+[![PostHog](https://img.shields.io/badge/PostHog-product%20analytics-291B5A?logo=posthog&logoColor=white)](https://posthog.com)
 
 **Localization**
 
@@ -63,7 +65,7 @@
 
 Per the Quantic MSSE Capstone Handbook:
 
-1. **Agile task board** — [📋 Notion Scrum Board](https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d) — 58 tasks (46 across 3 sprints + 13 in product backlog) with full descriptions, assignees, and implementation evidence.
+1. **Agile task board** — [Notion Scrum Board](https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d) — 58 tasks (46 across 3 sprints + 13 in product backlog) with full descriptions, assignees, and implementation evidence.
 
    **13 User Stories** (product backlog, all complete):
 
@@ -122,8 +124,8 @@ Translation and RAG queries are routed through [Not Diamond](https://www.notdiam
 
 | Model | Role | Avg Quality | Origin |
 |-------|------|-------------|--------|
-| Mistral Large | Frontier translation | 0.811 | France 🇫🇷 |
-| Apertus 8B | Sovereign RAG + translation | 0.611 | Switzerland 🇨🇭 |
+| Mistral Large | Frontier translation | 0.811 | France |
+| Apertus 8B | Sovereign RAG + translation | 0.611 | Switzerland |
 | m2m100-1.2b | Cheap text translation | 0.542 | Open-source |
 
 **Status:** Feature-flagged (`NOT_DIAMOND_ENABLED=false` by default). When disabled, the router is a transparent no-op.
