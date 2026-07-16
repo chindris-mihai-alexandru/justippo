@@ -318,7 +318,7 @@ evidence-eu/
 ├── assets/                   # Project visuals (tech stack, architecture, banner, tldraw sources)
 ├── assets/                   # already listed above
 ├── docs/
-│   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-020)
+│   ├── adr/                  # Architecture Decision Records (ADR-001 to ADR-021; MADR convention)
 │   ├── infrastructure/       # Bun migration rollback + benchmark docs
 │   ├── planning/             # Sprint planning + task impact classification
 │   ├── security/             # GDPR compliance report
@@ -359,6 +359,8 @@ evidence-eu/
 ---
 
 ## Architecture Decision Records
+
+*Records follow the [MADR](docs/adr/README.md) convention — one decision per ADR, with a documented status vocabulary and cross-references.*
 
 | ADR | Decision |
 |-----|---------|
