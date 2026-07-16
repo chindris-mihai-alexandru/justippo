@@ -63,7 +63,12 @@ app = modal.App("evidence-eu-hindsight")
     #   1. The Volume below (bank survives restart — no re-seed needed), and
     #   2. A keep-alive ping within scaledown_window (300s) before demos / load
     #      tests (see AGENTS.md Demo Pipeline warm-up protocol).
+    # buffer_containers provisions extra warm containers during bursts (e.g. the
+    # 50-VU NFR-02 run) so concurrent recalls don't serialize on one container.
+    # This is $0: billed only for active compute (within the free credit); scales
+    # back to zero when idle. Resolves the 10-concurrent → 8s queueing tail.
     min_containers=0,
+    buffer_containers=5,
     scaledown_window=300,
     timeout=3600,
     volumes={VOLUME_MOUNT: volume},

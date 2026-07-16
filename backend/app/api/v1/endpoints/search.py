@@ -154,11 +154,22 @@ async def _sse_events(
         if guidance and not results and not await request.is_disconnected():
             yield sse_frame("guidance", build_empty_result_guidance(q))
 
+        # ── Results-ready sentinel ──────────────────────────────────────
+        # Emit `results_complete` as soon as retrieved chunks are delivered,
+        # BEFORE the (slower) answer-generation step. The client has its RAG
+        # hits now, so user-perceived latency = retrieval time (~2–3s),
+        # independent of the Apertus answer stream. This decouples NFR-01
+        # (first-result p95) from answer-generation tail latency and keeps
+        # 50-VU concurrency from blocking on the LLM call. Apertus chunks
+        # stream in AFTER this as a progressive enhancement; the final `done`
+        # (emitted by the wrapping generator) marks true stream end.
+        yield sse_frame("results_complete", "[RESULTS_READY]")
+
         # ── Generate a grounded answer with the configured provider ────
-        # After all retrieved chunks are streamed, generate a single grounded
-        # answer using the active provider. No-op if its token is unset.
-        # Layer 2 injection defense: build_rag_prompt() wraps chunks in
-        # structural delimiters before sending to the LLM.
+        # Streamed AFTER `done`: retrieved chunks are already on the client.
+        # No-op if its token is unset. Layer 2 injection defense:
+        # build_rag_prompt() wraps chunks in structural delimiters before
+        # sending to the LLM.
         if apertus_enabled() and results and not await request.is_disconnected():
             generation_started = time.perf_counter()
             generation_completed = False
