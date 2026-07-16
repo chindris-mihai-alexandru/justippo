@@ -1,8 +1,8 @@
 # EvidenceEU Branding Manifesto
 
 > **Single source of truth for platform visual identity.**
-> All other UI docs (`frontend-revamp-guide.md`, `production-component-guide.md`,
-> `stitch-generation-prompts.md`) are implementation guides — this file defines
+> All other UI docs (`production-component-guide.md`,
+> `docs/stitch-reference/stitch-generation-prompts.md`) are implementation guides — this file defines
 > the *what* and *why* of the brand. Update this file when the brand evolves.
 
 ---
@@ -176,9 +176,8 @@ directly; the `--stitch-*` layer will be removed in v2.0.
 | Doc | Scope | When to read |
 |-----|-------|-------------|
 | `docs/production-component-guide.md` | Atomic Design mechanics, per-flow prompt templates, 105-screen inventory | Building components |
-| `docs/frontend-revamp-guide.md` | Execution model, cloning study, landing scroll animation plan | Revamp planning |
-| `docs/stitch-generation-prompts.md` | Stitch design system specs (colors, type scale, spacing) | Generating new Stitch screens |
+| `docs/stitch-reference/stitch-generation-prompts.md` | Stitch design system specs (colors, type scale, spacing) | Generating new Stitch screens |
 | `docs/stitch-reference/screen-mapping.md` | Screen ID → route mapping (105 screens) | Wiring screens to routes |
-| `docs/wireframe-annotations-guide.md` | Wireframe annotation conventions | Designing new flows |
+| `docs/stitch-reference/wireframe-annotations-guide.md` | Wireframe annotation conventions | Designing new flows |
 | `frontend/AGENTS.md` | Component org, CSS Modules + Tailwind, Storybook, Vitest conventions | Writing frontend code |
 | `AGENTS.md` → "UI Revamp Context (Issue #30)" | Non-negotiable rules, banned strings, tokens table | Every frontend session |

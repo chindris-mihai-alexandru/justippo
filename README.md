@@ -423,6 +423,7 @@ evidence-eu/
 │   ├── design-and-testing.md         # Design & testing document (v3.1)
 │   ├── branding-manifesto.md         # Platform visual identity (v1.0)
 │   ├── adr/                          # Architecture Decision Records (ADR-001 to ADR-021)
+│   ├── adal/                         # Laminar/CI optimization research (AGENTS.md refs)
 │   ├── api/                          # OpenAPI spec (openapi.json)
 │   ├── demo/                         # API contracts (api-contracts.md)
 │   ├── observability/                # Monitoring overview (Sentry, Datadog, New Relic, Laminar, Langfuse)
@@ -432,7 +433,7 @@ evidence-eu/
 │   ├── translation/                  # Translation QA, PDF reference API contract
 │   ├── wireframes/                   # UI wireframe PNGs
 │   ├── stitch-reference/             # Stitch design reference screenshots
-│   ├── reference/                    # Design reference, revamp guide, production component guide
+│   ├── reference/                    # Production component guide, dead-lawyer theory, emoji conventions
 │   └── visual-audit/                 # Visual audit results
 ├── assets/                           # Project visuals (architecture, tech stack, banner — OverViz-generated PNGs)
 ├── LICENSES/                         # License texts (AGPL-3.0, MIT, CC-BY-4.0, Commercial)
@@ -450,6 +451,7 @@ evidence-eu/
 ├── codecov.yml                       # Codecov config
 ├── CONTRIBUTING.md                   # Contribution guidelines
 ├── AGENTS.md                         # AI coding agent instructions
+├── LICENSE                           # AGPL-3.0 (backend/proxy) + MIT (frontend)
 └── use-case.md                       # Product use case (v3.0, canonical)
 ```
 
