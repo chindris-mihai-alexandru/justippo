@@ -146,6 +146,8 @@ The UI architecture follows a clean, two-column layout for complex interactions,
 ![UI Wireframes - Matrix Federated Login](wireframes/matrix-login.png)
 **Component Mapping:** `LoginView` (`frontend/src/components/auth/LoginView.tsx`). When Matrix SSO is enabled, renders "Continue securely" button; otherwise shows email/password form.
 
+> **TODO (post-UI-revamp):** Replace the 4 wireframe PNGs above with actual screenshots from the deployed platform (`LIVE_FRONTEND_URL`) once the UI/UX revamp (Issue #30) is fully implemented. The current images are Stitch design-reference renders (with Stitch canvas chrome), not production screenshots. The Stitch sources in `docs/stitch-reference/` remain the design traceability reference regardless — they show what was *intended*; the wireframes should show what was *built*.
+
 ### 3.5 Architecturally Significant Requirements (ASRs)
 
 Architecturally Significant Requirements are the subset of requirements that have a measurable effect on the system's architecture and drove the decisions recorded in our ADRs. The table below makes this mapping explicit — linking each ASR to the requirement that captures it and the ADR(s) that address it.
