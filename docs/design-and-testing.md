@@ -53,7 +53,7 @@ Translation pipeline, UI testing, and performance infrastructure:
 - **Translation pipeline:** Cloudflare Workers AI m2m100-1.2b (EN/DE/FR) with glossary sandwich pattern (ADR-005)
 - **Storybook 8.6 + Chromatic:** 8 component stories, axe-core a11y gate, TurboSnap visual regression (ADR-011)
 - **Playwright E2E:** 4 initial specs + Page Object Model + fixtures
-- **Bun 1.3.14 + Turborepo:** 3.8× faster CI (see [`docs/infrastructure/bun-migration-benchmark.md`](infrastructure/bun-migration-benchmark.md))
+- **Bun 1.3.14 + Turborepo:** 3.8× faster CI
 - **Wrangler 4.x migration:** Python Worker compatibility
 - **BAML glossary extraction:** Type-safe LLM generation for domain terms (ADR-010)
 - **AuditLogMiddleware:** D1-backed GDPR Art. 30 record-keeping
@@ -256,7 +256,7 @@ The project follows a **pyramid testing strategy** with automated enforcement at
 
 **Performance (Bun + Turborepo):**
 
-- CI pipeline: 3.8× faster than npm baseline (see [`docs/infrastructure/bun-migration-benchmark.md`](infrastructure/bun-migration-benchmark.md))
+- CI pipeline: 3.8× faster than npm baseline
 - BrowserStack cross-browser: Firefox + WebKit on main-branch push only (complements Chromium in every-push CI)
 
 ### 5.4 Translation Accuracy Tests
@@ -532,7 +532,6 @@ The project follows the **open-core licensing strategy** defined in ADR-008 (Acc
 
 SPDX headers on 67+ source files. DCO sign-off required for contributors. Commercial license placeholder at `LICENSES/Commercial.txt`.
 
-See: [`docs/licensing/compliance-checklist.md`](licensing/compliance-checklist.md)
 
 ---
 
@@ -550,11 +549,8 @@ See: [`docs/licensing/compliance-checklist.md`](licensing/compliance-checklist.m
 | Translation QA Domain Review        | [`docs/testing/translation-qa-domain-review.md`](testing/translation-qa-domain-review.md)                                |
 | Multilingual Recall                 | [`docs/testing/multilingual-recall.md`](testing/multilingual-recall.md)                                                  |
 | Prompt Optimization                 | [`docs/testing/prompt-optimization.md`](testing/prompt-optimization.md)                                                  |
-| Bun Migration Benchmark             | [`docs/infrastructure/bun-migration-benchmark.md`](infrastructure/bun-migration-benchmark.md)                            |
 | Monitoring Overview                 | [`docs/observability/monitoring-overview.md`](observability/monitoring-overview.md)                                      |
-| Demo Script                         | [`docs/demo/demo-script.md`](demo/demo-script.md)                                                                        |
 | API Contracts                       | [`docs/demo/api-contracts.md`](demo/api-contracts.md)                                                                    |
-| Licensing Compliance                | [`docs/licensing/compliance-checklist.md`](licensing/compliance-checklist.md)                                            |
 | ADRs (001–021)                      | [`docs/adr/`](adr/)                                                                                                      |
 | CI/CD Pipeline                      | [`.github/workflows/ci.yml`](https://github.com/chindris-mihai-alexandru/evidence-eu/blob/main/.github/workflows/ci.yml) |
 

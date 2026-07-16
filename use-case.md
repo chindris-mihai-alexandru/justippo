@@ -286,9 +286,7 @@ A **15-20 minute recorded demo** is required for capstone submission with:
 - Screen share of the deployed, working application
 - Demonstration of all functional capabilities
 
-Demo preparation: [`docs/demo/recording-plan.md`](docs/demo/recording-plan.md) — minute-by-minute plan with speaker assignments and per-segment fallback actions.
 
-Demo script: [`docs/demo/demo-script.md`](docs/demo/demo-script.md) — 15-step EN→DE pipeline walkthrough.
 
 ---
 

@@ -232,7 +232,6 @@ EvidenceEU uses **Bun for local development and CI/CD speed**, while **Cloudflar
 - If `bun install` fails, try: `bun install --frozen-lockfile`
 - If Cloudflare Pages build fails, verify `bunfig.toml` exists and Bun version matches `.bun-version`
 - If Playwright tests fail under `bunx`, use `npx playwright test` instead (Node.js fallback)
-- To revert entirely to Node.js/npm, see [docs/infrastructure/bun-migration-rollback.md](docs/infrastructure/bun-migration-rollback.md)
 
 ---
 
@@ -425,10 +424,9 @@ evidence-eu/
 │   ├── branding-manifesto.md         # Platform visual identity (v1.0)
 │   ├── adr/                          # Architecture Decision Records (ADR-001 to ADR-021)
 │   ├── api/                          # OpenAPI spec (openapi.json)
-│   ├── demo/                         # API contracts, demo recordings, fallback JSON
-│   ├── infrastructure/               # Bun migration rollback + benchmark docs
+│   ├── demo/                         # API contracts (api-contracts.md)
 │   ├── observability/                # Monitoring overview (Sentry, Datadog, New Relic, Laminar, Langfuse)
-│   ├── planning/                     # Sprint planning + task impact classification
+│   ├── infrastructure/               # Hindsight runbooks, Notion-GitHub sync
 │   ├── security/                     # GDPR compliance report, AI safety posture
 │   ├── testing/                      # OCR benchmark, a11y report, performance report, translation test cases
 │   ├── translation/                  # Translation QA, PDF reference API contract
@@ -521,8 +519,6 @@ evidence-eu/
 | Performance Report | [docs/testing/performance-report.md](docs/testing/performance-report.md) | k6 + Locust SSE benchmark results |
 | OCR Benchmark | [docs/testing/ocr-benchmark.md](docs/testing/ocr-benchmark.md) | Mistral vs Tesseract vs Reducto comparison |
 | Translation Test Cases | [docs/testing/translation-test-cases.yaml](docs/testing/translation-test-cases.yaml) | EN↔DE↔FR accuracy test definitions |
-| Bun Migration Rollback | [docs/infrastructure/bun-migration-rollback.md](docs/infrastructure/bun-migration-rollback.md) | Step-by-step rollback to Node.js/npm (~25 min) |
-| Bun Migration Benchmarks | [docs/infrastructure/bun-migration-benchmark.md](docs/infrastructure/bun-migration-benchmark.md) | CI pipeline before/after comparison (3.8× faster) |
 | AI Safety Posture | [docs/testing/ai-safety-posture.md](docs/testing/ai-safety-posture.md) | 3-layer prompt injection defense, EU AI Act Articles 9–17 compliance |
 ### Product & Brand
 
