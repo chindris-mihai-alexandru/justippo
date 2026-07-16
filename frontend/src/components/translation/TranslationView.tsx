@@ -20,6 +20,7 @@ interface TranslationViewProps {
 interface TranslationResultStepProps extends TranslationViewProps {
   readonly initialResultMode?: TranslationResultMode;
   readonly referenceFile?: File | null;
+  readonly onUploadClick?: () => void;
 }
 
 function TranslationResultStep({
@@ -27,8 +28,10 @@ function TranslationResultStep({
   forcedState,
   initialResultMode,
   referenceFile = null,
+  onUploadClick,
 }: Readonly<TranslationResultStepProps>) {
   const viewer = useTranslationView({ forcedState, initialResultMode, referenceFile });
+  const handleUploadClick = onUploadClick ?? viewer.onUploadClick;
 
   if (viewer.isPdfReference) {
     return (
@@ -49,7 +52,7 @@ function TranslationResultStep({
         onShowTranslation={viewer.onShowTranslation}
         onShowComparison={viewer.onShowComparison}
         onReset={viewer.reset}
-        onUploadClick={viewer.onUploadClick}
+        onUploadClick={handleUploadClick}
       />
     );
   }
@@ -72,7 +75,7 @@ function TranslationResultStep({
       onShowTranslation={viewer.onShowTranslation}
       onShowComparison={viewer.onShowComparison}
       onReset={viewer.reset}
-      onUploadClick={viewer.onUploadClick}
+      onUploadClick={handleUploadClick}
     />
   );
 }
@@ -99,6 +102,7 @@ function TranslationWorkflowStep({ className }: Readonly<Pick<TranslationViewPro
       className={className}
       initialResultMode={workflow.resultMode}
       referenceFile={workflow.referenceFile}
+      onUploadClick={workflow.onChooseAnother}
     />
   );
 }

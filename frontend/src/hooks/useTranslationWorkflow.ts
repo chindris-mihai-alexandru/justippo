@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { readUploadSession, updateUploadSessionTargetLanguage } from "@/lib/upload-session";
 import type { TranslationResultMode } from "./useTranslationView";
 
@@ -12,6 +12,7 @@ interface TranslationWorkflowState {
   readonly resultMode: TranslationResultMode;
   readonly referenceFile: File | null;
   readonly onContinue: (targetLang: string, file: File | null) => void;
+  readonly onChooseAnother: () => void;
 }
 
 export function useTranslationWorkflow(): TranslationWorkflowState {
@@ -19,10 +20,13 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
   const [resultMode, setResultMode] = useState<TranslationResultMode>("translation");
   const [referenceFile, setReferenceFile] = useState<File | null>(null);
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const requestedView = searchParams.get("view");
+  const requestedStart = searchParams.get("start");
 
   useEffect(() => {
-    setResultMode(searchParams.get("view") === "compare" ? "compare" : "translation");
-    if (searchParams.get("start") === "upload") {
+    setResultMode(requestedView === "compare" ? "compare" : "translation");
+    if (requestedStart === "upload") {
       setStage("upload");
       return;
     }
@@ -32,7 +36,7 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
         ? "translate"
         : "upload"
     );
-  }, [searchParams]);
+  }, [requestedStart, requestedView]);
 
   const onContinue = useCallback((targetLang: string, file: File | null) => {
     updateUploadSessionTargetLanguage(targetLang);
@@ -40,5 +44,13 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
     setStage("translate");
   }, []);
 
-  return { stage, resultMode, referenceFile, onContinue };
+  const onChooseAnother = useCallback(() => {
+    setReferenceFile(null);
+    setStage("upload");
+    if (requestedStart !== "upload") {
+      router.replace("/translation?start=upload");
+    }
+  }, [requestedStart, router]);
+
+  return { stage, resultMode, referenceFile, onContinue, onChooseAnother };
 }

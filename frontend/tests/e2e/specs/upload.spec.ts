@@ -44,6 +44,33 @@ test.describe("Upload → OCR → translation flow", () => {
     await expect(page.getByRole("region", { name: "PDF reference viewer" })).toBeVisible();
   });
 
+  test("chooses another PDF after a reference translation error", async ({ page }) => {
+    await mockUploadSuccess(page);
+    await page.route("**/api/v1/translate/pdf-reference", (route) =>
+      route.fulfill({
+        status: 503,
+        contentType: "application/json",
+        body: JSON.stringify({ detail: { code: "SERVICE_UNAVAILABLE" } }),
+      })
+    );
+    const upload = new UploadPage(page);
+    await upload.goto();
+    await setValidFile(page, "passport.pdf");
+    const consent = page.getByTestId("upload-gdpr-consent");
+    if (await consent.count()) await consent.check();
+    await upload.submitBtn.click();
+    await expect(upload.successHeading).toBeVisible({ timeout: 15_000 });
+    await upload.langSelect.selectOption("de");
+    await upload.continueBtn.click();
+    await expect(page.getByRole("heading", { name: "Translation not completed" })).toBeVisible({
+      timeout: 15_000,
+    });
+
+    await page.getByRole("button", { name: "Choose another PDF" }).click();
+
+    await expect(page.getByRole("heading", { name: "Translate document" })).toBeVisible();
+  });
+
   test("cancels a selected file", async ({ page }) => {
     const upload = new UploadPage(page);
     await upload.goto();
