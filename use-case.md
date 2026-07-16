@@ -136,7 +136,7 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 | -------------------------------------- | -------------------------------------------------------------------------------- |
 | GitHub repository with documented code | Main project repo, shared with `quantic-grader`                                  |
 | Deployed web application               | Cloudflare Pages (frontend) + Workers (API) — free tier via Students program     |
-| Agile task board (Trello/Scrum Board)  | Notion board (public) + ClickUp (team) — 58 cards, 12 user stories, 4 sprint lists |
+| Agile task board (Trello/Scrum Board)  | Notion board (public) + ClickUp (team) — 58 cards, 13 user stories, 4 sprint lists |
 | Design and testing document            | Architecture decisions, patterns, deployment options, all testing documented     |
 | CI/CD tools                            | GitHub Actions for automated testing and deployment                              |
 | At least 3 sprints                     | Planned: 3 formal sprints (see below)                                            |
@@ -182,6 +182,30 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 | **Developer**     | Karen  | Document translation pipeline, OCR/formatting preservation, UX design, German language testing |
 | **Developer**     | Ahmed  | Frontend development (React or Flutter), Cloudflare Pages/Workers, API integration, deployment |
 | **Developer**     | Akira  | Testing framework, documentation, design & testing document, research support                  |
+
+### User Stories (Product Backlog)
+
+The following 13 user stories define the EvidenceEU product backlog. Each follows the standard "As a... I want... So that..." template with acceptance criteria. Stories are prioritized by sprint assignment; all are complete.
+
+| ID | User Story | Acceptance Criteria | Sprint | FR Mapping |
+|----|-----------|---------------------|--------|------------|
+| US-01 | As a cross-border document user, I want to upload a document for translation so that I can submit it in the language required by authorities. | PDF/DOCX/PNG accepted; progress bar shown; OCR status visible; file ≤ 10 MB. | 1–2 | FR-01, FR-08 |
+| US-02 | As a user with scanned documents, I want the system to extract text automatically so that I don't need to retype content. | Mistral OCR primary; Tesseract fallback on error or when `MISTRAL_OCR_ENABLED=false`; confidence score returned. | 1–2 | FR-02 |
+| US-03 | As a user, I want my document translated between English, German, and French so that I can understand it in my native language. | m2m100-1.2b via Cloudflare AI Gateway; EN↔DE↔FR pairs; glossary enforcement applied post-translation. | 2 | FR-03, FR-14 |
+| US-04 | As a user, I want to view the original and translated text side by side so that I can verify accuracy against the source. | `/viewer` page with DocumentViewer; language selector; ARIA labels; WCAG 2.1 AA compliant. | 2 | FR-09 |
+| US-05 | As a legal professional, I want domain-specific terminology to be translated consistently so that contracts and regulations retain their precise meaning. | BAML glossary extraction; post-translation regex replacement; ß/casefold normalization; 8 unit tests. | 2 | FR-04, FR-12 |
+| US-06 | As a compliance officer, I want to search EU public documents in my language so that I can find relevant regulations without knowing the source language. | 4-way hybrid RAG (vector + BM25 + semantic + graph); cross-language retrieval; SSE streaming; source citations. | 1 | FR-05, FR-06, FR-07 |
+| US-07 | As a European citizen, I want my document data to be handled in compliance with GDPR so that my personal information is protected. | GDPRConsentMiddleware (451 on missing header); AuditLogMiddleware (metadata-only); no PII stored beyond session; 8/8 GDPR domains verified. | 1 | NFR-04, NFR-05 |
+| US-08 | As a compliance officer, I want to compare two versions of a document with diff highlighting so that I can detect regulatory divergence across languages. | `/compare` page; LCS diff engine; field-level alignment for passports/diplomas/contracts; mode toggle; accessibility. | 3 | FR-10 |
+| US-09 | As a legal professional, I want to securely share documents across borders so that sensitive client information remains protected during exchange. | Matrix protocol E2EE; TI-Messenger compatible; federated; `/exchange` page with ExchangeView. | 3 | FR-11, NFR-10 |
+| US-10 | As a government employee, I want to log in with my institution's Matrix identity so that document exchange uses our existing authentication infrastructure. | Matrix OAuth 2.0 + PKCE (ADR-019); discovery-driven; backend-managed session. | 3 | ADR-019 |
+| US-11 | As a platform operator, I want protection against AI prompt injection so that the RAG pipeline cannot be manipulated by malicious inputs. | 3-layer defense: propella-1 classifier + 16 regex patterns + delimiter injection; 33 security tests (OWASP LLM01:2025). | 3 | Security hardening |
+| US-12 | As a user, I want fast page loads under real conditions so that I can complete my document workflow without frustrating delays. | p95 RAG latency ≤ 5s (NFR-01); 50 concurrent users < 1% errors (NFR-02); CDN p95 ≤ 3s (NFR-09); k6 validated. | 3 | NFR-01, NFR-02, NFR-09 |
+| US-13 | As a user, I want to ask follow-up questions about search results so that I get conversational guidance with source citations. | Citation-grounded RAG chat; up to 6 recent turns; clarifying questions; runtime model disclosure (FR-15). | 3 | FR-15 |
+
+**Traceability:** Each user story maps to one or more Functional Requirements (FR-01 through FR-15) or Non-Functional Requirements (NFR-01 through NFR-11) defined in the SRS (`docs/requirements.md`). The full FR → US mapping is maintained in the Requirements Traceability Matrix (§4 of `docs/requirements.md`).
+
+**Board links:** [Notion Scrum Board](https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d) (primary) | [ClickUp Board](https://app.clickup.com/90121672895/v/f/901211405830/90127249325) (legacy, auto-synced from Notion)
 
 ---
 

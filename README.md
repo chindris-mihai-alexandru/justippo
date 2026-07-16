@@ -63,7 +63,27 @@
 
 Per the Quantic MSSE Capstone Handbook:
 
-1. **Agile task board** — [📋 Notion Scrum Board](https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d) — 58 tasks (46 across 3 sprints + 12 in product backlog) with full descriptions, assignees, and implementation evidence.
+1. **Agile task board** — [📋 Notion Scrum Board](https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d) — 58 tasks (46 across 3 sprints + 13 in product backlog) with full descriptions, assignees, and implementation evidence.
+
+   **13 User Stories** (product backlog, all complete):
+
+   | ID | User Story |
+   |----|-----------|
+   | US-01 | Upload a document for translation |
+   | US-02 | Extract text from scanned PDFs |
+   | US-03 | Translate document to target language |
+   | US-04 | View original and translation side by side |
+   | US-05 | Consistent legal terminology in translations |
+   | US-06 | Search EU public documents in my language |
+   | US-07 | GDPR-compliant data handling |
+   | US-08 | Compare two documents with diff highlighting |
+   | US-09 | Securely share documents between institutions |
+   | US-10 | Log in with institution Matrix identity |
+   | US-11 | Protection against AI prompt injection |
+   | US-12 | Fast page load under real conditions |
+   | US-13 | Conversational RAG with source citations |
+
+   Full definitions with acceptance criteria and FR mapping: [use-case.md §5.5](use-case.md)
 
    *Note: We originally tracked work in [ClickUp](https://app.clickup.com/90121672895/v/f/901211405830/90127249325), but ClickUp does not allow publicly sharing a board link without the viewer creating an account, whereas Notion lets anyone view the board without registering. We migrated the board to Notion so graders and reviewers can access it without signing up.*
 2. **Design & testing document** — [docs/design-and-testing.md](docs/design-and-testing.md) (architecture decisions, patterns, and testing strategy)
