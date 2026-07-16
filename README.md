@@ -397,7 +397,7 @@ evidence-eu/
 
 ## Contributors
 
-See the [Team](#team) section for the core human contributors and their roles.
+See the [Team](#team) section for the core contributors and their roles.
 
 ### AI coding tools
 
