@@ -10,10 +10,13 @@ services:
       - ./backend:/app
       - ./scripts:/repo/scripts:ro
       - ./docs:/docs:ro
+      - ./backend/wrangler.toml:/repo/backend/wrangler.toml:ro
+      - ./.github/workflows/ci.yml:/repo/.github/workflows/ci.yml:ro
     env_file:
       - ./backend/.env
     environment:
       - PYTHONPATH=/repo:/app
+      - REPO_ROOT=/repo
       - DATABASE_URL=sqlite+aiosqlite:///./evidence_eu.db
       - HINDSIGHT_API_URL=http://hindsight:8888
     depends_on:
