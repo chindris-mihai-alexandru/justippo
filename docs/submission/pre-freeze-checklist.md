@@ -5,7 +5,7 @@
 **Last updated:** 2026-07-10
 
 > **Canonical status lives elsewhere.** For the live sprint/issue status and submission
-> artifacts, `docs/planning/sprints/sprint-3-final.md` and `docs/submission/manifest.md` are
+> artifacts, `docs/planning/sprints/sprint-3-final.md` is
 > the source of truth (Sprint 3 complete, `v1.0.0` tagged 2026-06-27). This checklist is the
 > final pre-freeze verification pass; the sprint sign-off table at the bottom has been
 > reconciled to match those canonical docs. Operational checkboxes above remain unticked until

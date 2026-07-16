@@ -399,7 +399,6 @@ evidence-eu/
 | Bun Migration Rollback | [docs/infrastructure/bun-migration-rollback.md](docs/infrastructure/bun-migration-rollback.md) | Step-by-step rollback to Node.js/npm (~25 min) |
 | Bun Migration Benchmarks | [docs/infrastructure/bun-migration-benchmark.md](docs/infrastructure/bun-migration-benchmark.md) | CI pipeline before/after comparison (3.8× faster) |
 | AI Safety Posture | [docs/testing/ai-safety-posture.md](docs/testing/ai-safety-posture.md) | 3-layer prompt injection defense, EU AI Act Articles 9–17 compliance |
-| Submission Manifest | [docs/submission/manifest.md](docs/submission/manifest.md) | All capstone submission artifacts in one place |
 ### Product & Brand
 
 | Document | Path | Purpose |

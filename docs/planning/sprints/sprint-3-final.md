@@ -61,7 +61,6 @@
 
 - **Tag:** `v1.0.0` — pushed 2026-06-27
 - **GitHub Release:** https://github.com/chindris-mihai-alexandru/evidence-eu/releases/tag/v1.0.0
-- **Submission manifest:** [`docs/submission/manifest.md`](submission/manifest.md)
 
 ---
 
