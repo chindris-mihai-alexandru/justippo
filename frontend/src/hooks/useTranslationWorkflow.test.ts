@@ -2,8 +2,11 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useTranslationWorkflow } from "./useTranslationWorkflow";
 
+const { mockReplace } = vi.hoisted(() => ({ mockReplace: vi.fn() }));
+
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
+  useRouter: () => ({ replace: mockReplace }),
 }));
 
 const DOCUMENT_SESSION = {
@@ -16,6 +19,7 @@ const DOCUMENT_SESSION = {
 
 describe("useTranslationWorkflow", () => {
   beforeEach(() => {
+    mockReplace.mockReset();
     sessionStorage.clear();
     window.history.replaceState(null, "", "/translation");
   });
@@ -94,5 +98,33 @@ describe("useTranslationWorkflow", () => {
     act(() => result.current.onContinue("fr", file));
 
     expect(result.current.referenceFile).toBe(file);
+  });
+
+  it("returns directly to upload when choosing another PDF from the same URL", async () => {
+    window.history.replaceState(null, "", "/translation?start=upload");
+    const { result } = renderHook(() => useTranslationWorkflow());
+    await waitFor(() => expect(result.current.stage).toBe("upload"));
+    const file = new File(["%PDF-1.7"], "permit.pdf", { type: "application/pdf" });
+
+    act(() => result.current.onContinue("fr", file));
+    expect(result.current.stage).toBe("translate");
+    expect(result.current.referenceFile).toBe(file);
+
+    act(() => result.current.onChooseAnother());
+
+    expect(result.current.stage).toBe("upload");
+    expect(result.current.referenceFile).toBeNull();
+    expect(mockReplace).not.toHaveBeenCalled();
+  });
+
+  it("normalizes the URL when choosing another PDF from a translated session", async () => {
+    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
+    const { result } = renderHook(() => useTranslationWorkflow());
+    await waitFor(() => expect(result.current.stage).toBe("translate"));
+
+    act(() => result.current.onChooseAnother());
+
+    expect(result.current.stage).toBe("upload");
+    expect(mockReplace).toHaveBeenCalledWith("/translation?start=upload");
   });
 });
