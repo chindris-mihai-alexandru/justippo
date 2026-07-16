@@ -132,19 +132,19 @@ The UI architecture follows a clean, two-column layout for complex interactions,
 
 #### Upload Flow
 ![UI Wireframes - Upload Flow](wireframes/sprint-1-upload-flow.png)
-**Component Mapping:** `DocumentUploader` (`frontend/src/components/document/DocumentUploader.tsx`) and `ExchangePanel` (`frontend/src/components/exchange/ExchangePanel.tsx`)
+**Component Mapping:** `UploadView` (`frontend/src/components/upload/UploadView.tsx`). Legacy `/upload` route redirects to `/translation?start=upload`.
 
 #### Translation Viewer
 ![UI Wireframes - Translation Viewer](wireframes/viewer-page.png)
-**Component Mapping:** `DocumentViewer` (`frontend/src/components/document/DocumentViewer.tsx`)
+**Component Mapping:** `TranslationView` (`frontend/src/components/translation/TranslationView.tsx`) with `DocumentViewer` (`frontend/src/components/translation/DocumentViewer.tsx`) for side-by-side bilingual display.
 
 #### Search Results
 ![UI Wireframes - Search Results](wireframes/search-results.png)
-**Component Mapping:** `SearchResults` and `SearchBar` (`frontend/src/components/search/SearchResults.tsx`)
+**Component Mapping:** `SearchView` (`frontend/src/components/search/SearchView.tsx`) with SSE streaming via `useSearchSSE` hook.
 
 #### Matrix Federated Login
 ![UI Wireframes - Matrix Federated Login](wireframes/matrix-login.png)
-**Component Mapping:** `MatrixLoginModal` (`frontend/src/components/ui/MatrixLoginModal.tsx`)
+**Component Mapping:** `LoginView` (`frontend/src/components/auth/LoginView.tsx`). When Matrix SSO is enabled, renders "Continue securely" button; otherwise shows email/password form.
 
 ### 3.5 Architecturally Significant Requirements (ASRs)
 
