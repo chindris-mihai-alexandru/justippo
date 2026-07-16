@@ -7,6 +7,20 @@ from pydantic import BaseModel, Field
 from app.models.document_explanation import DocumentExplanation
 from app.services.classification_service import DocumentClassification
 
+SupportedLanguage = Literal["en", "de", "fr"]
+PDFReferenceErrorCode = Literal[
+    "INVALID_PDF",
+    "FILE_TOO_LARGE",
+    "PAGE_LIMIT_EXCEEDED",
+    "PASSWORD_REQUIRED",
+    "UNSUPPORTED_LANGUAGE",
+    "INVALID_LANGUAGE_PAIR",
+    "AZURE_ANALYSIS_FAILED",
+    "BABELDOC_TRANSLATION_FAILED",
+    "PROCESSING_TIMEOUT",
+    "SERVICE_UNAVAILABLE",
+]
+
 
 class PDFReferenceTranslationResult(BaseModel):
     """Ephemeral translated reference plus document understanding metadata."""
@@ -17,8 +31,8 @@ class PDFReferenceTranslationResult(BaseModel):
     output_mode: Literal["reference"] = "reference"
     original_unchanged: Literal[True] = True
     form_filling_supported: Literal[False] = False
-    source_language: Literal["en", "de", "fr"]
-    target_language: Literal["en", "de", "fr"]
+    source_language: SupportedLanguage
+    target_language: SupportedLanguage
     translated_pdf_b64: str = Field(min_length=1)
     translated_pdf_content_type: Literal["application/pdf"] = "application/pdf"
     detected_source_language: str
@@ -32,17 +46,6 @@ class PDFReferenceTranslationResult(BaseModel):
 class PDFReferenceTranslationErrorDetail(BaseModel):
     """Content-safe error returned by the composed workflow."""
 
-    code: Literal[
-        "INVALID_PDF",
-        "FILE_TOO_LARGE",
-        "PAGE_LIMIT_EXCEEDED",
-        "PASSWORD_REQUIRED",
-        "UNSUPPORTED_LANGUAGE",
-        "INVALID_LANGUAGE_PAIR",
-        "AZURE_ANALYSIS_FAILED",
-        "BABELDOC_TRANSLATION_FAILED",
-        "PROCESSING_TIMEOUT",
-        "SERVICE_UNAVAILABLE",
-    ]
+    code: PDFReferenceErrorCode
     message: str
     retryable: bool = False

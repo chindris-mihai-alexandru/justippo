@@ -29,8 +29,10 @@ from app.integrations.babeldoc_adapter import (
 )
 from app.models.document_explanation import DocumentExplanation
 from app.models.pdf_reference_translation import (
+    PDFReferenceErrorCode,
     PDFReferenceTranslationErrorDetail,
     PDFReferenceTranslationResult,
+    SupportedLanguage,
 )
 from app.services.classification_service import (
     DocumentClassification,
@@ -48,7 +50,7 @@ logger = logging.getLogger(__name__)
 PDF_CONTENT_TYPE = "application/pdf"
 PDF_MAX_PAGES = 20
 MAX_TRANSLATED_PDF_B64_CHARS = 40 * 1024 * 1024
-SUPPORTED_LANGUAGES = {"en", "de", "fr"}
+SUPPORTED_LANGUAGES: frozenset[SupportedLanguage] = frozenset({"en", "de", "fr"})
 
 AnalyzePDF = Callable[..., Awaitable[AzureDocumentAnalysis]]
 RenderPDF = Callable[[BabelDocRequest], Awaitable[BabelDocResponse]]
@@ -66,7 +68,7 @@ class PDFReferenceTranslationError(Exception):
 
 
 def _error(
-    code: str,
+    code: PDFReferenceErrorCode,
     message: str,
     *,
     status_code: int,
@@ -82,7 +84,10 @@ def _error(
     )
 
 
-def _validate_languages(source_language: str, target_language: str) -> tuple[str, str]:
+def _validate_languages(
+    source_language: str,
+    target_language: str,
+) -> tuple[SupportedLanguage, SupportedLanguage]:
     source = source_language.strip().lower()
     target = target_language.strip().lower()
     if source not in SUPPORTED_LANGUAGES or target not in SUPPORTED_LANGUAGES:
@@ -298,15 +303,19 @@ async def translate_pdf_reference(
         return_exceptions=True,
     )
 
-    if isinstance(render_result, asyncio.CancelledError):
+    if isinstance(render_result, BaseException):
+        if isinstance(render_result, asyncio.CancelledError):
+            raise render_result
+        if isinstance(render_result, Exception):
+            raise _map_babeldoc_error(render_result)
         raise render_result
-    if isinstance(render_result, Exception):
-        raise _map_babeldoc_error(render_result)
     _validate_translated_pdf(render_result.translated_b64)
 
-    if isinstance(explanation_result, asyncio.CancelledError):
-        raise explanation_result
-    if isinstance(explanation_result, Exception):
+    if isinstance(explanation_result, BaseException):
+        if isinstance(explanation_result, asyncio.CancelledError):
+            raise explanation_result
+        if not isinstance(explanation_result, Exception):
+            raise explanation_result
         logger.warning("PDF explanation failed; returning translated reference", exc_info=False)
         explanation = DocumentExplanation(
             document_type=classification.document_type,

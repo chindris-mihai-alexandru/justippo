@@ -7,17 +7,26 @@ page count, encryption, and renderability.
 
 from __future__ import annotations
 
+from typing import Literal
+
 from app.models.pdf_intake import PDFProcessingProfile
 
 PDF_CONTENT_TYPE = "application/pdf"
 PDF_HEADER_SCAN_BYTES = 1024
 PDF_MAX_BYTES = 10 * 1024 * 1024
+PDFIntakeErrorCode = Literal["FILE_TOO_LARGE", "INVALID_PDF"]
 
 
 class PDFIntakeError(ValueError):
     """A typed, content-safe PDF intake rejection."""
 
-    def __init__(self, *, code: str, message: str, status_code: int) -> None:
+    def __init__(
+        self,
+        *,
+        code: PDFIntakeErrorCode,
+        message: str,
+        status_code: int,
+    ) -> None:
         super().__init__(message)
         self.code = code
         self.status_code = status_code
