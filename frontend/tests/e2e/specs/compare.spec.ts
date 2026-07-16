@@ -1,86 +1,81 @@
 // SPDX-License-Identifier: MIT
-/**
- * E2E Tests — Cross-Border Document Comparison View (Issue #24)
- *
- * Tests:
- * 1. /compare page loads with diff blocks
- * 2. Diff highlighting appears for different documents
- * 3. Keyboard navigation cycles through changed blocks
- * 4. ARIA landmarks are present
- */
 
-import { test, expect, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
+import { test, expect } from "../fixtures/a11y";
 import { injectAuthSession } from "../fixtures/auth";
+import { mockUploadSuccess } from "../fixtures/api-mocks";
 
-async function injectCompareData(page: Page) {
+async function injectTranslationData(page: Page): Promise<void> {
   await page.goto("/");
   await page.evaluate(() => {
     sessionStorage.setItem(
-      "evidence-eu-compare-data",
+      "evidence-eu-document-data",
       JSON.stringify({
-        blocks: [
-          {
-            type: "unchanged",
-            sourceText: "EU-Aufenthaltstitel-Antragsformular.",
-            targetText: "EU-Aufenthaltstitel-Antragsformular.",
-          },
-          { type: "modified", sourceText: "Name: Johann Doe.", targetText: "Name: Jean Doe." },
-          {
-            type: "modified",
-            sourceText: "Nationalität: Deutsch.",
-            targetText: "Nationalité: Française.",
-          },
-        ],
+        documentId: "550e8400-e29b-41d4-a716-446655440000",
+        filename: "residence-permit.pdf",
+        sourceLang: "en",
+        targetLang: "de",
+        sourcePages: [{ page: 1, text: "Extracted text content." }],
       })
     );
   });
 }
 
-test.describe("Cross-Border Document Comparison", () => {
+test.describe("Contextual translation comparison", () => {
   test.beforeEach(async ({ page }) => {
     await injectAuthSession(page);
+    await mockUploadSuccess(page);
+    await injectTranslationData(page);
   });
 
-  test("compare page loads with diff blocks", async ({ page }) => {
-    await injectCompareData(page);
+  test("legacy Compare route opens the canonical aligned comparison", async ({ page }) => {
     await page.goto("/compare");
 
-    await expect(page.locator("h1:has-text('Document comparison')")).toBeVisible();
-
-    const blocks = page.getByTestId("compare-block");
-    await expect(blocks.first()).toBeVisible();
-    await expect(blocks).toHaveCount(2);
+    await expect(page).toHaveURL(/\/translation\?view=compare/);
+    await expect(page.getByRole("heading", { name: "Translation result" })).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByRole("button", { name: "Compare" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await expect(page.getByTestId("viewer-panel-original")).toBeVisible();
+    await expect(page.getByTestId("viewer-panel-translated")).toBeVisible();
   });
 
-  test("diff highlighting appears for different documents", async ({ page }) => {
-    await injectCompareData(page);
-    await page.goto("/compare");
+  test("switches between focused translation and comparison modes", async ({ page }) => {
+    await page.goto("/translation?view=compare");
+    await expect(page.getByTestId("viewer-panel-original")).toBeVisible({ timeout: 15_000 });
 
-    await expect(page.getByTestId("compare-badge-modified").first()).toBeVisible();
-    await expect(page.getByTestId("compare-badge-unchanged").first()).toBeVisible();
+    await page.getByRole("button", { name: "Translation" }).click();
+    await expect(page.getByTestId("viewer-panel-original")).toHaveCount(0);
+    await expect(page.getByTestId("viewer-panel-translated")).toBeVisible();
+
+    await page.getByRole("button", { name: "Compare" }).click();
+    await expect(page.getByTestId("viewer-panel-original")).toBeVisible();
   });
 
-  test("keyboard navigation cycles through changed blocks", async ({ page }) => {
-    await injectCompareData(page);
-    await page.goto("/compare");
+  test("mode controls are keyboard reachable", async ({ page }) => {
+    await page.goto("/translation?view=compare");
+    const translationMode = page.getByRole("button", { name: "Translation" });
+    await expect(translationMode).toBeVisible({ timeout: 15_000 });
 
-    const firstBlock = page.getByTestId("compare-block").first();
-    await firstBlock.focus();
-    await expect(firstBlock).toBeFocused();
-
-    await page.keyboard.press("Tab");
-    const focusedTag = await page.evaluate(() => document.activeElement?.tagName);
-    expect(["BUTTON", "A", "SELECT", "INPUT", "DIV"]).toContain(focusedTag);
+    await translationMode.focus();
+    await expect(translationMode).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(translationMode).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("ARIA landmarks are present", async ({ page }) => {
-    await injectCompareData(page);
-    await page.goto("/compare");
+  test("both result modes have zero WCAG 2.1 AA violations", async ({
+    page,
+    assertNoViolations,
+  }) => {
+    await page.goto("/translation?view=compare");
+    await expect(page.getByTestId("viewer-panel-translated")).toBeVisible({ timeout: 15_000 });
+    await assertNoViolations();
 
-    const main = page.locator("main, [role=main]");
-    await expect(main).toBeAttached();
-
-    const heading = page.getByRole("heading", { level: 1, name: "Document comparison" });
-    await expect(heading).toBeVisible();
+    await page.getByRole("button", { name: "Translation" }).click();
+    await expect(page.getByTestId("viewer-panel-original")).toHaveCount(0);
+    await assertNoViolations();
   });
 });

@@ -23,6 +23,9 @@ async function mockUnauthenticated(page: Page): Promise<void> {
  */
 async function mockAuthenticated(page: Page): Promise<void> {
   await mockHealthyApi(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("evidenceeu_auth", "true");
+  });
   await page.route("**/api/v1/auth/matrix/session", (route) =>
     route.fulfill({
       status: 200,
@@ -42,11 +45,11 @@ async function mockAuthenticated(page: Page): Promise<void> {
 test.describe("Login page & auth guard", () => {
   let loginPage: LoginPage;
 
-  test("redirects unauthenticated user from /upload to login", async ({ page }) => {
+  test("redirects unauthenticated legacy upload entry to login via Translate", async ({ page }) => {
     loginPage = new LoginPage(page);
     await mockUnauthenticated(page);
     await page.goto("/upload");
-    await expect(page).toHaveURL(/\/login\?redirect=%2Fupload/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/login\?redirect=%2Ftranslation/, { timeout: 15_000 });
     await expect(loginPage.heading).toBeVisible();
   });
 
@@ -95,11 +98,13 @@ test.describe("Login page & auth guard", () => {
     await expect(loginPage.navLogoutBtn).toBeHidden();
   });
 
-  test("authenticated user reaches /upload after login redirect", async ({ page }) => {
+  test("authenticated user reaches the canonical flow from a legacy upload URL", async ({
+    page,
+  }) => {
     loginPage = new LoginPage(page);
     await mockAuthenticated(page);
     await page.goto("/upload");
-    await expect(page).toHaveURL(/\/upload/, { timeout: 15_000 });
+    await expect(page).toHaveURL(/\/translation\?start=upload/, { timeout: 15_000 });
     await expect(page.getByTestId("upload-dropzone")).toBeVisible({ timeout: 15_000 });
   });
 
@@ -135,6 +140,9 @@ test.describe("Login page & auth guard", () => {
         }),
       })
     );
+    await page.evaluate(() => {
+      localStorage.setItem("evidenceeu_auth", "true");
+    });
 
     // Navigate back to the citation page
     await page.goto(`/citation?${citationParams.toString()}`);

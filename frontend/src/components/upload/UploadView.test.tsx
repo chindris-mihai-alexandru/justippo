@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { UploadView } from "./UploadView";
 import { UPLOAD_HISTORY } from "@/data/mockData";
@@ -50,12 +50,31 @@ describe("UploadView", () => {
     expect(screen.getAllByTestId("upload-history-item").length).toBe(UPLOAD_HISTORY.length);
   });
 
+  it("uses the unified translation entry without upload history", () => {
+    render(<UploadView context="translation" />);
+    expect(screen.getByRole("heading", { name: "Translate document" })).toBeDefined();
+    expect(screen.queryByText("Recent uploads")).toBeNull();
+    expect(screen.queryByTestId("upload-lang-select")).toBeNull();
+  });
+
   it("renders success state with confidence badges", () => {
     render(<UploadView forcedState="success" />);
     expect(screen.getByTestId("upload-avg-confidence")).toBeDefined();
     expect(screen.getByText(/Preview limited to first 120 characters/)).toBeDefined();
     expect(screen.getAllByText("96%").length).toBeGreaterThan(0);
     expect(screen.getAllByText("58%").length).toBeGreaterThan(0);
+  });
+
+  it("selects a target language after OCR and continues to translation", () => {
+    const onContinue = vi.fn();
+    render(<UploadView context="translation" forcedState="success" onContinue={onContinue} />);
+
+    fireEvent.change(screen.getByTestId("translation-lang-select"), {
+      target: { value: "fr" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continue to translation" }));
+
+    expect(onContinue).toHaveBeenCalledWith("fr");
   });
 
   it("renders loading state with skeleton", () => {

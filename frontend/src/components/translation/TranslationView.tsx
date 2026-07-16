@@ -1,15 +1,30 @@
 "use client";
 
 import { DocumentViewer } from "./DocumentViewer";
-import { useTranslationView, type DocumentViewerState } from "@/hooks/useTranslationView";
+import { UploadView } from "@/components/upload/UploadView";
+import {
+  useTranslationView,
+  type DocumentViewerState,
+  type TranslationResultMode,
+} from "@/hooks/useTranslationView";
+import { useTranslationWorkflow } from "@/hooks/useTranslationWorkflow";
+import styles from "./TranslationView.module.css";
 
 interface TranslationViewProps {
   readonly className?: string;
   readonly forcedState?: DocumentViewerState;
 }
 
-export function TranslationView({ className = "", forcedState }: Readonly<TranslationViewProps>) {
-  const viewer = useTranslationView({ forcedState });
+interface TranslationResultStepProps extends TranslationViewProps {
+  readonly initialResultMode?: TranslationResultMode;
+}
+
+function TranslationResultStep({
+  className,
+  forcedState,
+  initialResultMode,
+}: Readonly<TranslationResultStepProps>) {
+  const viewer = useTranslationView({ forcedState, initialResultMode });
 
   return (
     <DocumentViewer
@@ -18,6 +33,7 @@ export function TranslationView({ className = "", forcedState }: Readonly<Transl
       filename={viewer.filename}
       sourceLang={viewer.sourceLang}
       targetLang={viewer.targetLang}
+      resultMode={viewer.resultMode}
       languageOptions={viewer.languageOptions}
       sourcePages={viewer.sourcePages}
       sourceSections={viewer.sourceSections}
@@ -25,8 +41,34 @@ export function TranslationView({ className = "", forcedState }: Readonly<Transl
       isTruncated={viewer.isTruncated}
       error={viewer.error}
       onLanguageChange={viewer.handleLanguageChange}
+      onShowTranslation={viewer.onShowTranslation}
+      onShowComparison={viewer.onShowComparison}
       onReset={viewer.reset}
       onUploadClick={viewer.onUploadClick}
     />
   );
+}
+
+export function TranslationView({ className = "", forcedState }: Readonly<TranslationViewProps>) {
+  const workflow = useTranslationWorkflow();
+
+  if (forcedState) {
+    return <TranslationResultStep className={className} forcedState={forcedState} />;
+  }
+
+  if (workflow.stage === "checking") {
+    return (
+      <div className={`${styles.checking} ${className}`} role="status">
+        Preparing translation workflow…
+      </div>
+    );
+  }
+
+  if (workflow.stage === "upload") {
+    return (
+      <UploadView className={className} context="translation" onContinue={workflow.onContinue} />
+    );
+  }
+
+  return <TranslationResultStep className={className} initialResultMode={workflow.resultMode} />;
 }

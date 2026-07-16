@@ -4,7 +4,7 @@ import styles from "./DashboardView.module.css";
 import { useDashboard, type DashboardViewState } from "@/hooks/useDashboard";
 import { Badge, Button, Skeleton, SkeletonCard } from "@/components/atoms";
 import { DASHBOARD_COPY } from "@/data/mockData";
-import { Mail, Search, ShieldCheck, Upload } from "lucide-react";
+import { Languages, Mail, Search, ShieldCheck } from "lucide-react";
 
 interface DashboardViewProps {
   readonly className?: string;
@@ -52,7 +52,7 @@ export function DashboardView({ className = "", forcedState }: Readonly<Dashboar
         <div className={styles.emptyState}>
           <h2 className={styles.sectionTitle}>{DASHBOARD_COPY.emptyTitle}</h2>
           <p className={styles.emptyText}>{DASHBOARD_COPY.emptyDescription}</p>
-          <a href="/upload" className={styles.emptyAction}>
+          <a href="/translation?start=upload" className={styles.emptyAction}>
             {DASHBOARD_COPY.emptyAction}
           </a>
         </div>
@@ -75,9 +75,9 @@ export function DashboardView({ className = "", forcedState }: Readonly<Dashboar
           <section className={styles.quickSection}>
             <h2 className={styles.sectionTitle}>Quick actions</h2>
             <div className={styles.quickGrid}>
-              <a href="/upload" className={styles.quickAction}>
-                <Upload aria-hidden="true" />
-                Upload document
+              <a href="/translation?start=upload" className={styles.quickAction}>
+                <Languages aria-hidden="true" />
+                Translate document
               </a>
               <a href="/search" className={styles.quickAction}>
                 <Search aria-hidden="true" />

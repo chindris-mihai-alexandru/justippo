@@ -1,0 +1,62 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+import { useTranslationWorkflow } from "./useTranslationWorkflow";
+
+const DOCUMENT_SESSION = {
+  filename: "permit.pdf",
+  sourcePages: [{ page: 1, text: "Extracted text" }],
+  documentId: "doc-1",
+  sourceLang: "en",
+  targetLang: "de",
+};
+
+describe("useTranslationWorkflow", () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    window.history.replaceState(null, "", "/translation");
+  });
+
+  it("starts with upload when no processed document exists", async () => {
+    const { result } = renderHook(() => useTranslationWorkflow());
+
+    await waitFor(() => expect(result.current.stage).toBe("upload"));
+  });
+
+  it("opens translation when a processed document exists", async () => {
+    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
+    const { result } = renderHook(() => useTranslationWorkflow());
+
+    await waitFor(() => expect(result.current.stage).toBe("translate"));
+  });
+
+  it("forces a fresh upload flow for a legacy upload entry", async () => {
+    window.history.replaceState(null, "", "/translation?start=upload");
+    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
+    const { result } = renderHook(() => useTranslationWorkflow());
+
+    await waitFor(() => expect(result.current.stage).toBe("upload"));
+  });
+
+  it("preserves the contextual comparison intent", async () => {
+    window.history.replaceState(null, "", "/translation?view=compare");
+    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
+    const { result } = renderHook(() => useTranslationWorkflow());
+
+    await waitFor(() => expect(result.current.stage).toBe("translate"));
+    expect(result.current.resultMode).toBe("compare");
+  });
+
+  it("persists the selected language before continuing", async () => {
+    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
+    const { result } = renderHook(() => useTranslationWorkflow());
+    await waitFor(() => expect(result.current.stage).toBe("translate"));
+
+    act(() => result.current.onContinue("fr"));
+
+    const stored = JSON.parse(
+      sessionStorage.getItem("evidence-eu-document-data") ?? "{}"
+    ) as typeof DOCUMENT_SESSION;
+    expect(stored.targetLang).toBe("fr");
+    expect(result.current.stage).toBe("translate");
+  });
+});

@@ -14,12 +14,13 @@ export class UploadPage {
   readonly successHeading: Locator;
   readonly pagesTable: Locator;
   readonly uploadAnotherBtn: Locator;
+  readonly continueBtn: Locator;
 
   constructor(page: Page) {
     this.page = page;
     this.dropZone = page.getByTestId("upload-dropzone");
     this.fileInput = page.locator('input[type="file"]');
-    this.langSelect = page.getByTestId("upload-lang-select");
+    this.langSelect = page.getByTestId("translation-lang-select");
     this.submitBtn = page.locator('button:has-text("Upload for analysis")');
     this.cancelBtn = page.locator('button:has-text("Cancel")');
     this.errorText = page.getByTestId("upload-error");
@@ -28,10 +29,11 @@ export class UploadPage {
     this.successHeading = page.locator("text=Document processed");
     this.pagesTable = page.locator("table");
     this.uploadAnotherBtn = page.locator('button:has-text("Upload Another")');
+    this.continueBtn = page.getByRole("button", { name: "Continue to translation" });
   }
 
   async goto(): Promise<void> {
-    await this.page.goto("/upload");
+    await this.page.goto("/translation?start=upload");
   }
 
   async uploadFile(fileName: string): Promise<void> {

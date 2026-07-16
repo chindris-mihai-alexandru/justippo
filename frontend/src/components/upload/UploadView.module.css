@@ -177,7 +177,16 @@
 
 .actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--stitch-spacing-md);
+}
+
+.translationSetup {
+  margin-bottom: var(--stitch-spacing-lg);
+  padding: var(--stitch-spacing-md);
+  border: 1px solid var(--stitch-outline-variant);
+  border-radius: var(--stitch-radius-xl);
+  background-color: var(--stitch-surface-container-lowest);
 }
 
 .dropzone {

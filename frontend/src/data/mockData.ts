@@ -481,8 +481,8 @@ export const DASHBOARD_COPY = {
   privacyDescription:
     "Documents and search queries are processed ephemerally and are not retained as workspace history.",
   emptyTitle: "Your workspace is ready",
-  emptyDescription: "Upload a document to begin a new private processing session.",
-  emptyAction: "Upload your first document",
+  emptyDescription: "Translate a document to begin a new private processing session.",
+  emptyAction: "Translate your first document",
 } as const;
 
 export const DASHBOARD_ERROR_COPY = {

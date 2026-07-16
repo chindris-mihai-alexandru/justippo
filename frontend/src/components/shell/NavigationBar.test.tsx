@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, it, expect } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, it, expect } from "vitest";
 import { NavigationBar } from "./NavigationBar";
 import { AuthProvider } from "@/context/AuthContext";
 
@@ -12,6 +12,10 @@ function renderWithAuth() {
 }
 
 describe("NavigationBar", () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
   it("renders brand link", () => {
     renderWithAuth();
     expect(screen.getByLabelText("EvidenceEU home")).toBeDefined();
@@ -24,6 +28,25 @@ describe("NavigationBar", () => {
 
   it("renders main navigation", () => {
     renderWithAuth();
-    expect(screen.getByLabelText("Main navigation")).toBeDefined();
+    const navigation = screen.getByLabelText("Main navigation");
+    expect(within(navigation).getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Search",
+      "Chat",
+      "Translate",
+    ]);
+  });
+
+  it("renders authenticated navigation and settings as an account utility", async () => {
+    localStorage.setItem("evidenceeu_auth", "true");
+    renderWithAuth();
+
+    const navigation = screen.getByLabelText("Main navigation");
+    expect(
+      (await within(navigation).findAllByRole("link")).map((link) => link.textContent)
+    ).toEqual(["Search", "Chat", "Translate", "Dashboard", "Exchange"]);
+    expect(await screen.findByRole("link", { name: "Account settings" })).toHaveAttribute(
+      "href",
+      "/settings"
+    );
   });
 });

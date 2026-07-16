@@ -20,9 +20,9 @@ describe("DashboardView", () => {
   it("shows privacy guidance and real workspace actions in success state", () => {
     render(<DashboardView forcedState="success" />);
     expect(screen.getByText("Private by design")).toBeDefined();
-    expect(screen.getByRole("link", { name: "Upload document" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Translate document" })).toHaveAttribute(
       "href",
-      "/upload"
+      "/translation?start=upload"
     );
     expect(screen.getByText("System Status")).toBeDefined();
   });
@@ -39,7 +39,7 @@ describe("DashboardView", () => {
 
   it("renders empty state with upload CTA", () => {
     render(<DashboardView forcedState="empty" />);
-    expect(screen.getByText("Upload your first document")).toBeDefined();
+    expect(screen.getByText("Translate your first document")).toBeDefined();
   });
 
   it("renders error state without backend jargon", () => {

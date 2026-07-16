@@ -1,12 +1,5 @@
-"use client";
-
-import { RequireAuth } from "@/components/shell";
-import { CompareView } from "@/components/compare";
+import { LegacyWorkflowRedirect } from "@/components/translation";
 
 export default function ComparePage() {
-  return (
-    <RequireAuth>
-      <CompareView />
-    </RequireAuth>
-  );
+  return <LegacyWorkflowRedirect destination="/translation?view=compare" />;
 }

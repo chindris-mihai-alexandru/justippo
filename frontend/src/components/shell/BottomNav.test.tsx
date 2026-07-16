@@ -10,8 +10,11 @@ describe("BottomNav", () => {
 
   it("renders nav items", () => {
     render(<BottomNav />);
-    expect(screen.getByText("Home")).toBeDefined();
     expect(screen.getByText("Search")).toBeDefined();
-    expect(screen.getByText("Upload")).toBeDefined();
+    expect(screen.getByText("Chat")).toBeDefined();
+    expect(screen.getByText("Translate")).toBeDefined();
+    expect(screen.getByText("Dashboard")).toBeDefined();
+    expect(screen.getByText("Exchange")).toBeDefined();
+    expect(screen.queryByText("Upload")).toBeNull();
   });
 });

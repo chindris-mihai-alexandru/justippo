@@ -1,5 +1,4 @@
-import { CompareView } from "@/components/compare";
-import { RequireAuth } from "@/components/shell";
+import { LegacyWorkflowRedirect } from "@/components/translation";
 import { COMPARE_ROUTE_IDS } from "@/data/routeParams";
 
 export function generateStaticParams() {
@@ -7,9 +6,5 @@ export function generateStaticParams() {
 }
 
 export default function CompareDocumentPage() {
-  return (
-    <RequireAuth>
-      <CompareView />
-    </RequireAuth>
-  );
+  return <LegacyWorkflowRedirect destination="/translation?view=compare" />;
 }

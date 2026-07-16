@@ -115,6 +115,25 @@
   gap: var(--stitch-spacing-sm);
 }
 
+.accountLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--stitch-spacing-xs);
+  color: var(--stitch-on-surface);
+  text-decoration: none;
+  border-radius: var(--stitch-radius-xl);
+}
+
+.accountLink:hover {
+  background-color: var(--stitch-surface-container-low);
+}
+
+.accountLink:focus-visible {
+  outline: 3px solid var(--stitch-focus);
+  outline-offset: 2px;
+}
+
 .signInButton {
   display: inline-flex;
   align-items: center;

@@ -17,7 +17,7 @@ test.describe("BrowserStack cross-browser smoke", () => {
   test("enforces the upload authentication guard", async ({ page }) => {
     await page.goto("/upload");
 
-    await expect(page).toHaveURL(/\/login\?redirect=%2Fupload/, { timeout: 10_000 });
+    await expect(page).toHaveURL(/\/login\?redirect=%2Ftranslation/, { timeout: 10_000 });
     await expect(page.getByRole("heading", { name: "Welcome back" })).toBeVisible();
   });
 

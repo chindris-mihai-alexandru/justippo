@@ -57,7 +57,7 @@ export function useUpload(): UploadHookState {
   }, []);
 
   const runFallbackUpload = useCallback(
-    (file: File) => {
+    (file: File, targetLang: string) => {
       if (!fallbackUpload) return;
 
       clearUploadTimer();
@@ -69,7 +69,7 @@ export function useUpload(): UploadHookState {
         if (!mountedRef.current) return;
         setDemoResult(fallbackUpload);
         setDemoStatus("success");
-        saveUploadSession(file, fallbackUpload);
+        saveUploadSession(file, fallbackUpload, targetLang);
         uploadTimerRef.current = null;
       }, DEMO_UPLOAD_DELAY_MS);
     },
@@ -77,14 +77,14 @@ export function useUpload(): UploadHookState {
   );
 
   const upload = useCallback(
-    (file: File, _targetLang: string) => {
+    (file: File, targetLang: string) => {
       if (useFallback) {
         setActiveMode("fallback");
-        runFallbackUpload(file);
+        runFallbackUpload(file, targetLang);
         return;
       }
       setActiveMode("live");
-      live.upload(file, _targetLang);
+      live.upload(file, targetLang);
     },
     [useFallback, runFallbackUpload, live]
   );

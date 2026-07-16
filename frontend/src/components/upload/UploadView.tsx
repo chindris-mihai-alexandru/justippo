@@ -8,6 +8,8 @@ import { formatConfidencePercent, getConfidenceBadgeVariant } from "@/lib/upload
 interface UploadViewProps {
   readonly className?: string;
   readonly forcedState?: UploadViewState;
+  readonly context?: "standalone" | "translation";
+  readonly onContinue?: (targetLang: string) => void;
 }
 
 function formatUploadedAt(iso: string): string {
@@ -18,13 +20,20 @@ function formatUploadedAt(iso: string): string {
   });
 }
 
-export function UploadView({ className = "", forcedState }: Readonly<UploadViewProps>) {
-  const upload = useUploadView({ forcedState });
+export function UploadView({
+  className = "",
+  forcedState,
+  context = "standalone",
+  onContinue,
+}: Readonly<UploadViewProps>) {
+  const upload = useUploadView({ forcedState, onContinue });
+  const isTranslationFlow = context === "translation";
+  const pageTitle = isTranslationFlow ? "Translate document" : "Upload documents";
 
   if (upload.viewState === "loading") {
     return (
       <div className={`${styles.container} ${className}`}>
-        <h1 className={styles.pageTitle}>Upload documents</h1>
+        <h1 className={styles.pageTitle}>{pageTitle}</h1>
         <div className={styles.centerState} role="status" aria-label="Uploading document">
           <div className={styles.successHeader}>
             <Skeleton height="1.5rem" width="200px" />
@@ -49,7 +58,7 @@ export function UploadView({ className = "", forcedState }: Readonly<UploadViewP
   if (upload.viewState === "error") {
     return (
       <div className={`${styles.container} ${className}`}>
-        <h1 className={styles.pageTitle}>Upload documents</h1>
+        <h1 className={styles.pageTitle}>{pageTitle}</h1>
         <div className={styles.centerState} role="alert">
           <p className={styles.errorText} data-testid="upload-error">
             {upload.error}
@@ -65,7 +74,7 @@ export function UploadView({ className = "", forcedState }: Readonly<UploadViewP
   if (upload.viewState === "success" && upload.result) {
     return (
       <div className={`${styles.container} ${className}`}>
-        <h1 className={styles.pageTitle}>Upload documents</h1>
+        <h1 className={styles.pageTitle}>{pageTitle}</h1>
         <div className={styles.successHeader}>
           <h2 className={styles.heading}>Document processed</h2>
           <Badge
@@ -104,8 +113,31 @@ export function UploadView({ className = "", forcedState }: Readonly<UploadViewP
             ))}
           </tbody>
         </table>
+        {isTranslationFlow && (
+          <div className={styles.translationSetup}>
+            <label className={styles.langLabel} htmlFor="translation-target-lang">
+              Translate into
+              <select
+                id="translation-target-lang"
+                className={styles.langSelect}
+                data-testid="translation-lang-select"
+                value={upload.targetLang}
+                onChange={(event) => upload.setTargetLang(event.target.value)}
+              >
+                <option value="en">English</option>
+                <option value="de">German</option>
+                <option value="fr">French</option>
+              </select>
+            </label>
+          </div>
+        )}
         <div className={styles.actions}>
-          <Button variant="primary" onClick={upload.onReset}>
+          {isTranslationFlow && (
+            <Button variant="primary" onClick={upload.onContinueToTranslation}>
+              Continue to translation
+            </Button>
+          )}
+          <Button variant={isTranslationFlow ? "ghost" : "primary"} onClick={upload.onReset}>
             Upload another
           </Button>
         </div>
@@ -115,7 +147,7 @@ export function UploadView({ className = "", forcedState }: Readonly<UploadViewP
 
   return (
     <div className={`${styles.container} ${className}`}>
-      <h1 className={styles.pageTitle}>Upload documents</h1>
+      <h1 className={styles.pageTitle}>{pageTitle}</h1>
       <p className={styles.intro}>
         Upload PDF, DOCX, or scanned images for OCR extraction and translation.
       </p>
@@ -152,7 +184,7 @@ export function UploadView({ className = "", forcedState }: Readonly<UploadViewP
           </p>
         )}
 
-        {upload.file && !upload.fileError && (
+        {upload.file && !upload.fileError && !isTranslationFlow && (
           <div className={styles.fileActions}>
             <label className={styles.langLabel} htmlFor="upload-target-lang">
               Target language
@@ -200,31 +232,33 @@ export function UploadView({ className = "", forcedState }: Readonly<UploadViewP
         )}
       </form>
 
-      <section className={styles.historySection} aria-labelledby="upload-history-heading">
-        <h2 id="upload-history-heading" className={styles.historyTitle}>
-          Recent uploads
-        </h2>
-        {upload.history.length === 0 ? (
-          <p className={styles.historyEmpty}>No uploads yet.</p>
-        ) : (
-          <ul className={styles.historyList}>
-            {upload.history.map((item) => (
-              <li key={item.id} className={styles.historyItem} data-testid="upload-history-item">
-                <div className={styles.historyMain}>
-                  <span className={styles.historyFilename}>{item.filename}</span>
-                  <span className={styles.historyMeta}>
-                    {item.pageCount} pages · {item.targetLang.toUpperCase()} ·{" "}
-                    {formatUploadedAt(item.uploadedAt)}
-                  </span>
-                </div>
-                <Badge variant={getConfidenceBadgeVariant(item.avgConfidence)}>
-                  {formatConfidencePercent(item.avgConfidence)}
-                </Badge>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {!isTranslationFlow && (
+        <section className={styles.historySection} aria-labelledby="upload-history-heading">
+          <h2 id="upload-history-heading" className={styles.historyTitle}>
+            Recent uploads
+          </h2>
+          {upload.history.length === 0 ? (
+            <p className={styles.historyEmpty}>No uploads yet.</p>
+          ) : (
+            <ul className={styles.historyList}>
+              {upload.history.map((item) => (
+                <li key={item.id} className={styles.historyItem} data-testid="upload-history-item">
+                  <div className={styles.historyMain}>
+                    <span className={styles.historyFilename}>{item.filename}</span>
+                    <span className={styles.historyMeta}>
+                      {item.pageCount} pages · {item.targetLang.toUpperCase()} ·{" "}
+                      {formatUploadedAt(item.uploadedAt)}
+                    </span>
+                  </div>
+                  <Badge variant={getConfidenceBadgeVariant(item.avgConfidence)}>
+                    {formatConfidencePercent(item.avgConfidence)}
+                  </Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 }

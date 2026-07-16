@@ -13,6 +13,11 @@ import {
 import type { TranslateResponse } from "@/lib/api-generated";
 import { isTranslationTruncated } from "@/lib/translation-truncation";
 import { TARGET_LANGUAGE_OPTIONS } from "@/lib/language-codes";
+import {
+  readUploadSession,
+  updateUploadSessionTargetLanguage,
+  type UploadSessionData,
+} from "@/lib/upload-session";
 
 interface SourcePage {
   page: number;
@@ -25,37 +30,23 @@ export interface SourceSection {
   readonly text: string;
 }
 
-interface DocumentData {
-  filename: string;
-  sourcePages: SourcePage[];
-  documentId: string;
-  sourceLang: string;
-}
-
-const EMPTY_DOCUMENT: DocumentData = {
+const EMPTY_DOCUMENT: UploadSessionData = {
   filename: "Document",
   sourcePages: [],
   documentId: "",
   sourceLang: "en",
+  targetLang: "de",
 };
 const EMPTY_SOURCE_PAGES: readonly SourcePage[] = [];
 
 const FORCED_ERROR_MESSAGE = TRANSLATION_ERROR_COPY.unavailable;
 
-function readDocumentData(): DocumentData {
-  if (typeof window === "undefined") return EMPTY_DOCUMENT;
-  try {
-    const raw = sessionStorage.getItem("evidence-eu-document-data");
-    return raw ? { ...EMPTY_DOCUMENT, ...JSON.parse(raw) } : EMPTY_DOCUMENT;
-  } catch {
-    return EMPTY_DOCUMENT;
-  }
-}
-
 export type DocumentViewerState = "loading" | "success" | "error" | "empty";
+export type TranslationResultMode = "translation" | "compare";
 
 interface UseTranslationViewOptions {
   readonly forcedState?: DocumentViewerState;
+  readonly initialResultMode?: TranslationResultMode;
 }
 
 interface TranslationViewState {
@@ -69,8 +60,11 @@ interface TranslationViewState {
   readonly sourceSections: readonly SourceSection[];
   readonly sourceLang: string;
   readonly targetLang: string;
+  readonly resultMode: TranslationResultMode;
   readonly languageOptions: typeof TARGET_LANGUAGE_OPTIONS;
   readonly handleLanguageChange: (e: ChangeEvent<HTMLSelectElement>) => void;
+  readonly onShowTranslation: () => void;
+  readonly onShowComparison: () => void;
   readonly onUploadClick: () => void;
 }
 
@@ -81,12 +75,14 @@ interface TranslationViewState {
  */
 export function useTranslationView({
   forcedState,
+  initialResultMode = "translation",
 }: Readonly<UseTranslationViewOptions> = {}): TranslationViewState {
   const { status, result, error, isTruncated, reset, translate } = useTranslate();
   const isClient = useIsClient();
   const router = useRouter();
   const [targetLang, setTargetLang] = useState("de");
-  const [documentData, setDocumentData] = useState<DocumentData>(EMPTY_DOCUMENT);
+  const [resultMode, setResultMode] = useState<TranslationResultMode>(initialResultMode);
+  const [documentData, setDocumentData] = useState<UploadSessionData>(EMPTY_DOCUMENT);
 
   const liveFilename = documentData.filename || "Document";
   const liveSourcePages = documentData.sourcePages || EMPTY_SOURCE_PAGES;
@@ -111,7 +107,9 @@ export function useTranslationView({
 
   useEffect(() => {
     if (isClient && !forcedState) {
-      setDocumentData(readDocumentData());
+      const session = readUploadSession();
+      setDocumentData(session);
+      setTargetLang(session.targetLang);
     }
   }, [forcedState, isClient]);
 
@@ -137,6 +135,7 @@ export function useTranslationView({
     (e: ChangeEvent<HTMLSelectElement>) => {
       const newLang = e.target.value;
       setTargetLang(newLang);
+      updateUploadSessionTargetLanguage(newLang);
       if (!forcedState && documentId && liveSourcePages.length > 0) {
         translate(documentId, liveSourceLang, newLang, liveSourcePages);
       }
@@ -145,8 +144,11 @@ export function useTranslationView({
   );
 
   const onUploadClick = useCallback(() => {
-    router.push("/upload");
+    router.push("/translation?start=upload");
   }, [router]);
+
+  const onShowTranslation = useCallback(() => setResultMode("translation"), []);
+  const onShowComparison = useCallback(() => setResultMode("compare"), []);
 
   const liveViewState: DocumentViewerState = status === "empty" ? "empty" : status;
   const viewState = forcedState ?? liveViewState;
@@ -177,8 +179,11 @@ export function useTranslationView({
     sourceSections: liveSourceSections,
     sourceLang,
     targetLang: resolvedTargetLang,
+    resultMode,
     languageOptions: TARGET_LANGUAGE_OPTIONS,
     handleLanguageChange,
+    onShowTranslation,
+    onShowComparison,
     onUploadClick,
   };
 }
