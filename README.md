@@ -37,6 +37,7 @@
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-edge-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
 [![BAML](https://img.shields.io/badge/BAML-type--safe%20LLM-6E3FF3)](https://boundaryml.com)
 [![Modal](https://img.shields.io/badge/Modal-self--hosted%20Hindsight-1705FF?logo=modal&logoColor=white)](https://modal.com)
+[![Azure Doc Intelligence](https://img.shields.io/badge/Azure%20Doc%20Intelligence-PDF%20layout%20analysis-0078D4?logo=microsoftazure&logoColor=white)](https://azure.microsoft.com/en-us/products/ai-services/document-intelligence)
 
 **Observability**
 
