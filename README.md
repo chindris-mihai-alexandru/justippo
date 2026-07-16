@@ -93,7 +93,7 @@ Per the Quantic MSSE Capstone Handbook:
 
 ## Problem Statement
 
-Europe has 40 million+ cross-border migrants, workers, and legal professionals who handle foreign-language bureaucratic, legal, and administrative documents every day. Existing tools either translate text without preserving layout ([DeepL](https://www.deepl.com) breaks your tables), serve narrow verticals in English only ([Harvey](https://harvey.ai), [Legora](https://legora.com), [MikeOSS](https://mikeoss.com)), or require self-hosting enterprise infrastructure. No platform combines multilingual search, layout-preserving translation, and secure cross-border document exchange for the general cross-border document user, fully hosted on Cloudflare's EU edge with GDPR compliance built in.
+Europe has tens of millions of cross-border migrants, workers, and legal professionals who handle foreign-language bureaucratic, legal, and administrative documents every day. Existing tools either translate text without preserving layout ([DeepL](https://www.deepl.com) breaks your tables), serve narrow verticals in English only ([Harvey](https://harvey.ai), [Legora](https://legora.com), [MikeOSS](https://mikeoss.com)), or require self-hosting enterprise infrastructure. No platform combines multilingual search, layout-preserving translation, and secure cross-border document exchange for the general cross-border document user, fully hosted on Cloudflare's EU edge with GDPR compliance built in.
 
 ---
 
@@ -104,7 +104,7 @@ EvidenceEU delivers three capabilities in one platform:
 | Pillar | What It Does |
 |--------|-------------|
 | **Search & Intelligence** | RAG-powered search across EU public documents in any EU language — query in German, get answers from French regulations, with source citations |
-| **Translation & Formatting** | Upload a PDF bureaucratic or legal document and receive a translated version with tables, columns, signatures, and layout fully preserved (m2m100-1.2b via Cloudflare Workers AI, EN/DE/FR) |
+| **Translation & Formatting** | Upload a PDF bureaucratic or legal document and receive a translated version with tables, columns, signatures, and layout fully preserved — text blocks translated via m2m100-1.2b (Cloudflare Workers AI, EN/DE/FR), layout composition via BabelDOC sidecar |
 | **Cross-Border Exchange** | Securely share and receive translated documents across borders via [Matrix protocol](https://matrix.org) (E2EE, federated, GDPR-native) |
 
 ---
@@ -125,6 +125,8 @@ Translation and RAG queries are routed through [Not Diamond](https://www.notdiam
 | Mistral Large | Frontier translation | 0.811 | France 🇫🇷 |
 | Apertus 8B | Sovereign RAG + translation | 0.611 | Switzerland 🇨🇭 |
 | m2m100-1.2b | Cheap text translation | 0.542 | Open-source |
+
+**Status:** Feature-flagged (`NOT_DIAMOND_ENABLED=false` by default). When disabled, the router is a transparent no-op.
 
 **GDPR guarantee:** only metadata signals (language pair, document type, complexity score) are sent to Not Diamond — never document content. See [ADR-015](docs/adr/ADR-015-translation-model-replacement-strategy.md) for the post-capstone model replacement strategy.
 
