@@ -172,6 +172,21 @@ Related endpoints:
 - `GET /api/v1/translate/status/{job_id}` returns the same response shape.
 - `GET /api/v1/translate/languages` returns supported source-target pairs.
 
+### `POST /api/v1/translate/pdf-reference`
+
+Accepts an unprotected PDF as multipart form data with `source_language`, `target_language`, and
+the preceding upload response's `expected_page_count`.
+Supported languages are `en`, `de`, and `fr`, and the pair must differ. The request runs the
+required Azure structure analysis and BabelDOC layout-preserving translation stages, then returns
+the translated PDF inline as base64 together with classification and a citation-grounded document
+explanation.
+
+The response explicitly identifies the artifact as an ephemeral reference copy, confirms the
+browser-held original remains unchanged, and states that form filling is unsupported. The endpoint
+is implemented but returns a typed `503 SERVICE_UNAVAILABLE` until both provider integrations are
+enabled and configured. Full fields and error codes are documented in
+`docs/translation/pdf-reference-translation-api-contract.md`.
+
 ## Search
 
 ### `GET /api/v1/search/`

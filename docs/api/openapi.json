@@ -455,6 +455,48 @@
         }
       }
     },
+    "/api/v1/translate/pdf-reference": {
+      "post": {
+        "tags": [
+          "translate"
+        ],
+        "summary": "Translate Pdf Reference Document",
+        "description": "Translate and explain a PDF without retaining or modifying the original.",
+        "operationId": "translate_pdf_reference_document_api_v1_translate_pdf_reference_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_translate_pdf_reference_document_api_v1_translate_pdf_reference_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PDFReferenceTranslationResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/translate/": {
       "post": {
         "tags": [
@@ -1174,6 +1216,41 @@
         ],
         "title": "Body_send_document_api_v1_exchange_send_post"
       },
+      "Body_translate_pdf_reference_document_api_v1_translate_pdf_reference_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "PDF to translate as a reference copy"
+          },
+          "source_language": {
+            "type": "string",
+            "title": "Source Language",
+            "description": "Source language: en | de | fr"
+          },
+          "target_language": {
+            "type": "string",
+            "title": "Target Language",
+            "description": "Target language: en | de | fr"
+          },
+          "expected_page_count": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Expected Page Count",
+            "description": "Page count returned by the preceding upload analysis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file",
+          "source_language",
+          "target_language",
+          "expected_page_count"
+        ],
+        "title": "Body_translate_pdf_reference_document_api_v1_translate_pdf_reference_post"
+      },
       "Body_upload_document_api_v1_documents__post": {
         "properties": {
           "file": {
@@ -1324,6 +1401,70 @@
         "title": "DocumentClassification",
         "description": "EvidenceEU subset of propella-1 annotations used by upload/RAG metadata."
       },
+      "DocumentExplanation": {
+        "properties": {
+          "document_type": {
+            "type": "string",
+            "title": "Document Type"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "requirements": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentRequirement"
+            },
+            "type": "array",
+            "title": "Requirements"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          },
+          "legal_context_status": {
+            "type": "string",
+            "enum": [
+              "grounded",
+              "sources_only",
+              "not_found",
+              "unavailable"
+            ],
+            "title": "Legal Context Status"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/EULawCitation"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_type",
+          "language",
+          "requirements",
+          "legal_context_status",
+          "citations"
+        ],
+        "title": "DocumentExplanation",
+        "description": "Reference-only explanation; never represents legal validation or advice."
+      },
       "DocumentMetadata": {
         "properties": {
           "document_id": {
@@ -1383,6 +1524,40 @@
         ],
         "title": "DocumentMetadata"
       },
+      "DocumentRequirement": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "field",
+              "instruction"
+            ],
+            "title": "Kind"
+          },
+          "page_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Number"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "kind"
+        ],
+        "title": "DocumentRequirement",
+        "description": "One requirement stated by the uploaded document."
+      },
       "DocumentUploadResponse": {
         "properties": {
           "doc_id": {
@@ -1411,6 +1586,16 @@
           },
           "classification": {
             "$ref": "#/components/schemas/DocumentClassification"
+          },
+          "pdf_processing": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PDFProcessingProfile"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -1423,6 +1608,52 @@
           "classification"
         ],
         "title": "DocumentUploadResponse"
+      },
+      "EULawCitation": {
+        "properties": {
+          "source_number": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Source Number"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "document_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Document Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_number",
+          "title",
+          "url",
+          "excerpt",
+          "language"
+        ],
+        "title": "EULawCitation",
+        "description": "Verified official source supporting generated EU-law context."
       },
       "GlossaryExtractRequest": {
         "properties": {
@@ -1809,6 +2040,144 @@
           "authenticated"
         ],
         "title": "MatrixSessionStatus"
+      },
+      "PDFProcessingProfile": {
+        "properties": {
+          "route": {
+            "type": "string",
+            "const": "pdf_reference_translation",
+            "title": "Route",
+            "default": "pdf_reference_translation"
+          },
+          "output_mode": {
+            "type": "string",
+            "const": "reference",
+            "title": "Output Mode",
+            "default": "reference"
+          },
+          "original_unchanged": {
+            "type": "boolean",
+            "const": true,
+            "title": "Original Unchanged",
+            "default": true
+          },
+          "form_filling_supported": {
+            "type": "boolean",
+            "const": false,
+            "title": "Form Filling Supported",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "PDFProcessingProfile",
+        "description": "Describe the approved reference-only product route for a PDF."
+      },
+      "PDFReferenceTranslationResult": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "title": "Request Id"
+          },
+          "status": {
+            "type": "string",
+            "const": "done",
+            "title": "Status",
+            "default": "done"
+          },
+          "ephemeral": {
+            "type": "boolean",
+            "const": true,
+            "title": "Ephemeral",
+            "default": true
+          },
+          "output_mode": {
+            "type": "string",
+            "const": "reference",
+            "title": "Output Mode",
+            "default": "reference"
+          },
+          "original_unchanged": {
+            "type": "boolean",
+            "const": true,
+            "title": "Original Unchanged",
+            "default": true
+          },
+          "form_filling_supported": {
+            "type": "boolean",
+            "const": false,
+            "title": "Form Filling Supported",
+            "default": false
+          },
+          "source_language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "de",
+              "fr"
+            ],
+            "title": "Source Language"
+          },
+          "target_language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "de",
+              "fr"
+            ],
+            "title": "Target Language"
+          },
+          "translated_pdf_b64": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Translated Pdf B64"
+          },
+          "translated_pdf_content_type": {
+            "type": "string",
+            "const": "application/pdf",
+            "title": "Translated Pdf Content Type",
+            "default": "application/pdf"
+          },
+          "detected_source_language": {
+            "type": "string",
+            "title": "Detected Source Language"
+          },
+          "layout_preserved": {
+            "type": "boolean",
+            "title": "Layout Preserved"
+          },
+          "pages_processed": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Pages Processed"
+          },
+          "classification": {
+            "$ref": "#/components/schemas/DocumentClassification"
+          },
+          "document_explanation": {
+            "$ref": "#/components/schemas/DocumentExplanation"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request_id",
+          "source_language",
+          "target_language",
+          "translated_pdf_b64",
+          "detected_source_language",
+          "layout_preserved",
+          "pages_processed",
+          "classification",
+          "document_explanation"
+        ],
+        "title": "PDFReferenceTranslationResult",
+        "description": "Ephemeral translated reference plus document understanding metadata."
       },
       "PipelineStatus": {
         "properties": {

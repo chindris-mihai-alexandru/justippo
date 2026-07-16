@@ -18,12 +18,14 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 
 from app.db.d1_client import D1Client
+from app.models.pdf_intake import PDFProcessingProfile
 from app.services.classification_service import (
     DocumentClassification,
     classify_document,
     default_classification,
 )
 from app.services.ocr_service import OCRPage, OCRService
+from app.services.pdf_intake_service import PDFIntakeError, route_pdf_upload
 
 logger = logging.getLogger(__name__)
 
@@ -52,6 +54,7 @@ class DocumentUploadResponse(BaseModel):
     page_count: int
     pages: list[dict[str, object]]  # [{page: int, text: str, confidence: float|None}]
     classification: DocumentClassification
+    pdf_processing: PDFProcessingProfile | None = None
 
 
 class DocumentMetadata(BaseModel):
@@ -91,8 +94,15 @@ async def upload_document(
     # EPHEMERAL: read entirely into memory — no temp files, no disk I/O
     file_bytes: bytes = await file.read()
 
+    pdf_processing: PDFProcessingProfile | None = None
     try:
+        pdf_processing = route_pdf_upload(file_bytes, content_type)
         pages: list[OCRPage] = await _ocr.process(file_bytes, content_type)
+    except PDFIntakeError as exc:
+        raise HTTPException(
+            status_code=exc.status_code,
+            detail={"code": exc.code, "message": str(exc)},
+        ) from exc
     except Exception as exc:
         raise HTTPException(
             status_code=500,
@@ -135,6 +145,7 @@ async def upload_document(
         ephemeral=True,
         page_count=len(pages),
         classification=classification,
+        pdf_processing=pdf_processing,
         pages=[
             {
                 "page": p["page"],

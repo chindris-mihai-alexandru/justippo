@@ -73,6 +73,35 @@ def test_bridge_skips_missing_keys(monkeypatch) -> None:
     assert "CF_AIG_AUTHORIZATION" not in os.environ
 
 
+def test_worker_bridges_pdf_reference_provider_configuration(monkeypatch) -> None:
+    """Azure secrets and the BabelDOC URL must reach their HTTP adapters."""
+    asgi_stub = ModuleType("asgi")
+    asgi_stub.fetch = object()
+    workers_stub = ModuleType("workers")
+    workers_stub.WorkerEntrypoint = object
+    monkeypatch.setitem(sys.modules, "asgi", asgi_stub)
+    monkeypatch.setitem(sys.modules, "workers", workers_stub)
+
+    from app.worker import _bridge_env
+
+    values = {
+        "AZURE_DOCUMENT_INTELLIGENCE_ENABLED": "true",
+        "AZURE_DOCUMENT_INTELLIGENCE_TIER": "F0",
+        "AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT": "https://example.cognitiveservices.azure.com",
+        "AZURE_DOCUMENT_INTELLIGENCE_KEY": "azure-secret",
+        "BABELDOC_ENABLED": "true",
+        "BABELDOC_SIDECAR_URL": "https://babeldoc.example",
+    }
+    for key in values:
+        monkeypatch.delenv(key, raising=False)
+
+    _bridge_env(_WorkerEnv(**values))
+
+    import os
+
+    assert {key: os.environ[key] for key in values} == values
+
+
 @pytest.mark.asyncio
 async def test_on_fetch_binds_and_resets_worker_wait_until(monkeypatch) -> None:
     """Every ASGI request must expose its own Cloudflare execution context."""

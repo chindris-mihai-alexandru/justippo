@@ -74,6 +74,9 @@ import type {
   TranslateDocumentApiV1TranslatePostData,
   TranslateDocumentApiV1TranslatePostErrors,
   TranslateDocumentApiV1TranslatePostResponses,
+  TranslatePdfReferenceDocumentApiV1TranslatePdfReferencePostData,
+  TranslatePdfReferenceDocumentApiV1TranslatePdfReferencePostErrors,
+  TranslatePdfReferenceDocumentApiV1TranslatePdfReferencePostResponses,
   UploadDocumentApiV1DocumentsPostData,
   UploadDocumentApiV1DocumentsPostErrors,
   UploadDocumentApiV1DocumentsPostResponses,
@@ -338,6 +341,31 @@ export const downloadTranslatedDocumentApiV1DocumentsDocumentIdDownloadGet = <
   >({
     url: "/api/v1/documents/{document_id}/download",
     ...options,
+  });
+};
+
+/**
+ * Translate Pdf Reference Document
+ *
+ * Translate and explain a PDF without retaining or modifying the original.
+ */
+export const translatePdfReferenceDocumentApiV1TranslatePdfReferencePost = <
+  ThrowOnError extends boolean = false,
+>(
+  options: Options<TranslatePdfReferenceDocumentApiV1TranslatePdfReferencePostData, ThrowOnError>
+) => {
+  return (options.client ?? client).post<
+    TranslatePdfReferenceDocumentApiV1TranslatePdfReferencePostResponses,
+    TranslatePdfReferenceDocumentApiV1TranslatePdfReferencePostErrors,
+    ThrowOnError
+  >({
+    ...formDataBodySerializer,
+    url: "/api/v1/translate/pdf-reference",
+    ...options,
+    headers: {
+      "Content-Type": null,
+      ...options.headers,
+    },
   });
 };
 

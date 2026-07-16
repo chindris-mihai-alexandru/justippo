@@ -9,8 +9,7 @@
 import type { Page } from "@playwright/test";
 
 const SEARCH_RESULT = {
-  answer:
-    "Section 8 of the German Residence Act governs residence permit extensions.",
+  answer: "Section 8 of the German Residence Act governs residence permit extensions.",
   sources: [
     {
       title: "German Residence Act — Section 8",
@@ -35,6 +34,12 @@ const UPLOAD_RESULT = {
     quality_score: 0.85,
     confidence: 0.8,
   },
+  pdf_processing: {
+    route: "pdf_reference_translation",
+    output_mode: "reference",
+    original_unchanged: true,
+    form_filling_supported: false,
+  },
 };
 
 const TRANSLATE_RESULT = {
@@ -42,6 +47,40 @@ const TRANSLATE_RESULT = {
   status: "done",
   translated_pages: [{ page: 1, text: "Übersetzter Textinhalt." }],
   download_url: null,
+};
+
+const PDF_REFERENCE_TRANSLATE_RESULT = {
+  request_id: "request-reference-550e8400",
+  status: "done",
+  ephemeral: true,
+  output_mode: "reference",
+  original_unchanged: true,
+  form_filling_supported: false,
+  source_language: "en",
+  target_language: "de",
+  translated_pdf_b64: "JVBERi0xLjcKJSVFT0Y=",
+  translated_pdf_content_type: "application/pdf",
+  detected_source_language: "en",
+  layout_preserved: true,
+  pages_processed: 1,
+  classification: {
+    document_type: "legal_document",
+    language_code: "en",
+    quality_score: 0.85,
+    geographic_relevance: ["European"],
+    safety_flags: [],
+    confidence: 0.8,
+  },
+  document_explanation: {
+    document_type: "legal_document",
+    language: "de",
+    requirements: [],
+    explanation: "Dieses Dokument enthält rechtliche Informationen.",
+    legal_context_status: "not_found",
+    citations: [],
+    warnings: ["NO_VERIFIED_EU_LAW_SOURCE"],
+  },
+  warnings: ["REFERENCE_COPY_ONLY"],
 };
 
 const SEARCH_SSE_RESULT = {
@@ -101,10 +140,14 @@ export async function mockUploadSuccess(page: Page): Promise<void> {
     // mock responds so fast (<50ms) that React batches the state transition
     // and the "translating" element never appears.
     await new Promise((r) => setTimeout(r, 2_000));
+    const requestPath = new URL(route.request().url()).pathname;
+    const responseBody = requestPath.endsWith("/api/v1/translate/pdf-reference")
+      ? PDF_REFERENCE_TRANSLATE_RESULT
+      : TRANSLATE_RESULT;
     return route.fulfill({
       status: 200,
       contentType: "application/json",
-      body: JSON.stringify(TRANSLATE_RESULT),
+      body: JSON.stringify(responseBody),
     });
   });
 }

@@ -1,6 +1,6 @@
 # BabelDOC Sidecar
 
-Isolated HTTP wrapper for the post-capstone/community BabelDOC runtime.
+Isolated HTTP wrapper for the BabelDOC reference-PDF translation runtime.
 
 The Cloudflare Python Worker backend must never import BabelDOC directly. This
 sidecar owns the AGPL dependency and exposes the ADR-012 HTTP contract over
@@ -36,8 +36,21 @@ docker compose --profile babeldoc build babeldoc
 docker run --rm evidence-eu-babeldoc python -m unittest discover -s tests -v
 ```
 
-Step 1 status: `/translate` validates the request shape and returns an ADR-012
-error envelope until Step 2 wires real BabelDOC execution.
+`/translate` validates the request, creates a request-local workspace, invokes
+the pinned BabelDOC CLI, returns the translated reference PDF, and deletes the
+workspace on success or failure.
+
+The runtime requires three server-side variables:
+
+```text
+BABELDOC_OPENAI_BASE_URL=<Cloudflare AI Gateway /compat endpoint>
+BABELDOC_OPENAI_API_KEY=<gateway token>
+BABELDOC_OPENAI_MODEL=<OpenAI-compatible model identifier>
+```
+
+The API key is written to a mode `0600` request-local BabelDOC config rather
+than exposed in the subprocess argument list. The config is removed with the
+request workspace.
 
 ## Glossary Contract
 
@@ -49,9 +62,8 @@ term_en,term_de,term_fr
 residence permit,Aufenthaltserlaubnis,titre de séjour
 ```
 
-The stub validates the CSV shape now. The future execution path will write the
-decoded CSV to the request temp directory and pass it to BabelDOC as a glossary
-file.
+The sidecar writes the decoded CSV to the request workspace and passes it to
+BabelDOC as a glossary file.
 
 ## Error Contract
 
@@ -77,4 +89,3 @@ Retryability is derived from the error code:
 | `INVALID_INPUT` | 400 | false |
 | `SERVICE_UNAVAILABLE` | 503 | true |
 | `UNSUPPORTED_LANGUAGE` | 422 | false |
-| `NOT_IMPLEMENTED` | 501 | false |

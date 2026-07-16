@@ -317,9 +317,10 @@ class TestBabelDocNotImportedInServices:
     """
 
     def test_babeldoc_not_imported_in_services(self) -> None:
-        """Verify babeldoc is never imported in app/services/ or app/api/."""
+        """Reject direct BabelDOC imports while allowing the HTTP adapter."""
         services_dir = Path(__file__).resolve().parents[2] / "app" / "services"
         api_dir = Path(__file__).resolve().parents[2] / "app" / "api"
+        allowed_adapter = "app.integrations.babeldoc_adapter"
 
         violations: list[str] = []
         for directory in [services_dir, api_dir]:
@@ -331,11 +332,11 @@ class TestBabelDocNotImportedInServices:
                 for node in ast.walk(tree):
                     if isinstance(node, ast.Import):
                         for alias in node.names:
-                            if "babeldoc" in alias.name.lower():
+                            if "babeldoc" in alias.name.lower() and alias.name != allowed_adapter:
                                 violations.append(f"{py_file.name}: import {alias.name}")
                     elif isinstance(node, ast.ImportFrom):
                         module = node.module or ""
-                        if "babeldoc" in module.lower():
+                        if "babeldoc" in module.lower() and module != allowed_adapter:
                             violations.append(f"{py_file.name}: from {module} import ...")
 
         assert not violations, (

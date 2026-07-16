@@ -74,7 +74,7 @@ describe("UploadView", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Continue to translation" }));
 
-    expect(onContinue).toHaveBeenCalledWith("fr");
+    expect(onContinue).toHaveBeenCalledWith("fr", null);
   });
 
   it("renders loading state with skeleton", () => {

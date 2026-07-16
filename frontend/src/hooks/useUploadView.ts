@@ -16,6 +16,7 @@ import {
   type UploadHistoryItem,
 } from "@/data/mockData";
 import type { UploadResponse } from "@/lib/api-generated";
+import { TARGET_LANGUAGE_OPTIONS } from "@/lib/language-codes";
 import {
   averageConfidence,
   formatConfidencePercent,
@@ -27,7 +28,7 @@ export type UploadViewState = "loading" | "success" | "error" | "empty";
 
 interface UseUploadViewOptions {
   readonly forcedState?: UploadViewState;
-  readonly onContinue?: (targetLang: string) => void;
+  readonly onContinue?: (targetLang: string, file: File | null) => void;
 }
 
 interface UploadPageRow {
@@ -50,6 +51,7 @@ interface UseUploadViewResult {
   readonly gdprConsentLabel: string;
   readonly consentError: string | null;
   readonly targetLang: string;
+  readonly targetLanguageOptions: ReadonlyArray<Readonly<{ code: string; label: string }>>;
   readonly canSubmit: boolean;
   readonly previewLimit: number;
   readonly previewNotice: string | null;
@@ -195,8 +197,8 @@ export function useUploadView({
   }, [drag]);
 
   const onContinueToTranslation = useCallback(() => {
-    onContinue?.(targetLang);
-  }, [onContinue, targetLang]);
+    onContinue?.(targetLang, drag.file);
+  }, [drag.file, onContinue, targetLang]);
 
   useEffect(() => {
     if (forcedState) {
@@ -250,6 +252,17 @@ export function useUploadView({
   }, [result, viewState]);
 
   const canSubmit = Boolean(drag.file && gdprConsent && !fileError);
+  const detectedSourceLanguage = result?.classification?.language_code;
+  const targetLanguageOptions = useMemo(
+    () => TARGET_LANGUAGE_OPTIONS.filter((option) => option.code !== detectedSourceLanguage),
+    [detectedSourceLanguage]
+  );
+
+  useEffect(() => {
+    if (targetLang === detectedSourceLanguage && targetLanguageOptions.length > 0) {
+      setTargetLang(targetLanguageOptions[0].code);
+    }
+  }, [detectedSourceLanguage, targetLang, targetLanguageOptions]);
 
   return {
     viewState,
@@ -263,6 +276,7 @@ export function useUploadView({
     gdprConsentLabel: UPLOAD_GDPR_CONSENT_LABEL,
     consentError,
     targetLang,
+    targetLanguageOptions,
     canSubmit,
     previewLimit: UPLOAD_PREVIEW_CHAR_LIMIT,
     previewNotice: successMetrics.previewNotice,

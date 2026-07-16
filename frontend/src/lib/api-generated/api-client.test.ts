@@ -2,12 +2,15 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const mockUpload = vi.fn();
 const mockTranslate = vi.fn();
+const mockTranslatePdfReference = vi.fn();
 const mockHealth = vi.fn();
 const mockCreateRoom = vi.fn();
 
 vi.mock("./gen/sdk.gen", () => ({
   uploadDocumentApiV1DocumentsPost: (...args: unknown[]) => mockUpload(...args),
   translateDocumentApiV1TranslatePost: (...args: unknown[]) => mockTranslate(...args),
+  translatePdfReferenceDocumentApiV1TranslatePdfReferencePost: (...args: unknown[]) =>
+    mockTranslatePdfReference(...args),
   healthCheckApiV1HealthGet: (...args: unknown[]) => mockHealth(...args),
   createRoomApiV1ExchangeRoomsPost: (...args: unknown[]) => mockCreateRoom(...args),
   getDocumentApiV1DocumentsDocumentIdGet: vi.fn(),
@@ -22,6 +25,7 @@ import {
   GDPR_HEADERS,
   uploadDocument,
   translateDocument,
+  translatePdfReference,
   checkHealth,
   createExchangeRoom,
 } from "./index";
@@ -97,6 +101,48 @@ describe("api-generated facade", () => {
 
     expect(mockTranslate).toHaveBeenCalledWith(
       expect.objectContaining({ signal: controller.signal })
+    );
+  });
+
+  it("translatePdfReference sends the original file with consent and cancellation", async () => {
+    const payload = {
+      request_id: "request-1",
+      source_language: "en",
+      target_language: "de",
+      translated_pdf_b64: "JVBERg==",
+      detected_source_language: "en",
+      layout_preserved: true,
+      pages_processed: 1,
+      classification: {},
+      document_explanation: {
+        document_type: "unknown",
+        language: "de",
+        requirements: [],
+        legal_context_status: "not_found",
+        citations: [],
+      },
+    };
+    mockTranslatePdfReference.mockResolvedValue({
+      data: payload,
+      response: { ok: true, status: 200 },
+    });
+    const file = new File(["pdf"], "form.pdf", { type: "application/pdf" });
+    const controller = new AbortController();
+
+    await expect(
+      translatePdfReference(file, "en", "de", 1, undefined, controller.signal)
+    ).resolves.toEqual(payload);
+    expect(mockTranslatePdfReference).toHaveBeenCalledWith(
+      expect.objectContaining({
+        body: {
+          file,
+          source_language: "en",
+          target_language: "de",
+          expected_page_count: 1,
+        },
+        headers: expect.objectContaining(GDPR_HEADERS),
+        signal: controller.signal,
+      })
     );
   });
 

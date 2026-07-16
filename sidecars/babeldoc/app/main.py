@@ -10,12 +10,21 @@ import base64
 import binascii
 import csv
 import io
+import logging
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field, field_validator
 from starlette.responses import JSONResponse
+
+from app.runtime import (
+    BabelDocConfigError,
+    BabelDocInvalidInputError,
+    BabelDocRuntimeError,
+    BabelDocTimeoutError,
+    run_babeldoc_translation,
+)
 
 SUPPORTED_LANGUAGES = {"en", "de", "fr"}
 ERROR_STATUS = {
@@ -24,10 +33,13 @@ ERROR_STATUS = {
     "INVALID_INPUT": 400,
     "SERVICE_UNAVAILABLE": 503,
     "UNSUPPORTED_LANGUAGE": 422,
-    "NOT_IMPLEMENTED": 501,
 }
 RETRYABLE_ERRORS = {"TIMEOUT", "SERVICE_UNAVAILABLE"}
 GLOSSARY_REQUIRED_COLUMNS = {"term_en", "term_de", "term_fr"}
+MAX_PDF_BYTES = 10 * 1024 * 1024
+PDF_HEADER_SCAN_BYTES = 1024
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="EvidenceEU BabelDOC Sidecar",
@@ -85,7 +97,7 @@ def error_response(
 
 
 def validate_base64_pdf(document_b64: str) -> bytes:
-    """Decode the PDF payload and return bytes for Step 2 execution."""
+    """Decode and minimally validate a PDF before runtime execution."""
     try:
         document = base64.b64decode(document_b64, validate=True)
     except (binascii.Error, ValueError) as exc:
@@ -93,6 +105,10 @@ def validate_base64_pdf(document_b64: str) -> bytes:
 
     if not document:
         raise ValueError("document_b64 decoded to an empty document")
+    if len(document) > MAX_PDF_BYTES:
+        raise ValueError("document exceeds the 10 MiB PDF limit")
+    if b"%PDF" not in document[:PDF_HEADER_SCAN_BYTES]:
+        raise ValueError("document_b64 must contain PDF bytes")
 
     return document
 
@@ -126,19 +142,14 @@ def validate_glossary_csv(glossary_csv_b64: str | None) -> list[dict[str, str]]:
         missing = ", ".join(missing_columns)
         raise ValueError(f"glossary CSV missing required columns: {missing}")
 
-    rows = [
-        {key: (value or "").strip() for key, value in row.items()}
-        for row in reader
-    ]
+    rows = [{key: (value or "").strip() for key, value in row.items()} for row in reader]
     rows = [row for row in rows if any(row.values())]
     if not rows:
         raise ValueError("glossary CSV must contain at least one term row")
 
     for index, row in enumerate(rows, start=1):
         empty_terms = [
-            column
-            for column in sorted(GLOSSARY_REQUIRED_COLUMNS)
-            if not row.get(column)
+            column for column in sorted(GLOSSARY_REQUIRED_COLUMNS) if not row.get(column)
         ]
         if empty_terms:
             missing = ", ".join(empty_terms)
@@ -182,11 +193,7 @@ async def health() -> HealthResponse:
 
 @app.post("/translate")
 async def translate(request: BabelDocRequest) -> JSONResponse:
-    """Validate the ADR-012 request and reserve the BabelDOC execution boundary.
-
-    Step 1 intentionally stops before calling BabelDOC. Step 2 will replace the
-    placeholder response with the real layout-preserving translation flow.
-    """
+    """Validate and execute layout-preserving reference-PDF translation."""
     if request.source_lang not in SUPPORTED_LANGUAGES:
         return error_response(
             code="UNSUPPORTED_LANGUAGE",
@@ -206,7 +213,7 @@ async def translate(request: BabelDocRequest) -> JSONResponse:
         )
 
     try:
-        validate_base64_pdf(request.document_b64)
+        document = validate_base64_pdf(request.document_b64)
     except ValueError as exc:
         return error_response(
             code="INVALID_INPUT",
@@ -214,15 +221,52 @@ async def translate(request: BabelDocRequest) -> JSONResponse:
         )
 
     try:
-        validate_glossary_csv(request.glossary_csv_b64)
+        glossary_rows = validate_glossary_csv(request.glossary_csv_b64)
     except ValueError as exc:
         return error_response(
             code="INVALID_INPUT",
             message=str(exc),
         )
 
-    return error_response(
-        code="NOT_IMPLEMENTED",
-        message="BabelDOC sidecar stub — real execution not yet wired",
-        details=None,
+    try:
+        result = await run_babeldoc_translation(
+            document=document,
+            glossary_rows=glossary_rows,
+            source_lang=request.source_lang,
+            target_lang=request.target_lang,
+            preserve_layout=request.preserve_layout,
+            timeout_seconds=request.timeout_seconds,
+            options=request.options,
+        )
+    except BabelDocInvalidInputError as exc:
+        return error_response(code=exc.error_code, message=str(exc))
+    except BabelDocTimeoutError as exc:
+        return error_response(code=exc.error_code, message=str(exc))
+    except BabelDocConfigError:
+        return error_response(
+            code="SERVICE_UNAVAILABLE",
+            message="Layout-preserving PDF translation is not configured",
+        )
+    except BabelDocRuntimeError as exc:
+        return error_response(
+            code=exc.error_code,
+            message="The PDF could not be translated",
+        )
+    except Exception:
+        logger.error("Unexpected BabelDOC runtime failure")
+        return error_response(
+            code="TRANSLATION_FAILED",
+            message="The PDF could not be translated",
+        )
+
+    return JSONResponse(
+        status_code=200,
+        content={
+            "translated_b64": result.translated_b64,
+            "detected_lang": result.detected_lang,
+            "processing_time_ms": result.processing_time_ms,
+            "layout_preserved": result.layout_preserved,
+            "pages_processed": result.pages_processed,
+            "warnings": result.warnings,
+        },
     )

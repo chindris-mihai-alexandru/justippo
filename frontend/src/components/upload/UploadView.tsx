@@ -9,7 +9,7 @@ interface UploadViewProps {
   readonly className?: string;
   readonly forcedState?: UploadViewState;
   readonly context?: "standalone" | "translation";
-  readonly onContinue?: (targetLang: string) => void;
+  readonly onContinue?: (targetLang: string, file: File | null) => void;
 }
 
 function formatUploadedAt(iso: string): string {
@@ -124,9 +124,11 @@ export function UploadView({
                 value={upload.targetLang}
                 onChange={(event) => upload.setTargetLang(event.target.value)}
               >
-                <option value="en">English</option>
-                <option value="de">German</option>
-                <option value="fr">French</option>
+                {upload.targetLanguageOptions.map((language) => (
+                  <option key={language.code} value={language.code}>
+                    {language.label}
+                  </option>
+                ))}
               </select>
             </label>
           </div>

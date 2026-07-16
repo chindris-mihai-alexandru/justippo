@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslate } from "./useTranslate";
+import { usePdfReferenceTranslation } from "./usePdfReferenceTranslation";
 import { useIsClient } from "./useIsClient";
 import {
   TRANSLATION_ERROR_COPY,
@@ -10,7 +11,7 @@ import {
   TRANSLATION_SAMPLE_RESULT,
   TRANSLATION_SAMPLE_SOURCE_PAGES,
 } from "@/data/mockData";
-import type { TranslateResponse } from "@/lib/api-generated";
+import type { PdfReferenceTranslationResponse, TranslateResponse } from "@/lib/api-generated";
 import { isTranslationTruncated } from "@/lib/translation-truncation";
 import { TARGET_LANGUAGE_OPTIONS } from "@/lib/language-codes";
 import {
@@ -34,8 +35,10 @@ const EMPTY_DOCUMENT: UploadSessionData = {
   filename: "Document",
   sourcePages: [],
   documentId: "",
+  pageCount: 0,
   sourceLang: "en",
   targetLang: "de",
+  pdfReferenceEligible: false,
 };
 const EMPTY_SOURCE_PAGES: readonly SourcePage[] = [];
 
@@ -47,11 +50,17 @@ export type TranslationResultMode = "translation" | "compare";
 interface UseTranslationViewOptions {
   readonly forcedState?: DocumentViewerState;
   readonly initialResultMode?: TranslationResultMode;
+  readonly referenceFile?: File | null;
 }
 
 interface TranslationViewState {
   readonly viewState: DocumentViewerState;
   readonly result: TranslateResponse | null;
+  readonly referenceResult: PdfReferenceTranslationResponse | null;
+  readonly isPdfReference: boolean;
+  readonly sourcePdfUrl: string | null;
+  readonly translatedPdfUrl: string | null;
+  readonly referenceWarnings: readonly string[];
   readonly error: string | null;
   readonly isTruncated: boolean;
   readonly reset: () => void;
@@ -61,7 +70,7 @@ interface TranslationViewState {
   readonly sourceLang: string;
   readonly targetLang: string;
   readonly resultMode: TranslationResultMode;
-  readonly languageOptions: typeof TARGET_LANGUAGE_OPTIONS;
+  readonly languageOptions: ReadonlyArray<Readonly<{ code: string; label: string }>>;
   readonly handleLanguageChange: (e: ChangeEvent<HTMLSelectElement>) => void;
   readonly onShowTranslation: () => void;
   readonly onShowComparison: () => void;
@@ -76,8 +85,26 @@ interface TranslationViewState {
 export function useTranslationView({
   forcedState,
   initialResultMode = "translation",
+  referenceFile = null,
 }: Readonly<UseTranslationViewOptions> = {}): TranslationViewState {
-  const { status, result, error, isTruncated, reset, translate } = useTranslate();
+  const {
+    status: legacyStatus,
+    result: legacyResult,
+    error: legacyError,
+    isTruncated: legacyIsTruncated,
+    reset: resetLegacy,
+    translate: translateLegacy,
+  } = useTranslate();
+  const {
+    status: referenceStatus,
+    result: referenceResult,
+    error: referenceError,
+    sourcePdfUrl,
+    translatedPdfUrl,
+    warningMessages: referenceWarnings,
+    reset: resetReference,
+    translate: translateReference,
+  } = usePdfReferenceTranslation(referenceFile);
   const isClient = useIsClient();
   const router = useRouter();
   const [targetLang, setTargetLang] = useState("de");
@@ -87,6 +114,7 @@ export function useTranslationView({
   const liveFilename = documentData.filename || "Document";
   const liveSourcePages = documentData.sourcePages || EMPTY_SOURCE_PAGES;
   const documentId = documentData.documentId || "";
+  const pageCount = documentData.pageCount || liveSourcePages.length;
   const liveSourceLang = documentData.sourceLang || "en";
   const liveSourceSections = useMemo(
     () =>
@@ -109,7 +137,12 @@ export function useTranslationView({
     if (isClient && !forcedState) {
       const session = readUploadSession();
       setDocumentData(session);
-      setTargetLang(session.targetLang);
+      const resolvedTarget =
+        session.targetLang === session.sourceLang
+          ? (TARGET_LANGUAGE_OPTIONS.find((option) => option.code !== session.sourceLang)?.code ??
+            "de")
+          : session.targetLang;
+      setTargetLang(resolvedTarget);
     }
   }, [forcedState, isClient]);
 
@@ -117,8 +150,14 @@ export function useTranslationView({
     if (forcedState) {
       return;
     }
-    if (isClient && documentId && liveSourcePages.length > 0 && status === "empty") {
-      translate(documentId, liveSourceLang, targetLang, liveSourcePages);
+    if (
+      isClient &&
+      !referenceFile &&
+      documentId &&
+      liveSourcePages.length > 0 &&
+      legacyStatus === "empty"
+    ) {
+      translateLegacy(documentId, liveSourceLang, targetLang, liveSourcePages);
     }
   }, [
     forcedState,
@@ -127,8 +166,25 @@ export function useTranslationView({
     liveSourcePages,
     liveSourceLang,
     targetLang,
-    status,
-    translate,
+    legacyStatus,
+    referenceFile,
+    translateLegacy,
+  ]);
+
+  useEffect(() => {
+    if (!forcedState && isClient && referenceFile && documentId && referenceStatus === "empty") {
+      translateReference(referenceFile, liveSourceLang, targetLang, pageCount);
+    }
+  }, [
+    documentId,
+    forcedState,
+    isClient,
+    liveSourceLang,
+    pageCount,
+    referenceStatus,
+    referenceFile,
+    targetLang,
+    translateReference,
   ]);
 
   const handleLanguageChange = useCallback(
@@ -136,11 +192,22 @@ export function useTranslationView({
       const newLang = e.target.value;
       setTargetLang(newLang);
       updateUploadSessionTargetLanguage(newLang);
-      if (!forcedState && documentId && liveSourcePages.length > 0) {
-        translate(documentId, liveSourceLang, newLang, liveSourcePages);
+      if (!forcedState && referenceFile && documentId) {
+        translateReference(referenceFile, liveSourceLang, newLang, pageCount);
+      } else if (!forcedState && documentId && liveSourcePages.length > 0) {
+        translateLegacy(documentId, liveSourceLang, newLang, liveSourcePages);
       }
     },
-    [forcedState, translate, documentId, liveSourceLang, liveSourcePages]
+    [
+      documentId,
+      forcedState,
+      liveSourceLang,
+      liveSourcePages,
+      pageCount,
+      referenceFile,
+      translateLegacy,
+      translateReference,
+    ]
   );
 
   const onUploadClick = useCallback(() => {
@@ -150,7 +217,8 @@ export function useTranslationView({
   const onShowTranslation = useCallback(() => setResultMode("translation"), []);
   const onShowComparison = useCallback(() => setResultMode("compare"), []);
 
-  const liveViewState: DocumentViewerState = status === "empty" ? "empty" : status;
+  const activeStatus = referenceFile ? referenceStatus : legacyStatus;
+  const liveViewState: DocumentViewerState = activeStatus === "empty" ? "empty" : activeStatus;
   const viewState = forcedState ?? liveViewState;
 
   const filename = forcedState === "success" ? TRANSLATION_SAMPLE_FILENAME : liveFilename;
@@ -160,17 +228,26 @@ export function useTranslationView({
   const resolvedResult =
     forcedState === "success"
       ? (TRANSLATION_SAMPLE_RESULT as unknown as TranslateResponse)
-      : result;
-  const resolvedError = forcedState === "error" ? FORCED_ERROR_MESSAGE : error;
+      : legacyResult;
+  const resolvedError =
+    forcedState === "error" ? FORCED_ERROR_MESSAGE : referenceFile ? referenceError : legacyError;
   const resolvedTruncated =
     forcedState === "success"
       ? TRANSLATION_SAMPLE_RESULT.translated_pages != null &&
         isTranslationTruncated(TRANSLATION_SAMPLE_RESULT as unknown as TranslateResponse)
-      : isTruncated;
+      : legacyIsTruncated;
+
+  const reset = referenceFile ? resetReference : resetLegacy;
+  const languageOptions = TARGET_LANGUAGE_OPTIONS.filter((option) => option.code !== sourceLang);
 
   return {
     viewState,
     result: resolvedResult,
+    referenceResult,
+    isPdfReference: Boolean(referenceFile && !forcedState),
+    sourcePdfUrl,
+    translatedPdfUrl,
+    referenceWarnings,
     error: resolvedError,
     isTruncated: resolvedTruncated,
     reset,
@@ -180,7 +257,7 @@ export function useTranslationView({
     sourceLang,
     targetLang: resolvedTargetLang,
     resultMode,
-    languageOptions: TARGET_LANGUAGE_OPTIONS,
+    languageOptions,
     handleLanguageChange,
     onShowTranslation,
     onShowComparison,

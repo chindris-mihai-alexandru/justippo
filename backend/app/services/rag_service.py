@@ -131,7 +131,7 @@ def _has_query_coverage(query: str, candidate_parts: list[object]) -> bool:
     return len(query_terms & candidate_terms) >= 2
 
 
-def _trusted_source_url(value: object) -> str | None:
+def trusted_eu_source_url(value: object) -> str | None:
     """Return an official EU HTTPS source URL, otherwise ``None``."""
     if not isinstance(value, str) or not value:
         return None
@@ -154,6 +154,11 @@ def _trusted_source_url(value: object) -> str | None:
         return None
 
     return value
+
+
+def _trusted_source_url(value: object) -> str | None:
+    """Backward-compatible internal alias for official EU source validation."""
+    return trusted_eu_source_url(value)
 
 
 def _metadata_text(metadata: dict[str, Any], key: str) -> str | None:

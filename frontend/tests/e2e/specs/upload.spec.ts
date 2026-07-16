@@ -38,10 +38,10 @@ test.describe("Upload → OCR → translation flow", () => {
     await expect(upload.successHeading).toBeVisible({ timeout: 15_000 });
     await upload.langSelect.selectOption("de");
     await upload.continueBtn.click();
-    await expect(page.getByRole("heading", { name: "Translation result" })).toBeVisible({
+    await expect(page.getByRole("heading", { name: "Translated PDF reference" })).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByTestId("viewer-panel-translated")).toBeVisible();
+    await expect(page.getByRole("region", { name: "PDF reference viewer" })).toBeVisible();
   });
 
   test("cancels a selected file", async ({ page }) => {

@@ -5,12 +5,14 @@ from __future__ import annotations
 import asyncio
 import base64
 import csv
+import json
 import os
 import tempfile
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 
 class BabelDocRuntimeError(Exception):
@@ -64,6 +66,11 @@ class BabelDocRuntimeConfig:
     openai_model: str
 
 
+_ALLOWED_OPTIONS = {"qps", "max_pages", "watermark"}
+_MAX_QPS = 16
+_MAX_PAGES = 20
+
+
 def get_runtime_config() -> BabelDocRuntimeConfig:
     """Read the BabelDOC translation backend config from the environment."""
     base_url = os.environ.get("BABELDOC_OPENAI_BASE_URL", "").strip()
@@ -81,13 +88,11 @@ def get_runtime_config() -> BabelDocRuntimeConfig:
     ]
     if missing:
         raise BabelDocConfigError(
-            "BabelDOC runtime is not configured; missing "
-            + ", ".join(missing)
+            "BabelDOC runtime is not configured; missing " + ", ".join(missing)
         )
-    if "gateway.ai.cloudflare.com" not in base_url:
-        raise BabelDocConfigError(
-            "BABELDOC_OPENAI_BASE_URL must point to Cloudflare AI Gateway"
-        )
+    parsed_base_url = urlparse(base_url)
+    if parsed_base_url.scheme != "https" or parsed_base_url.hostname != "gateway.ai.cloudflare.com":
+        raise BabelDocConfigError("BABELDOC_OPENAI_BASE_URL must point to Cloudflare AI Gateway")
 
     return BabelDocRuntimeConfig(
         openai_base_url=base_url,
@@ -115,6 +120,8 @@ async def run_babeldoc_translation(
         input_pdf = work_dir / "input.pdf"
         input_pdf.write_bytes(document)
 
+        runtime_config_path = _write_runtime_config(config=config, work_dir=work_dir)
+
         glossary_path = _write_babeldoc_glossary(
             glossary_rows=glossary_rows,
             source_lang=source_lang,
@@ -129,7 +136,7 @@ async def run_babeldoc_translation(
             source_lang=source_lang,
             target_lang=target_lang,
             timeout_options=options,
-            config=config,
+            runtime_config_path=runtime_config_path,
         )
 
         await _run_command(command, timeout_seconds=timeout_seconds)
@@ -155,9 +162,15 @@ def _build_command(
     source_lang: str,
     target_lang: str,
     timeout_options: dict[str, Any],
-    config: BabelDocRuntimeConfig,
+    runtime_config_path: Path,
 ) -> list[str]:
     """Build a safe argv list for the BabelDOC CLI."""
+    unknown_options = sorted(set(timeout_options) - _ALLOWED_OPTIONS)
+    if unknown_options:
+        raise BabelDocInvalidInputError(
+            "unsupported BabelDOC options: " + ", ".join(unknown_options)
+        )
+
     qps_value = timeout_options.get("qps", 4)
     if qps_value is None:
         qps_value = 4
@@ -166,20 +179,21 @@ def _build_command(
     except (TypeError, ValueError) as exc:
         raise BabelDocInvalidInputError("options.qps must be an integer") from exc
 
-    if qps < 1:
-        raise BabelDocInvalidInputError("options.qps must be at least 1")
+    if qps < 1 or qps > _MAX_QPS:
+        raise BabelDocInvalidInputError(f"options.qps must be between 1 and {_MAX_QPS}")
 
-    watermark = bool(timeout_options.get("watermark", False))
+    watermark_value = timeout_options.get("watermark", False)
+    if not isinstance(watermark_value, bool):
+        raise BabelDocInvalidInputError("options.watermark must be a boolean")
+    watermark = watermark_value
+
+    output_dir = work_dir / "output"
+    output_dir.mkdir(mode=0o700, exist_ok=True)
 
     command = [
         "babeldoc",
-        "--openai",
-        "--openai-model",
-        config.openai_model,
-        "--openai-base-url",
-        config.openai_base_url,
-        "--openai-api-key",
-        config.openai_api_key,
+        "--config",
+        str(runtime_config_path),
         "--files",
         str(input_pdf),
         "--lang-in",
@@ -188,6 +202,8 @@ def _build_command(
         target_lang,
         "--working-dir",
         str(work_dir),
+        "--output",
+        str(output_dir),
         "--qps",
         str(qps),
         "--no-dual",
@@ -201,14 +217,36 @@ def _build_command(
             max_pages_int = int(max_pages)
         except (TypeError, ValueError) as exc:
             raise BabelDocInvalidInputError("options.max_pages must be an integer") from exc
-        if max_pages_int < 1:
-            raise BabelDocInvalidInputError("options.max_pages must be at least 1")
+        if max_pages_int < 1 or max_pages_int > _MAX_PAGES:
+            raise BabelDocInvalidInputError(f"options.max_pages must be between 1 and {_MAX_PAGES}")
         command.extend(["--pages", f"1-{max_pages_int}"])
 
     if glossary_path is not None:
         command.extend(["--glossary-files", str(glossary_path)])
 
     return command
+
+
+def _write_runtime_config(
+    *,
+    config: BabelDocRuntimeConfig,
+    work_dir: Path,
+) -> Path:
+    """Write secrets to a request-local config instead of subprocess argv."""
+    config_path = work_dir / "babeldoc.toml"
+    config_text = "\n".join(
+        (
+            "[babeldoc]",
+            "openai = true",
+            f"openai-model = {json.dumps(config.openai_model)}",
+            f"openai-base-url = {json.dumps(config.openai_base_url)}",
+            f"openai-api-key = {json.dumps(config.openai_api_key)}",
+            "",
+        )
+    )
+    config_path.write_text(config_text, encoding="utf-8")
+    config_path.chmod(0o600)
+    return config_path
 
 
 def _write_babeldoc_glossary(
@@ -243,56 +281,39 @@ def _write_babeldoc_glossary(
 
 async def _run_command(command: list[str], *, timeout_seconds: int) -> None:
     """Run BabelDOC asynchronously and map failures without logging document bytes."""
-    process = await asyncio.create_subprocess_exec(
-        *command,
-        stdout=asyncio.subprocess.PIPE,
-        stderr=asyncio.subprocess.PIPE,
-    )
+    try:
+        process = await asyncio.create_subprocess_exec(
+            *command,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.PIPE,
+        )
+    except OSError as exc:
+        raise BabelDocConfigError("BabelDOC executable is unavailable") from exc
 
     try:
-        stdout, stderr = await asyncio.wait_for(
+        await asyncio.wait_for(
             process.communicate(),
             timeout=timeout_seconds,
         )
     except TimeoutError as exc:
         process.kill()
         await process.communicate()
-        raise BabelDocTimeoutError(
-            f"BabelDOC processing exceeded {timeout_seconds}s"
-        ) from exc
+        raise BabelDocTimeoutError(f"BabelDOC processing exceeded {timeout_seconds}s") from exc
 
     if process.returncode != 0:
-        message = _safe_process_message(stdout=stdout, stderr=stderr)
-        raise BabelDocRuntimeError(
-            f"BabelDOC exited with code {process.returncode}: {message}"
-        )
-
-
-def _safe_process_message(*, stdout: bytes, stderr: bytes) -> str:
-    """Return a bounded process message without request payload content."""
-    text = (stderr or stdout).decode("utf-8", errors="replace").strip()
-    if not text:
-        return "no diagnostic output"
-    return text[-500:]
+        raise BabelDocRuntimeError(f"BabelDOC exited with code {process.returncode}")
 
 
 def _find_translated_pdf(*, work_dir: Path, input_pdf: Path) -> Path:
     """Locate the translated PDF generated by BabelDOC."""
-    candidates = [
-        path
-        for path in work_dir.rglob("*.pdf")
-        if path.resolve() != input_pdf.resolve()
-    ]
+    candidates = [path for path in work_dir.rglob("*.pdf") if path.resolve() != input_pdf.resolve()]
     if not candidates:
         raise BabelDocOutputError("BabelDOC completed but no translated PDF was produced")
 
     preferred = [
         path
         for path in candidates
-        if any(
-            token in path.name.lower()
-            for token in ("mono", "translated", "no_watermark")
-        )
+        if any(token in path.name.lower() for token in ("mono", "translated", "no_watermark"))
     ]
     pool = preferred or candidates
     return max(pool, key=lambda path: path.stat().st_mtime)

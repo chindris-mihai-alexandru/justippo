@@ -19,6 +19,36 @@ export type BodySendDocumentApiV1ExchangeSendPost = {
 };
 
 /**
+ * Body_translate_pdf_reference_document_api_v1_translate_pdf_reference_post
+ */
+export type BodyTranslatePdfReferenceDocumentApiV1TranslatePdfReferencePost = {
+  /**
+   * File
+   *
+   * PDF to translate as a reference copy
+   */
+  file: string;
+  /**
+   * Source Language
+   *
+   * Source language: en | de | fr
+   */
+  source_language: string;
+  /**
+   * Target Language
+   *
+   * Target language: en | de | fr
+   */
+  target_language: string;
+  /**
+   * Expected Page Count
+   *
+   * Page count returned by the preceding upload analysis
+   */
+  expected_page_count: number;
+};
+
+/**
  * Body_upload_document_api_v1_documents__post
  */
 export type BodyUploadDocumentApiV1DocumentsPost = {
@@ -123,6 +153,42 @@ export type DocumentClassification = {
 };
 
 /**
+ * DocumentExplanation
+ *
+ * Reference-only explanation; never represents legal validation or advice.
+ */
+export type DocumentExplanation = {
+  /**
+   * Document Type
+   */
+  document_type: string;
+  /**
+   * Language
+   */
+  language: string;
+  /**
+   * Requirements
+   */
+  requirements: Array<DocumentRequirement>;
+  /**
+   * Explanation
+   */
+  explanation?: string | null;
+  /**
+   * Legal Context Status
+   */
+  legal_context_status: "grounded" | "sources_only" | "not_found" | "unavailable";
+  /**
+   * Citations
+   */
+  citations: Array<EuLawCitation>;
+  /**
+   * Warnings
+   */
+  warnings?: Array<string>;
+};
+
+/**
  * DocumentMetadata
  */
 export type DocumentMetadata = {
@@ -160,6 +226,26 @@ export type DocumentMetadata = {
 };
 
 /**
+ * DocumentRequirement
+ *
+ * One requirement stated by the uploaded document.
+ */
+export type DocumentRequirement = {
+  /**
+   * Text
+   */
+  text: string;
+  /**
+   * Kind
+   */
+  kind: "field" | "instruction";
+  /**
+   * Page Number
+   */
+  page_number?: number | null;
+};
+
+/**
  * DocumentUploadResponse
  */
 export type DocumentUploadResponse = {
@@ -186,6 +272,39 @@ export type DocumentUploadResponse = {
     [key: string]: unknown;
   }>;
   classification: DocumentClassification;
+  pdf_processing?: PdfProcessingProfile | null;
+};
+
+/**
+ * EULawCitation
+ *
+ * Verified official source supporting generated EU-law context.
+ */
+export type EuLawCitation = {
+  /**
+   * Source Number
+   */
+  source_number: number;
+  /**
+   * Title
+   */
+  title: string;
+  /**
+   * Url
+   */
+  url: string;
+  /**
+   * Excerpt
+   */
+  excerpt: string;
+  /**
+   * Language
+   */
+  language: string;
+  /**
+   * Document Id
+   */
+  document_id?: string | null;
 };
 
 /**
@@ -433,6 +552,96 @@ export type MatrixSessionStatus = {
    * Device Id
    */
   device_id?: string | null;
+};
+
+/**
+ * PDFProcessingProfile
+ *
+ * Describe the approved reference-only product route for a PDF.
+ */
+export type PdfProcessingProfile = {
+  /**
+   * Route
+   */
+  route?: "pdf_reference_translation";
+  /**
+   * Output Mode
+   */
+  output_mode?: "reference";
+  /**
+   * Original Unchanged
+   */
+  original_unchanged?: true;
+  /**
+   * Form Filling Supported
+   */
+  form_filling_supported?: false;
+};
+
+/**
+ * PDFReferenceTranslationResult
+ *
+ * Ephemeral translated reference plus document understanding metadata.
+ */
+export type PdfReferenceTranslationResult = {
+  /**
+   * Request Id
+   */
+  request_id: string;
+  /**
+   * Status
+   */
+  status?: "done";
+  /**
+   * Ephemeral
+   */
+  ephemeral?: true;
+  /**
+   * Output Mode
+   */
+  output_mode?: "reference";
+  /**
+   * Original Unchanged
+   */
+  original_unchanged?: true;
+  /**
+   * Form Filling Supported
+   */
+  form_filling_supported?: false;
+  /**
+   * Source Language
+   */
+  source_language: "en" | "de" | "fr";
+  /**
+   * Target Language
+   */
+  target_language: "en" | "de" | "fr";
+  /**
+   * Translated Pdf B64
+   */
+  translated_pdf_b64: string;
+  /**
+   * Translated Pdf Content Type
+   */
+  translated_pdf_content_type?: "application/pdf";
+  /**
+   * Detected Source Language
+   */
+  detected_source_language: string;
+  /**
+   * Layout Preserved
+   */
+  layout_preserved: boolean;
+  /**
+   * Pages Processed
+   */
+  pages_processed: number;
+  classification: DocumentClassification;
+  document_explanation: DocumentExplanation;
+  /**
+   * Warnings
+   */
+  warnings?: Array<string>;
 };
 
 /**
@@ -949,6 +1158,33 @@ export type DownloadTranslatedDocumentApiV1DocumentsDocumentIdDownloadGetRespons
    */
   200: unknown;
 };
+
+export type TranslatePdfReferenceDocumentApiV1TranslatePdfReferencePostData = {
+  body: BodyTranslatePdfReferenceDocumentApiV1TranslatePdfReferencePost;
+  path?: never;
+  query?: never;
+  url: "/api/v1/translate/pdf-reference";
+};
+
+export type TranslatePdfReferenceDocumentApiV1TranslatePdfReferencePostErrors = {
+  /**
+   * Validation Error
+   */
+  422: HttpValidationError;
+};
+
+export type TranslatePdfReferenceDocumentApiV1TranslatePdfReferencePostError =
+  TranslatePdfReferenceDocumentApiV1TranslatePdfReferencePostErrors[keyof TranslatePdfReferenceDocumentApiV1TranslatePdfReferencePostErrors];
+
+export type TranslatePdfReferenceDocumentApiV1TranslatePdfReferencePostResponses = {
+  /**
+   * Successful Response
+   */
+  200: PdfReferenceTranslationResult;
+};
+
+export type TranslatePdfReferenceDocumentApiV1TranslatePdfReferencePostResponse =
+  TranslatePdfReferenceDocumentApiV1TranslatePdfReferencePostResponses[keyof TranslatePdfReferenceDocumentApiV1TranslatePdfReferencePostResponses];
 
 export type TranslateDocumentApiV1TranslatePostData = {
   body: TranslationRequest;
