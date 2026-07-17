@@ -533,6 +533,11 @@ jobs:
     needs: [ci-ok]
     if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push'
     steps:
+      - name: Configure SSL certificates
+        run: |
+          python3 -m pip install --quiet --break-system-packages certifi
+          echo "SSL_CERT_FILE=$(python3 -c 'import certifi; print(certifi.where())')" >> $GITHUB_ENV
+
       - name: Update gist with CI status
         env:
           CI_OK: ${{ needs.ci-ok.result }}
