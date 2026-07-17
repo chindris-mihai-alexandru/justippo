@@ -79,6 +79,8 @@ function TranslationResultStep({
       onShowComparison={viewer.onShowComparison}
       onReset={viewer.reset}
       onUploadClick={handleUploadClick}
+      canDownload={viewer.canDownload}
+      onDownload={viewer.onDownload}
     />
   );
 }

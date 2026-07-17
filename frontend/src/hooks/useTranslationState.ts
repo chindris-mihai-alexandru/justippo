@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import { translateDocument, type TranslateResponse } from "@/lib/api-generated";
+import {
+  translateDocument,
+  type DocumentClassification,
+  type TranslateResponse,
+} from "@/lib/api-generated";
 import { isTranslationTruncated } from "@/lib/translation-truncation";
 import { TRANSLATION_ERROR_COPY } from "@/data/mockData";
 
@@ -25,9 +29,15 @@ interface TranslationState {
     documentId: string,
     sourceLang: string,
     targetLang: string,
-    pages: readonly { page: number; text: string }[]
+    pages: readonly { page: number; text: string }[],
+    options?: TranslationOptions
   ) => void;
   readonly reset: () => void;
+}
+
+export interface TranslationOptions {
+  readonly classification?: DocumentClassification | null;
+  readonly includeDocumentExplanation?: boolean;
 }
 
 export function useTranslationState(): TranslationState {
@@ -61,7 +71,8 @@ export function useTranslationState(): TranslationState {
       documentId: string,
       sourceLang: string,
       targetLang: string,
-      pages: readonly { page: number; text: string }[]
+      pages: readonly { page: number; text: string }[],
+      options?: TranslationOptions
     ) => {
       const currentRequestId = ++requestIdRef.current;
       cancelActiveRequest();
@@ -82,6 +93,8 @@ export function useTranslationState(): TranslationState {
             target_language: validLang,
             preserve_layout: true,
             pages: [...pages],
+            classification: options?.classification ?? undefined,
+            include_document_explanation: options?.includeDocumentExplanation ?? false,
           },
           undefined,
           controller.signal
@@ -90,7 +103,12 @@ export function useTranslationState(): TranslationState {
         if (mountedRef.current && requestIdRef.current === currentRequestId) {
           setResult(res);
           setIsTruncated(isTranslationTruncated(res));
-          setStatus("success");
+          if (res.status === "failed") {
+            setError(res.error ?? TRANSLATION_ERROR_COPY.unavailable);
+            setStatus("error");
+          } else {
+            setStatus("success");
+          }
         }
       } catch (err) {
         if (mountedRef.current && requestIdRef.current === currentRequestId) {

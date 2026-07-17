@@ -39,7 +39,9 @@ from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_ga
 from app.integrations.laminar import observe
 from app.integrations.langfuse import observe_generation
 from app.models.glossary import parse_mistranslations
+from app.models.translation_quality import TranslationQualityReport
 from app.services.glossary_service import extract_terms
+from app.services.translation_quality_service import build_translation_quality_report
 
 logger = logging.getLogger(__name__)
 
@@ -61,6 +63,7 @@ _SUPPORTED_PAIRS: list[dict[str, str]] = [
 
 _TRANSLATION_SECTION_MAX_CHARS = 800
 _TRANSLATION_CONCURRENCY = 4
+_TRANSLATION_MAX_ATTEMPTS = 2
 
 
 def _split_translation_sections(
@@ -147,6 +150,8 @@ class TranslationJob:
     target_language: str
     status: str  # queued | processing | done | failed
     translated_pages: list[dict[str, object]] = field(default_factory=list)
+    quality_report: TranslationQualityReport | None = None
+    glossary_terms_applied: int = 0
     error: str | None = None
     output_path: str | None = None  # Sprint 3: D1 / R2 object key
 
@@ -162,6 +167,13 @@ class TranslationError(Exception):
 
 class UnsupportedLanguagePairError(TranslationError):
     """Raised when source→target language pair is not supported."""
+
+
+@dataclass
+class _GlossaryEnforcementResult:
+    pages: list[dict[str, object]]
+    terms_applied: int
+    checked: bool
 
 
 # ---------------------------------------------------------------------------
@@ -272,16 +284,41 @@ class TranslationService:
 
             semaphore = asyncio.Semaphore(_TRANSLATION_CONCURRENCY)
 
-            async def translate_section(source_text: str) -> str:
+            async def translate_section(source_text: str) -> dict[str, object]:
                 async with semaphore:
-                    return await self._call_m2m100(
-                        text=source_text,
-                        source_lang=source_language,
-                        target_lang=target_language,
-                    )
+                    for attempt in range(1, _TRANSLATION_MAX_ATTEMPTS + 1):
+                        try:
+                            translated_text = await self._call_m2m100(
+                                text=source_text,
+                                source_lang=source_language,
+                                target_lang=target_language,
+                            )
+                            if not translated_text.strip():
+                                raise TranslationError("Translation provider returned empty text")
+                            return {
+                                "translated_text": translated_text,
+                                "status": "translated",
+                                "attempts": attempt,
+                                "error_code": None,
+                            }
+                        except Exception as exc:  # noqa: BLE001
+                            logger.warning(
+                                "Translation section attempt %s/%s failed (%s→%s): %s",
+                                attempt,
+                                _TRANSLATION_MAX_ATTEMPTS,
+                                source_language,
+                                target_language,
+                                type(exc).__name__,
+                            )
+                    return {
+                        "translated_text": "",
+                        "status": "failed",
+                        "attempts": _TRANSLATION_MAX_ATTEMPTS,
+                        "error_code": "TRANSLATION_SECTION_FAILED",
+                    }
 
             source_sections = [section for _, sections in page_specs for section in sections]
-            translated_sections = await asyncio.gather(
+            section_results = await asyncio.gather(
                 *(translate_section(section) for section in source_sections)
             )
 
@@ -289,15 +326,23 @@ class TranslationService:
             for page_num, sections in page_specs:
                 section_rows: list[dict[str, object]] = []
                 for index, source_text in enumerate(sections):
-                    translated_text = translated_sections[cursor]
+                    section_result = section_results[cursor]
                     cursor += 1
                     section_rows.append(
                         {
                             "index": index,
                             "source_text": source_text,
-                            "translated_text": translated_text,
+                            **section_result,
                         }
                     )
+                failed_sections = sum(section.get("status") == "failed" for section in section_rows)
+                page_status = (
+                    "translated"
+                    if failed_sections == 0
+                    else "failed"
+                    if failed_sections == len(section_rows)
+                    else "partial"
+                )
                 translated.append(
                     {
                         "page": page_num,
@@ -305,6 +350,7 @@ class TranslationService:
                             str(section["translated_text"]) for section in section_rows
                         ),
                         "sections": section_rows,
+                        "status": page_status,
                     }
                 )
                 logger.info(
@@ -315,18 +361,45 @@ class TranslationService:
                     source_language,
                     target_language,
                 )
-        except TranslationError as exc:
+        except Exception as exc:  # defensive orchestration boundary
+            logger.warning("Translation orchestration failed: %s", type(exc).__name__)
             job.status = "failed"
-            job.error = str(exc)
+            job.error = "Translation could not be orchestrated."
             return job
 
-        job.translated_pages = self._apply_glossary_enforcement(
+        glossary_result = self._apply_glossary_enforcement_result(
             pages,
             translated,
             source_language,
             target_language,
         )
-        job.status = "done"
+        job.translated_pages = glossary_result.pages
+        job.glossary_terms_applied = glossary_result.terms_applied
+        terminology_review_status = (
+            "not_checked"
+            if not glossary_result.checked
+            else "applied"
+            if glossary_result.terms_applied > 0
+            else "checked_no_changes"
+        )
+        job.quality_report = build_translation_quality_report(
+            job.translated_pages,
+            terminology_review_status=terminology_review_status,
+        )
+        failed_sections = job.quality_report.failed_section_count
+        if failed_sections == 0:
+            job.status = "done"
+        elif failed_sections == job.quality_report.source_section_count:
+            job.status = "failed"
+            job.error = (
+                f"All translation sections failed after {_TRANSLATION_MAX_ATTEMPTS} attempts."
+            )
+        else:
+            job.status = "partial"
+            job.error = (
+                f"{failed_sections} translation sections require review after "
+                f"{_TRANSLATION_MAX_ATTEMPTS} attempts."
+            )
         return job
 
     async def get_job(self, job_id: str) -> TranslationJob | None:
@@ -369,6 +442,21 @@ class TranslationService:
         source_lang: str,
         target_lang: str,
     ) -> list[dict[str, object]]:
+        """Preserve the legacy list-returning helper for focused unit callers."""
+        return self._apply_glossary_enforcement_result(
+            input_pages,
+            translated_pages,
+            source_lang,
+            target_lang,
+        ).pages
+
+    def _apply_glossary_enforcement_result(
+        self,
+        input_pages: list[dict[str, object]],
+        translated_pages: list[dict[str, object]],
+        source_lang: str,
+        target_lang: str,
+    ) -> _GlossaryEnforcementResult:
         """Replace mistranslated glossary terms with canonical target terms.
 
         m2m100-1.2b has no native glossary support, so we extract terms from
@@ -383,12 +471,15 @@ class TranslationService:
             source_lang = "en"
 
         if source_lang not in _SUPPORTED_LANGUAGES or target_lang not in _SUPPORTED_LANGUAGES:
-            return translated_pages
+            return _GlossaryEnforcementResult(translated_pages, 0, False)
 
         target_field = f"term_{target_lang}"
         source_field = f"term_{source_lang}"
+        terms_applied = 0
+        checked = True
 
         def enforce_text(source_text: str, translated_text: str, terms: list[Any]) -> str:
+            nonlocal terms_applied
             for term in terms:
                 source_term = getattr(term, source_field, "")
                 target_term = getattr(term, target_field, "")
@@ -413,6 +504,7 @@ class TranslationService:
                             target_lang,
                         )
                         translated_text = updated_text
+                        terms_applied += 1
                         replaced = True
                         break
 
@@ -427,6 +519,7 @@ class TranslationService:
                             target_lang,
                         )
                         translated_text = updated_text
+                        terms_applied += 1
             return translated_text
 
         enforced_pages: list[dict[str, object]] = []
@@ -439,6 +532,7 @@ class TranslationService:
             try:
                 terms = extract_terms(in_text, source_lang)
             except Exception as exc:  # noqa: BLE001
+                checked = False
                 logger.warning(
                     "Glossary extraction skipped for page %s: %s", in_page.get("page"), exc
                 )
@@ -459,14 +553,13 @@ class TranslationService:
                     )
                     enforced_sections.append(
                         {
-                            "index": raw_section.get("index", len(enforced_sections)),
-                            "source_text": section_source,
+                            **raw_section,
                             "translated_text": section_translation,
                         }
                     )
                 enforced_pages.append(
                     {
-                        "page": trans_page.get("page"),
+                        **trans_page,
                         "text": "\n\n".join(
                             str(section["translated_text"]) for section in enforced_sections
                         ),
@@ -482,7 +575,7 @@ class TranslationService:
                 }
             )
 
-        return enforced_pages
+        return _GlossaryEnforcementResult(enforced_pages, terms_applied, checked)
 
     # ------------------------------------------------------------------
     # CF Workers AI m2m100-1.2b call

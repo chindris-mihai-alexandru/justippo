@@ -1261,6 +1261,11 @@
           },
           "target_lang": {
             "type": "string",
+            "enum": [
+              "en",
+              "de",
+              "fr"
+            ],
             "title": "Target Lang",
             "description": "Target translation language (ISO 639-1)"
           }
@@ -1587,6 +1592,15 @@
           "classification": {
             "$ref": "#/components/schemas/DocumentClassification"
           },
+          "target_language": {
+            "type": "string",
+            "enum": [
+              "en",
+              "de",
+              "fr"
+            ],
+            "title": "Target Language"
+          },
           "pdf_processing": {
             "anyOf": [
               {
@@ -1615,7 +1629,8 @@
           "ephemeral",
           "page_count",
           "pages",
-          "classification"
+          "classification",
+          "target_language"
         ],
         "title": "DocumentUploadResponse"
       },
@@ -2332,6 +2347,16 @@
             },
             "type": "array",
             "title": "Sections"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "translated",
+              "partial",
+              "failed"
+            ],
+            "title": "Status",
+            "default": "translated"
           }
         },
         "type": "object",
@@ -2340,6 +2365,87 @@
           "text"
         ],
         "title": "TranslatedPage"
+      },
+      "TranslationQualityCheck": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "warning"
+            ],
+            "title": "Status"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "status",
+          "message"
+        ],
+        "title": "TranslationQualityCheck",
+        "description": "One deterministic translation quality check."
+      },
+      "TranslationQualityReport": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pass",
+              "review"
+            ],
+            "title": "Status"
+          },
+          "terminology_review_status": {
+            "type": "string",
+            "enum": [
+              "applied",
+              "checked_no_changes",
+              "not_checked"
+            ],
+            "title": "Terminology Review Status",
+            "default": "not_checked"
+          },
+          "source_section_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Source Section Count"
+          },
+          "translated_section_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Translated Section Count"
+          },
+          "failed_section_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Failed Section Count"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/TranslationQualityCheck"
+            },
+            "type": "array",
+            "title": "Checks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "source_section_count",
+          "translated_section_count",
+          "failed_section_count"
+        ],
+        "title": "TranslationQualityReport",
+        "description": "Summary of translation completeness and preservation checks."
       },
       "TranslationRequest": {
         "properties": {
@@ -2383,6 +2489,21 @@
             ],
             "title": "Pages",
             "description": "Pre-extracted OCR pages: [{page: int, text: str}]. If omitted, translation runs on empty content (stub mode)."
+          },
+          "classification": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentClassification"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "include_document_explanation": {
+            "type": "boolean",
+            "title": "Include Document Explanation",
+            "default": false
           }
         },
         "type": "object",
@@ -2408,6 +2529,32 @@
             },
             "type": "array",
             "title": "Translated Pages"
+          },
+          "quality_report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TranslationQualityReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "glossary_terms_applied": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Glossary Terms Applied",
+            "default": 0
+          },
+          "document_explanation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentExplanation"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "error": {
             "anyOf": [
@@ -2452,6 +2599,34 @@
           "translated_text": {
             "type": "string",
             "title": "Translated Text"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "translated",
+              "failed"
+            ],
+            "title": "Status",
+            "default": "translated"
+          },
+          "attempts": {
+            "type": "integer",
+            "maximum": 2.0,
+            "minimum": 1.0,
+            "title": "Attempts",
+            "default": 1
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "TRANSLATION_SECTION_FAILED"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
           }
         },
         "type": "object",

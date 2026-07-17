@@ -4,7 +4,7 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { useOfflineMode } from "@/context/OfflineModeContext";
 import type { TranslateResponse } from "@/lib/api-generated";
 import { isTranslationTruncated } from "@/lib/translation-truncation";
-import { useTranslationState } from "./useTranslationState";
+import { useTranslationState, type TranslationOptions } from "./useTranslationState";
 
 export type TranslationStatus = "empty" | "loading" | "success" | "error";
 
@@ -17,7 +17,8 @@ interface TranslateHookState {
     documentId: string,
     sourceLang: string,
     targetLang: string,
-    pages: readonly { page: number; text: string }[]
+    pages: readonly { page: number; text: string }[],
+    options?: TranslationOptions
   ) => void;
   readonly reset: () => void;
 }
@@ -85,13 +86,18 @@ export function useTranslate(): TranslateHookState {
       _documentId: string,
       _sourceLang: string,
       _targetLang: string,
-      _pages: readonly { page: number; text: string }[]
+      _pages: readonly { page: number; text: string }[],
+      options?: TranslationOptions
     ) => {
       if (useFallback) {
         runFallbackTranslate();
         return;
       }
-      liveTranslate(_documentId, _sourceLang, _targetLang, _pages);
+      if (options) {
+        liveTranslate(_documentId, _sourceLang, _targetLang, _pages, options);
+      } else {
+        liveTranslate(_documentId, _sourceLang, _targetLang, _pages);
+      }
     },
     [useFallback, runFallbackTranslate, liveTranslate]
   );

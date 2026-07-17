@@ -55,6 +55,7 @@ const FULL_FALLBACK = {
     status: "processed",
     ephemeral: true,
     page_count: 1,
+    target_language: "de",
     pages: [{ page: 1, text: "Permit form", confidence: 0.94 }],
     classification: {
       document_type: "residence_permit",

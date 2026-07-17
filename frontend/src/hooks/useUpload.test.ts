@@ -19,6 +19,7 @@ const FALLBACK_UPLOAD = {
   status: "processed",
   ephemeral: true,
   page_count: 1,
+  target_language: "de",
   pages: [
     {
       page: 1,

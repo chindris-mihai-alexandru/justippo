@@ -9,6 +9,7 @@ const understandingResult: UploadResponse = {
   status: "processed",
   ephemeral: true,
   page_count: 1,
+  target_language: "fr",
   pages: [{ page: 1, text: "Wohnsitznachweis beifügen", confidence: 0.96 }],
   classification: {
     document_type: "residence_application",
@@ -28,9 +29,7 @@ const understandingResult: UploadResponse = {
   document_explanation: {
     document_type: "residence_application",
     language: "en",
-    requirements: [
-      { text: "Wohnsitznachweis beifügen", kind: "instruction", page_number: 1 },
-    ],
+    requirements: [{ text: "Wohnsitznachweis beifügen", kind: "instruction", page_number: 1 }],
     legal_context_status: "not_found",
     citations: [],
     warnings: ["NO_VERIFIED_EU_LAW_SOURCE"],
@@ -46,6 +45,8 @@ describe("upload session PDF processing mode", () => {
     const session = readUploadSession();
     expect(session.pdfReferenceEligible).toBe(false);
     expect(session.pdfProcessingMode).toBe("document_understanding_translation");
+    expect(session.targetLang).toBe("fr");
+    expect(session.classification?.document_type).toBe("residence_application");
     expect(session.documentExplanation?.requirements[0].text).toContain("Wohnsitznachweis");
   });
 });

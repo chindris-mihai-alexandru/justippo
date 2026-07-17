@@ -31,6 +31,28 @@ from app.services.rag_service import (
 
 logger = logging.getLogger(__name__)
 
+
+def analysis_from_extracted_pages(
+    pages: list[dict[str, object]],
+) -> AzureDocumentAnalysis:
+    """Build the explanation input from already-extracted, ephemeral pages."""
+    paragraphs = [
+        {
+            "content": str(page.get("text", "")),
+            "boundingRegions": [{"pageNumber": int(page.get("page", 0) or 0)}],
+        }
+        for page in pages
+        if str(page.get("text", "")).strip()
+    ]
+    return AzureDocumentAnalysis(
+        model_id="extracted-text",
+        api_version="local",
+        content="\n\n".join(str(paragraph["content"]) for paragraph in paragraphs),
+        pages=[{"pageNumber": int(page.get("page", 0) or 0)} for page in pages],
+        paragraphs=paragraphs,
+    )
+
+
 _MAX_REQUIREMENTS = 20
 _MAX_REQUIREMENT_CHARS = 240
 _MAX_QUERY_CHARS = 600

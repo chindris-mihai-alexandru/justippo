@@ -131,6 +131,16 @@
   margin-bottom: var(--stitch-spacing-lg);
 }
 
+.partialBanner {
+  padding: var(--stitch-spacing-sm) var(--stitch-spacing-md);
+  background-color: var(--stitch-surface-container-lowest);
+  color: var(--stitch-on-surface);
+  border: 1px solid var(--stitch-warning);
+  border-radius: var(--stitch-radius-xl);
+  font-size: var(--stitch-text-sm);
+  margin-bottom: var(--stitch-spacing-lg);
+}
+
 .sideBySide {
   display: flex;
   flex-direction: column;

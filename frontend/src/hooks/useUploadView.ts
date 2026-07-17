@@ -260,10 +260,14 @@ export function useUploadView({
   );
 
   useEffect(() => {
+    if (result?.target_language && targetLang !== result.target_language) {
+      setTargetLang(result.target_language);
+      return;
+    }
     if (targetLang === detectedSourceLanguage && targetLanguageOptions.length > 0) {
       setTargetLang(targetLanguageOptions[0].code);
     }
-  }, [detectedSourceLanguage, targetLang, targetLanguageOptions]);
+  }, [detectedSourceLanguage, result?.target_language, targetLang, targetLanguageOptions]);
 
   return {
     viewState,

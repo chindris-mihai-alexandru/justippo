@@ -12,7 +12,7 @@ Responsibilities:
 import logging
 import uuid
 from collections import OrderedDict
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
@@ -33,6 +33,7 @@ from app.services.classification_service import (
     default_classification,
 )
 from app.services.document_explanation_service import (
+    analysis_from_extracted_pages,
     explain_document,
     extract_document_requirements,
 )
@@ -57,6 +58,7 @@ _ALLOWED_CONTENT_TYPES: frozenset[str] = frozenset(
 )
 
 _ALLOWED_LABEL = "PDF, DOCX, or PNG"
+_TARGET_LANGUAGES: tuple[Literal["en", "de", "fr"], ...] = ("en", "de", "fr")
 
 
 class DocumentUploadResponse(BaseModel):
@@ -66,6 +68,7 @@ class DocumentUploadResponse(BaseModel):
     page_count: int
     pages: list[dict[str, object]]  # [{page: int, text: str, confidence: float|None}]
     classification: DocumentClassification
+    target_language: Literal["en", "de", "fr"]
     pdf_processing: PDFProcessingProfile | None = None
     document_explanation: DocumentExplanation | None = None
 
@@ -79,25 +82,6 @@ class DocumentMetadata(BaseModel):
     created_at: str
     translations: list[dict[str, str]]  # [{language, status, download_url}]
     classification: DocumentClassification | None = None
-
-
-def _analysis_from_ocr_pages(pages: list[OCRPage]) -> AzureDocumentAnalysis:
-    """Build the safe document-understanding seam when Azure is unavailable."""
-    paragraphs = [
-        {
-            "content": str(page.get("text", "")),
-            "boundingRegions": [{"pageNumber": page["page"]}],
-        }
-        for page in pages
-        if str(page.get("text", "")).strip()
-    ]
-    return AzureDocumentAnalysis(
-        model_id="ocr-fallback",
-        api_version="local",
-        content="\n\n".join(str(paragraph["content"]) for paragraph in paragraphs),
-        pages=[{"pageNumber": page["page"]} for page in pages],
-        paragraphs=paragraphs,
-    )
 
 
 async def _analyze_pdf_for_understanding(
@@ -114,13 +98,26 @@ async def _analyze_pdf_for_understanding(
             "Azure PDF understanding unavailable; using extracted OCR structure",
             exc_info=False,
         )
-    return _analysis_from_ocr_pages(pages)
+    return analysis_from_extracted_pages(list(pages))
+
+
+def _resolve_target_language(
+    requested: Literal["en", "de", "fr"],
+    source_language: str,
+) -> Literal["en", "de", "fr"]:
+    """Avoid a no-op language pair after source-language detection."""
+    if requested != source_language:
+        return requested
+    return next(language for language in _TARGET_LANGUAGES if language != source_language)
 
 
 @router.post("/", response_model=DocumentUploadResponse, status_code=200)
 async def upload_document(
     file: Annotated[UploadFile, File(description="Document to process (PDF, DOCX, PNG)")],
-    target_lang: Annotated[str, Form(description="Target translation language (ISO 639-1)")],
+    target_lang: Annotated[
+        Literal["en", "de", "fr"],
+        Form(description="Target translation language (ISO 639-1)"),
+    ],
 ) -> DocumentUploadResponse:
     """
     Accept a document upload, run OCR extraction, and return structured page results.
@@ -175,13 +172,17 @@ async def upload_document(
         )
         classification = default_classification(combined_text)
 
+    resolved_target_language = _resolve_target_language(
+        target_lang,
+        classification.language_code,
+    )
     document_explanation: DocumentExplanation | None = None
     if understanding_analysis is not None:
         try:
             document_explanation = await explain_document(
                 understanding_analysis,
                 classification,
-                language=target_lang,
+                language=resolved_target_language,
             )
         except Exception:
             logger.warning(
@@ -190,7 +191,7 @@ async def upload_document(
             )
             document_explanation = DocumentExplanation(
                 document_type=classification.document_type,
-                language=target_lang if target_lang in {"en", "de", "fr"} else "en",
+                language=resolved_target_language,
                 requirements=extract_document_requirements(understanding_analysis),
                 legal_context_status="unavailable",
                 citations=[],
@@ -220,6 +221,7 @@ async def upload_document(
         ephemeral=True,
         page_count=len(pages),
         classification=classification,
+        target_language=resolved_target_language,
         pdf_processing=pdf_processing,
         document_explanation=document_explanation,
         pages=[

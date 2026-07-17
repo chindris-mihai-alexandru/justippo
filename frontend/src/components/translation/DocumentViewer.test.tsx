@@ -100,13 +100,16 @@ describe("DocumentViewer", () => {
     );
 
     expect(screen.getByText("Document understanding translation")).toBeDefined();
-    expect(screen.getByText(/does not reproduce the PDF layout or fillable controls/)).toBeDefined();
+    expect(
+      screen.getByText(/does not reproduce the PDF layout or fillable controls/)
+    ).toBeDefined();
     expect(screen.getByText("What this document asks for")).toBeDefined();
     expect(screen.getByText("Related EU-law context")).toBeDefined();
   });
 
   it("defaults to a focused translated-document result mode", () => {
     const onShowComparison = vi.fn();
+    const onDownload = vi.fn();
     render(
       <DocumentViewer
         viewState="success"
@@ -125,6 +128,8 @@ describe("DocumentViewer", () => {
         onShowComparison={onShowComparison}
         onReset={vi.fn()}
         onUploadClick={vi.fn()}
+        canDownload
+        onDownload={onDownload}
       />
     );
 
@@ -136,6 +141,8 @@ describe("DocumentViewer", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Compare" }));
     expect(onShowComparison).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button", { name: "Download text" }));
+    expect(onDownload).toHaveBeenCalledOnce();
   });
 
   it("renders error state with retry action", () => {
@@ -230,5 +237,78 @@ describe("DocumentViewer", () => {
     expect(screen.getByText("Section one")).toBeDefined();
     expect(screen.getByText("Abschnitt zwei")).toBeDefined();
     expect(screen.getByText("Section two")).toBeDefined();
+  });
+
+  it("keeps successful sections visible and marks failed sections for review", () => {
+    render(
+      <DocumentViewer
+        viewState="success"
+        filename="form.pdf"
+        sourceLang="de"
+        targetLang="en"
+        resultMode="translation"
+        languageOptions={TARGET_LANGUAGE_OPTIONS}
+        sourcePages={[{ page: 1, text: "Abschnitt eins\n\nAbschnitt zwei" }]}
+        sourceSections={[]}
+        result={{
+          job_id: "job-partial",
+          status: "partial",
+          translated_pages: [
+            {
+              page: 1,
+              text: "Section one",
+              status: "partial",
+              sections: [
+                {
+                  index: 0,
+                  source_text: "Abschnitt eins",
+                  translated_text: "Section one",
+                  status: "translated",
+                  attempts: 1,
+                },
+                {
+                  index: 1,
+                  source_text: "Abschnitt zwei",
+                  translated_text: "",
+                  status: "failed",
+                  attempts: 2,
+                  error_code: "TRANSLATION_SECTION_FAILED",
+                },
+              ],
+            },
+          ],
+          quality_report: {
+            status: "review",
+            terminology_review_status: "applied",
+            source_section_count: 2,
+            translated_section_count: 1,
+            failed_section_count: 1,
+            checks: [
+              {
+                code: "SECTION_COVERAGE",
+                status: "warning",
+                message: "1 of 2 sections require review.",
+              },
+            ],
+          },
+          glossary_terms_applied: 1,
+        }}
+        isTruncated={false}
+        error={null}
+        onLanguageChange={vi.fn()}
+        onShowTranslation={vi.fn()}
+        onShowComparison={vi.fn()}
+        onReset={vi.fn()}
+        onUploadClick={vi.fn()}
+      />
+    );
+
+    expect(screen.getByTestId("partial-translation-banner")).toBeDefined();
+    expect(screen.getByText("Section one")).toBeDefined();
+    expect(
+      screen.getByText("Translation unavailable for this section after 2 attempts.")
+    ).toBeDefined();
+    expect(screen.getByTestId("translation-quality-report")).toBeDefined();
+    expect(screen.getByText(/Terminology review: 1 glossary correction applied/)).toBeDefined();
   });
 });

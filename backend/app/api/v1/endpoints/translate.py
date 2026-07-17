@@ -20,8 +20,19 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, field_validator
 
 from app.db.d1_client import D1Client
+from app.models.document_explanation import DocumentExplanation
 from app.models.pdf_reference_translation import PDFReferenceTranslationResult
+from app.models.translation_quality import TranslationQualityReport
 from app.repositories.glossary_repo import GlossaryRepo
+from app.services.classification_service import (
+    DocumentClassification,
+    default_classification,
+)
+from app.services.document_explanation_service import (
+    analysis_from_extracted_pages,
+    explain_document,
+    extract_document_requirements,
+)
 from app.services.pdf_reference_translation_service import (
     PDFReferenceTranslationError,
     translate_pdf_reference,
@@ -48,6 +59,8 @@ class TranslationRequest(BaseModel):
         description="Pre-extracted OCR pages: [{page: int, text: str}]. "
         "If omitted, translation runs on empty content (stub mode).",
     )
+    classification: DocumentClassification | None = None
+    include_document_explanation: bool = False
 
     @field_validator("document_id")
     @classmethod
@@ -62,24 +75,56 @@ class TranslationSection(BaseModel):
     index: int
     source_text: str
     translated_text: str
+    status: Literal["translated", "failed"] = "translated"
+    attempts: int = Field(default=1, ge=1, le=2)
+    error_code: Literal["TRANSLATION_SECTION_FAILED"] | None = None
 
 
 class TranslatedPage(BaseModel):
     page: int
     text: str
     sections: list[TranslationSection] = Field(default_factory=list)
+    status: Literal["translated", "partial", "failed"] = "translated"
 
 
 class TranslationResponse(BaseModel):
     job_id: str
     status: str  # queued | processing | done | failed
     translated_pages: list[TranslatedPage] = Field(default_factory=list)
+    quality_report: TranslationQualityReport | None = None
+    glossary_terms_applied: int = Field(default=0, ge=0)
+    document_explanation: DocumentExplanation | None = None
     error: str | None = None
     download_url: str | None = None  # Sprint 3: R2 signed URL
 
 
 def _validated_pages(pages: list[dict[str, object]]) -> list[TranslatedPage]:
     return [TranslatedPage.model_validate(page) for page in pages]
+
+
+async def _refresh_document_explanation(
+    payload: TranslationRequest,
+) -> DocumentExplanation | None:
+    if not payload.include_document_explanation or not payload.pages:
+        return None
+    analysis = analysis_from_extracted_pages(payload.pages)
+    combined_text = "\n\n".join(str(page.get("text", "")) for page in payload.pages)
+    classification = payload.classification or default_classification(combined_text)
+    try:
+        return await explain_document(
+            analysis,
+            classification,
+            language=payload.target_language,
+        )
+    except Exception:
+        return DocumentExplanation(
+            document_type=classification.document_type,
+            language=payload.target_language,
+            requirements=extract_document_requirements(analysis),
+            legal_context_status="unavailable",
+            citations=[],
+            warnings=["DOCUMENT_EXPLANATION_UNAVAILABLE"],
+        )
 
 
 class LanguagePairsResponse(BaseModel):
@@ -151,10 +196,14 @@ async def translate_document(
         preserve_layout=payload.preserve_layout,
         glossary_repo=GlossaryRepo(D1Client.from_scope(request.scope)),
     )
+    document_explanation = await _refresh_document_explanation(payload)
     return TranslationResponse(
         job_id=job.job_id,
         status=job.status,
         translated_pages=_validated_pages(job.translated_pages),
+        quality_report=job.quality_report,
+        glossary_terms_applied=job.glossary_terms_applied,
+        document_explanation=document_explanation,
         error=job.error,
     )
 
@@ -169,6 +218,8 @@ async def get_translation_status(job_id: str) -> TranslationResponse:
         job_id=job.job_id,
         status=job.status,
         translated_pages=_validated_pages(job.translated_pages),
+        quality_report=job.quality_report,
+        glossary_terms_applied=job.glossary_terms_applied,
         error=job.error,
     )
 

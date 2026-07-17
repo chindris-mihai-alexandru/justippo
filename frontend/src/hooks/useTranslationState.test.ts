@@ -36,6 +36,69 @@ describe("useTranslationState", () => {
     expect(result.current.isTruncated).toBe(false);
   });
 
+  it("requests a refreshed explanation using the selected target language", async () => {
+    mockTranslate.mockResolvedValue({
+      job_id: "j-explanation",
+      status: "done",
+      translated_pages: [],
+    });
+    const { result } = renderHook(() => useTranslationState());
+
+    act(() => {
+      result.current.translate("doc-1", "de", "fr", [{ page: 1, text: "Aufenthaltstitel" }], {
+        classification: { document_type: "residence_permit", language_code: "de" },
+        includeDocumentExplanation: true,
+      });
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("success"));
+    expect(mockTranslate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        target_language: "fr",
+        classification: {
+          document_type: "residence_permit",
+          language_code: "de",
+        },
+        include_document_explanation: true,
+      }),
+      undefined,
+      expect.any(AbortSignal)
+    );
+  });
+
+  it("treats a partial response as a usable success", async () => {
+    mockTranslate.mockResolvedValue({
+      job_id: "j-partial",
+      status: "partial",
+      translated_pages: [],
+    });
+    const { result } = renderHook(() => useTranslationState());
+
+    act(() => {
+      result.current.translate("doc-1", "en", "de", [{ page: 1, text: "Hello" }]);
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("success"));
+    expect(result.current.result?.status).toBe("partial");
+  });
+
+  it("treats an all-sections-failed response as an error", async () => {
+    mockTranslate.mockResolvedValue({
+      job_id: "j-failed",
+      status: "failed",
+      translated_pages: [],
+      error: "Translation could not be completed.",
+    });
+    const { result } = renderHook(() => useTranslationState());
+
+    act(() => {
+      result.current.translate("doc-1", "en", "de", [{ page: 1, text: "Hello" }]);
+    });
+
+    await waitFor(() => expect(result.current.status).toBe("error"));
+    expect(result.current.error).toBe("Translation could not be completed.");
+  });
+
   it("detects truncation suffix", async () => {
     mockTranslate.mockResolvedValue({
       job_id: "j2",

@@ -34,6 +34,7 @@ import type {
   SearchRequest,
   SearchResult,
   TranslationRequest,
+  TranslationQualityReport,
   TranslationResponse as GeneratedTranslationResponse,
 } from "./gen/types.gen";
 import { API_BASE } from "@/lib/config";
@@ -59,6 +60,8 @@ export type {
   SearchRequest,
   SearchResult,
   TranslationRequest,
+  TranslationQualityCheck,
+  TranslationQualityReport,
 } from "./gen/types.gen";
 
 export const GDPR_HEADERS = { "X-GDPR-Consent": "demo" } as const;
@@ -77,12 +80,16 @@ export interface TranslatedPage {
   readonly page: number;
   readonly text: string;
   readonly sections?: readonly TranslationSection[];
+  readonly status?: "translated" | "partial" | "failed";
 }
 
 export interface TranslationSection {
   readonly index: number;
   readonly source_text: string;
   readonly translated_text: string;
+  readonly status?: "translated" | "failed";
+  readonly attempts?: number;
+  readonly error_code?: "TRANSLATION_SECTION_FAILED" | null;
 }
 
 export type UploadResponse = Omit<DocumentUploadResponse, "pages"> & {
@@ -92,6 +99,7 @@ export type UploadResponse = Omit<DocumentUploadResponse, "pages"> & {
 export type TranslateRequest = TranslationRequest;
 export type TranslateResponse = Omit<GeneratedTranslationResponse, "translated_pages"> & {
   readonly translated_pages?: readonly TranslatedPage[];
+  readonly quality_report?: TranslationQualityReport | null;
 };
 
 type DeepReadonly<T> =
@@ -182,10 +190,11 @@ export async function uploadDocument(
   targetLang: string,
   headers?: Record<string, string>
 ): Promise<UploadResponse> {
+  const validTargetLanguage = targetLang === "en" || targetLang === "fr" ? targetLang : "de";
   const result = await uploadDocumentApiV1DocumentsPost({
     body: {
       file: file as unknown as string,
-      target_lang: targetLang,
+      target_lang: validTargetLanguage,
     },
     headers: mergeHeaders(headers),
   });

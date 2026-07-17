@@ -27,6 +27,7 @@ const UPLOAD_RESULT = {
   status: "processed",
   ephemeral: true,
   page_count: 1,
+  target_language: "de",
   pages: [{ page: 1, text: "Extracted text content.", confidence: 0.97 }],
   classification: {
     document_type: "legal_document",

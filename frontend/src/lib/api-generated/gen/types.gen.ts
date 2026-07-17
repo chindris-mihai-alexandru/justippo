@@ -63,7 +63,7 @@ export type BodyUploadDocumentApiV1DocumentsPost = {
    *
    * Target translation language (ISO 639-1)
    */
-  target_lang: string;
+  target_lang: "en" | "de" | "fr";
 };
 
 /**
@@ -272,6 +272,10 @@ export type DocumentUploadResponse = {
     [key: string]: unknown;
   }>;
   classification: DocumentClassification;
+  /**
+   * Target Language
+   */
+  target_language: "en" | "de" | "fr";
   pdf_processing?: PdfProcessingProfile | null;
   document_explanation?: DocumentExplanation | null;
 };
@@ -747,6 +751,62 @@ export type TranslatedPage = {
    * Sections
    */
   sections?: Array<TranslationSection>;
+  /**
+   * Status
+   */
+  status?: "translated" | "partial" | "failed";
+};
+
+/**
+ * TranslationQualityCheck
+ *
+ * One deterministic translation quality check.
+ */
+export type TranslationQualityCheck = {
+  /**
+   * Code
+   */
+  code: string;
+  /**
+   * Status
+   */
+  status: "pass" | "warning";
+  /**
+   * Message
+   */
+  message: string;
+};
+
+/**
+ * TranslationQualityReport
+ *
+ * Summary of translation completeness and preservation checks.
+ */
+export type TranslationQualityReport = {
+  /**
+   * Status
+   */
+  status: "pass" | "review";
+  /**
+   * Terminology Review Status
+   */
+  terminology_review_status?: "applied" | "checked_no_changes" | "not_checked";
+  /**
+   * Source Section Count
+   */
+  source_section_count: number;
+  /**
+   * Translated Section Count
+   */
+  translated_section_count: number;
+  /**
+   * Failed Section Count
+   */
+  failed_section_count: number;
+  /**
+   * Checks
+   */
+  checks?: Array<TranslationQualityCheck>;
 };
 
 /**
@@ -781,6 +841,11 @@ export type TranslationRequest = {
   pages?: Array<{
     [key: string]: unknown;
   }> | null;
+  classification?: DocumentClassification | null;
+  /**
+   * Include Document Explanation
+   */
+  include_document_explanation?: boolean;
 };
 
 /**
@@ -799,6 +864,12 @@ export type TranslationResponse = {
    * Translated Pages
    */
   translated_pages?: Array<TranslatedPage>;
+  quality_report?: TranslationQualityReport | null;
+  /**
+   * Glossary Terms Applied
+   */
+  glossary_terms_applied?: number;
+  document_explanation?: DocumentExplanation | null;
   /**
    * Error
    */
@@ -825,6 +896,18 @@ export type TranslationSection = {
    * Translated Text
    */
   translated_text: string;
+  /**
+   * Status
+   */
+  status?: "translated" | "failed";
+  /**
+   * Attempts
+   */
+  attempts?: number;
+  /**
+   * Error Code
+   */
+  error_code?: "TRANSLATION_SECTION_FAILED" | null;
 };
 
 /**

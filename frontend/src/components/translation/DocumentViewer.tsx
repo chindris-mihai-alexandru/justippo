@@ -5,10 +5,11 @@ import type { ChangeEvent } from "react";
 import { Button, Badge, Skeleton, SkeletonText } from "@/components/atoms";
 import { LanguagePairBadge } from "./LanguagePairBadge";
 import { DocumentExplanationPanel } from "./DocumentExplanationPanel";
+import { TranslationQualityPanel } from "./TranslationQualityPanel";
 import type { DocumentViewerState, TranslationResultMode } from "@/hooks/useTranslationView";
 import type { DocumentExplanation, TranslateResponse } from "@/lib/api-generated";
 import { getLanguageLabel } from "@/lib/language-codes";
-import { Columns2, Languages, ShieldCheck } from "lucide-react";
+import { Columns2, Download, Languages, ShieldCheck } from "lucide-react";
 
 interface SourcePage {
   readonly page: number;
@@ -47,6 +48,8 @@ interface DocumentViewerProps {
   readonly onShowComparison: () => void;
   readonly onReset: () => void;
   readonly onUploadClick: () => void;
+  readonly canDownload?: boolean;
+  readonly onDownload?: () => void;
 }
 
 export function DocumentViewer({
@@ -70,6 +73,8 @@ export function DocumentViewer({
   onShowComparison,
   onReset,
   onUploadClick,
+  canDownload = false,
+  onDownload,
 }: Readonly<DocumentViewerProps>) {
   const renderToolbar = () => (
     <div className={styles.toolbar} data-testid="viewer-toolbar">
@@ -107,6 +112,12 @@ export function DocumentViewer({
               Compare
             </button>
           </div>
+        )}
+        {viewState === "success" && canDownload && (
+          <Button variant="ghost" onClick={onDownload} data-testid="download-translation">
+            <Download size={16} aria-hidden="true" />
+            Download text
+          </Button>
         )}
         <LanguagePairBadge sourceLang={sourceLang} targetLang={targetLang} />
         <select
@@ -197,6 +208,17 @@ export function DocumentViewer({
           </div>
         )}
 
+        {result.status === "partial" && (
+          <div
+            className={styles.partialBanner}
+            data-testid="partial-translation-banner"
+            role="status"
+          >
+            Some sections could not be translated. Successful sections are shown; review the marked
+            sections.
+          </div>
+        )}
+
         <div
           className={styles.sideBySide}
           data-testid="viewer-panels-content"
@@ -245,22 +267,34 @@ export function DocumentViewer({
                     resultMode === "translation" ? styles.translationPanel : ""
                   }`}
                   lang={targetLang}
-                  data-testid="viewer-panel-translated"
+                  data-testid={
+                    section.status === "failed"
+                      ? "viewer-panel-translation-failed"
+                      : "viewer-panel-translated"
+                  }
                 >
-                  <Badge variant="success">
+                  <Badge variant={section.status === "failed" ? "warning" : "success"}>
                     Page {page.page}, section {section.index + 1} — {getLanguageLabel(targetLang)}
                   </Badge>
                   <p
                     className={styles.pageText}
                     data-testid={`viewer-panel-translated-text-${page.page}-${section.index}`}
                   >
-                    {stripTruncationMarker(section.translated_text)}
+                    {section.status === "failed"
+                      ? `Translation unavailable for this section after ${section.attempts ?? 2} attempts.`
+                      : stripTruncationMarker(section.translated_text)}
                   </p>
                 </div>
               </div>
             ));
           })}
         </div>
+        {result.quality_report && (
+          <TranslationQualityPanel
+            report={result.quality_report}
+            glossaryTermsApplied={result.glossary_terms_applied ?? 0}
+          />
+        )}
         {isDocumentUnderstanding && documentExplanation && (
           <DocumentExplanationPanel
             explanation={documentExplanation}

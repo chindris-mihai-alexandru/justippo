@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, it, expect, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { UploadView } from "./UploadView";
 import { UPLOAD_HISTORY } from "@/data/mockData";
+
+const dragState = vi.hoisted(() => ({ file: null as File | null }));
 
 vi.mock("@/hooks/useUpload", () => ({
   useUpload: () => ({
@@ -16,7 +18,7 @@ vi.mock("@/hooks/useUpload", () => ({
 vi.mock("@/hooks/useDragAndDrop", () => ({
   useDragAndDrop: () => ({
     isDragging: false,
-    file: null,
+    file: dragState.file,
     onDragEnter: vi.fn(),
     onDragLeave: vi.fn(),
     onDragOver: vi.fn(),
@@ -34,6 +36,10 @@ vi.mock("@/hooks/useUploadHistory", () => ({
 }));
 
 describe("UploadView", () => {
+  beforeEach(() => {
+    dragState.file = null;
+  });
+
   it("renders dropzone in empty state", () => {
     render(<UploadView />);
     expect(screen.getByText("Drag and drop your document here")).toBeDefined();
@@ -57,6 +63,15 @@ describe("UploadView", () => {
     expect(screen.queryByTestId("upload-lang-select")).toBeNull();
   });
 
+  it("selects the translation target before document analysis", () => {
+    dragState.file = new File(["%PDF"], "form.pdf", { type: "application/pdf" });
+
+    render(<UploadView context="translation" />);
+
+    expect(screen.getByTestId("translation-lang-select")).toHaveValue("de");
+    expect(screen.getByRole("button", { name: "Upload for analysis" })).toBeDefined();
+  });
+
   it("renders success state with confidence badges", () => {
     render(<UploadView forcedState="success" />);
     expect(screen.getByTestId("upload-avg-confidence")).toBeDefined();
@@ -65,16 +80,18 @@ describe("UploadView", () => {
     expect(screen.getAllByText("58%").length).toBeGreaterThan(0);
   });
 
-  it("selects a target language after OCR and continues to translation", () => {
+  it("uses the server-resolved target language after analysis", async () => {
     const onContinue = vi.fn();
     render(<UploadView context="translation" forcedState="success" onContinue={onContinue} />);
 
-    fireEvent.change(screen.getByTestId("translation-lang-select"), {
-      target: { value: "fr" },
-    });
+    await waitFor(() =>
+      expect(screen.getByTestId("translation-target-confirmation")).toHaveTextContent(
+        "Translation target: English"
+      )
+    );
     fireEvent.click(screen.getByRole("button", { name: "Continue to translation" }));
 
-    expect(onContinue).toHaveBeenCalledWith("fr", null);
+    expect(onContinue).toHaveBeenCalledWith("en", null);
   });
 
   it("renders loading state with skeleton", () => {

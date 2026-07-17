@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslate } from "./useTranslate";
 import { usePdfReferenceTranslation } from "./usePdfReferenceTranslation";
 import { useIsClient } from "./useIsClient";
+import { useTranslationExport } from "./useTranslationExport";
 import {
   TRANSLATION_ERROR_COPY,
   TRANSLATION_SAMPLE_FILENAME,
@@ -44,6 +45,7 @@ const EMPTY_DOCUMENT: UploadSessionData = {
   targetLang: "de",
   pdfReferenceEligible: false,
   pdfProcessingMode: "none",
+  classification: null,
   documentExplanation: null,
 };
 const EMPTY_SOURCE_PAGES: readonly SourcePage[] = [];
@@ -94,6 +96,8 @@ interface TranslationViewState {
   readonly onShowTranslation: () => void;
   readonly onShowComparison: () => void;
   readonly onUploadClick: () => void;
+  readonly canDownload: boolean;
+  readonly onDownload: () => void;
 }
 
 /**
@@ -176,7 +180,11 @@ export function useTranslationView({
       liveSourcePages.length > 0 &&
       legacyStatus === "empty"
     ) {
-      translateLegacy(documentId, liveSourceLang, targetLang, liveSourcePages);
+      translateLegacy(documentId, liveSourceLang, targetLang, liveSourcePages, {
+        classification: documentData.classification,
+        includeDocumentExplanation:
+          documentData.pdfProcessingMode === "document_understanding_translation",
+      });
     }
   }, [
     forcedState,
@@ -187,6 +195,8 @@ export function useTranslationView({
     targetLang,
     legacyStatus,
     referenceFile,
+    documentData.classification,
+    documentData.pdfProcessingMode,
     translateLegacy,
   ]);
 
@@ -214,11 +224,17 @@ export function useTranslationView({
       if (!forcedState && referenceFile && documentId) {
         translateReference(referenceFile, liveSourceLang, newLang, pageCount);
       } else if (!forcedState && documentId && liveSourcePages.length > 0) {
-        translateLegacy(documentId, liveSourceLang, newLang, liveSourcePages);
+        translateLegacy(documentId, liveSourceLang, newLang, liveSourcePages, {
+          classification: documentData.classification,
+          includeDocumentExplanation:
+            documentData.pdfProcessingMode === "document_understanding_translation",
+        });
       }
     },
     [
       documentId,
+      documentData.classification,
+      documentData.pdfProcessingMode,
       forcedState,
       liveSourceLang,
       liveSourcePages,
@@ -248,6 +264,7 @@ export function useTranslationView({
     forcedState === "success"
       ? (TRANSLATION_SAMPLE_RESULT as unknown as TranslateResponse)
       : legacyResult;
+  const translationExport = useTranslationExport(resolvedResult, filename, resolvedTargetLang);
   const resolvedError =
     forcedState === "error" ? FORCED_ERROR_MESSAGE : referenceFile ? referenceError : legacyError;
   const resolvedTruncated =
@@ -257,7 +274,9 @@ export function useTranslationView({
       : legacyIsTruncated;
   const isDocumentUnderstanding =
     !forcedState && documentData.pdfProcessingMode === "document_understanding_translation";
-  const documentExplanationWarnings = (documentData.documentExplanation?.warnings ?? []).map(
+  const resolvedDocumentExplanation =
+    resolvedResult?.document_explanation ?? documentData.documentExplanation;
+  const documentExplanationWarnings = (resolvedDocumentExplanation?.warnings ?? []).map(
     (warning) =>
       EXPLANATION_WARNING_COPY[warning] ?? "Some document guidance could not be produced."
   );
@@ -271,7 +290,7 @@ export function useTranslationView({
     referenceResult,
     isPdfReference: Boolean(referenceFile && !forcedState),
     isDocumentUnderstanding,
-    documentExplanation: isDocumentUnderstanding ? documentData.documentExplanation : null,
+    documentExplanation: isDocumentUnderstanding ? resolvedDocumentExplanation : null,
     documentExplanationWarnings,
     sourcePdfUrl,
     translatedPdfUrl,
@@ -290,5 +309,7 @@ export function useTranslationView({
     onShowTranslation,
     onShowComparison,
     onUploadClick,
+    canDownload: translationExport.canDownload,
+    onDownload: translationExport.downloadTranslatedText,
   };
 }
