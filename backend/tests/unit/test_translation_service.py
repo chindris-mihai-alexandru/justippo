@@ -106,8 +106,19 @@ async def test_translate_happy_path(monkeypatch: pytest.MonkeyPatch) -> None:
     assert job.translated_pages[0]["text"] == "Hallo Welt"
     assert job.translated_pages[1]["text"] == "Inhalt der zweiten Seite"
     assert job.translated_pages[0]["sections"] == [
-        {"index": 0, "source_text": "Hello world", "translated_text": "Hallo Welt"}
+        {
+            "index": 0,
+            "source_text": "Hello world",
+            "translated_text": "Hallo Welt",
+            "status": "translated",
+            "attempts": 1,
+            "error_code": None,
+        }
     ]
+    assert job.quality_report is not None
+    assert job.quality_report.failed_section_count == 0
+    assert job.quality_report.terminology_review_status == "checked_no_changes"
+    assert job.glossary_terms_applied == 0
     assert call_count == 2
 
 
@@ -164,6 +175,73 @@ async def test_translate_keeps_sections_aligned_without_glossary_prompt_contamin
     assert all(
         "glossary" not in str(call.kwargs["text"]).lower() for call in mock_translate.call_args_list
     )
+
+
+@pytest.mark.asyncio
+async def test_translate_retries_only_failed_section() -> None:
+    svc = TranslationService()
+    attempts: dict[str, int] = {}
+
+    async def translate_block(text: str, *_args: object, **_kwargs: object) -> str:
+        attempts[text] = attempts.get(text, 0) + 1
+        if text == "Retry me" and attempts[text] == 1:
+            raise RuntimeError("temporary")
+        return f"translated:{text}"
+
+    with (
+        patch.object(svc, "_call_m2m100", side_effect=translate_block),
+        patch("app.services.translation_service.extract_terms", return_value=[]),
+    ):
+        job = await svc.translate(
+            document_id="doc-retry",
+            source_language="en",
+            target_language="de",
+            pages=[{"page": 1, "text": "Stable\n\nRetry me"}],
+        )
+
+    assert job.status == "done"
+    assert attempts == {"Stable": 1, "Retry me": 2}
+    sections = job.translated_pages[0]["sections"]
+    assert isinstance(sections, list)
+    assert sections[1]["attempts"] == 2
+    assert sections[1]["status"] == "translated"
+
+
+@pytest.mark.asyncio
+async def test_translate_returns_partial_result_after_bounded_retries() -> None:
+    svc = TranslationService()
+
+    async def translate_block(text: str, *_args: object, **_kwargs: object) -> str:
+        if text == "Always fails":
+            raise RuntimeError("provider unavailable")
+        return f"translated:{text}"
+
+    with (
+        patch.object(svc, "_call_m2m100", side_effect=translate_block),
+        patch("app.services.translation_service.extract_terms", return_value=[]),
+    ):
+        job = await svc.translate(
+            document_id="doc-partial",
+            source_language="en",
+            target_language="fr",
+            pages=[{"page": 1, "text": "Stable\n\nAlways fails"}],
+        )
+
+    assert job.status == "partial"
+    assert job.error == "1 translation sections require review after 2 attempts."
+    sections = job.translated_pages[0]["sections"]
+    assert isinstance(sections, list)
+    assert sections[1] == {
+        "index": 1,
+        "source_text": "Always fails",
+        "translated_text": "",
+        "status": "failed",
+        "attempts": 2,
+        "error_code": "TRANSLATION_SECTION_FAILED",
+    }
+    assert job.quality_report is not None
+    assert job.quality_report.status == "review"
+    assert job.quality_report.failed_section_count == 1
 
 
 # ---------------------------------------------------------------------------
@@ -290,7 +368,8 @@ async def test_translate_api_500_sets_failed() -> None:
         )
 
     assert job.status == "failed"
-    assert "500" in (job.error or "")
+    assert job.error == "All translation sections failed after 2 attempts."
+    assert mock_client.post.await_count == 2
 
 
 @pytest.mark.asyncio
@@ -494,6 +573,31 @@ async def test_glossary_enforcement_replaces_mistranslation() -> None:
         )
 
     assert result[0]["text"] == "Der Antragsteller benötigt einen Aufenthaltstitel."
+
+
+def test_glossary_enforcement_reports_applied_term_count() -> None:
+    svc = TranslationService()
+    input_pages = [{"page": 1, "text": "The applicant needs a residence permit."}]
+    translated_pages = [
+        {"page": 1, "text": "Der Antragsteller benötigt einen Aufenthaltserlaubnis."}
+    ]
+    mock_term = _make_glossary_term(
+        term_en="residence permit",
+        term_de="Aufenthaltstitel",
+        term_fr="titre de séjour",
+        mistranslations=["Aufenthaltserlaubnis"],
+    )
+
+    with patch("app.services.translation_service.extract_terms", return_value=[mock_term]):
+        result = svc._apply_glossary_enforcement_result(
+            input_pages,
+            translated_pages,
+            source_lang="en",
+            target_lang="de",
+        )
+
+    assert result.terms_applied == 1
+    assert result.checked is True
 
 
 @pytest.mark.asyncio

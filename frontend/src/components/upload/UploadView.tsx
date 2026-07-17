@@ -4,6 +4,7 @@ import styles from "./UploadView.module.css";
 import { useUploadView, type UploadViewState } from "@/hooks/useUploadView";
 import { Button, Spinner, Badge, Skeleton } from "@/components/atoms";
 import { formatConfidencePercent, getConfidenceBadgeVariant } from "@/lib/upload-confidence";
+import { getLanguageLabel } from "@/lib/language-codes";
 
 interface UploadViewProps {
   readonly className?: string;
@@ -91,6 +92,11 @@ export function UploadView({
           </p>
         )}
         {upload.previewNotice && <p className={styles.previewNotice}>{upload.previewNotice}</p>}
+        {isTranslationFlow && upload.translationModeNotice && (
+          <p className={styles.previewNotice} role="status">
+            {upload.translationModeNotice}
+          </p>
+        )}
         <table className={styles.pagesTable}>
           <thead>
             <tr>
@@ -115,22 +121,9 @@ export function UploadView({
         </table>
         {isTranslationFlow && (
           <div className={styles.translationSetup}>
-            <label className={styles.langLabel} htmlFor="translation-target-lang">
-              Translate into
-              <select
-                id="translation-target-lang"
-                className={styles.langSelect}
-                data-testid="translation-lang-select"
-                value={upload.targetLang}
-                onChange={(event) => upload.setTargetLang(event.target.value)}
-              >
-                {upload.targetLanguageOptions.map((language) => (
-                  <option key={language.code} value={language.code}>
-                    {language.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <p className={styles.langLabel} data-testid="translation-target-confirmation">
+              Translation target: {getLanguageLabel(upload.targetLang)}
+            </p>
           </div>
         )}
         <div className={styles.actions}>
@@ -186,20 +179,25 @@ export function UploadView({
           </p>
         )}
 
-        {upload.file && !upload.fileError && !isTranslationFlow && (
+        {upload.file && !upload.fileError && (
           <div className={styles.fileActions}>
-            <label className={styles.langLabel} htmlFor="upload-target-lang">
-              Target language
+            <label
+              className={styles.langLabel}
+              htmlFor={isTranslationFlow ? "translation-target-lang" : "upload-target-lang"}
+            >
+              {isTranslationFlow ? "Translate into" : "Target language"}
               <select
-                id="upload-target-lang"
+                id={isTranslationFlow ? "translation-target-lang" : "upload-target-lang"}
                 className={styles.langSelect}
-                data-testid="upload-lang-select"
+                data-testid={isTranslationFlow ? "translation-lang-select" : "upload-lang-select"}
                 value={upload.targetLang}
                 onChange={(event) => upload.setTargetLang(event.target.value)}
               >
-                <option value="en">English</option>
-                <option value="de">German</option>
-                <option value="fr">French</option>
+                {upload.targetLanguageOptions.map((language) => (
+                  <option key={language.code} value={language.code}>
+                    {language.label}
+                  </option>
+                ))}
               </select>
             </label>
           </div>

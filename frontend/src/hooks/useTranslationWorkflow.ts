@@ -40,7 +40,12 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
 
   const onContinue = useCallback((targetLang: string, file: File | null) => {
     updateUploadSessionTargetLanguage(targetLang);
-    setReferenceFile(file?.type === "application/pdf" ? file : null);
+    const session = readUploadSession();
+    setReferenceFile(
+      session.pdfProcessingMode === "pdf_reference_translation" && file?.type === "application/pdf"
+        ? file
+        : null
+    );
     setStage("translate");
   }, []);
 

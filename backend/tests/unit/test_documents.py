@@ -22,6 +22,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi.testclient import TestClient
 
+from app.models.document_explanation import DocumentExplanation
 from app.services.ocr_service import OCRPage
 
 # ---------------------------------------------------------------------------
@@ -143,9 +144,25 @@ class TestContentTypeValidation:
 
 class TestUploadResponseShape:
     def test_response_has_required_fields(self, client: TestClient) -> None:
-        with patch(
-            "app.api.v1.endpoints.documents._ocr.process", new_callable=AsyncMock
-        ) as mock_ocr:
+        explanation = DocumentExplanation(
+            document_type="unknown",
+            language="de",
+            requirements=[],
+            legal_context_status="unavailable",
+            citations=[],
+            warnings=["LEGAL_RETRIEVAL_UNAVAILABLE"],
+        )
+        with (
+            patch(
+                "app.api.v1.endpoints.documents._ocr.process",
+                new_callable=AsyncMock,
+            ) as mock_ocr,
+            patch(
+                "app.api.v1.endpoints.documents.explain_document",
+                new_callable=AsyncMock,
+                return_value=explanation,
+            ),
+        ):
             mock_ocr.return_value = _ocr_pages("Hello world")
             response = client.post(
                 "/api/v1/documents/",
@@ -159,11 +176,73 @@ class TestUploadResponseShape:
         assert data["page_count"] == 1
         assert len(data["pages"]) == 1
         assert data["pdf_processing"] == {
-            "route": "pdf_reference_translation",
-            "output_mode": "reference",
+            "route": "document_understanding_translation",
+            "output_mode": "extracted_text",
+            "layout_preserved": False,
             "original_unchanged": True,
             "form_filling_supported": False,
         }
+        assert data["document_explanation"]["legal_context_status"] == "unavailable"
+        assert data["target_language"] == "de"
+
+    def test_source_language_is_not_reused_as_target(self, client: TestClient) -> None:
+        explanation = DocumentExplanation(
+            document_type="unknown",
+            language="de",
+            requirements=[],
+            legal_context_status="unavailable",
+            citations=[],
+            warnings=[],
+        )
+        with (
+            patch(
+                "app.api.v1.endpoints.documents._ocr.process",
+                new_callable=AsyncMock,
+                return_value=_ocr_pages("English text"),
+            ),
+            patch(
+                "app.api.v1.endpoints.documents.explain_document",
+                new_callable=AsyncMock,
+                return_value=explanation,
+            ) as mock_explain,
+        ):
+            response = client.post(
+                "/api/v1/documents/",
+                data={"target_lang": "en"},
+                files={"file": ("doc.pdf", b"%PDF", "application/pdf")},
+            )
+
+        assert response.status_code == 200
+        assert response.json()["target_language"] == "de"
+        assert mock_explain.await_args.kwargs["language"] == "de"
+
+    def test_babeldoc_ready_routes_pdf_to_layout_reference(self, client: TestClient) -> None:
+        with (
+            patch(
+                "app.api.v1.endpoints.documents._ocr.process",
+                new_callable=AsyncMock,
+            ) as mock_ocr,
+            patch(
+                "app.api.v1.endpoints.documents.is_babeldoc_ready",
+                return_value=True,
+            ),
+        ):
+            mock_ocr.return_value = _ocr_pages("Hello world")
+            response = client.post(
+                "/api/v1/documents/",
+                data={"target_lang": "de"},
+                files={"file": ("doc.pdf", b"%PDF", "application/pdf")},
+            )
+
+        assert response.status_code == 200
+        assert response.json()["pdf_processing"] == {
+            "route": "pdf_reference_translation",
+            "output_mode": "reference",
+            "layout_preserved": True,
+            "original_unchanged": True,
+            "form_filling_supported": False,
+        }
+        assert response.json()["document_explanation"] is None
 
     def test_non_pdf_has_no_pdf_processing_profile(self, client: TestClient) -> None:
         with patch(

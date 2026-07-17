@@ -274,16 +274,14 @@ jobs:
       - name: Unit tests (Vitest)
         run: bun run test
 
-      # Cache Next.js incremental compiler output (.next/cache).
-      # Key: bun.lock + source files. Partial cache still helps.
+      # Cache Next.js incremental compiler output only for an exact source match.
+      # Cross-source restore keys can reuse stale webpack snapshots on persistent
+      # self-hosted runners, causing the exported artifact to differ from HEAD.
       - name: Cache Next.js build
         uses: actions/cache@v5
         with:
           path: ${{ github.workspace }}/frontend/.next/cache
           key: nextjs-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ hashFiles('frontend/src/**') }}
-          restore-keys: |
-            nextjs-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
-            nextjs-${{ runner.os }}-
 
       - name: Build
         run: bun run build

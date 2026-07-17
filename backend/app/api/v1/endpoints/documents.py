@@ -12,17 +12,30 @@ Responsibilities:
 import logging
 import uuid
 from collections import OrderedDict
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 
 from app.db.d1_client import D1Client
+from app.integrations.azure_document_intelligence import (
+    AzureDocumentAnalysis,
+    AzureDocumentIntelligenceError,
+    analyze_pdf,
+    get_analysis_limits,
+)
+from app.integrations.babeldoc_adapter import is_babeldoc_ready
+from app.models.document_explanation import DocumentExplanation
 from app.models.pdf_intake import PDFProcessingProfile
 from app.services.classification_service import (
     DocumentClassification,
     classify_document,
     default_classification,
+)
+from app.services.document_explanation_service import (
+    analysis_from_extracted_pages,
+    explain_document,
+    extract_document_requirements,
 )
 from app.services.ocr_service import OCRPage, OCRService
 from app.services.pdf_intake_service import PDFIntakeError, route_pdf_upload
@@ -45,6 +58,7 @@ _ALLOWED_CONTENT_TYPES: frozenset[str] = frozenset(
 )
 
 _ALLOWED_LABEL = "PDF, DOCX, or PNG"
+_TARGET_LANGUAGES: tuple[Literal["en", "de", "fr"], ...] = ("en", "de", "fr")
 
 
 class DocumentUploadResponse(BaseModel):
@@ -54,7 +68,9 @@ class DocumentUploadResponse(BaseModel):
     page_count: int
     pages: list[dict[str, object]]  # [{page: int, text: str, confidence: float|None}]
     classification: DocumentClassification
+    target_language: Literal["en", "de", "fr"]
     pdf_processing: PDFProcessingProfile | None = None
+    document_explanation: DocumentExplanation | None = None
 
 
 class DocumentMetadata(BaseModel):
@@ -68,10 +84,48 @@ class DocumentMetadata(BaseModel):
     classification: DocumentClassification | None = None
 
 
+async def _analyze_pdf_for_understanding(
+    file_bytes: bytes,
+    pages: list[OCRPage],
+) -> AzureDocumentAnalysis:
+    """Prefer Azure structure analysis and safely retain OCR as a fallback."""
+    try:
+        limits = get_analysis_limits()
+        if len(file_bytes) <= limits.max_bytes:
+            return await analyze_pdf(file_bytes)
+    except AzureDocumentIntelligenceError:
+        logger.warning(
+            "Azure PDF understanding unavailable; using extracted OCR structure",
+            exc_info=False,
+        )
+    fallback_pages: list[dict[str, object]] = [
+        {
+            "page": page["page"],
+            "text": page["text"],
+            "confidence": page["confidence"],
+        }
+        for page in pages
+    ]
+    return analysis_from_extracted_pages(fallback_pages)
+
+
+def _resolve_target_language(
+    requested: Literal["en", "de", "fr"],
+    source_language: str,
+) -> Literal["en", "de", "fr"]:
+    """Avoid a no-op language pair after source-language detection."""
+    if requested != source_language:
+        return requested
+    return next(language for language in _TARGET_LANGUAGES if language != source_language)
+
+
 @router.post("/", response_model=DocumentUploadResponse, status_code=200)
 async def upload_document(
     file: Annotated[UploadFile, File(description="Document to process (PDF, DOCX, PNG)")],
-    target_lang: Annotated[str, Form(description="Target translation language (ISO 639-1)")],
+    target_lang: Annotated[
+        Literal["en", "de", "fr"],
+        Form(description="Target translation language (ISO 639-1)"),
+    ],
 ) -> DocumentUploadResponse:
     """
     Accept a document upload, run OCR extraction, and return structured page results.
@@ -95,9 +149,13 @@ async def upload_document(
     file_bytes: bytes = await file.read()
 
     pdf_processing: PDFProcessingProfile | None = None
+    understanding_analysis: AzureDocumentAnalysis | None = None
     try:
         pdf_processing = route_pdf_upload(file_bytes, content_type)
         pages: list[OCRPage] = await _ocr.process(file_bytes, content_type)
+        if pdf_processing is not None and not is_babeldoc_ready():
+            pdf_processing = PDFProcessingProfile.document_understanding()
+            understanding_analysis = await _analyze_pdf_for_understanding(file_bytes, pages)
     except PDFIntakeError as exc:
         raise HTTPException(
             status_code=exc.status_code,
@@ -122,6 +180,32 @@ async def upload_document(
         )
         classification = default_classification(combined_text)
 
+    resolved_target_language = _resolve_target_language(
+        target_lang,
+        classification.language_code,
+    )
+    document_explanation: DocumentExplanation | None = None
+    if understanding_analysis is not None:
+        try:
+            document_explanation = await explain_document(
+                understanding_analysis,
+                classification,
+                language=resolved_target_language,
+            )
+        except Exception:
+            logger.warning(
+                "PDF document explanation failed; returning deterministic requirements",
+                exc_info=False,
+            )
+            document_explanation = DocumentExplanation(
+                document_type=classification.document_type,
+                language=resolved_target_language,
+                requirements=extract_document_requirements(understanding_analysis),
+                legal_context_status="unavailable",
+                citations=[],
+                warnings=["DOCUMENT_EXPLANATION_UNAVAILABLE"],
+            )
+
     if len(_classifications) >= _CLASSIFICATIONS_MAX:
         _classifications.popitem(last=False)
     _classifications[doc_id] = classification
@@ -145,7 +229,9 @@ async def upload_document(
         ephemeral=True,
         page_count=len(pages),
         classification=classification,
+        target_language=resolved_target_language,
         pdf_processing=pdf_processing,
+        document_explanation=document_explanation,
         pages=[
             {
                 "page": p["page"],

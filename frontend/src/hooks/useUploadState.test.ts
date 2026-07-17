@@ -28,6 +28,7 @@ describe("useUploadState", () => {
       status: "processed",
       ephemeral: true,
       page_count: 1,
+      target_language: "de" as const,
       pages: [{ page: 1, text: "hello", confidence: 0.95 }],
       classification: {
         document_type: "contract",
@@ -69,6 +70,7 @@ describe("useUploadState", () => {
       status: "processed",
       ephemeral: true,
       page_count: 1,
+      target_language: "de",
       pages: [{ page: 1, text: "Detected text", confidence: 0.8 }],
       classification: {
         document_type: "unknown",
@@ -98,6 +100,7 @@ describe("useUploadState", () => {
       status: "processed",
       ephemeral: true,
       page_count: 0,
+      target_language: "de",
       pages: [],
       classification: { document_type: "x", language_code: "x", quality_score: 0, confidence: 0 },
     });

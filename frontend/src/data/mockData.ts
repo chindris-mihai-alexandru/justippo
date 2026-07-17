@@ -268,6 +268,7 @@ export const UPLOAD_SAMPLE_RESULT = {
   status: "processed",
   ephemeral: true,
   page_count: 3,
+  target_language: "en",
   pages: [
     {
       page: 1,

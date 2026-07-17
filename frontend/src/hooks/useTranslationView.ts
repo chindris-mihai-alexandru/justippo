@@ -5,13 +5,18 @@ import { useRouter } from "next/navigation";
 import { useTranslate } from "./useTranslate";
 import { usePdfReferenceTranslation } from "./usePdfReferenceTranslation";
 import { useIsClient } from "./useIsClient";
+import { useTranslationExport } from "./useTranslationExport";
 import {
   TRANSLATION_ERROR_COPY,
   TRANSLATION_SAMPLE_FILENAME,
   TRANSLATION_SAMPLE_RESULT,
   TRANSLATION_SAMPLE_SOURCE_PAGES,
 } from "@/data/mockData";
-import type { PdfReferenceTranslationResponse, TranslateResponse } from "@/lib/api-generated";
+import type {
+  DocumentExplanation,
+  PdfReferenceTranslationResponse,
+  TranslateResponse,
+} from "@/lib/api-generated";
 import { isTranslationTruncated } from "@/lib/translation-truncation";
 import { TARGET_LANGUAGE_OPTIONS } from "@/lib/language-codes";
 import {
@@ -39,10 +44,23 @@ const EMPTY_DOCUMENT: UploadSessionData = {
   sourceLang: "en",
   targetLang: "de",
   pdfReferenceEligible: false,
+  pdfProcessingMode: "none",
+  classification: null,
+  documentExplanation: null,
 };
 const EMPTY_SOURCE_PAGES: readonly SourcePage[] = [];
 
 const FORCED_ERROR_MESSAGE = TRANSLATION_ERROR_COPY.unavailable;
+const EXPLANATION_WARNING_COPY: Readonly<Record<string, string>> = {
+  NO_VERIFIED_EU_LAW_SOURCE: "No verified EU-law source was found for this document.",
+  LEGAL_RETRIEVAL_UNAVAILABLE: "EU-law sources are temporarily unavailable.",
+  EXPLANATION_GENERATION_UNAVAILABLE:
+    "Verified sources are available, but a plain-language explanation could not be generated.",
+  GENERATED_CITATIONS_UNVERIFIED:
+    "The generated explanation was withheld because its citations could not be verified.",
+  DOCUMENT_EXPLANATION_UNAVAILABLE:
+    "Document guidance is temporarily unavailable; the extracted-text translation is still available.",
+};
 
 export type DocumentViewerState = "loading" | "success" | "error" | "empty";
 export type TranslationResultMode = "translation" | "compare";
@@ -58,6 +76,9 @@ interface TranslationViewState {
   readonly result: TranslateResponse | null;
   readonly referenceResult: PdfReferenceTranslationResponse | null;
   readonly isPdfReference: boolean;
+  readonly isDocumentUnderstanding: boolean;
+  readonly documentExplanation: DocumentExplanation | null;
+  readonly documentExplanationWarnings: readonly string[];
   readonly sourcePdfUrl: string | null;
   readonly translatedPdfUrl: string | null;
   readonly referenceWarnings: readonly string[];
@@ -75,6 +96,8 @@ interface TranslationViewState {
   readonly onShowTranslation: () => void;
   readonly onShowComparison: () => void;
   readonly onUploadClick: () => void;
+  readonly canDownload: boolean;
+  readonly onDownload: () => void;
 }
 
 /**
@@ -157,7 +180,11 @@ export function useTranslationView({
       liveSourcePages.length > 0 &&
       legacyStatus === "empty"
     ) {
-      translateLegacy(documentId, liveSourceLang, targetLang, liveSourcePages);
+      translateLegacy(documentId, liveSourceLang, targetLang, liveSourcePages, {
+        classification: documentData.classification,
+        includeDocumentExplanation:
+          documentData.pdfProcessingMode === "document_understanding_translation",
+      });
     }
   }, [
     forcedState,
@@ -168,6 +195,8 @@ export function useTranslationView({
     targetLang,
     legacyStatus,
     referenceFile,
+    documentData.classification,
+    documentData.pdfProcessingMode,
     translateLegacy,
   ]);
 
@@ -195,11 +224,17 @@ export function useTranslationView({
       if (!forcedState && referenceFile && documentId) {
         translateReference(referenceFile, liveSourceLang, newLang, pageCount);
       } else if (!forcedState && documentId && liveSourcePages.length > 0) {
-        translateLegacy(documentId, liveSourceLang, newLang, liveSourcePages);
+        translateLegacy(documentId, liveSourceLang, newLang, liveSourcePages, {
+          classification: documentData.classification,
+          includeDocumentExplanation:
+            documentData.pdfProcessingMode === "document_understanding_translation",
+        });
       }
     },
     [
       documentId,
+      documentData.classification,
+      documentData.pdfProcessingMode,
       forcedState,
       liveSourceLang,
       liveSourcePages,
@@ -229,6 +264,7 @@ export function useTranslationView({
     forcedState === "success"
       ? (TRANSLATION_SAMPLE_RESULT as unknown as TranslateResponse)
       : legacyResult;
+  const translationExport = useTranslationExport(resolvedResult, filename, resolvedTargetLang);
   const resolvedError =
     forcedState === "error" ? FORCED_ERROR_MESSAGE : referenceFile ? referenceError : legacyError;
   const resolvedTruncated =
@@ -236,6 +272,14 @@ export function useTranslationView({
       ? TRANSLATION_SAMPLE_RESULT.translated_pages != null &&
         isTranslationTruncated(TRANSLATION_SAMPLE_RESULT as unknown as TranslateResponse)
       : legacyIsTruncated;
+  const isDocumentUnderstanding =
+    !forcedState && documentData.pdfProcessingMode === "document_understanding_translation";
+  const resolvedDocumentExplanation =
+    resolvedResult?.document_explanation ?? documentData.documentExplanation;
+  const documentExplanationWarnings = (resolvedDocumentExplanation?.warnings ?? []).map(
+    (warning) =>
+      EXPLANATION_WARNING_COPY[warning] ?? "Some document guidance could not be produced."
+  );
 
   const reset = referenceFile ? resetReference : resetLegacy;
   const languageOptions = TARGET_LANGUAGE_OPTIONS.filter((option) => option.code !== sourceLang);
@@ -245,6 +289,9 @@ export function useTranslationView({
     result: resolvedResult,
     referenceResult,
     isPdfReference: Boolean(referenceFile && !forcedState),
+    isDocumentUnderstanding,
+    documentExplanation: isDocumentUnderstanding ? resolvedDocumentExplanation : null,
+    documentExplanationWarnings,
     sourcePdfUrl,
     translatedPdfUrl,
     referenceWarnings,
@@ -262,5 +309,7 @@ export function useTranslationView({
     onShowTranslation,
     onShowComparison,
     onUploadClick,
+    canDownload: translationExport.canDownload,
+    onDownload: translationExport.downloadTranslatedText,
   };
 }

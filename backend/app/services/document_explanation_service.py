@@ -31,6 +31,40 @@ from app.services.rag_service import (
 
 logger = logging.getLogger(__name__)
 
+
+def _coerce_page_number(value: object) -> int:
+    """Return a safe page number from untrusted extracted-page metadata."""
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        try:
+            return int(value)
+        except ValueError:
+            return 0
+    return 0
+
+
+def analysis_from_extracted_pages(
+    pages: list[dict[str, object]],
+) -> AzureDocumentAnalysis:
+    """Build the explanation input from already-extracted, ephemeral pages."""
+    paragraphs = [
+        {
+            "content": str(page.get("text", "")),
+            "boundingRegions": [{"pageNumber": _coerce_page_number(page.get("page", 0))}],
+        }
+        for page in pages
+        if str(page.get("text", "")).strip()
+    ]
+    return AzureDocumentAnalysis(
+        model_id="extracted-text",
+        api_version="local",
+        content="\n\n".join(str(paragraph["content"]) for paragraph in paragraphs),
+        pages=[{"pageNumber": _coerce_page_number(page.get("page", 0))} for page in pages],
+        paragraphs=paragraphs,
+    )
+
+
 _MAX_REQUIREMENTS = 20
 _MAX_REQUIREMENT_CHARS = 240
 _MAX_QUERY_CHARS = 600

@@ -106,7 +106,11 @@ gh secret set BABELDOC_SIDECAR_URL --body "https://babeldoc.your-host.example/ap
 4. ✅ All tests pass: `make test-backend` (798 passed, 41 skipped)
 5. ✅ Lint passes: `make lint`
 
-The backend is ready. No further code changes needed until the sidecar is deployed.
+The document-understanding route is ready and remains the safe production path while
+BabelDOC is disabled. The layout-preserved route still requires adapter authentication,
+readiness checks, a compatible chat model, and real runtime deployment gates. Follow the
+concise infrastructure checklist in
+[`babeldoc-infrastructure-owner-handoff.md`](babeldoc-infrastructure-owner-handoff.md).
 
 ### 4. QA owner (after sidecar deployment)
 

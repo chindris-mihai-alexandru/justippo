@@ -4,10 +4,12 @@ import styles from "./DocumentViewer.module.css";
 import type { ChangeEvent } from "react";
 import { Button, Badge, Skeleton, SkeletonText } from "@/components/atoms";
 import { LanguagePairBadge } from "./LanguagePairBadge";
+import { DocumentExplanationPanel } from "./DocumentExplanationPanel";
+import { TranslationQualityPanel } from "./TranslationQualityPanel";
 import type { DocumentViewerState, TranslationResultMode } from "@/hooks/useTranslationView";
-import type { TranslateResponse } from "@/lib/api-generated";
+import type { DocumentExplanation, TranslateResponse } from "@/lib/api-generated";
 import { getLanguageLabel } from "@/lib/language-codes";
-import { Columns2, Languages } from "lucide-react";
+import { Columns2, Download, Languages, ShieldCheck } from "lucide-react";
 
 interface SourcePage {
   readonly page: number;
@@ -37,12 +39,17 @@ interface DocumentViewerProps {
   readonly sourceSections: readonly SourceSection[];
   readonly result: TranslateResponse | null;
   readonly isTruncated: boolean;
+  readonly isDocumentUnderstanding?: boolean;
+  readonly documentExplanation?: DocumentExplanation | null;
+  readonly documentExplanationWarnings?: readonly string[];
   readonly error: string | null;
   readonly onLanguageChange: (event: ChangeEvent<HTMLSelectElement>) => void;
   readonly onShowTranslation: () => void;
   readonly onShowComparison: () => void;
   readonly onReset: () => void;
   readonly onUploadClick: () => void;
+  readonly canDownload?: boolean;
+  readonly onDownload?: () => void;
 }
 
 export function DocumentViewer({
@@ -57,12 +64,17 @@ export function DocumentViewer({
   sourceSections,
   result,
   isTruncated,
+  isDocumentUnderstanding = false,
+  documentExplanation = null,
+  documentExplanationWarnings = [],
   error,
   onLanguageChange,
   onShowTranslation,
   onShowComparison,
   onReset,
   onUploadClick,
+  canDownload = false,
+  onDownload,
 }: Readonly<DocumentViewerProps>) {
   const renderToolbar = () => (
     <div className={styles.toolbar} data-testid="viewer-toolbar">
@@ -100,6 +112,12 @@ export function DocumentViewer({
               Compare
             </button>
           </div>
+        )}
+        {viewState === "success" && canDownload && (
+          <Button variant="ghost" onClick={onDownload} data-testid="download-translation">
+            <Download size={16} aria-hidden="true" />
+            Download text
+          </Button>
         )}
         <LanguagePairBadge sourceLang={sourceLang} targetLang={targetLang} />
         <select
@@ -163,9 +181,41 @@ export function DocumentViewer({
       <div className={`${styles.container} ${className}`} data-testid="viewer-panels">
         {renderToolbar()}
 
+        {isDocumentUnderstanding && (
+          <section
+            className="rounded-lg border border-primary bg-surface-container-lowest p-md"
+            aria-label="Document understanding translation notice"
+          >
+            <div className="flex gap-sm">
+              <ShieldCheck className="shrink-0 text-primary" size={24} aria-hidden="true" />
+              <div>
+                <h2 className="text-headline-md text-on-surface">
+                  Document understanding translation
+                </h2>
+                <p className="mt-xs text-body-md text-on-surface-variant">
+                  This view translates extracted text to help you understand the document. It does
+                  not reproduce the PDF layout or fillable controls. Your original file is
+                  unchanged.
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
         {isTruncated && (
           <div className={styles.truncationBanner} data-testid="truncated-banner" role="status">
             {TRANSLATION_TRUNCATION_NOTICE}
+          </div>
+        )}
+
+        {result.status === "partial" && (
+          <div
+            className={styles.partialBanner}
+            data-testid="partial-translation-banner"
+            role="status"
+          >
+            Some sections could not be translated. Successful sections are shown; review the marked
+            sections.
           </div>
         )}
 
@@ -217,22 +267,40 @@ export function DocumentViewer({
                     resultMode === "translation" ? styles.translationPanel : ""
                   }`}
                   lang={targetLang}
-                  data-testid="viewer-panel-translated"
+                  data-testid={
+                    section.status === "failed"
+                      ? "viewer-panel-translation-failed"
+                      : "viewer-panel-translated"
+                  }
                 >
-                  <Badge variant="success">
+                  <Badge variant={section.status === "failed" ? "warning" : "success"}>
                     Page {page.page}, section {section.index + 1} — {getLanguageLabel(targetLang)}
                   </Badge>
                   <p
                     className={styles.pageText}
                     data-testid={`viewer-panel-translated-text-${page.page}-${section.index}`}
                   >
-                    {stripTruncationMarker(section.translated_text)}
+                    {section.status === "failed"
+                      ? `Translation unavailable for this section after ${section.attempts ?? 2} attempts.`
+                      : stripTruncationMarker(section.translated_text)}
                   </p>
                 </div>
               </div>
             ));
           })}
         </div>
+        {result.quality_report && (
+          <TranslationQualityPanel
+            report={result.quality_report}
+            glossaryTermsApplied={result.glossary_terms_applied ?? 0}
+          />
+        )}
+        {isDocumentUnderstanding && documentExplanation && (
+          <DocumentExplanationPanel
+            explanation={documentExplanation}
+            warnings={documentExplanationWarnings}
+          />
+        )}
       </div>
     );
   }

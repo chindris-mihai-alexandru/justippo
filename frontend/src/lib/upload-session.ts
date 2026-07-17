@@ -1,7 +1,15 @@
-import type { UploadResponse } from "@/lib/api-generated";
+import type {
+  DocumentClassification,
+  DocumentExplanation,
+  UploadResponse,
+} from "@/lib/api-generated";
 
 type SourceLanguage = "en" | "de" | "fr";
 type TargetLanguage = "en" | "de" | "fr";
+export type PdfProcessingMode =
+  | "none"
+  | "pdf_reference_translation"
+  | "document_understanding_translation";
 
 export interface UploadSessionData {
   readonly filename: string;
@@ -11,6 +19,9 @@ export interface UploadSessionData {
   readonly sourceLang: SourceLanguage;
   readonly targetLang: TargetLanguage;
   readonly pdfReferenceEligible: boolean;
+  readonly pdfProcessingMode: PdfProcessingMode;
+  readonly classification: DocumentClassification | null;
+  readonly documentExplanation: DocumentExplanation | null;
 }
 
 const UPLOAD_SESSION_KEY = "evidence-eu-document-data";
@@ -22,6 +33,9 @@ const EMPTY_UPLOAD_SESSION: UploadSessionData = {
   sourceLang: "en",
   targetLang: "de",
   pdfReferenceEligible: false,
+  pdfProcessingMode: "none",
+  classification: null,
+  documentExplanation: null,
 };
 
 const SUPPORTED_SOURCE_LANGUAGES: readonly SourceLanguage[] = ["en", "de", "fr"];
@@ -57,6 +71,15 @@ export function readUploadSession(): UploadSessionData {
       sourceLang: normalizeSourceLanguage(stored.sourceLang),
       targetLang: normalizeTargetLanguage(stored.targetLang),
       pdfReferenceEligible: stored.pdfReferenceEligible === true,
+      pdfProcessingMode:
+        stored.pdfProcessingMode === "pdf_reference_translation" ||
+        stored.pdfProcessingMode === "document_understanding_translation"
+          ? stored.pdfProcessingMode
+          : stored.pdfReferenceEligible === true
+            ? "pdf_reference_translation"
+            : "none",
+      classification: stored.classification ?? null,
+      documentExplanation: stored.documentExplanation ?? null,
     };
   } catch {
     return EMPTY_UPLOAD_SESSION;
@@ -73,8 +96,11 @@ export function saveUploadSession(file: File, result: UploadResponse, targetLang
         documentId: result.doc_id,
         pageCount: result.page_count,
         sourceLang: normalizeSourceLanguage(result.classification?.language_code),
-        targetLang: normalizeTargetLanguage(targetLang),
+        targetLang: normalizeTargetLanguage(result.target_language ?? targetLang),
         pdfReferenceEligible: result.pdf_processing?.route === "pdf_reference_translation",
+        pdfProcessingMode: result.pdf_processing?.route ?? "none",
+        classification: result.classification ?? null,
+        documentExplanation: result.document_explanation ?? null,
       })
     );
   } catch (error) {

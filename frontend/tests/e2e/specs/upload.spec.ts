@@ -31,12 +31,13 @@ test.describe("Upload → OCR → translation flow", () => {
     const upload = new UploadPage(page);
     await upload.goto();
     await setValidFile(page, "passport.pdf");
+    await upload.langSelect.selectOption("de");
     const consent = page.getByTestId("upload-gdpr-consent");
     if (await consent.count()) await consent.check();
     await expect(upload.submitBtn).toBeEnabled();
     await upload.submitBtn.click();
     await expect(upload.successHeading).toBeVisible({ timeout: 15_000 });
-    await upload.langSelect.selectOption("de");
+    await expect(page.getByTestId("translation-target-confirmation")).toContainText("German");
     await upload.continueBtn.click();
     await expect(page.getByRole("heading", { name: "Translated PDF reference" })).toBeVisible({
       timeout: 15_000,
@@ -56,11 +57,12 @@ test.describe("Upload → OCR → translation flow", () => {
     const upload = new UploadPage(page);
     await upload.goto();
     await setValidFile(page, "passport.pdf");
+    await upload.langSelect.selectOption("de");
     const consent = page.getByTestId("upload-gdpr-consent");
     if (await consent.count()) await consent.check();
     await upload.submitBtn.click();
     await expect(upload.successHeading).toBeVisible({ timeout: 15_000 });
-    await upload.langSelect.selectOption("de");
+    await expect(page.getByTestId("translation-target-confirmation")).toContainText("German");
     await upload.continueBtn.click();
     await expect(page.getByRole("heading", { name: "Translation not completed" })).toBeVisible({
       timeout: 15_000,

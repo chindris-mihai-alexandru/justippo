@@ -70,12 +70,17 @@ function TranslationResultStep({
       sourceSections={viewer.sourceSections}
       result={viewer.result}
       isTruncated={viewer.isTruncated}
+      isDocumentUnderstanding={viewer.isDocumentUnderstanding}
+      documentExplanation={viewer.documentExplanation}
+      documentExplanationWarnings={viewer.documentExplanationWarnings}
       error={viewer.error}
       onLanguageChange={viewer.handleLanguageChange}
       onShowTranslation={viewer.onShowTranslation}
       onShowComparison={viewer.onShowComparison}
       onReset={viewer.reset}
       onUploadClick={handleUploadClick}
+      canDownload={viewer.canDownload}
+      onDownload={viewer.onDownload}
     />
   );
 }
