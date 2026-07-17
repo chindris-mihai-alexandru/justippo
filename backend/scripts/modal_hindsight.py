@@ -198,6 +198,22 @@ image = (
 )
 
 
+def _bank_has_data(auth_token: str) -> bool:
+    """Return True if the bank already holds seeded nodes (idempotency guard)."""
+    import json
+    import urllib.request
+
+    headers = {"Authorization": f"Bearer {auth_token}"}
+    url = f"http://localhost:8600/v1/default/banks/{BANK_ID}/stats"
+    req = urllib.request.Request(url, headers=headers, method="GET")
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode())
+            return int(data.get("total_nodes", 0)) > 0
+    except Exception:
+        return False
+
+
 def _seed_bank() -> None:
     """Seed the evidence-eu-docs bank via the Hindsight REST API."""
     import json
@@ -208,6 +224,11 @@ def _seed_bank() -> None:
 
     auth_token = os.environ.get("HINDSIGHT_API_TENANT_API_KEY", "")
     if not auth_token:
+        return
+
+    # Idempotency: never re-seed a bank that already holds data.  Ephemeral
+    # pg0 is wiped on cold start, so this only skips redundant warm restarts.
+    if _bank_has_data(auth_token):
         return
 
     url = f"http://localhost:8600/v1/default/banks/{BANK_ID}/memories"
@@ -244,6 +265,44 @@ def _seed_bank() -> None:
         time.sleep(2)
 
 
+def _await_consolidation(auth_token: str) -> None:
+    """Block until Hindsight finishes consolidating seeded memories.
+
+    The Live E2E test fails intermittently when it queries the bank before
+    consolidation completes (nodes exist but recall returns nothing).  Poll
+    the bank stats until pending consolidation settles and a new seed pass
+    no longer changes the node count.
+    """
+    import json
+    import time
+    import urllib.request
+
+    headers = {"Authorization": f"Bearer {auth_token}"}
+    url = f"http://localhost:8600/v1/default/banks/{BANK_ID}/stats"
+    stable_for = 0
+    last_nodes = -1
+    for _ in range(180):  # up to ~9 min
+        try:
+            with urllib.request.urlopen(
+                urllib.request.Request(url, headers=headers), timeout=10
+            ) as resp:
+                data = json.loads(resp.read().decode())
+                pending = int(data.get("pending_consolidation", 0)) + int(
+                    data.get("pending_operations", 0)
+                )
+                nodes = int(data.get("total_nodes", 0))
+                if pending == 0 and nodes == last_nodes:
+                    stable_for += 1
+                else:
+                    stable_for = 0
+                last_nodes = nodes
+                if pending == 0 and stable_for >= 3:
+                    return
+        except Exception:
+            pass
+        time.sleep(3)
+
+
 def _seed_after_ready() -> None:
     """Background thread: wait for Hindsight to be healthy, then seed."""
     import os
@@ -267,6 +326,9 @@ def _seed_after_ready() -> None:
         # Small additional delay for migrations and model loading.
         time.sleep(5)
         _seed_bank()
+        # Wait for consolidation to finish so recall is queryable before the
+        # container is considered warm (prevents intermittent E2E failures).
+        _await_consolidation(os.environ.get("HINDSIGHT_API_TENANT_API_KEY", ""))
 
     threading.Thread(target=_run, daemon=True).start()
 
