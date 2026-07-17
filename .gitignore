@@ -93,6 +93,7 @@ build-storybook.log
 # Root artifacts (root package.json is now tracked for Turborepo workspaces)
 /node_modules/
 /package-lock.json
+**/package-lock.json
 /.turbo/
 
 # Experiment outputs (generated data, NOT source code)
