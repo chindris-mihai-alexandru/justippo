@@ -457,11 +457,13 @@ evidence-eu/
 │   └── visual-audit/                 # Visual audit results
 ├── assets/                           # Project visuals (architecture, tech stack, banner — OverViz-generated PNGs)
 ├── LICENSES/                         # License texts (AGPL-3.0-or-later, MIT, CC-BY-4.0, LicenseRef-Commercial)
-├── .github/workflows/
-│   ├── ci.yml                        # Main CI (lint → test → coverage → deploy)
-│   ├── license-check.yml             # Dependency license audit
-│   ├── test-translation-accuracy.yml # Translation accuracy tests
-│   └── sync-*.yml                    # Notion ↔ GitHub ↔ ClickUp sync workflows
+├── .github/
+│   ├── SECURITY.md                   # Vulnerability disclosure policy, scope, safe harbor
+│   └── workflows/
+│       ├── ci.yml                    # Main CI (lint → test → coverage → deploy)
+│       ├── license-check.yml         # Dependency license audit
+│       ├── test-translation-accuracy.yml # Translation accuracy tests
+│       └── sync-*.yml                # Notion ↔ GitHub ↔ ClickUp sync workflows
 ├── bunfig.toml                       # Root Bun config (linker = hoisted)
 ├── package.json                      # Root workspace (frontend + worker) + Turborepo scripts
 ├── turbo.json                        # Turborepo task pipeline (build, test, lint, dev)
