@@ -8,6 +8,18 @@ out/
 # Bun
 .bun/
 
+# Turborepo
+.turbo/
+
+# Vercel
+.vercel/
+
+# macOS
+.DS_Store
+
+# Coverage
+coverage/
+
 # Storybook
 storybook-static/
 build-storybook.log

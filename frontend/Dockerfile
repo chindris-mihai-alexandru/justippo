@@ -1,11 +1,11 @@
-FROM node:20-alpine
+FROM oven/bun:1.3-slim
 
 WORKDIR /app
 
-COPY package*.json ./
-RUN npm ci
+COPY bun.lock package.json ./
+RUN bun install --frozen-lockfile
 
 COPY . .
 
 EXPOSE 3000
-CMD ["npm", "run", "dev"]
+CMD ["bun", "run", "dev"]
