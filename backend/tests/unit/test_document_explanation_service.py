@@ -565,9 +565,7 @@ def test_french_certificat_immatriculation_injects_vehicle_directive() -> None:
 
 @pytest.mark.asyncio
 async def test_explanation_prompt_focuses_on_directives_not_personal_data() -> None:
-    rag = SimpleNamespace(
-        query=AsyncMock(return_value=[_official_result()])
-    )
+    rag = SimpleNamespace(query=AsyncMock(return_value=[_official_result()]))
     generator = AsyncMock(
         return_value=SimpleNamespace(
             answer="Directive 2004/38/EC establishes free movement rights [SOURCE 1]."
@@ -591,12 +589,8 @@ async def test_explanation_prompt_focuses_on_directives_not_personal_data() -> N
 @pytest.mark.asyncio
 async def test_explanation_truncates_at_2500_chars() -> None:
     long_answer = "word " * 3000 + " [SOURCE 1]"
-    rag = SimpleNamespace(
-        query=AsyncMock(return_value=[_official_result()])
-    )
-    generator = AsyncMock(
-        return_value=SimpleNamespace(answer=long_answer)
-    )
+    rag = SimpleNamespace(query=AsyncMock(return_value=[_official_result()]))
+    generator = AsyncMock(return_value=SimpleNamespace(answer=long_answer))
 
     result = await explain_document(
         _analysis(),
@@ -613,12 +607,8 @@ async def test_explanation_truncates_at_2500_chars() -> None:
 @pytest.mark.asyncio
 async def test_explanation_not_truncated_when_under_limit() -> None:
     short_answer = "Directive 2004/38/EC applies [SOURCE 1]."
-    rag = SimpleNamespace(
-        query=AsyncMock(return_value=[_official_result()])
-    )
-    generator = AsyncMock(
-        return_value=SimpleNamespace(answer=short_answer)
-    )
+    rag = SimpleNamespace(query=AsyncMock(return_value=[_official_result()]))
+    generator = AsyncMock(return_value=SimpleNamespace(answer=short_answer))
 
     result = await explain_document(
         _analysis(),
