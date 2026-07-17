@@ -67,7 +67,7 @@ EvidenceEU already implements multiple defense layers:
 - **Ephemeral processing:** Pyodide/WASM sandbox — no disk writes architecturally possible
 - **AI Gateway proxy:** All LLM calls route through Cloudflare AI Gateway (never direct)
 
-For the full threat model and defense architecture, see [docs/testing/ai-safety-posture.md](docs/testing/ai-safety-posture.md).
+For the full threat model and defense architecture, see [docs/testing/ai-safety-posture.md](../docs/testing/ai-safety-posture.md).
 
 ## Contact
 
