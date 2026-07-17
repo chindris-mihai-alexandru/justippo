@@ -468,7 +468,7 @@ Full posture document: [`docs/testing/ai-safety-posture.md`](testing/ai-safety-p
 | Hindsight API unavailable at demo time  | Low         | High   | Graceful stub fallback; pre-recorded demo backup                |
 | Prompt injection evades 3-layer defense | Medium      | Medium | Reduces but does not eliminate; output validation post-capstone |
 | German legal OCR quality insufficient   | Medium      | Medium | 3-way benchmark validated; Reducto for public corpus            |
-| Demo video quality (15-20 min)          | Low         | High   | Practice runs; `scripts/capture-demo.sh` for screenshots        |
+| Demo video quality (15-20 min)          | Low         | High   | Practice runs; pre-recorded fallback in `frontend/public/`     |
 
 ---
 
