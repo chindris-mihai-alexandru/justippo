@@ -59,6 +59,33 @@ describe("DocumentViewer", () => {
     expect(screen.getByTestId("truncated-banner")).toBeDefined();
     expect(screen.getByTestId("viewer-panel-original-text-1-0")).toBeDefined();
     expect(screen.getByTestId("viewer-panel-translated-text-1-0")).toBeDefined();
+    expect(screen.getByTestId("translate-another")).toBeDefined();
+  });
+
+  it("calls onUploadClick when translate another button is clicked", () => {
+    const onUploadClick = vi.fn();
+    render(
+      <DocumentViewer
+        viewState="success"
+        filename="document.pdf"
+        sourceLang="de"
+        targetLang="en"
+        resultMode="translation"
+        languageOptions={TARGET_LANGUAGE_OPTIONS}
+        sourcePages={TRANSLATION_SAMPLE_SOURCE_PAGES}
+        sourceSections={[]}
+        result={TRANSLATION_SAMPLE_RESULT}
+        isTruncated={false}
+        error={null}
+        onLanguageChange={vi.fn()}
+        onShowTranslation={vi.fn()}
+        onShowComparison={vi.fn()}
+        onReset={vi.fn()}
+        onUploadClick={onUploadClick}
+      />
+    );
+    fireEvent.click(screen.getByTestId("translate-another"));
+    expect(onUploadClick).toHaveBeenCalledOnce();
   });
 
   it("labels extracted-text PDF understanding without claiming preserved layout", () => {

@@ -41,6 +41,13 @@ describe("PdfReferenceResult", () => {
       "download",
       "translated-residence-application.pdf"
     );
+    expect(screen.getByTestId("translate-another")).toBeDefined();
+  });
+
+  it("calls onUploadClick when translate another button is clicked", () => {
+    render(<PdfReferenceResult {...baseProps} viewState="success" />);
+    fireEvent.click(screen.getByTestId("translate-another"));
+    expect(handlers.onUploadClick).toHaveBeenCalled();
   });
 
   it("shows the original only in comparison mode", () => {

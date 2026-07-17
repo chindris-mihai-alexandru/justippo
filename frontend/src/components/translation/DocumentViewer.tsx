@@ -9,7 +9,7 @@ import { TranslationQualityPanel } from "./TranslationQualityPanel";
 import type { DocumentViewerState, TranslationResultMode } from "@/hooks/useTranslationView";
 import type { DocumentExplanation, TranslateResponse } from "@/lib/api-generated";
 import { getLanguageLabel } from "@/lib/language-codes";
-import { Columns2, Download, Languages, ShieldCheck } from "lucide-react";
+import { Columns2, Download, FileUp, Languages, ShieldCheck } from "lucide-react";
 
 interface SourcePage {
   readonly page: number;
@@ -117,6 +117,12 @@ export function DocumentViewer({
           <Button variant="ghost" onClick={onDownload} data-testid="download-translation">
             <Download size={16} aria-hidden="true" />
             Download text
+          </Button>
+        )}
+        {viewState === "success" && (
+          <Button variant="ghost" onClick={onUploadClick} data-testid="translate-another">
+            <FileUp size={16} aria-hidden="true" />
+            Translate another
           </Button>
         )}
         <LanguagePairBadge sourceLang={sourceLang} targetLang={targetLang} />
