@@ -47,7 +47,7 @@ jobs:
           fi
           PYTEST_ADDOPTS='' uv run pytest -o addopts='' \
             tests/integration/test_translation_accuracy.py -k RealModel \
-            -v --tb=short
+            -v --tb=short --cov=app --cov-branch --cov-report=xml --cov-report=term-missing
 
       - name: Upload test report
         if: always()
@@ -56,7 +56,7 @@ jobs:
           name: translation-accuracy-report
           path: |
             backend/.pytest_cache/
-            backend/htmlcov/
+            backend/coverage.xml
 
       - name: Report test results
         if: always()
@@ -64,4 +64,4 @@ jobs:
           echo "## Translation Accuracy Test Results" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "✅ Real-model tests completed (gated by TRANSLATION_INTEGRATION_TESTS=true)" >> $GITHUB_STEP_SUMMARY
-          echo "📊 See artifacts for detailed report" >> $GITHUB_STEP_SUMMARY
+          echo "📊 See artifacts for coverage.xml and test output" >> $GITHUB_STEP_SUMMARY
