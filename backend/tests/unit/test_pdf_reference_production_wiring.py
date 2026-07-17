@@ -33,7 +33,11 @@ def test_ci_delivers_azure_key_as_worker_secret() -> None:
 
 
 def test_ci_delivers_babeldoc_sidecar_url_as_worker_secret() -> None:
-    """GitHub Actions must inject the BabelDOC sidecar URL at deploy time."""
+    """Deployments inject a configured URL without requiring an absent sidecar."""
+    config = tomllib.loads((_REPO_ROOT / "backend" / "wrangler.toml").read_text())
     workflow = (_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text()
 
+    assert config["vars"]["BABELDOC_ENABLED"] == "false"
+    assert 'if [ -n "${BABELDOC_SIDECAR_URL:-}" ]; then' in workflow
     assert "wrangler secret put BABELDOC_SIDECAR_URL --name evidence-eu-api" in workflow
+    assert "BabelDOC sidecar URL missing" not in workflow

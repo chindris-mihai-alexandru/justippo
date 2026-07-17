@@ -113,8 +113,8 @@ An automated pre-deployment validation script that checks:
 ## Backend Status (for reference)
 
 ✅ All backend work complete:
-- BabelDOC wiring enabled in `backend/wrangler.toml`
-- CI enforces `BABELDOC_SIDECAR_URL` secret at deploy time
+- BabelDOC wiring is feature-gated off in `backend/wrangler.toml` until the sidecar is healthy
+- CI injects `BABELDOC_SIDECAR_URL` when configured without blocking unrelated deployments
 - All 23 unit tests pass (no regressions)
 - Production-wiring test confirms sidecar integration
 - Lint passes
@@ -127,7 +127,7 @@ The backend is **ready now**. No further code changes needed.
 
 **Nothing blocks deployment at this point.** Infrastructure can proceed independently:
 
-1. ✅ Backend wiring done
+1. ✅ Backend wiring done and safely feature-gated
 2. ⏳ Sidecar deployment (external)
 3. ⏳ GitHub Actions secret set (external)
 4. ⏳ End-to-end validation (external)

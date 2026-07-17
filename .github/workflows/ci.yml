@@ -697,10 +697,10 @@ jobs:
       # Push secrets in parallel. Use printf (not echo) to avoid trailing newlines.
       - name: Push secrets to backend Worker
         run: |
-          BABELDOC_SIDECAR_URL='${{ secrets.BABELDOC_SIDECAR_URL }}'
-          if [ -z "${BABELDOC_SIDECAR_URL:-}" ]; then
-            echo "::error title=BabelDOC sidecar URL missing::Set BABELDOC_SIDECAR_URL in GitHub secrets before deploying production"
-            exit 1
+          if [ -n "${BABELDOC_SIDECAR_URL:-}" ]; then
+            printf '%s' "$BABELDOC_SIDECAR_URL" | wrangler secret put BABELDOC_SIDECAR_URL --name evidence-eu-api &
+          else
+            echo "::notice title=BabelDOC disabled::No sidecar URL configured; continuing with the feature gate off"
           fi
           printf '%s' "$APP_SECRET_KEY"       | wrangler secret put APP_SECRET_KEY       --name evidence-eu-api &
           printf '%s' "$CLOUDFLARE_ACCOUNT_ID"| wrangler secret put CLOUDFLARE_ACCOUNT_ID --name evidence-eu-api &
@@ -709,7 +709,6 @@ jobs:
           printf '%s' "$CLOUDFLARE_API_TOKEN" | wrangler secret put CLOUDFLARE_API_TOKEN --name evidence-eu-api &
           printf '%s' "$CF_WORKERS_AI_API_TOKEN" | wrangler secret put CF_WORKERS_AI_API_TOKEN --name evidence-eu-api &
           printf '%s' "$AZURE_DOCUMENT_INTELLIGENCE_KEY" | wrangler secret put AZURE_DOCUMENT_INTELLIGENCE_KEY --name evidence-eu-api &
-          printf '%s' "$BABELDOC_SIDECAR_URL" | wrangler secret put BABELDOC_SIDECAR_URL --name evidence-eu-api &
           printf '%s' "${MATRIX_ACCESS_TOKEN:-}"  | wrangler secret put MATRIX_ACCESS_TOKEN  --name evidence-eu-api &
           printf '%s' "${MATRIX_DEVICE_ID:-}"     | wrangler secret put MATRIX_DEVICE_ID     --name evidence-eu-api &
           printf '%s' "${MATRIX_CLIENT_ID:-}"     | wrangler secret put MATRIX_CLIENT_ID     --name evidence-eu-api &

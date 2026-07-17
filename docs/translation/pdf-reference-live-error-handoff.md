@@ -1,7 +1,7 @@
 # PDF Reference Translation Live Error — Teammate Handoff
 
 **Date:** 2026-07-16  
-**Status:** ✅ Implementation complete — production wiring in place; awaiting sidecar deployment  
+**Status:** Production wiring feature-gated; awaiting sidecar deployment
 **Affected page:** `https://evidence-eu-frontend.pages.dev/translation`  
 **Resolved by:** 2026-07-17 deployment wiring (commit pending)
 
@@ -51,11 +51,11 @@ type. Retrying cannot succeed until the renderer is deployed and connected.
 
 ✅ **Phase 1 — Verify runtime contract:** Confirmed. The adapter, service, and error mapping are correct and production-ready.
 
-✅ **Phase 2 — Enable BabelDOC runtime path:**  
-- Wiring complete: `BABELDOC_ENABLED=true` (non-secret var in backend/wrangler.toml)
-- `BABELDOC_SIDECAR_URL` now injected as a Cloudflare Worker secret via GitHub Actions deploy gate
-- CI enforces the secret at deploy time (exits 1 if missing)
-- All 23 unit tests pass; no regressions
+✅ **Phase 2 — Feature-gate BabelDOC runtime path:**
+- `BABELDOC_ENABLED=false` keeps the unavailable provider out of the live path
+- `BABELDOC_SIDECAR_URL` is injected as a Cloudflare Worker secret when configured
+- An absent sidecar URL no longer blocks unrelated production deployments
+- Enablement remains a reviewed change after the hosted sidecar passes its health check
 
 ✅ **Phase 3 — Regression coverage:**
 - Production wiring test added: `test_ci_delivers_babeldoc_sidecar_url_as_worker_secret()`
@@ -100,10 +100,10 @@ gh secret set BABELDOC_SIDECAR_URL --body "https://babeldoc.your-host.example/ap
 
 ✅ **COMPLETE:**
 
-1. ✅ Added `BABELDOC_ENABLED=true` as a non-secret backend Worker variable in `backend/wrangler.toml`.
-2. ✅ CI now injects `BABELDOC_SIDECAR_URL` as a required Worker secret during deploy (fails fast if missing).
+1. ✅ Set `BABELDOC_ENABLED=false` until the external sidecar is healthy.
+2. ✅ CI injects `BABELDOC_SIDECAR_URL` when configured and otherwise continues with the feature off.
 3. ✅ Added production-wiring test: `test_ci_delivers_babeldoc_sidecar_url_as_worker_secret()`
-4. ✅ All tests pass: `make test-backend` (23/23 passing)
+4. ✅ All tests pass: `make test-backend` (798 passed, 41 skipped)
 5. ✅ Lint passes: `make lint`
 
 The backend is ready. No further code changes needed until the sidecar is deployed.
@@ -136,16 +136,16 @@ checklists.
 
 Before merging the wiring commit:
 
-- [ ] `make lint` passes ✅
-- [ ] `make test-backend` passes (23/23 tests) ✅
-- [ ] Production wiring test confirms BabelDOC secret is enforced ✅
+- [x] `make lint` passes
+- [x] `make test-backend` passes (798 passed, 41 skipped)
+- [x] Production wiring test confirms the optional secret and disabled feature gate
 - [ ] GitHub Actions secret `BABELDOC_SIDECAR_URL` is set in repo settings (⏳ external)
 - [ ] Sidecar `/health` endpoint is reachable and returns 200 (⏳ external)
 
 Once the secret is set and sidecar is live, the next production deploy will automatically:
-1. Wire the sidecar URL into the Worker
-2. Route PDF uploads through the composed pipeline (Azure + BabelDOC)
-3. Return translated reference PDFs instead of the temporary-unavailable message
+1. Wire the sidecar URL into the Worker.
+2. Require a reviewed `BABELDOC_ENABLED=true` configuration change.
+3. Route PDF uploads through the composed pipeline after that enablement deploy.
 
 ## Scope boundary
 

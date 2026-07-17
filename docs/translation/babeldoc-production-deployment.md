@@ -234,11 +234,12 @@ In your repository settings (Settings → Secrets and variables → Actions → 
 ### 9. Deploy Backend
 
 The next push to `main` will:
-1. CI checks that `BABELDOC_SIDECAR_URL` secret is set (exits 1 if missing)
-2. Injects the URL as a Cloudflare Worker secret
-3. Worker is deployed with `BABELDOC_ENABLED=true` and the sidecar URL
+1. Inject the URL as a Cloudflare Worker secret when it is configured.
+2. Continue deploying safely with BabelDOC disabled when it is absent.
+3. Require a reviewed `BABELDOC_ENABLED=true` change only after the sidecar health check passes.
 
-No code changes needed — the wiring is already in place.
+The wiring is already in place. Enabling the production feature requires the reviewed
+`backend/wrangler.toml` flag change after the sidecar is healthy.
 
 ### 10. Validate End-to-End in Production
 
