@@ -37,6 +37,8 @@ workers_dev = true
 APP_ENV = "production"
 # FASTAPI_ORIGIN is set via: wrangler secret put FASTAPI_ORIGIN --env production
 # Typical value: https://evidence-eu-api.mc146.workers.dev
+# GITHUB_TOKEN is set via: wrangler secret put GITHUB_TOKEN --env production
+# Used by /ci-status endpoint (shields.io badge). Needs repo scope.
 
 [[env.production.d1_databases]]
 binding = "DB"

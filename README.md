@@ -7,7 +7,7 @@
 
 **CI/CD & Quality**
 
-[![CI](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml/badge.svg)](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fevidence-eu-worker.mc146.workers.dev%2Fci-status&label=CI)](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml)
 [![codecov](https://img.shields.io/codecov/c/github/chindris-mihai-alexandru/evidence-eu?token=ARKYS5YM5K&label=coverage)](https://codecov.io/github/chindris-mihai-alexandru/evidence-eu)
 [![Deploy](https://img.shields.io/badge/deploy-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
@@ -92,7 +92,7 @@ Per the Quantic MSSE Capstone Handbook:
 
    Full definitions with acceptance criteria and FR mapping: [use-case.md §5.5](use-case.md)
 
-   *Note: We originally tracked work in [ClickUp](https://app.clickup.com/90121672895/v/f/901211405830/90127249325), but ClickUp does not allow publicly sharing a board link without the viewer creating an account, whereas Notion lets anyone view the board without registering. We migrated the board to Notion so graders and reviewers can access it without signing up.*
+   *Note: We migrated from ClickUp to Notion because ClickUp requires account creation to view boards, whereas Notion allows public access without signing up.*
 2. **Design & testing document** — [docs/design-and-testing.md](docs/design-and-testing.md) (architecture decisions, patterns, and testing strategy)
 3. **Recorded demonstration** — TBD (15–20 min capstone demo, all members present on camera with ID)
 
@@ -305,6 +305,15 @@ make clean
 | `Bind for 0.0.0.0:8600 failed: port is already allocated` | Old Hindsight container running | `docker stop $(docker ps -q --filter ancestor=ghcr.io/vectorize-io/hindsight)` then retry |
 | `Cannot send a request, as the client has been closed` | HuggingFace model download race condition on first boot | `docker compose down hindsight && docker compose up -d hindsight` (restart usually fixes it) |
 | `propella` stays unhealthy or upload logs classification fallback | SGLang sidecar still downloading `ellamind/propella-1-0.6b` or llguidance failed to initialize | `docker compose logs -f propella`; wait for model download, then `docker compose restart propella`. Upload still succeeds via fallback. |
+| `Cannot connect to the Docker daemon` | Docker Desktop not running | Start Docker Desktop, then retry |
+| `no space left on device` | Docker images/volumes filling disk | `docker system prune -a --volumes` to reclaim space |
+| `451 Unavailable For Legal Reasons` from frontend | Missing `X-GDPR-Consent` header | Ensure frontend sends consent header — see `backend/app/core/middleware.py` |
+| `wrangler deploy` fails with auth error | Expired or missing `CLOUDFLARE_API_TOKEN` | Run `npx wrangler whoami` to check; regenerate token at dash.cloudflare.com if needed |
+| `bun install` fails with lockfile mismatch | `bun.lock` out of sync with `package.json` | `bun install --frozen-lockfile` or delete `bun.lock` and reinstall |
+| ChromaDB container unhealthy | Port 8500 conflict or OOM | Check `docker compose logs chromadb`; increase Docker memory limit in Settings |
+| `make seed` fails with connection error | Backend not fully started yet | Wait for health check: `curl http://localhost:8000/health/` before seeding |
+| BabelDOC sidecar not translating | Profile not activated on startup | Start with profile: `docker compose --profile babeldoc up -d` |
+| `uv: command not found` | `uv` not installed on host machine | `curl -LsSf https://astral.sh/uv/install.sh \| sh` then restart terminal |
 
 ---
 

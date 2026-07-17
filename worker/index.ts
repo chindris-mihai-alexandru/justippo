@@ -33,6 +33,8 @@ export interface Env {
   SENTRY_DSN?: string;
   /** D1 database binding for session cleanup (shared with backend) */
   DB?: D1Database;
+  /** GitHub personal access token (repo scope) for CI status badge */
+  GITHUB_TOKEN?: string;
 }
 
 export default Sentry.withSentry(
@@ -53,6 +55,74 @@ export default Sentry.withSentry(
       // deployed Worker.
       if (url.pathname === "/__warm" || url.pathname === "/health") {
         return new Response("OK", { status: 200 });
+      }
+
+      // ── CI status badge (shields.io endpoint) ──────────────────────────────
+      // Returns JSON compatible with shields.io endpoint badge format.
+      // Reads from GitHub API using GITHUB_TOKEN secret (repo scope).
+      // Cache: 300s (shields.io also caches ~300s on its end).
+      if (url.pathname === "/ci-status") {
+        const badgeJson = (
+          message: string,
+          color: string,
+          maxAge = 300,
+        ): Response =>
+          new Response(
+            JSON.stringify({
+              schemaVersion: 1,
+              label: "CI",
+              message,
+              color,
+            }),
+            {
+              status: 200,
+              headers: {
+                "Content-Type": "application/json",
+                "Cache-Control": `public, max-age=${maxAge}`,
+              },
+            },
+          );
+
+        if (!env.GITHUB_TOKEN) {
+          return badgeJson("token missing", "lightgrey");
+        }
+
+        const ghHeaders = {
+          Authorization: `Bearer ${env.GITHUB_TOKEN}`,
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
+        };
+
+        try {
+          const runsRes = await fetch(
+            "https://api.github.com/repos/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml/runs?per_page=1&branch=main",
+            { headers: ghHeaders },
+          );
+          // Consume body to avoid Workers hanging
+          const body = await runsRes.text();
+          if (!runsRes.ok) {
+            return badgeJson("api error", "lightgrey", 60);
+          }
+          const runs = JSON.parse(body) as {
+            workflow_runs: Array<{ status: string; conclusion: string }>;
+          };
+          const latest = runs.workflow_runs?.[0];
+          if (!latest) {
+            return badgeJson("no runs", "lightgrey", 60);
+          }
+          if (latest.conclusion === "failure") {
+            return badgeJson("failing", "red");
+          }
+          if (latest.conclusion === "success") {
+            return badgeJson("passing", "brightgreen");
+          }
+          if (latest.status === "in_progress") {
+            return badgeJson("running", "yellow");
+          }
+          return badgeJson("pending", "yellow");
+        } catch {
+          return badgeJson("unreachable", "lightgrey", 60);
+        }
       }
 
       // Only proxy /api/v1/* — let everything else fall through to a 404
