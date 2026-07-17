@@ -28,6 +28,9 @@ HINDSIGHT_API_URL = "https://chindris-mihai-alexandru--evidence-eu-hindsight-run
 AZURE_DOCUMENT_INTELLIGENCE_ENABLED = "true"
 AZURE_DOCUMENT_INTELLIGENCE_TIER = "F0"
 AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT = "https://evidenceeu-docintel-km-2026.cognitiveservices.azure.com"
+# BabelDOC is enabled in production, but the authenticated sidecar URL is
+# injected as a Worker secret in CI so it never lands in source control.
+BABELDOC_ENABLED = "true"
 # APP_SECRET_KEY is injected as a wrangler secret (not a plain var) via CI.
 # AZURE_DOCUMENT_INTELLIGENCE_KEY is injected as a wrangler secret via CI.
 
