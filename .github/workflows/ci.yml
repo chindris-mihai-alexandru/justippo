@@ -466,9 +466,9 @@ jobs:
         uses: actions/cache@v5
         with:
           path: frontend/storybook-static
-          key: storybook-${{ runner.os }}-${{ hashFiles('frontend/bun.lock') }}-${{ hashFiles('frontend/src/**/*.stories.*', 'frontend/.storybook/**') }}
+          key: storybook-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ hashFiles('frontend/src/**/*.stories.*', 'frontend/.storybook/**') }}
           restore-keys: |
-            storybook-${{ runner.os }}-${{ hashFiles('frontend/bun.lock') }}-
+            storybook-${{ runner.os }}-${{ hashFiles('bun.lock') }}-
 
       - name: Build Storybook
         id: build-storybook
@@ -1025,7 +1025,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          pip install requests
+          uv pip install requests
 
       - name: Run multilingual RAG evaluation
         env:

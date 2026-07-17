@@ -1,13 +1,13 @@
 name: User Story
-description: Create a user story and sync it to ClickUp
+description: Create a user story and sync it to Notion
 title: "[Story] "
 labels:
-  - sprint-3
+  - backlog
 body:
   - type: markdown
     attributes:
       value: |
-        Use this template for ClickUp-synced EvidenceEU user stories. Add `sprint-2` only when the work belongs in Sprint 2; otherwise Sprint 3 is the default.
+        Use this template for Notion-synced EvidenceEU user stories. Add the appropriate sprint label after creation.
   - type: textarea
     id: story
     attributes:
@@ -44,7 +44,7 @@ body:
     id: priority
     attributes:
       label: Priority
-      description: Add the matching GitHub label after creating the issue so ClickUp priority syncs.
+      description: Add the matching GitHub label after creating the issue so priority syncs to Notion.
       options:
         - priority-normal
         - priority-high

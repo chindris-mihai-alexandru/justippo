@@ -49,5 +49,4 @@ Frame: Upload / Idle
 ### Labels
 <!-- Add relevant labels -->
 - `wireframe` (required)
-- `sprint-3` (if applicable)
 - `phase-2` (if Phase 2)
