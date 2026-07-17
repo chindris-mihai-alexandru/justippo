@@ -61,6 +61,50 @@ describe("DocumentViewer", () => {
     expect(screen.getByTestId("viewer-panel-translated-text-1-0")).toBeDefined();
   });
 
+  it("labels extracted-text PDF understanding without claiming preserved layout", () => {
+    render(
+      <DocumentViewer
+        viewState="success"
+        filename="fillable-form.pdf"
+        sourceLang="de"
+        targetLang="en"
+        resultMode="translation"
+        languageOptions={TARGET_LANGUAGE_OPTIONS}
+        sourcePages={[{ page: 1, text: "Wohnsitznachweis beifügen" }]}
+        sourceSections={[]}
+        result={{
+          job_id: "job-understanding",
+          status: "done",
+          translated_pages: [{ page: 1, text: "Attach proof of residence" }],
+        }}
+        isTruncated={false}
+        isDocumentUnderstanding
+        documentExplanation={{
+          document_type: "residence_application",
+          language: "en",
+          requirements: [
+            { text: "Wohnsitznachweis beifügen", kind: "instruction", page_number: 1 },
+          ],
+          legal_context_status: "not_found",
+          citations: [],
+          warnings: ["NO_VERIFIED_EU_LAW_SOURCE"],
+        }}
+        documentExplanationWarnings={["No verified EU-law source was found for this document."]}
+        error={null}
+        onLanguageChange={vi.fn()}
+        onShowTranslation={vi.fn()}
+        onShowComparison={vi.fn()}
+        onReset={vi.fn()}
+        onUploadClick={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText("Document understanding translation")).toBeDefined();
+    expect(screen.getByText(/does not reproduce the PDF layout or fillable controls/)).toBeDefined();
+    expect(screen.getByText("What this document asks for")).toBeDefined();
+    expect(screen.getByText("Related EU-law context")).toBeDefined();
+  });
+
   it("defaults to a focused translated-document result mode", () => {
     const onShowComparison = vi.fn();
     render(

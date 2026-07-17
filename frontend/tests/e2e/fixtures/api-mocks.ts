@@ -37,6 +37,7 @@ const UPLOAD_RESULT = {
   pdf_processing: {
     route: "pdf_reference_translation",
     output_mode: "reference",
+    layout_preserved: true,
     original_unchanged: true,
     form_filling_supported: false,
   },

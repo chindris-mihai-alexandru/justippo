@@ -273,6 +273,7 @@ export type DocumentUploadResponse = {
   }>;
   classification: DocumentClassification;
   pdf_processing?: PdfProcessingProfile | null;
+  document_explanation?: DocumentExplanation | null;
 };
 
 /**
@@ -557,17 +558,21 @@ export type MatrixSessionStatus = {
 /**
  * PDFProcessingProfile
  *
- * Describe the approved reference-only product route for a PDF.
+ * Describe the available PDF translation product route.
  */
 export type PdfProcessingProfile = {
   /**
    * Route
    */
-  route?: "pdf_reference_translation";
+  route?: "pdf_reference_translation" | "document_understanding_translation";
   /**
    * Output Mode
    */
-  output_mode?: "reference";
+  output_mode?: "reference" | "extracted_text";
+  /**
+   * Layout Preserved
+   */
+  layout_preserved?: boolean;
   /**
    * Original Unchanged
    */

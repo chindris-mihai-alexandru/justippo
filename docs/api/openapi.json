@@ -1596,6 +1596,16 @@
                 "type": "null"
               }
             ]
+          },
+          "document_explanation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentExplanation"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -2045,15 +2055,26 @@
         "properties": {
           "route": {
             "type": "string",
-            "const": "pdf_reference_translation",
+            "enum": [
+              "pdf_reference_translation",
+              "document_understanding_translation"
+            ],
             "title": "Route",
             "default": "pdf_reference_translation"
           },
           "output_mode": {
             "type": "string",
-            "const": "reference",
+            "enum": [
+              "reference",
+              "extracted_text"
+            ],
             "title": "Output Mode",
             "default": "reference"
+          },
+          "layout_preserved": {
+            "type": "boolean",
+            "title": "Layout Preserved",
+            "default": true
           },
           "original_unchanged": {
             "type": "boolean",
@@ -2070,7 +2091,7 @@
         },
         "type": "object",
         "title": "PDFProcessingProfile",
-        "description": "Describe the approved reference-only product route for a PDF."
+        "description": "Describe the available PDF translation product route."
       },
       "PDFReferenceTranslationResult": {
         "properties": {

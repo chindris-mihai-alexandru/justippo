@@ -11,7 +11,11 @@ import {
   TRANSLATION_SAMPLE_RESULT,
   TRANSLATION_SAMPLE_SOURCE_PAGES,
 } from "@/data/mockData";
-import type { PdfReferenceTranslationResponse, TranslateResponse } from "@/lib/api-generated";
+import type {
+  DocumentExplanation,
+  PdfReferenceTranslationResponse,
+  TranslateResponse,
+} from "@/lib/api-generated";
 import { isTranslationTruncated } from "@/lib/translation-truncation";
 import { TARGET_LANGUAGE_OPTIONS } from "@/lib/language-codes";
 import {
@@ -39,10 +43,22 @@ const EMPTY_DOCUMENT: UploadSessionData = {
   sourceLang: "en",
   targetLang: "de",
   pdfReferenceEligible: false,
+  pdfProcessingMode: "none",
+  documentExplanation: null,
 };
 const EMPTY_SOURCE_PAGES: readonly SourcePage[] = [];
 
 const FORCED_ERROR_MESSAGE = TRANSLATION_ERROR_COPY.unavailable;
+const EXPLANATION_WARNING_COPY: Readonly<Record<string, string>> = {
+  NO_VERIFIED_EU_LAW_SOURCE: "No verified EU-law source was found for this document.",
+  LEGAL_RETRIEVAL_UNAVAILABLE: "EU-law sources are temporarily unavailable.",
+  EXPLANATION_GENERATION_UNAVAILABLE:
+    "Verified sources are available, but a plain-language explanation could not be generated.",
+  GENERATED_CITATIONS_UNVERIFIED:
+    "The generated explanation was withheld because its citations could not be verified.",
+  DOCUMENT_EXPLANATION_UNAVAILABLE:
+    "Document guidance is temporarily unavailable; the extracted-text translation is still available.",
+};
 
 export type DocumentViewerState = "loading" | "success" | "error" | "empty";
 export type TranslationResultMode = "translation" | "compare";
@@ -58,6 +74,9 @@ interface TranslationViewState {
   readonly result: TranslateResponse | null;
   readonly referenceResult: PdfReferenceTranslationResponse | null;
   readonly isPdfReference: boolean;
+  readonly isDocumentUnderstanding: boolean;
+  readonly documentExplanation: DocumentExplanation | null;
+  readonly documentExplanationWarnings: readonly string[];
   readonly sourcePdfUrl: string | null;
   readonly translatedPdfUrl: string | null;
   readonly referenceWarnings: readonly string[];
@@ -236,6 +255,12 @@ export function useTranslationView({
       ? TRANSLATION_SAMPLE_RESULT.translated_pages != null &&
         isTranslationTruncated(TRANSLATION_SAMPLE_RESULT as unknown as TranslateResponse)
       : legacyIsTruncated;
+  const isDocumentUnderstanding =
+    !forcedState && documentData.pdfProcessingMode === "document_understanding_translation";
+  const documentExplanationWarnings = (documentData.documentExplanation?.warnings ?? []).map(
+    (warning) =>
+      EXPLANATION_WARNING_COPY[warning] ?? "Some document guidance could not be produced."
+  );
 
   const reset = referenceFile ? resetReference : resetLegacy;
   const languageOptions = TARGET_LANGUAGE_OPTIONS.filter((option) => option.code !== sourceLang);
@@ -245,6 +270,9 @@ export function useTranslationView({
     result: resolvedResult,
     referenceResult,
     isPdfReference: Boolean(referenceFile && !forcedState),
+    isDocumentUnderstanding,
+    documentExplanation: isDocumentUnderstanding ? documentData.documentExplanation : null,
+    documentExplanationWarnings,
     sourcePdfUrl,
     translatedPdfUrl,
     referenceWarnings,

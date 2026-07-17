@@ -90,7 +90,14 @@ describe("useTranslationWorkflow", () => {
   });
 
   it("keeps the original PDF in memory for the composed workflow", async () => {
-    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
+    sessionStorage.setItem(
+      "evidence-eu-document-data",
+      JSON.stringify({
+        ...DOCUMENT_SESSION,
+        pdfReferenceEligible: false,
+        pdfProcessingMode: "pdf_reference_translation",
+      })
+    );
     const { result } = renderHook(() => useTranslationWorkflow());
     await waitFor(() => expect(result.current.stage).toBe("translate"));
     const file = new File(["%PDF-1.7"], "permit.pdf", { type: "application/pdf" });
@@ -100,8 +107,34 @@ describe("useTranslationWorkflow", () => {
     expect(result.current.referenceFile).toBe(file);
   });
 
+  it("uses extracted pages when PDF layout rendering is unavailable", async () => {
+    sessionStorage.setItem(
+      "evidence-eu-document-data",
+      JSON.stringify({
+        ...DOCUMENT_SESSION,
+        pdfReferenceEligible: false,
+        pdfProcessingMode: "document_understanding_translation",
+      })
+    );
+    const { result } = renderHook(() => useTranslationWorkflow());
+    await waitFor(() => expect(result.current.stage).toBe("translate"));
+    const file = new File(["%PDF-1.7"], "permit.pdf", { type: "application/pdf" });
+
+    act(() => result.current.onContinue("fr", file));
+
+    expect(result.current.referenceFile).toBeNull();
+  });
+
   it("returns directly to upload when choosing another PDF from the same URL", async () => {
     window.history.replaceState(null, "", "/translation?start=upload");
+    sessionStorage.setItem(
+      "evidence-eu-document-data",
+      JSON.stringify({
+        ...DOCUMENT_SESSION,
+        pdfReferenceEligible: true,
+        pdfProcessingMode: "pdf_reference_translation",
+      })
+    );
     const { result } = renderHook(() => useTranslationWorkflow());
     await waitFor(() => expect(result.current.stage).toBe("upload"));
     const file = new File(["%PDF-1.7"], "permit.pdf", { type: "application/pdf" });

@@ -105,6 +105,16 @@ def _is_enabled() -> bool:
     return os.environ.get("BABELDOC_ENABLED", "false").lower() in ("true", "1", "yes")
 
 
+def is_babeldoc_ready() -> bool:
+    """Return whether production routing may offer layout-preserved translation.
+
+    This is a configuration capability check, not a network health check. The
+    deployment gate still requires the hosted sidecar readiness test before the
+    feature flag is enabled.
+    """
+    return _is_enabled() and bool(os.environ.get("BABELDOC_SIDECAR_URL", "").strip())
+
+
 # ---------------------------------------------------------------------------
 # Main translation function
 # ---------------------------------------------------------------------------

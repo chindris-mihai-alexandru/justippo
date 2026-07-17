@@ -24,6 +24,7 @@ import {
 } from "./gen/sdk.gen";
 import type {
   DocumentMetadata,
+  DocumentExplanation,
   DocumentUploadResponse,
   HealthStatus as ReadinessHealthStatus,
   LanguagePairsResponse,
@@ -49,6 +50,7 @@ import type {
 
 export type {
   DocumentClassification,
+  DocumentExplanation,
   DocumentMetadata,
   DocumentUploadResponse,
   HealthStatus as ReadinessHealthStatus,

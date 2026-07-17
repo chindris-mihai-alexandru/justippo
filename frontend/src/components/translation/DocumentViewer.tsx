@@ -4,10 +4,11 @@ import styles from "./DocumentViewer.module.css";
 import type { ChangeEvent } from "react";
 import { Button, Badge, Skeleton, SkeletonText } from "@/components/atoms";
 import { LanguagePairBadge } from "./LanguagePairBadge";
+import { DocumentExplanationPanel } from "./DocumentExplanationPanel";
 import type { DocumentViewerState, TranslationResultMode } from "@/hooks/useTranslationView";
-import type { TranslateResponse } from "@/lib/api-generated";
+import type { DocumentExplanation, TranslateResponse } from "@/lib/api-generated";
 import { getLanguageLabel } from "@/lib/language-codes";
-import { Columns2, Languages } from "lucide-react";
+import { Columns2, Languages, ShieldCheck } from "lucide-react";
 
 interface SourcePage {
   readonly page: number;
@@ -37,6 +38,9 @@ interface DocumentViewerProps {
   readonly sourceSections: readonly SourceSection[];
   readonly result: TranslateResponse | null;
   readonly isTruncated: boolean;
+  readonly isDocumentUnderstanding?: boolean;
+  readonly documentExplanation?: DocumentExplanation | null;
+  readonly documentExplanationWarnings?: readonly string[];
   readonly error: string | null;
   readonly onLanguageChange: (event: ChangeEvent<HTMLSelectElement>) => void;
   readonly onShowTranslation: () => void;
@@ -57,6 +61,9 @@ export function DocumentViewer({
   sourceSections,
   result,
   isTruncated,
+  isDocumentUnderstanding = false,
+  documentExplanation = null,
+  documentExplanationWarnings = [],
   error,
   onLanguageChange,
   onShowTranslation,
@@ -163,6 +170,27 @@ export function DocumentViewer({
       <div className={`${styles.container} ${className}`} data-testid="viewer-panels">
         {renderToolbar()}
 
+        {isDocumentUnderstanding && (
+          <section
+            className="rounded-lg border border-primary bg-surface-container-lowest p-md"
+            aria-label="Document understanding translation notice"
+          >
+            <div className="flex gap-sm">
+              <ShieldCheck className="shrink-0 text-primary" size={24} aria-hidden="true" />
+              <div>
+                <h2 className="text-headline-md text-on-surface">
+                  Document understanding translation
+                </h2>
+                <p className="mt-xs text-body-md text-on-surface-variant">
+                  This view translates extracted text to help you understand the document. It does
+                  not reproduce the PDF layout or fillable controls. Your original file is
+                  unchanged.
+                </p>
+              </div>
+            </div>
+          </section>
+        )}
+
         {isTruncated && (
           <div className={styles.truncationBanner} data-testid="truncated-banner" role="status">
             {TRANSLATION_TRUNCATION_NOTICE}
@@ -233,6 +261,12 @@ export function DocumentViewer({
             ));
           })}
         </div>
+        {isDocumentUnderstanding && documentExplanation && (
+          <DocumentExplanationPanel
+            explanation={documentExplanation}
+            warnings={documentExplanationWarnings}
+          />
+        )}
       </div>
     );
   }

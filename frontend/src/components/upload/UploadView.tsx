@@ -91,6 +91,11 @@ export function UploadView({
           </p>
         )}
         {upload.previewNotice && <p className={styles.previewNotice}>{upload.previewNotice}</p>}
+        {isTranslationFlow && upload.translationModeNotice && (
+          <p className={styles.previewNotice} role="status">
+            {upload.translationModeNotice}
+          </p>
+        )}
         <table className={styles.pagesTable}>
           <thead>
             <tr>

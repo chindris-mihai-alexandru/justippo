@@ -15,8 +15,19 @@ def test_routes_native_pdf_to_reference_translation() -> None:
     assert result is not None
     assert result.route == "pdf_reference_translation"
     assert result.output_mode == "reference"
+    assert result.layout_preserved is True
     assert result.original_unchanged is True
     assert result.form_filling_supported is False
+
+
+def test_explicit_document_understanding_profile_does_not_claim_layout() -> None:
+    result = route_pdf_upload(b"%PDF-1.7 native text", "application/pdf")
+
+    assert result is not None
+    understanding = result.document_understanding()
+    assert understanding.route == "document_understanding_translation"
+    assert understanding.output_mode == "extracted_text"
+    assert understanding.layout_preserved is False
 
 
 def test_routes_pdf_with_leading_comment() -> None:

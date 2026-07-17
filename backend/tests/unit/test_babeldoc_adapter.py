@@ -21,6 +21,7 @@ from app.integrations.babeldoc_adapter import (
     BabelDocRequest,
     BabelDocResponse,
     BabelDocSidecarError,
+    is_babeldoc_ready,
     translate,
 )
 
@@ -188,6 +189,25 @@ class TestBabelDocDisabledFlag:
             pytest.raises(NotImplementedError),
         ):
             await translate(sample_request)
+
+    def test_readiness_requires_flag_and_url(self) -> None:
+        """Only advertise layout translation when both settings are present."""
+        with patch.dict(
+            "os.environ",
+            {
+                "BABELDOC_ENABLED": "true",
+                "BABELDOC_SIDECAR_URL": "https://babeldoc.example",
+            },
+            clear=False,
+        ):
+            assert is_babeldoc_ready() is True
+
+        with patch.dict(
+            "os.environ",
+            {"BABELDOC_ENABLED": "false", "BABELDOC_SIDECAR_URL": ""},
+            clear=False,
+        ):
+            assert is_babeldoc_ready() is False
 
 
 class TestBabelDocTimeoutRetry:

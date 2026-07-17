@@ -18,11 +18,23 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 
 from app.db.d1_client import D1Client
+from app.integrations.azure_document_intelligence import (
+    AzureDocumentAnalysis,
+    AzureDocumentIntelligenceError,
+    analyze_pdf,
+    get_analysis_limits,
+)
+from app.integrations.babeldoc_adapter import is_babeldoc_ready
+from app.models.document_explanation import DocumentExplanation
 from app.models.pdf_intake import PDFProcessingProfile
 from app.services.classification_service import (
     DocumentClassification,
     classify_document,
     default_classification,
+)
+from app.services.document_explanation_service import (
+    explain_document,
+    extract_document_requirements,
 )
 from app.services.ocr_service import OCRPage, OCRService
 from app.services.pdf_intake_service import PDFIntakeError, route_pdf_upload
@@ -55,6 +67,7 @@ class DocumentUploadResponse(BaseModel):
     pages: list[dict[str, object]]  # [{page: int, text: str, confidence: float|None}]
     classification: DocumentClassification
     pdf_processing: PDFProcessingProfile | None = None
+    document_explanation: DocumentExplanation | None = None
 
 
 class DocumentMetadata(BaseModel):
@@ -66,6 +79,42 @@ class DocumentMetadata(BaseModel):
     created_at: str
     translations: list[dict[str, str]]  # [{language, status, download_url}]
     classification: DocumentClassification | None = None
+
+
+def _analysis_from_ocr_pages(pages: list[OCRPage]) -> AzureDocumentAnalysis:
+    """Build the safe document-understanding seam when Azure is unavailable."""
+    paragraphs = [
+        {
+            "content": str(page.get("text", "")),
+            "boundingRegions": [{"pageNumber": page["page"]}],
+        }
+        for page in pages
+        if str(page.get("text", "")).strip()
+    ]
+    return AzureDocumentAnalysis(
+        model_id="ocr-fallback",
+        api_version="local",
+        content="\n\n".join(str(paragraph["content"]) for paragraph in paragraphs),
+        pages=[{"pageNumber": page["page"]} for page in pages],
+        paragraphs=paragraphs,
+    )
+
+
+async def _analyze_pdf_for_understanding(
+    file_bytes: bytes,
+    pages: list[OCRPage],
+) -> AzureDocumentAnalysis:
+    """Prefer Azure structure analysis and safely retain OCR as a fallback."""
+    try:
+        limits = get_analysis_limits()
+        if len(file_bytes) <= limits.max_bytes:
+            return await analyze_pdf(file_bytes)
+    except AzureDocumentIntelligenceError:
+        logger.warning(
+            "Azure PDF understanding unavailable; using extracted OCR structure",
+            exc_info=False,
+        )
+    return _analysis_from_ocr_pages(pages)
 
 
 @router.post("/", response_model=DocumentUploadResponse, status_code=200)
@@ -95,9 +144,13 @@ async def upload_document(
     file_bytes: bytes = await file.read()
 
     pdf_processing: PDFProcessingProfile | None = None
+    understanding_analysis: AzureDocumentAnalysis | None = None
     try:
         pdf_processing = route_pdf_upload(file_bytes, content_type)
         pages: list[OCRPage] = await _ocr.process(file_bytes, content_type)
+        if pdf_processing is not None and not is_babeldoc_ready():
+            pdf_processing = PDFProcessingProfile.document_understanding()
+            understanding_analysis = await _analyze_pdf_for_understanding(file_bytes, pages)
     except PDFIntakeError as exc:
         raise HTTPException(
             status_code=exc.status_code,
@@ -121,6 +174,28 @@ async def upload_document(
             "Document classification failed for doc_id=%s — continuing (%s)", doc_id, exc
         )
         classification = default_classification(combined_text)
+
+    document_explanation: DocumentExplanation | None = None
+    if understanding_analysis is not None:
+        try:
+            document_explanation = await explain_document(
+                understanding_analysis,
+                classification,
+                language=target_lang,
+            )
+        except Exception:
+            logger.warning(
+                "PDF document explanation failed; returning deterministic requirements",
+                exc_info=False,
+            )
+            document_explanation = DocumentExplanation(
+                document_type=classification.document_type,
+                language=target_lang if target_lang in {"en", "de", "fr"} else "en",
+                requirements=extract_document_requirements(understanding_analysis),
+                legal_context_status="unavailable",
+                citations=[],
+                warnings=["DOCUMENT_EXPLANATION_UNAVAILABLE"],
+            )
 
     if len(_classifications) >= _CLASSIFICATIONS_MAX:
         _classifications.popitem(last=False)
@@ -146,6 +221,7 @@ async def upload_document(
         page_count=len(pages),
         classification=classification,
         pdf_processing=pdf_processing,
+        document_explanation=document_explanation,
         pages=[
             {
                 "page": p["page"],

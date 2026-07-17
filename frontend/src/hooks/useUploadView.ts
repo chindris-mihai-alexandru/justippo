@@ -60,6 +60,7 @@ interface UseUploadViewResult {
   readonly averageConfidenceClassName: string;
   readonly pageRows: readonly UploadPageRow[];
   readonly lowQualityWarning: string | null;
+  readonly translationModeNotice: string | null;
   readonly setGdprConsent: (value: boolean) => void;
   readonly setTargetLang: (value: string) => void;
   readonly onDragEnter: (event: DragEvent<HTMLDivElement>) => void;
@@ -285,6 +286,10 @@ export function useUploadView({
     averageConfidenceClassName: successMetrics.averageConfidenceClassName,
     pageRows: successMetrics.pageRows,
     lowQualityWarning: successMetrics.lowQualityWarning,
+    translationModeNotice:
+      result?.pdf_processing?.route === "document_understanding_translation"
+        ? "This PDF will be translated from its extracted text for understanding. The translated view will not reproduce the PDF layout or fillable controls."
+        : null,
     setGdprConsent: (value: boolean) => {
       setGdprConsent(value);
       if (value) {
