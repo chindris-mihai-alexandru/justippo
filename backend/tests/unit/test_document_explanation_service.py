@@ -10,6 +10,7 @@ import pytest
 from app.integrations.azure_document_intelligence import AzureDocumentAnalysis
 from app.services.classification_service import DocumentClassification
 from app.services.document_explanation_service import (
+    _MAX_EXPLANATION_CHARS,
     build_legal_retrieval_query,
     explain_document,
     extract_document_requirements,
@@ -560,3 +561,60 @@ def test_french_certificat_immatriculation_injects_vehicle_directive() -> None:
 
     assert "directive 1999/37" in query
     assert "certificat immatriculation" in query
+
+
+@pytest.mark.asyncio
+async def test_explanation_prompt_focuses_on_directives_not_personal_data() -> None:
+    rag = SimpleNamespace(query=AsyncMock(return_value=[_official_result()]))
+    generator = AsyncMock(
+        return_value=SimpleNamespace(
+            answer="Directive 2004/38/EC establishes free movement rights [SOURCE 1]."
+        )
+    )
+
+    await explain_document(
+        _analysis(),
+        _classification(),
+        rag_service=rag,
+        answer_generator=generator,
+    )
+
+    prompt = generator.await_args.args[0]
+    assert "Do not interpret, infer, or reference any personal data" in prompt
+    assert "Do not ask follow-up questions" in prompt
+    assert "EU directives and regulations" in prompt
+    assert "citation-grounded EU legal research assistant" in prompt
+
+
+@pytest.mark.asyncio
+async def test_explanation_truncates_at_2500_chars() -> None:
+    long_answer = "word " * 3000 + " [SOURCE 1]"
+    rag = SimpleNamespace(query=AsyncMock(return_value=[_official_result()]))
+    generator = AsyncMock(return_value=SimpleNamespace(answer=long_answer))
+
+    result = await explain_document(
+        _analysis(),
+        _classification(),
+        rag_service=rag,
+        answer_generator=generator,
+    )
+
+    assert result.explanation is not None
+    assert len(result.explanation) <= _MAX_EXPLANATION_CHARS
+    assert result.explanation.endswith("word")
+
+
+@pytest.mark.asyncio
+async def test_explanation_not_truncated_when_under_limit() -> None:
+    short_answer = "Directive 2004/38/EC applies [SOURCE 1]."
+    rag = SimpleNamespace(query=AsyncMock(return_value=[_official_result()]))
+    generator = AsyncMock(return_value=SimpleNamespace(answer=short_answer))
+
+    result = await explain_document(
+        _analysis(),
+        _classification(),
+        rag_service=rag,
+        answer_generator=generator,
+    )
+
+    assert result.explanation == short_answer

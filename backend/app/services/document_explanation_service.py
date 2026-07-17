@@ -24,6 +24,7 @@ from app.models.document_explanation import (
 )
 from app.services.classification_service import DocumentClassification
 from app.services.rag_service import (
+    _EXPLANATION_GUIDANCE_INSTRUCTION,
     HindsightRAGService,
     build_rag_prompt,
     trusted_eu_source_url,
@@ -71,6 +72,7 @@ _MAX_QUERY_CHARS = 600
 _MAX_QUERY_TERM_CHARS = 80
 _MAX_DOCUMENT_EVIDENCE_CHARS = 6000
 _MAX_LEGAL_EXCERPT_CHARS = 1200
+_MAX_EXPLANATION_CHARS = 2500
 _SUPPORTED_LANGUAGES = {"en", "de", "fr"}
 _INSTRUCTION_PATTERN = re.compile(
     r"\b(?:must|required|provide|submit|attach|complete|bring|"
@@ -406,12 +408,16 @@ def _document_evidence(
 
 def _explanation_question(language: str, document_source_number: int) -> str:
     return (
-        "Explain this uploaded document in plain language. First state what the document asks "
-        f"the user to provide or do, using only Source {document_source_number}, which is the "
-        "user's uploaded document and is not legal authority. Then explain only the EU-level law "
-        "context supported by the preceding official sources and cite them as [SOURCE N]. "
-        "Distinguish EU rules from national procedures. Do not infer a law from the document type, "
-        "do not provide legal advice, and state when the evidence is insufficient. "
+        "Using the official EU sources above, explain the relevant EU directives and regulations "
+        f"that apply to the type of document shown in Source {document_source_number}. "
+        "Focus on: (1) what the EU directives require or establish, (2) the purpose of the "
+        "uploaded document in the context of those directives, and (3) cite each official "
+        "source as [SOURCE N]. "
+        "Do not interpret, infer, or reference any personal data, names, addresses, dates, "
+        "or specific values found in the uploaded document. "
+        "Do not ask follow-up questions or request additional information from the user. "
+        "Do not provide legal advice or claim a form has been completed or approved. "
+        "If the retrieved context is insufficient to identify applicable EU law, say so explicitly. "
         f"Respond in {language}."
     )
 
@@ -473,6 +479,7 @@ async def explain_document(
         _explanation_question(resolved_language, document_source_number),
         prompt_chunks,
         guidance=True,
+        guidance_instruction=_EXPLANATION_GUIDANCE_INSTRUCTION,
     )
     generator = answer_generator or generate_answer
 
@@ -493,6 +500,8 @@ async def explain_document(
             warnings=["EXPLANATION_GENERATION_UNAVAILABLE"],
         )
 
+    explanation = explanation.strip()
+
     cited_numbers = {int(match) for match in _SOURCE_REFERENCE_PATTERN.findall(explanation)}
     official_source_numbers = set(range(1, len(citations) + 1))
     if not cited_numbers.intersection(official_source_numbers) or any(
@@ -508,11 +517,14 @@ async def explain_document(
             warnings=["GENERATED_CITATIONS_UNVERIFIED"],
         )
 
+    if len(explanation) > _MAX_EXPLANATION_CHARS:
+        explanation = explanation[:_MAX_EXPLANATION_CHARS].rsplit(" ", 1)[0]
+
     return DocumentExplanation(
         document_type=classification.document_type,
         language=resolved_language,
         requirements=requirements,
-        explanation=explanation.strip(),
+        explanation=explanation,
         legal_context_status="grounded",
         citations=citations,
     )
