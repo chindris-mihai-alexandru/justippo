@@ -286,3 +286,13 @@
 .loginLink:hover {
   text-decoration: underline;
 }
+
+.disclaimer {
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+  background-color: var(--color-bg-secondary);
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--color-border);
+}
