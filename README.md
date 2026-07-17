@@ -456,7 +456,7 @@ evidence-eu/
 │   ├── reference/                    # Production component guide, dead-lawyer theory, emoji conventions
 │   └── visual-audit/                 # Visual audit results
 ├── assets/                           # Project visuals (architecture, tech stack, banner — OverViz-generated PNGs)
-├── LICENSES/                         # License texts (AGPL-3.0, MIT, CC-BY-4.0, Commercial)
+├── LICENSES/                         # License texts (AGPL-3.0-or-later, MIT, CC-BY-4.0, LicenseRef-Commercial)
 ├── .github/workflows/
 │   ├── ci.yml                        # Main CI (lint → test → coverage → deploy)
 │   ├── license-check.yml             # Dependency license audit
