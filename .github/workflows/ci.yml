@@ -525,6 +525,34 @@ jobs:
           done
           echo "✅ All CI checks passed or were skipped"
 
+  # ── Badge update ─────────────────────────────────────────────────────────────
+  # Writes shields.io-compatible JSON to a public gist so the README badge
+  # reflects the real CI status. Runs on every push to main (success or fail).
+  badge:
+    name: Update CI badge
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    needs: [ci-ok]
+    if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push'
+    steps:
+      - name: Update gist with CI status
+        env:
+          CI_OK: ${{ needs.ci-ok.result }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+        run: |
+          if [[ "$CI_OK" == "success" ]]; then
+            payload='{"schemaVersion":1,"label":"CI","message":"passing","color":"brightgreen"}'
+          elif [[ "$CI_OK" == "skipped" ]]; then
+            payload='{"schemaVersion":1,"label":"CI","message":"passing","color":"brightgreen"}'
+          else
+            payload='{"schemaVersion":1,"label":"CI","message":"failing","color":"red"}'
+          fi
+          curl -s -X PATCH \
+            -H "Authorization: token $GIST_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -d "{\"files\":{\"ci-status.json\":{\"content\":$(echo "$payload" | python3 -c 'import sys,json; print(json.dumps(sys.stdin.read().strip()))')}}}" \
+            https://api.github.com/gists/717b0cb56359e6892f58391233bd038f
+
   # ── Deploy ───────────────────────────────────────────────────────────────────
   deploy:
     name: Deploy to Cloudflare

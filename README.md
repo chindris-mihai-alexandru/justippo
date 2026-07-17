@@ -7,7 +7,7 @@
 
 **CI/CD & Quality**
 
-[![CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fevidence-eu-worker.mc146.workers.dev%2Fci-status&label=CI)](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2Fchindris-mihai-alexandru%2F717b0cb56359e6892f58391233bd038f%2Fraw%2Fci-status.json&label=CI)](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml)
 [![codecov](https://img.shields.io/codecov/c/github/chindris-mihai-alexandru/evidence-eu?token=ARKYS5YM5K&label=coverage)](https://codecov.io/github/chindris-mihai-alexandru/evidence-eu)
 [![Deploy](https://img.shields.io/badge/deploy-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
