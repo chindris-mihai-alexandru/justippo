@@ -540,17 +540,22 @@ jobs:
           CI_OK: ${{ needs.ci-ok.result }}
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
         run: |
-          if [[ "$CI_OK" == "success" || "$CI_OK" == "skipped" ]]; then
-            msg="passing"; color="brightgreen"
-          else
-            msg="failing"; color="red"
-          fi
-          printf '{"schemaVersion":1,"label":"CI","message":"%s","color":"%s"}' "$msg" "$color" > /tmp/badge.json
-          curl -sf -X PATCH \
-            -H "Authorization: token $GIST_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            -d @/tmp/badge.json \
-            https://api.github.com/gists/717b0cb56359e6892f58391233bd038f
+          python3 << 'PYEOF'
+          import urllib.request, json, os
+          ci_ok = os.environ['CI_OK']
+          msg = 'passing' if ci_ok in ('success', 'skipped') else 'failing'
+          color = 'brightgreen' if ci_ok in ('success', 'skipped') else 'red'
+          token = os.environ['GIST_TOKEN']
+          body = json.dumps({'files': {'ci-status.json': {'content': json.dumps({'schemaVersion':1,'label':'CI','message':msg,'color':color})}}})
+          req = urllib.request.Request(
+              'https://api.github.com/gists/717b0cb56359e6892f58391233bd038f',
+              data=body.encode(),
+              headers={'Authorization': f'token {token}', 'Accept': 'application/vnd.github+json'},
+              method='PATCH'
+          )
+          urllib.request.urlopen(req)
+          print(f'Badge updated: {msg} ({color})')
+          PYEOF
 
   # ── Deploy ───────────────────────────────────────────────────────────────────
   deploy:
