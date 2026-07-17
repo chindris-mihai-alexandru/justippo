@@ -466,15 +466,15 @@ jobs:
         uses: actions/cache@v5
         with:
           path: frontend/storybook-static
-          key: storybook-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/src/**/*.stories.*', 'frontend/.storybook/**') }}
+          key: storybook-${{ runner.os }}-${{ hashFiles('frontend/bun.lock') }}-${{ hashFiles('frontend/src/**/*.stories.*', 'frontend/.storybook/**') }}
           restore-keys: |
-            storybook-${{ runner.os }}-${{ hashFiles('frontend/package-lock.json') }}-
+            storybook-${{ runner.os }}-${{ hashFiles('frontend/bun.lock') }}-
 
       - name: Build Storybook
         id: build-storybook
         if: steps.storybook-cache.outputs.cache-hit != 'true'
         continue-on-error: true
-        run: npm run build-storybook
+        run: bun run build-storybook
 
       - name: Chromatic visual testing
         if: steps.storybook-cache.outputs.cache-hit == 'true' || steps.build-storybook.outcome == 'success'
