@@ -145,7 +145,7 @@ export function DocumentViewer({
             <div key={`${section.page}-${section.index}`} className={styles.pageRow}>
               <div className={styles.panel} data-testid="viewer-panel-original">
                 <Badge variant="info">
-                  Page {section.page}, section {section.index + 1} — {getLanguageLabel(sourceLang)}
+                  Section {section.index + 1} — {getLanguageLabel(sourceLang)}
                 </Badge>
                 <p className={styles.pageText}>{section.text}</p>
               </div>
@@ -226,7 +226,7 @@ export function DocumentViewer({
         >
           {result.translated_pages.flatMap((page) => {
             const sections =
-              page.sections && page.sections.length > 0
+              page.sections
                 ? page.sections
                 : [
                     {
@@ -252,7 +252,7 @@ export function DocumentViewer({
                     data-testid="viewer-panel-original"
                   >
                     <Badge variant="info">
-                      Page {page.page}, section {section.index + 1} — {getLanguageLabel(sourceLang)}
+                      Section {section.index + 1} — {getLanguageLabel(sourceLang)}
                     </Badge>
                     <p
                       className={styles.pageText}
@@ -274,7 +274,7 @@ export function DocumentViewer({
                   }
                 >
                   <Badge variant={section.status === "failed" ? "warning" : "success"}>
-                    Page {page.page}, section {section.index + 1} — {getLanguageLabel(targetLang)}
+                    Section {section.index + 1} — {getLanguageLabel(targetLang)}
                   </Badge>
                   <p
                     className={styles.pageText}

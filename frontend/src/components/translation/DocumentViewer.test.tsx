@@ -237,6 +237,39 @@ describe("DocumentViewer", () => {
     expect(screen.getByText("Section one")).toBeDefined();
     expect(screen.getByText("Abschnitt zwei")).toBeDefined();
     expect(screen.getByText("Section two")).toBeDefined();
+    expect(screen.getAllByText("Section 1 — German")).toHaveLength(1);
+    expect(screen.getAllByText("Section 1 — English")).toHaveLength(1);
+    expect(screen.queryByText(/Page 1, section/)).toBeNull();
+  });
+
+  it("does not restore source page furniture when the backend returns no sections", () => {
+    render(
+      <DocumentViewer
+        viewState="success"
+        filename="form.pdf"
+        sourceLang="de"
+        targetLang="en"
+        resultMode="compare"
+        languageOptions={TARGET_LANGUAGE_OPTIONS}
+        sourcePages={[{ page: 1, text: "| --- | --- |" }]}
+        sourceSections={[]}
+        result={{
+          job_id: "job-structure-only",
+          status: "done",
+          translated_pages: [{ page: 1, text: "", sections: [] }],
+        }}
+        isTruncated={false}
+        error={null}
+        onLanguageChange={vi.fn()}
+        onShowTranslation={vi.fn()}
+        onShowComparison={vi.fn()}
+        onReset={vi.fn()}
+        onUploadClick={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByText("| --- | --- |")).toBeNull();
+    expect(screen.queryByText(/Page 1, section/)).toBeNull();
   });
 
   it("keeps successful sections visible and marks failed sections for review", () => {

@@ -167,6 +167,15 @@ def _check_completeness(
     return passed, score, failures
 
 
+def _content_table_row_count(text: str) -> int:
+    """Count table rows with values, excluding border/separator furniture."""
+    rows = re.findall(r"^\s*\|.*\|\s*$", text, re.MULTILINE)
+    return sum(
+        not (re.fullmatch(r"[|:+\-–—_=.\s]+", row) and any(marker in row for marker in "-–—_="))
+        for row in rows
+    )
+
+
 def _check_structural_preservation(
     input_pages: list[dict[str, Any]],
     translated_pages: list[dict[str, Any]],
@@ -174,7 +183,9 @@ def _check_structural_preservation(
 ) -> tuple[bool, float, list[str]]:
     """Check that structural markers (tables, form fields) survive translation.
 
-    Detects: pipe-delimited tables (|), form underlines (___), list markers (-, •).
+    Detects content-bearing pipe-delimited rows, form underlines, and list
+    markers. Decorative table borders are intentionally excluded because they
+    are page furniture, not translatable content.
     """
     structural_markers = 0
     preserved = 0
@@ -182,7 +193,7 @@ def _check_structural_preservation(
 
     for in_page in input_pages:
         text = str(in_page.get("text", ""))
-        table_rows = len(re.findall(r"\|.*\|", text))
+        table_rows = _content_table_row_count(text)
         form_fields = len(re.findall(r"_{3,}", text))
         list_items = len(re.findall(r"^[\s]*[-•]\s", text, re.MULTILINE))
 
@@ -201,7 +212,7 @@ def _check_structural_preservation(
         trans_text = str(trans_page.get("text", ""))
 
         if table_rows > 0:
-            trans_table_rows = len(re.findall(r"\|.*\|", trans_text))
+            trans_table_rows = _content_table_row_count(trans_text)
             preserved += min(trans_table_rows, table_rows)
             if trans_table_rows < table_rows:
                 failures.append(f"Page {page_num}: table rows {trans_table_rows}/{table_rows}")

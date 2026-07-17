@@ -65,11 +65,88 @@ _TRANSLATION_SECTION_MAX_CHARS = 800
 _TRANSLATION_CONCURRENCY = 4
 _TRANSLATION_MAX_ATTEMPTS = 2
 
+_PAGE_MARKER_RE = re.compile(
+    r"^(?:page|seite)\s+\d+(?:\s+(?:of|von|sur)\s+\d+)?$",
+    re.IGNORECASE,
+)
+_DECORATED_PAGE_NUMBER_RE = re.compile(r"^[-–—]\s*\d+\s*[-–—]$")
+_STRUCTURAL_ONLY_RE = re.compile(r"^[|+\-–—_=:.]+$")
+
+_CANONICAL_FORM_TERMS: dict[str, dict[str, str]] = {
+    "first_name": {
+        "en": "First name",
+        "de": "Vorname",
+        "fr": "Prénom",
+    },
+    "yes": {
+        "en": "Yes",
+        "de": "Ja",
+        "fr": "Oui",
+    },
+    "no": {
+        "en": "No",
+        "de": "Nein",
+        "fr": "Non",
+    },
+}
+
+
+def _canonical_form_cell(
+    text: str,
+    *,
+    source_lang: str,
+    target_lang: str,
+) -> str | None:
+    """Return an exact, gender-neutral translation for known form cells."""
+    if source_lang == "auto":
+        return None
+
+    normalized = text.casefold().strip().rstrip(":")
+    for translations in _CANONICAL_FORM_TERMS.values():
+        source_term = translations.get(source_lang)
+        target_term = translations.get(target_lang)
+        if source_term and target_term and normalized == source_term.casefold():
+            return target_term
+    return None
+
+
+def _table_cells(text: str) -> list[str] | None:
+    """Parse a pipe-delimited OCR row while retaining its cell boundaries."""
+    stripped = text.strip()
+    if not (stripped.startswith("|") and stripped.endswith("|")):
+        return None
+    return [cell.strip() for cell in stripped[1:-1].split("|")]
+
+
+def _render_table_row(cells: list[str]) -> str:
+    return f"| {' | '.join(cells)} |"
+
+
+def _is_non_translatable_structure(text: str, *, page_number: object | None = None) -> bool:
+    """Identify page furniture and borders that contain no translatable content."""
+    stripped = text.strip()
+    if not stripped:
+        return True
+
+    compact = re.sub(r"\s+", "", stripped)
+    if (
+        len(compact) >= 2
+        and _STRUCTURAL_ONLY_RE.fullmatch(compact)
+        and any(marker in compact for marker in "-–—_=")
+    ):
+        return True
+
+    if _PAGE_MARKER_RE.fullmatch(stripped) or _DECORATED_PAGE_NUMBER_RE.fullmatch(stripped):
+        return True
+
+    return page_number is not None and stripped == str(page_number)
+
 
 def _split_translation_sections(
     text: str,
     *,
     max_chars: int = _TRANSLATION_SECTION_MAX_CHARS,
+    page_number: object | None = None,
 ) -> list[str]:
     """Split OCR text into stable, readable translation units.
 
@@ -83,7 +160,11 @@ def _split_translation_sections(
 
     paragraphs: list[str] = []
     for block in re.split(r"\n\s*\n+", normalized):
-        lines = [line.strip() for line in block.splitlines() if line.strip()]
+        lines = [
+            line.strip()
+            for line in block.splitlines()
+            if line.strip() and not _is_non_translatable_structure(line, page_number=page_number)
+        ]
         if not lines:
             continue
         if len(lines) > 1 and all(line.startswith("|") and line.endswith("|") for line in lines):
@@ -280,7 +361,12 @@ class TranslationService:
             for page in pages:
                 page_num = page.get("page", 0)
                 text = str(page.get("text", "")).strip()
-                page_specs.append((page_num, _split_translation_sections(text)))
+                page_specs.append(
+                    (
+                        page_num,
+                        _split_translation_sections(text, page_number=page_num),
+                    )
+                )
 
             semaphore = asyncio.Semaphore(_TRANSLATION_CONCURRENCY)
 
@@ -288,7 +374,7 @@ class TranslationService:
                 async with semaphore:
                     for attempt in range(1, _TRANSLATION_MAX_ATTEMPTS + 1):
                         try:
-                            translated_text = await self._call_m2m100(
+                            translated_text = await self._translate_section_content(
                                 text=source_text,
                                 source_lang=source_language,
                                 target_lang=target_language,
@@ -434,6 +520,54 @@ class TranslationService:
             source_lang=source_lang,
             target_lang=target_lang,
         )
+
+    async def _translate_section_content(
+        self,
+        *,
+        text: str,
+        source_lang: str,
+        target_lang: str,
+    ) -> str:
+        """Translate content without flattening form rows into prose."""
+        cells = _table_cells(text)
+        if cells is None:
+            canonical = _canonical_form_cell(
+                text,
+                source_lang=source_lang,
+                target_lang=target_lang,
+            )
+            if canonical is not None:
+                return canonical
+            return await self._call_m2m100(
+                text=text,
+                source_lang=source_lang,
+                target_lang=target_lang,
+            )
+
+        translated_cells: list[str] = []
+        for cell in cells:
+            if not cell:
+                translated_cells.append("")
+                continue
+
+            canonical = _canonical_form_cell(
+                cell,
+                source_lang=source_lang,
+                target_lang=target_lang,
+            )
+            if canonical is not None:
+                translated_cells.append(canonical)
+                continue
+
+            translated_cells.append(
+                await self._call_m2m100(
+                    text=cell,
+                    source_lang=source_lang,
+                    target_lang=target_lang,
+                )
+            )
+
+        return _render_table_row(translated_cells)
 
     # ------------------------------------------------------------------
     # Glossary enforcement (post-editing replacement)
