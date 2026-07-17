@@ -273,3 +273,290 @@ async def test_zero_generated_citation_is_not_exposed() -> None:
     assert result.legal_context_status == "sources_only"
     assert result.explanation is None
     assert result.warnings == ["GENERATED_CITATIONS_UNVERIFIED"]
+
+
+def test_meldebescheinigung_injects_directive_2004_38_keywords() -> None:
+    analysis = AzureDocumentAnalysis(
+        model_id="prebuilt-layout",
+        api_version="2024-11-30",
+        content=(
+            "Meldebescheinigung — Bescheinigung über die Anmeldung. "
+            "Datum: 01.01.2026. Name: Mustermann, Max. "
+            "Anschrift: Hauptstraße 1, 10115 Berlin."
+        ),
+        key_value_pairs=[],
+        paragraphs=[],
+    )
+    classification = DocumentClassification(
+        document_type="legal_document",
+        language_code="de",
+        geographic_relevance=["Germany", "european"],
+        confidence=0.9,
+    )
+
+    query = build_legal_retrieval_query(analysis, classification, "de")
+
+    assert "directive 2004/38" in query
+    assert "registration certificate" in query
+    assert "free movement" in query
+
+
+def test_anmeldung_injects_directive_keywords() -> None:
+    analysis = AzureDocumentAnalysis(
+        model_id="prebuilt-layout",
+        api_version="2024-11-30",
+        content="Anmeldung beim Einwohnermeldeamt innerhalb von 14 Tagen.",
+        key_value_pairs=[],
+        paragraphs=[],
+    )
+    classification = DocumentClassification(
+        document_type="procedural",
+        language_code="de",
+        geographic_relevance=["Germany"],
+        confidence=0.8,
+    )
+
+    query = build_legal_retrieval_query(analysis, classification, "de")
+
+    assert "directive 2004/38" in query
+    assert "registration certificate" in query
+
+
+def test_residence_permit_injects_directive_keywords() -> None:
+    analysis = AzureDocumentAnalysis(
+        model_id="prebuilt-layout",
+        api_version="2024-11-30",
+        content="Aufenthaltstitel — Erlaubnis zum Aufenthalt in Deutschland.",
+        key_value_pairs=[],
+        paragraphs=[],
+    )
+    classification = DocumentClassification(
+        document_type="legal_document",
+        language_code="de",
+        geographic_relevance=["Germany", "european"],
+        confidence=0.9,
+    )
+
+    query = build_legal_retrieval_query(analysis, classification, "de")
+
+    assert "directive 2004/38" in query
+    assert "residence permit" in query
+    assert "directive 2003/109" in query
+
+
+def test_employment_contract_injects_posted_workers_directive() -> None:
+    analysis = AzureDocumentAnalysis(
+        model_id="prebuilt-layout",
+        api_version="2024-11-30",
+        content="Arbeitsvertrag zwischen Arbeitgeber und Arbeitnehmer.",
+        key_value_pairs=[],
+        paragraphs=[],
+    )
+    classification = DocumentClassification(
+        document_type="reference",
+        language_code="de",
+        geographic_relevance=["Germany"],
+        confidence=0.8,
+    )
+
+    query = build_legal_retrieval_query(analysis, classification, "de")
+
+    assert "directive 96/71" in query
+    assert "posted workers" in query
+
+
+def test_social_security_injects_regulation_883_keywords() -> None:
+    analysis = AzureDocumentAnalysis(
+        model_id="prebuilt-layout",
+        api_version="2024-11-30",
+        content="Sozialversicherungsbescheinigung A1 für Entsendung.",
+        key_value_pairs=[],
+        paragraphs=[],
+    )
+    classification = DocumentClassification(
+        document_type="reference",
+        language_code="de",
+        geographic_relevance=["Germany", "european"],
+        confidence=0.85,
+    )
+
+    query = build_legal_retrieval_query(analysis, classification, "de")
+
+    assert "regulation 883/2004" in query
+    assert "social security" in query
+
+
+def test_unrecognized_document_type_does_not_inject_directive_keywords() -> None:
+    analysis = AzureDocumentAnalysis(
+        model_id="prebuilt-layout",
+        api_version="2024-11-30",
+        content="This is a random document about cooking recipes.",
+        key_value_pairs=[],
+        paragraphs=[],
+    )
+    classification = DocumentClassification(
+        document_type="reference",
+        language_code="en",
+        geographic_relevance=["Germany"],
+        confidence=0.7,
+    )
+
+    query = build_legal_retrieval_query(analysis, classification, "en")
+
+    assert "directive 2004/38" not in query
+    assert "directive 96/71" not in query
+    assert "regulation 883/2004" not in query
+    assert len(query) <= 600
+
+
+def test_directive_keywords_detected_from_key_value_pairs() -> None:
+    analysis = AzureDocumentAnalysis(
+        model_id="prebuilt-layout",
+        api_version="2024-11-30",
+        content="Document about residence.",
+        key_value_pairs=[
+            {
+                "key": {"content": "Führerschein", "boundingRegions": [{"pageNumber": 1}]},
+                "value": {"content": "DE-12345"},
+            },
+        ],
+        paragraphs=[],
+    )
+    classification = DocumentClassification(
+        document_type="reference",
+        language_code="de",
+        geographic_relevance=["Germany"],
+        confidence=0.8,
+    )
+
+    query = build_legal_retrieval_query(analysis, classification, "de")
+
+    assert "directive 2006/126" in query
+    assert "driving licence" in query
+
+
+def test_french_attestation_inscription_injects_directive_2004_38() -> None:
+    analysis = AzureDocumentAnalysis(
+        model_id="prebuilt-layout",
+        api_version="2024-11-30",
+        content="Attestation d'inscription — Certificat de résidence. Nom: Dupont, Marie.",
+        key_value_pairs=[],
+        paragraphs=[],
+    )
+    classification = DocumentClassification(
+        document_type="legal_document",
+        language_code="fr",
+        geographic_relevance=["France", "european"],
+        confidence=0.9,
+    )
+
+    query = build_legal_retrieval_query(analysis, classification, "fr")
+
+    assert "directive 2004/38" in query
+    assert "attestation d'inscription" in query
+
+
+def test_french_titre_sejour_injects_directive_keywords() -> None:
+    analysis = AzureDocumentAnalysis(
+        model_id="prebuilt-layout",
+        api_version="2024-11-30",
+        content="Titre de séjour — Carte de séjour temporaire. Durée: 1 an.",
+        key_value_pairs=[],
+        paragraphs=[],
+    )
+    classification = DocumentClassification(
+        document_type="legal_document",
+        language_code="fr",
+        geographic_relevance=["France", "european"],
+        confidence=0.9,
+    )
+
+    query = build_legal_retrieval_query(analysis, classification, "fr")
+
+    assert "directive 2004/38" in query
+    assert "titre de séjour" in query
+    assert "directive 2003/109" in query
+
+
+def test_french_contrat_travail_injects_posted_workers_directive() -> None:
+    analysis = AzureDocumentAnalysis(
+        model_id="prebuilt-layout",
+        api_version="2024-11-30",
+        content="Contrat de travail entre employeur et salarié.",
+        key_value_pairs=[],
+        paragraphs=[],
+    )
+    classification = DocumentClassification(
+        document_type="reference",
+        language_code="fr",
+        geographic_relevance=["France"],
+        confidence=0.8,
+    )
+
+    query = build_legal_retrieval_query(analysis, classification, "fr")
+
+    assert "directive 96/71" in query
+    assert "travailleur détaché" in query
+
+
+def test_french_securite_sociale_injects_regulation_883() -> None:
+    analysis = AzureDocumentAnalysis(
+        model_id="prebuilt-layout",
+        api_version="2024-11-30",
+        content="Carte européenne d'assurance maladie — Sécurité sociale.",
+        key_value_pairs=[],
+        paragraphs=[],
+    )
+    classification = DocumentClassification(
+        document_type="reference",
+        language_code="fr",
+        geographic_relevance=["France", "european"],
+        confidence=0.85,
+    )
+
+    query = build_legal_retrieval_query(analysis, classification, "fr")
+
+    assert "regulation 883/2004" in query
+    assert "sécurité sociale" in query
+
+
+def test_french_permis_conduire_injects_driving_licence_directive() -> None:
+    analysis = AzureDocumentAnalysis(
+        model_id="prebuilt-layout",
+        api_version="2024-11-30",
+        content="Permis de conduire — Catégorie B. Validité: 15 ans.",
+        key_value_pairs=[],
+        paragraphs=[],
+    )
+    classification = DocumentClassification(
+        document_type="reference",
+        language_code="fr",
+        geographic_relevance=["France"],
+        confidence=0.8,
+    )
+
+    query = build_legal_retrieval_query(analysis, classification, "fr")
+
+    assert "directive 2006/126" in query
+    assert "permis de conduire" in query
+
+
+def test_french_certificat_immatriculation_injects_vehicle_directive() -> None:
+    analysis = AzureDocumentAnalysis(
+        model_id="prebuilt-layout",
+        api_version="2024-11-30",
+        content="Certificat d'immatriculation — Carte grise. Véhicule: Renault Clio.",
+        key_value_pairs=[],
+        paragraphs=[],
+    )
+    classification = DocumentClassification(
+        document_type="reference",
+        language_code="fr",
+        geographic_relevance=["France"],
+        confidence=0.8,
+    )
+
+    query = build_legal_retrieval_query(analysis, classification, "fr")
+
+    assert "directive 1999/37" in query
+    assert "certificat immatriculation" in query
