@@ -225,18 +225,17 @@ export function DocumentViewer({
           data-result-mode={resultMode}
         >
           {result.translated_pages.flatMap((page) => {
-            const sections =
-              page.sections
-                ? page.sections
-                : [
-                    {
-                      index: 0,
-                      source_text:
-                        sourcePages.find((sourcePage) => sourcePage.page === page.page)?.text ||
-                        "Source text not available",
-                      translated_text: page.text,
-                    },
-                  ];
+            const sections = page.sections
+              ? page.sections
+              : [
+                  {
+                    index: 0,
+                    source_text:
+                      sourcePages.find((sourcePage) => sourcePage.page === page.page)?.text ||
+                      "Source text not available",
+                    translated_text: page.text,
+                  },
+                ];
 
             return sections.map((section) => (
               <div
