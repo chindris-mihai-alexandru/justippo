@@ -530,7 +530,7 @@ jobs:
   # reflects the real CI status. Runs on every push to main (success or fail).
   badge:
     name: Update CI badge
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, macOS, ARM64]
     timeout-minutes: 1
     needs: [ci-ok]
     if: always() && github.ref == 'refs/heads/main' && github.event_name == 'push'
