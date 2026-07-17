@@ -120,3 +120,12 @@ export function updateUploadSessionTargetLanguage(targetLang: string): void {
     console.error("Failed to update document data", error);
   }
 }
+
+export function clearUploadSession(): void {
+  if (typeof window === "undefined") return;
+  try {
+    sessionStorage.removeItem(UPLOAD_SESSION_KEY);
+  } catch (error) {
+    console.error("Failed to clear document data", error);
+  }
+}

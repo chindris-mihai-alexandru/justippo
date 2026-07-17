@@ -13,7 +13,7 @@ test.describe("Upload → OCR → translation flow", () => {
     const upload = new UploadPage(page);
     await upload.goto();
     await setOversizedFile(page);
-    await expect(upload.errorText).toContainText("above the 15 MB limit", { timeout: 10_000 });
+    await expect(upload.errorText).toContainText("above the 4 MB limit", { timeout: 10_000 });
     await expect(upload.submitBtn).toHaveCount(0);
   });
 

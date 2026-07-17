@@ -55,6 +55,11 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
         </Badge>
       </div>
 
+      <div className={styles.disclaimer} role="note">
+        <strong>Note:</strong> AI Chat is currently in beta. Answers are generated strictly based on
+        the provided documents and public corpus. Conversational interactions are limited.
+      </div>
+
       {chat.viewState === "empty" && (
         <div className={styles.emptyState}>
           <p className={styles.emptyText}>{chat.emptyText}</p>

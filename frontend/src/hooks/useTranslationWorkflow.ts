@@ -2,7 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { readUploadSession, updateUploadSessionTargetLanguage } from "@/lib/upload-session";
+import {
+  clearUploadSession,
+  readUploadSession,
+  updateUploadSessionTargetLanguage,
+} from "@/lib/upload-session";
 import type { TranslationResultMode } from "./useTranslationView";
 
 export type TranslationWorkflowStage = "checking" | "upload" | "translate";
@@ -51,6 +55,7 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
 
   const onChooseAnother = useCallback(() => {
     setReferenceFile(null);
+    clearUploadSession();
     setStage("upload");
     if (requestedStart !== "upload") {
       router.replace("/translation?start=upload");
