@@ -30,11 +30,12 @@ describe("useTranslationWorkflow", () => {
     await waitFor(() => expect(result.current.stage).toBe("upload"));
   });
 
-  it("opens translation when a processed document exists", async () => {
+  it("always starts at upload on mount regardless of saved session", async () => {
     sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
     const { result } = renderHook(() => useTranslationWorkflow());
 
-    await waitFor(() => expect(result.current.stage).toBe("translate"));
+    await waitFor(() => expect(result.current.stage).toBe("upload"));
+    expect(sessionStorage.getItem("evidence-eu-document-data")).toBeNull();
   });
 
   it("forces a fresh upload flow for a legacy upload entry", async () => {
@@ -60,14 +61,14 @@ describe("useTranslationWorkflow", () => {
     sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
     const { result } = renderHook(() => useTranslationWorkflow());
 
-    await waitFor(() => expect(result.current.stage).toBe("translate"));
+    await waitFor(() => expect(result.current.stage).toBe("upload"));
     expect(result.current.resultMode).toBe("compare");
   });
 
   it("reacts when client-side navigation requests a fresh upload", async () => {
     sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
     const { result, rerender } = renderHook(() => useTranslationWorkflow());
-    await waitFor(() => expect(result.current.stage).toBe("translate"));
+    await waitFor(() => expect(result.current.stage).toBe("upload"));
 
     window.history.pushState(null, "", "/translation?start=upload");
     rerender();
@@ -76,10 +77,10 @@ describe("useTranslationWorkflow", () => {
   });
 
   it("persists the selected language before continuing", async () => {
-    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
     const { result } = renderHook(() => useTranslationWorkflow());
-    await waitFor(() => expect(result.current.stage).toBe("translate"));
+    await waitFor(() => expect(result.current.stage).toBe("upload"));
 
+    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
     act(() => result.current.onContinue("fr", null));
 
     const stored = JSON.parse(
@@ -90,6 +91,9 @@ describe("useTranslationWorkflow", () => {
   });
 
   it("keeps the original PDF in memory for the composed workflow", async () => {
+    const { result } = renderHook(() => useTranslationWorkflow());
+    await waitFor(() => expect(result.current.stage).toBe("upload"));
+
     sessionStorage.setItem(
       "evidence-eu-document-data",
       JSON.stringify({
@@ -98,8 +102,6 @@ describe("useTranslationWorkflow", () => {
         pdfProcessingMode: "pdf_reference_translation",
       })
     );
-    const { result } = renderHook(() => useTranslationWorkflow());
-    await waitFor(() => expect(result.current.stage).toBe("translate"));
     const file = new File(["%PDF-1.7"], "permit.pdf", { type: "application/pdf" });
 
     act(() => result.current.onContinue("fr", file));
@@ -108,6 +110,9 @@ describe("useTranslationWorkflow", () => {
   });
 
   it("uses extracted pages when PDF layout rendering is unavailable", async () => {
+    const { result } = renderHook(() => useTranslationWorkflow());
+    await waitFor(() => expect(result.current.stage).toBe("upload"));
+
     sessionStorage.setItem(
       "evidence-eu-document-data",
       JSON.stringify({
@@ -116,8 +121,6 @@ describe("useTranslationWorkflow", () => {
         pdfProcessingMode: "document_understanding_translation",
       })
     );
-    const { result } = renderHook(() => useTranslationWorkflow());
-    await waitFor(() => expect(result.current.stage).toBe("translate"));
     const file = new File(["%PDF-1.7"], "permit.pdf", { type: "application/pdf" });
 
     act(() => result.current.onContinue("fr", file));
@@ -127,6 +130,9 @@ describe("useTranslationWorkflow", () => {
 
   it("returns directly to upload when choosing another PDF from the same URL", async () => {
     window.history.replaceState(null, "", "/translation?start=upload");
+    const { result } = renderHook(() => useTranslationWorkflow());
+    await waitFor(() => expect(result.current.stage).toBe("upload"));
+
     sessionStorage.setItem(
       "evidence-eu-document-data",
       JSON.stringify({
@@ -135,8 +141,6 @@ describe("useTranslationWorkflow", () => {
         pdfProcessingMode: "pdf_reference_translation",
       })
     );
-    const { result } = renderHook(() => useTranslationWorkflow());
-    await waitFor(() => expect(result.current.stage).toBe("upload"));
     const file = new File(["%PDF-1.7"], "permit.pdf", { type: "application/pdf" });
 
     act(() => result.current.onContinue("fr", file));
@@ -151,8 +155,11 @@ describe("useTranslationWorkflow", () => {
   });
 
   it("normalizes the URL when choosing another PDF from a translated session", async () => {
-    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
     const { result } = renderHook(() => useTranslationWorkflow());
+    await waitFor(() => expect(result.current.stage).toBe("upload"));
+
+    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
+    act(() => result.current.onContinue("de", null));
     await waitFor(() => expect(result.current.stage).toBe("translate"));
 
     act(() => result.current.onChooseAnother());

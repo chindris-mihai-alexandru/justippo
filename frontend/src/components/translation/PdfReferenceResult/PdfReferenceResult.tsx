@@ -66,12 +66,10 @@ export function PdfReferenceResult({
           <p className="mt-xs text-label-sm text-on-surface-variant">{filename}</p>
         </div>
         <div className="flex flex-wrap items-center gap-sm">
-          {viewState === "success" && (
-            <Button variant="ghost" onClick={onUploadClick} data-testid="translate-another">
-              <FileUp size={16} aria-hidden="true" />
-              Translate another
-            </Button>
-          )}
+          <Button variant="ghost" onClick={onUploadClick} data-testid="translate-another">
+            <FileUp size={16} aria-hidden="true" />
+            Translate another
+          </Button>
           {viewState === "success" && (
             <div
               className="inline-flex rounded-full border border-outline-variant bg-surface-container-low p-xs"
