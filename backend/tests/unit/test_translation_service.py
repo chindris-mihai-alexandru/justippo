@@ -137,13 +137,100 @@ def test_split_translation_sections_bounds_large_blocks() -> None:
     assert all(len(section) <= 120 for section in sections)
 
 
-def test_split_translation_sections_preserves_table_rows() -> None:
+def test_split_translation_sections_preserves_content_rows_and_ignores_table_borders() -> None:
     text = "| Requirement | Document |\n|---|---|\n| Permit | Passport |"
     assert _split_translation_sections(text) == [
         "| Requirement | Document |",
-        "|---|---|",
         "| Permit | Passport |",
     ]
+
+
+def test_split_translation_sections_ignores_page_markers_without_dropping_other_numbers() -> None:
+    text = "Seite 1\n\n- 1 -\n\n1\n\nReference 1"
+    assert _split_translation_sections(text, page_number=1) == ["Reference 1"]
+    assert _split_translation_sections("2", page_number=1) == ["2"]
+
+
+@pytest.mark.asyncio
+async def test_translate_preserves_form_rows_and_uses_neutral_canonical_cells() -> None:
+    svc = TranslationService()
+    translated_by_model = {
+        "Raphaella Karen": "Raphaella Karen",
+        "Ich bin Kundin/Kunde der Arbeitsvermittlung.": (
+            "I am a customer of the employment agency."
+        ),
+        "Die Aussage trifft zu.": "The statement applies.",
+    }
+
+    async def translate_cell(text: str, *_args: object, **_kwargs: object) -> str:
+        return translated_by_model[text]
+
+    with (
+        patch.object(svc, "_call_m2m100", side_effect=translate_cell) as mock_translate,
+        patch("app.services.translation_service.extract_terms", return_value=[]),
+    ):
+        job = await svc.translate(
+            document_id="doc-form-rows",
+            source_language="de",
+            target_language="en",
+            pages=[
+                {
+                    "page": 1,
+                    "text": (
+                        "| --- | --- |\n\n"
+                        "| Vorname | Raphaella Karen |\n\n"
+                        "| Ich bin Kundin/Kunde der Arbeitsvermittlung. | Ja |\n\n"
+                        "| Die Aussage trifft zu. | Nein |"
+                    ),
+                }
+            ],
+        )
+
+    assert job.status == "done"
+    sections = job.translated_pages[0]["sections"]
+    assert isinstance(sections, list)
+    assert [section["source_text"] for section in sections] == [
+        "| Vorname | Raphaella Karen |",
+        "| Ich bin Kundin/Kunde der Arbeitsvermittlung. | Ja |",
+        "| Die Aussage trifft zu. | Nein |",
+    ]
+    assert [section["translated_text"] for section in sections] == [
+        "| First name | Raphaella Karen |",
+        "| I am a customer of the employment agency. | Yes |",
+        "| The statement applies. | No |",
+    ]
+    assert [call.kwargs["text"] for call in mock_translate.call_args_list] == [
+        "Raphaella Karen",
+        "Ich bin Kundin/Kunde der Arbeitsvermittlung.",
+        "Die Aussage trifft zu.",
+    ]
+
+
+@pytest.mark.asyncio
+async def test_translate_reconstructs_generic_table_rows_instead_of_creating_prose() -> None:
+    svc = TranslationService()
+    translations = {
+        "Anforderung": "Requirement",
+        "Dokument": "Document",
+    }
+
+    async def translate_cell(text: str, *_args: object, **_kwargs: object) -> str:
+        return translations[text]
+
+    with (
+        patch.object(svc, "_call_m2m100", side_effect=translate_cell),
+        patch("app.services.translation_service.extract_terms", return_value=[]),
+    ):
+        job = await svc.translate(
+            document_id="doc-table",
+            source_language="de",
+            target_language="en",
+            pages=[{"page": 1, "text": "| Anforderung | Dokument |"}],
+        )
+
+    sections = job.translated_pages[0]["sections"]
+    assert isinstance(sections, list)
+    assert sections[0]["translated_text"] == "| Requirement | Document |"
 
 
 @pytest.mark.asyncio
