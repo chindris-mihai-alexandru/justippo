@@ -282,8 +282,6 @@ class RAGService:
         from app.core.config import settings
         from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_gateway_url
 
-        # TODO: Sprint 1 — initialize embedding model (sentence-transformers)
-
         # Initialize vector DB client based on provider configuration
         if settings.VECTOR_DB_PROVIDER == "chromadb":
             self.vector_db_client: HindsightRAGService | None = HindsightRAGService()

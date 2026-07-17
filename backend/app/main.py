@@ -84,8 +84,6 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
             logging.getLogger(__name__).warning("Database initialization skipped: %s", exc)
             pass
 
-    # TODO: Sprint 1 — warm up ChromaDB / Cloudflare Vectorize connection
-    # TODO: Sprint 1 — load multilingual embedding model into memory
     rag_service = HindsightRAGService()
     yield
 
