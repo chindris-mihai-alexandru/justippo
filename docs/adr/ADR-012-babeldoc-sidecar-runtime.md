@@ -176,7 +176,7 @@ deployment concern; missing configuration returns `SERVICE_UNAVAILABLE`.
 
 Legal and operational references:
 
-- `LICENSES/BABELDOC-AGPL-NOTICE.md`
+- `sidecars/babeldoc/AGPL-NOTICE.md`
 - `docs/translation/babeldoc-sidecar-runbook.md`
 
 ---

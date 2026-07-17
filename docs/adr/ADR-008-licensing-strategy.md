@@ -137,7 +137,7 @@ EvidenceEU's classification: document translation/search is likely "limited risk
 - [x] Add `frontend/LICENSE` with MIT text
 - [x] Add `LICENSES/AGPL-3.0-or-later.txt` (canonical reference)
 - [x] Update README.md badge from MIT to AGPL-3.0
-- [x] Update `LICENSES/BABELDOC-AGPL-NOTICE.md` (remove pending language)
+- [x] Update `sidecars/babeldoc/AGPL-NOTICE.md` (remove pending language)
 - [x] Add `LICENSES/CC-BY-4.0.txt` for docs
 - [x] Add CONTRIBUTING.md with DCO section
 - [x] Add SPDX headers to source files (via `scripts/add_spdx_headers.sh`)

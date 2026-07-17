@@ -157,7 +157,7 @@ BabelDOC's AGPL license is **fully compatible** with our AGPL community edition 
 - SPDX headers added to 67 source files via `scripts/add_spdx_headers.sh`
 - `pyproject.toml` license field: `"AGPL-3.0-or-later"`
 - `package.json` license fields: root/worker = AGPL-3.0-or-later, frontend = MIT
-- `LICENSES/` directory: AGPL, MIT, CC-BY-4.0, Commercial.txt, BabelDOC notice
+- `LICENSES/` directory: AGPL, MIT, CC-BY-4.0, LicenseRef-Commercial.txt, 
 - `docs/licensing/compliance-checklist.md` created
 - `CONTRIBUTING.md` with DCO sign-off requirement
 
@@ -213,7 +213,7 @@ BabelDOC's AGPL license is **fully compatible** with our AGPL community edition 
 
 ADR-008 (Accepted, 2026-06-26) establishes an AGPL-3.0 open core licensing model:
 - Community edition: AGPL-3.0 (backend/worker), MIT (frontend), CC-BY-4.0 (docs)
-- Commercial tier: separate commercial license (placeholder in `LICENSES/Commercial.txt`)
+- Commercial tier: separate commercial license (placeholder in `LICENSES/LicenseRef-LicenseRef-Commercial.txt`)
 - BabelDOC AGPL compatibility: HTTP boundary (ADR-012) prevents license propagation
 - SPDX headers on 67 source files; DCO sign-off required for contributors
 

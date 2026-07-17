@@ -8,7 +8,7 @@ sidecar owns the AGPL dependency and exposes the ADR-012 HTTP contract over
 
 Legal/ops references:
 
-- `LICENSES/BABELDOC-AGPL-NOTICE.md`
+- `sidecars/babeldoc/AGPL-NOTICE.md`
 - `docs/translation/babeldoc-sidecar-runbook.md`
 
 ## Local Run

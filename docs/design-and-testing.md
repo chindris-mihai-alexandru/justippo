@@ -67,7 +67,7 @@ Security hardening, GDPR finalization, frontend features, and demo:
 
 - **Prompt injection hardening (#49):** 3-layer defense (propella-1 + 16 regex patterns + delimiters + audit log), 33 security tests
 - **GDPR compliance finalization (#26):** PII log sanitizer, input validation (Literal target_lang + UUID4 document_id), all 8 domains **PASS**
-- **Licensing (#42, #46):** AGPL-3.0 open core, SPDX headers on 67 source files, Commercial.txt placeholder
+- **Licensing (#42, #46):** AGPL-3.0 open core, SPDX headers on 67 source files, LicenseRef-Commercial.txt placeholder
 - **Multilingual viewer (#18):** /viewer page, DocumentViewer, LanguageSelector, 5 Storybook stories, 5 E2E tests
 - **Document comparison (#24):** /compare page, pure TypeScript LCS diff engine, DocumentComparison reuse (DRY), 4 stories, 5 E2E tests
 - **Demo pipeline (#21):** 15-step demo script, enhanced fallback JSON, Playwright capture script
@@ -530,7 +530,7 @@ The project follows the **open-core licensing strategy** defined in ADR-008 (Acc
 | Documentation (`docs/`)  | CC-BY-4.0 | Allows reuse with attribution        |
 | BabelDOC (sidecar)       | AGPL-3.0  | Isolated via HTTP boundary (ADR-012) |
 
-SPDX headers on 67+ source files. DCO sign-off required for contributors. Commercial license placeholder at `LICENSES/Commercial.txt`.
+SPDX headers on 67+ source files. DCO sign-off required for contributors. Commercial license placeholder at `LICENSES/LicenseRef-Commercial.txt`.
 
 
 ---
