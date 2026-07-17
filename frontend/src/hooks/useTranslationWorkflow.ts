@@ -30,16 +30,8 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
 
   useEffect(() => {
     setResultMode(requestedView === "compare" ? "compare" : "translation");
-    if (requestedStart === "upload") {
-      setStage("upload");
-      return;
-    }
-    const session = readUploadSession();
-    setStage(
-      !session.pdfReferenceEligible && session.documentId && session.sourcePages.length > 0
-        ? "translate"
-        : "upload"
-    );
+    clearUploadSession();
+    setStage("upload");
   }, [requestedStart, requestedView]);
 
   const onContinue = useCallback((targetLang: string, file: File | null) => {

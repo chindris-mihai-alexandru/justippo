@@ -119,12 +119,10 @@ export function DocumentViewer({
             Download text
           </Button>
         )}
-        {viewState === "success" && (
-          <Button variant="ghost" onClick={onUploadClick} data-testid="translate-another">
-            <FileUp size={16} aria-hidden="true" />
-            Translate another
-          </Button>
-        )}
+        <Button variant="ghost" onClick={onUploadClick} data-testid="translate-another">
+          <FileUp size={16} aria-hidden="true" />
+          Translate another
+        </Button>
         <LanguagePairBadge sourceLang={sourceLang} targetLang={targetLang} />
         <select
           data-testid="viewer-lang"

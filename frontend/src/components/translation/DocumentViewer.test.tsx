@@ -197,6 +197,7 @@ describe("DocumentViewer", () => {
       "Translation could not be completed."
     );
     expect(screen.getByText("Try again")).toBeDefined();
+    expect(screen.getByTestId("translate-another")).toBeDefined();
   });
 
   it("renders loading skeleton", () => {
@@ -223,6 +224,7 @@ describe("DocumentViewer", () => {
     expect(screen.getByLabelText("Translating document")).toBeDefined();
     expect(screen.getByText("Source section")).toBeDefined();
     expect(screen.getByLabelText("Translation pending")).toBeDefined();
+    expect(screen.getByTestId("translate-another")).toBeDefined();
   });
 
   it("renders aligned structured translation sections", () => {
