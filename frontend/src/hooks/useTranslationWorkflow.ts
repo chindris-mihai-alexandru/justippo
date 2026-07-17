@@ -42,8 +42,7 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
     updateUploadSessionTargetLanguage(targetLang);
     const session = readUploadSession();
     setReferenceFile(
-      session.pdfProcessingMode === "pdf_reference_translation" &&
-        file?.type === "application/pdf"
+      session.pdfProcessingMode === "pdf_reference_translation" && file?.type === "application/pdf"
         ? file
         : null
     );

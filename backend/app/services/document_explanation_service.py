@@ -32,6 +32,18 @@ from app.services.rag_service import (
 logger = logging.getLogger(__name__)
 
 
+def _coerce_page_number(value: object) -> int:
+    """Return a safe page number from untrusted extracted-page metadata."""
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str):
+        try:
+            return int(value)
+        except ValueError:
+            return 0
+    return 0
+
+
 def analysis_from_extracted_pages(
     pages: list[dict[str, object]],
 ) -> AzureDocumentAnalysis:
@@ -39,7 +51,7 @@ def analysis_from_extracted_pages(
     paragraphs = [
         {
             "content": str(page.get("text", "")),
-            "boundingRegions": [{"pageNumber": int(page.get("page", 0) or 0)}],
+            "boundingRegions": [{"pageNumber": _coerce_page_number(page.get("page", 0))}],
         }
         for page in pages
         if str(page.get("text", "")).strip()
@@ -48,7 +60,7 @@ def analysis_from_extracted_pages(
         model_id="extracted-text",
         api_version="local",
         content="\n\n".join(str(paragraph["content"]) for paragraph in paragraphs),
-        pages=[{"pageNumber": int(page.get("page", 0) or 0)} for page in pages],
+        pages=[{"pageNumber": _coerce_page_number(page.get("page", 0))} for page in pages],
         paragraphs=paragraphs,
     )
 

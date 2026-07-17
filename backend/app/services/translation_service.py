@@ -30,7 +30,7 @@ import logging
 import re
 import uuid
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 
@@ -375,7 +375,11 @@ class TranslationService:
         )
         job.translated_pages = glossary_result.pages
         job.glossary_terms_applied = glossary_result.terms_applied
-        terminology_review_status = (
+        terminology_review_status: Literal[
+            "applied",
+            "checked_no_changes",
+            "not_checked",
+        ] = (
             "not_checked"
             if not glossary_result.checked
             else "applied"

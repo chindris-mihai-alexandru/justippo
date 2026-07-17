@@ -98,7 +98,15 @@ async def _analyze_pdf_for_understanding(
             "Azure PDF understanding unavailable; using extracted OCR structure",
             exc_info=False,
         )
-    return analysis_from_extracted_pages(list(pages))
+    fallback_pages: list[dict[str, object]] = [
+        {
+            "page": page["page"],
+            "text": page["text"],
+            "confidence": page["confidence"],
+        }
+        for page in pages
+    ]
+    return analysis_from_extracted_pages(fallback_pages)
 
 
 def _resolve_target_language(
