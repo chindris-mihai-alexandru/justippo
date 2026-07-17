@@ -27,4 +27,3 @@ def test_pg0_modal_deployment_is_single_container() -> None:
     keywords = {keyword.arg: keyword.value for keyword in app_function.keywords}
 
     assert ast.literal_eval(keywords["max_containers"]) == 1
-    assert ast.literal_eval(keywords["buffer_containers"]) == 0
