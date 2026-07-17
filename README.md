@@ -121,7 +121,6 @@ EvidenceEU delivers three capabilities in one platform:
 <p align="center">
   <img src="assets/architecture.png" alt="EvidenceEU Architecture" width="100%" />
 </p>
-<p align="center"><b>[ Made with <a href="https://www.overviz.com">OverViz</a> ]</b></p>
 
 ### AI Model Routing (Not Diamond)
 
@@ -144,7 +143,6 @@ Translation and RAG queries are routed through [Not Diamond](https://www.notdiam
 <p align="center">
   <img src="assets/tech-stack.png" alt="EvidenceEU Tech Stack" width="100%" />
 </p>
-<p align="center"><b>[ Made with <a href="https://www.overviz.com">OverViz</a> ]</b></p>
 
 ---
 
