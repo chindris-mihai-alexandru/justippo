@@ -854,6 +854,15 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      - name: Ensure Chrome is installed
+        run: |
+          if [[ ! -d "/Applications/Google Chrome.app" ]]; then
+            echo "Chrome not found — installing..."
+            brew install --cask google-chrome
+          else
+            echo "Chrome already installed"
+          fi
+
       - name: Set up Node 22
         uses: actions/setup-node@v6
         with:
