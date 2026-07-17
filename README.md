@@ -100,7 +100,7 @@ Per the Quantic MSSE Capstone Handbook:
 
 ## Problem Statement
 
-Europe has tens of millions of cross-border migrants, workers, and legal professionals who handle foreign-language bureaucratic, legal, and administrative documents every day. Existing tools either translate text without preserving layout ([DeepL](https://www.deepl.com) breaks your tables), serve narrow verticals in English only ([Harvey](https://harvey.ai), [Legora](https://legora.com), [MikeOSS](https://mikeoss.com)), or require self-hosting enterprise infrastructure. No platform combines multilingual search, layout-preserving translation, and secure cross-border document exchange for the general cross-border document user, fully hosted on Cloudflare's EU edge with GDPR compliance built in.
+Europe has over 23 million foreign-born residents ([Eurostat, 2022](https://ec.europa.eu/eurostat/databrowser/view/migr_asyctza/default/table?lang=en)) — migrants, cross-border workers, and legal professionals who handle foreign-language bureaucratic, legal, and administrative documents every day. Existing tools either translate text without preserving layout ([DeepL](https://www.deepl.com) breaks your tables), serve narrow verticals in English only ([Harvey](https://harvey.ai), [Legora](https://legora.com), [MikeOSS](https://mikeoss.com)), or require self-hosting enterprise infrastructure. No platform combines multilingual search, layout-preserving translation, and secure cross-border document exchange for the general cross-border document user, fully hosted on Cloudflare's EU edge with GDPR compliance built in.
 
 ---
 
