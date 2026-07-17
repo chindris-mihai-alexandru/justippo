@@ -622,6 +622,17 @@ _CHAT_GUIDANCE_INSTRUCTION = (
     "completed, filed, approved, or legally validated."
 )
 
+_EXPLANATION_GUIDANCE_INSTRUCTION = (
+    "Respond as a citation-grounded EU legal research assistant, not as a lawyer or an authority. "
+    "Use plain language and the same language as the current question. Distinguish EU-level rules "
+    "from national procedures. Focus exclusively on EU directive and regulation context supported "
+    "by the retrieved official sources. Do not interpret, infer, or reference any personal data, "
+    "names, addresses, dates, or specific values found in the uploaded document. "
+    "Do not ask follow-up questions or request additional information from the user. "
+    "If the retrieved context is insufficient, say so explicitly. Never claim that a form has been "
+    "completed, filed, approved, or legally validated."
+)
+
 
 def _propella_enabled() -> bool:
     """Return True if propella-1 classifier is enabled in settings.
@@ -712,6 +723,7 @@ def build_rag_prompt(
     *,
     conversation_history: list[dict[str, str]] | None = None,
     guidance: bool = False,
+    guidance_instruction: str | None = None,
 ) -> str:
     """Build a context-isolated RAG prompt with structural delimiters.
 
@@ -730,6 +742,9 @@ def build_rag_prompt(
         query: Actual user query (trusted — originates from authenticated request).
         retrieved_chunks: RAG result dicts with ``'text'`` key
             (untrusted — content ingested from user-uploaded PDFs).
+        guidance: When True, appends a guidance instruction to the system prompt.
+        guidance_instruction: Custom guidance instruction to use instead of the
+            default ``_CHAT_GUIDANCE_INSTRUCTION``. Only effective when ``guidance=True``.
 
     Returns:
         Formatted prompt string with context isolation enforced.
@@ -759,10 +774,11 @@ def build_rag_prompt(
                 + "\n[CONVERSATION_HISTORY_END]\n\n"
             )
 
-    guidance_instruction = f"\n\n{_CHAT_GUIDANCE_INSTRUCTION}" if guidance else ""
+    guidance_text = guidance_instruction if guidance_instruction else _CHAT_GUIDANCE_INSTRUCTION
+    guidance_instruction_str = f"\n\n{guidance_text}" if guidance else ""
 
     return (
-        f"SYSTEM: {_RAG_SYSTEM_INSTRUCTION}{guidance_instruction}\n\n"
+        f"SYSTEM: {_RAG_SYSTEM_INSTRUCTION}{guidance_instruction_str}\n\n"
         f"{history_text}"
         f"[RETRIEVED_CONTEXT_START]\n{context_text}\n[RETRIEVED_CONTEXT_END]\n\n"
         f"USER: {query}"
