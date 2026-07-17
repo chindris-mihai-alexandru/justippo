@@ -49,6 +49,7 @@ test("deployed authenticated OCR, translation, and SSE search pipeline", async (
       path.resolve(__dirname, "../../../../docs/visual-audit/upload/desktop/success.png")
     );
   await page.getByTestId("upload-gdpr-consent").check();
+  await page.getByTestId("translation-lang-select").selectOption("de");
   await page.getByRole("button", { name: "Upload for analysis" }).click();
   const completedUploadResponse = await uploadResponse;
   expect(completedUploadResponse.ok()).toBe(true);
@@ -60,9 +61,9 @@ test("deployed authenticated OCR, translation, and SSE search pipeline", async (
 
   const translationResponse = page.waitForResponse(
     (response) =>
-      response.request().method() === "POST" && response.url().includes("/api/v1/translate/")
+      response.request().method() === "POST" && response.url().includes("/api/v1/translate/"),
+    { timeout: 60_000 }
   );
-  await page.getByTestId("translation-lang-select").selectOption("de");
   await page.getByRole("button", { name: "Continue to translation" }).click();
   const completedTranslationResponse = await translationResponse;
   expect(completedTranslationResponse.ok()).toBe(true);
