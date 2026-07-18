@@ -47,47 +47,44 @@ Note: `HINDSIGHT_ACCESS_KEY` is now wired end to end (GitHub secret → CI `wran
 
 > ⚠️ `backend/wrangler.toml` is an **ASK-FIRST** file per `AGENTS.md` — get sign-off before editing.
 
-- [x] **Hosting decided → Hindsight Cloud** (managed SaaS) — see
-      [ADR-016](../adr/ADR-016-hindsight-hosting-strategy.md). Not CF Workers
+- [x] **Hosting decided → self-hosted on Modal** (supersedes the original
+      "Hindsight Cloud" choice — see the 2026-07-18 amendment in
+      [ADR-016](../adr/ADR-016-hindsight-hosting-strategy.md)). Not CF Workers
       (Pyodide can't host a 9 GB stateful image) and not CF Containers on `pg0`
-      (ephemeral disk wipes the corpus). Reversible to self-host / EU BYOC later.
-- [ ] **Provision the instance** — sign up at `ui.hindsight.vectorize.io/signup`,
-      copy the API base URL + create an API key. It exposes `/v1/recall` and
-      `/v1/memories` (see `_HindsightHttpClient` in `rag_service.py`). Confirm:
-      ```bash
-      curl -sS https://<hindsight-host>/v1/recall \
-        -H "Content-Type: application/json" \
-        -H "Authorization: Bearer <ACCESS_KEY>" \
-        -d '{"bank_id":"evidence-eu-docs","query":"test","budget":"high","include_chunks":true,"max_tokens":128}'
-      # expect HTTP 200 with a JSON "results" array
-      ```
-- [ ] **Point the Worker at it** — `backend/wrangler.toml` `[vars]`:
-      ```toml
-      # was: HINDSIGHT_API_URL = "http://localhost:8600"
-      HINDSIGHT_API_URL = "https://<hindsight-host>"
-      ```
+      (ephemeral disk wipes the corpus). The Modal deployment **embraces**
+      pg0 ephemerality: `backend/scripts/modal_hindsight.py` auto-seeds the
+      corpus on every cold start, so no persistent volume is needed.
+- [x] **Instance provisioned** — `modal deploy backend/scripts/modal_hindsight.py`
+      runs `ghcr.io/vectorize-io/hindsight:latest` as a `modal.web_server`. It
+      exposes `/v1/recall` and `/v1/memories` (see `_HindsightHttpClient` in
+      `rag_service.py`).
+- [x] **Worker points at it** — `backend/wrangler.toml` `[vars]`:
+      `HINDSIGHT_API_URL = "https://chindris-mihai-alexandru--evidence-eu-hindsight-run-hindsight.modal.run"`
+      (no longer `localhost:8600`).
 - [x] **Access key wired** — GitHub secret `HINDSIGHT_ACCESS_KEY` set; CI pushes
       it (`.github/workflows/ci.yml`); bound in `_ENV_BINDINGS`
       (`backend/app/worker.py`) + `HINDSIGHT_ACCESS_KEY` field in
-      `backend/app/core/config.py`. Reaches the live Worker on next deploy.
-- [ ] **Seed the corpus** so the demo query returns ≥1 result (master brief §1.4).
-      Ingest via `HindsightRAGService.ingest_document()` into bank `evidence-eu-docs`
-      (e.g. an EU residence-permit excerpt or GDPR Art. 17 text so `GDPR Germany` hits).
-- [ ] **Deploy & verify**:
+      `backend/app/core/config.py`. Reaches the live Worker on next deploy. The
+      Modal instance's tenant key is the separate `hindsight-auth` Modal secret.
+- [x] **Corpus auto-seeded** — `backend/scripts/seed_hindsight.py` ingests the
+      EU-regulation corpus into bank `evidence-eu-docs` on cold start, so the
+      demo query returns ≥1 result (master brief §1.4). No manual ingestion.
+- [x] **Deploy & verify**:
       ```bash
+      # Hindsight (Modal):
+      modal deploy backend/scripts/modal_hindsight.py
+      # Cloudflare (backend Worker reads HINDSIGHT_API_URL from wrangler.toml):
       cd backend && uv run --group workers pywrangler deploy
-      curl -sS "https://evidence-eu-api.mc146.workers.dev/api/v1/search/?q=GDPR%20Germany&gdpr_consent=demo"
+      curl -sS "https://evidence-eu-worker.mc146.workers.dev/api/v1/search/?q=GDPR%20Germany&gdpr_consent=demo"
       # expect: event: result frames with real excerpts, then event: done
       ```
-- [ ] **Re-run the load suite** and update `docs/testing/performance-report.md` with
-      real end-to-end RAG latency; close **NFR-01** in `docs/requirements.md` + `AGENTS.md`.
 
 ## Acceptance criteria
 
-- [ ] Live `/api/v1/search/?q=GDPR Germany&gdpr_consent=demo` returns ≥1 real source (no stub, no `403`).
-- [ ] No `event: error` referencing `localhost:8600` in the SSE stream or Worker logs.
+- [x] Live `/api/v1/search/?q=GDPR Germany&gdpr_consent=demo` returns ≥1 real source (no stub, no `403`).
+- [x] No `event: error` referencing `localhost:8600` in the SSE stream or Worker logs.
 - [ ] `docs/testing/performance-report.md` updated with an end-to-end RAG run; NFR-01 latency recorded.
-- [ ] `backend/wrangler.toml` no longer contains `localhost:8600`.
+- [x] `backend/wrangler.toml` no longer contains `localhost:8600`.
 
 ## Out of scope / do not
 

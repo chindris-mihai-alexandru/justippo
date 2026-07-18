@@ -1,19 +1,23 @@
 # Hindsight (RAG) Production Runbook
 
-Status: **backend code ready, production wiring incomplete.** The RAG pipeline
-(`backend/app/services/rag_service.py`) is fully implemented, but the deployed
-API Worker points at `http://localhost:8600`, which is unreachable from the
-Cloudflare edge. Until the steps below are done, `GET /api/v1/search/` returns
-an empty result set (no sources, empty answer) instead of grounded RAG output.
+Status: **production wiring complete.** The RAG pipeline
+(`backend/app/services/rag_service.py`) is implemented and the deployed API
+Worker points `HINDSIGHT_API_URL` at the self-hosted Modal Hindsight instance
+(`backend/wrangler.toml`), so live `GET /api/v1/search/` returns grounded RAG
+results. This runbook documents the **as-built** production host.
 
-**Hosting decision:** Hindsight runs on **Hindsight Cloud** (managed SaaS) —
-see [ADR-016](../adr/ADR-016-hindsight-hosting-strategy.md). This is pure HTTP
-wiring (no `rag_service.py` change) and stays reversible to self-host / BYOC
-later. Hindsight **cannot** run inside Cloudflare Workers (Pyodide) — it is a
-~9 GB stateful image (torch, embedded Postgres, disk, threading), the same
-constraint class as `sentry-sdk`/BabelDOC. It also cannot run durably on
-Cloudflare **Containers** in default `pg0` mode, because container disks are
-**ephemeral** and the seeded corpus would be wiped on restart.
+**Hosting decision (as-built):** Hindsight runs **self-hosted on
+[Modal](https://modal.com)** — see the 2026-07-18 amendment in
+[ADR-016](../adr/ADR-016-hindsight-hosting-strategy.md). The deployment
+(`backend/scripts/modal_hindsight.py`) runs the `ghcr.io/vectorize-io/hindsight:latest`
+image as a `modal.web_server` (single container, `max_containers=1`) with
+embedded `pg0` PostgreSQL. Because `pg0` is **ephemeral** (data lost on cold
+start / scale-to-zero), a background seed thread re-ingests the canonical
+EU-regulation corpus (`backend/scripts/seed_hindsight.py`) on every cold start
+and waits for consolidation to finish before the bank is considered ready. No
+persistent volume is used. Hindsight **cannot** run inside Cloudflare Workers
+(Pyodide) — it is a ~9 GB stateful image (torch, embedded Postgres, disk,
+threading), the same constraint class as `sentry-sdk`/BabelDOC.
 
 ---
 
@@ -57,23 +61,27 @@ Related settings (same resolution path):
 
 ### 1. Provision a reachable Hindsight instance
 
-**Chosen path (ADR-016): Hindsight Cloud (managed SaaS).** Sign up at
-`ui.hindsight.vectorize.io/signup`, then copy the API base URL and create an
-API key (Account → API Keys). No infrastructure to run; scales to zero cost
-when idle; free starting credits cover the capstone corpus (see Cost below).
+**As-built (capstone prod): self-hosted on Modal** — `backend/scripts/modal_hindsight.py`
+deploys the `ghcr.io/vectorize-io/hindsight:latest` image and is invoked with
+`modal deploy backend/scripts/modal_hindsight.py`. It reads
+`HINDSIGHT_API_URL` from `backend/wrangler.toml` and the bearer token from the
+`hindsight-auth` Modal secret (`HINDSIGHT_API_TENANT_API_KEY`). The corpus is
+auto-seeded on cold start from `backend/scripts/seed_hindsight.py`; no manual
+ingestion is required.
 
-> **Secret hygiene:** the API key is a **secret**. It goes in only via
-> `wrangler secret put HINDSIGHT_ACCESS_KEY` (step 2). Never paste it into
-> `wrangler.toml`, this runbook, an ADR, or any tracked file. If a key is ever
-> exposed in plaintext (chat, screen share, logs), **rotate it** in the
-> dashboard before production use.
+> **Secret hygiene:** the tenant key is a **Modal secret** (`hindsight-auth`),
+> never a tracked file or `wrangler.toml` var. The `HINDSIGHT_ACCESS_KEY`
+> (backend Worker secret) is the bearer token the Cloudflare Worker sends to
+> the Modal instance.
 
-Alternative hosts (only if EU data residency or high Retain volume later rules
-out Cloud — see ADR-016): full image + persistent volume on Fly.io (Frankfurt) /
-Render / a VPS, or Cloudflare Containers **with an external EU Postgres**
-(never `pg0` — ephemeral disk). Any host must expose the `/v1/recall` and
-`/v1/memories` endpoints the client calls (see `_HindsightHttpClient` in
-`rag_service.py`).
+**Documented fallback (post-capstone / EU data residency): Hindsight Cloud
+(managed SaaS).** Sign up at `ui.hindsight.vectorize.io/signup`, copy the API
+base URL + API key (Account → API Keys); free starting credits cover a small
+corpus. Alternative hosts if EU residency or high Retain volume rules out Cloud
+(see ADR-016): full image + persistent volume on Fly.io (Frankfurt) / Render / a
+VPS, or Cloudflare Containers **with an external EU Postgres** (never `pg0` —
+ephemeral disk). Any host must expose the `/v1/recall` and `/v1/memories`
+endpoints the client calls (see `_HindsightHttpClient` in `rag_service.py`).
 
 Confirm it answers:
 

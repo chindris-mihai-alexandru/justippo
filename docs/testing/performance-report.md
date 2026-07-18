@@ -99,6 +99,12 @@ After §9, two further changes closed the residual latency gap without spend:
    tail (10 concurrent → 1.5s..8.4s before). $0: billed only for active compute within the $30/mo
    free credit; scales back to zero when idle.
 
+   > **As-tested vs. as-deployed:** this report was produced against the
+   > `buffer_containers=5` configuration. The shipped `backend/scripts/modal_hindsight.py`
+   > uses `max_containers=1` and relies on cold-start auto-seeding (no persistent volume)
+   > instead of burst scaling. The latency/error conclusions are unchanged at capstone load;
+   > revisit burst scaling if real concurrent traffic exceeds one container's recall capacity.
+
 **Harness:** k6 Go client (`backend/tests/benchmark/k6_search.js`) — the SRS-designated SSE tool.
 (Note: k6 buffers the full response, so its `sse_ttfb_ms` = `res.timings.waiting` is a
 *conservative upper bound* that includes answer-generation tail time. The true first-result

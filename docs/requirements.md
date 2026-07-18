@@ -929,7 +929,7 @@ The following items are explicitly excluded from the capstone MVP:
 **Phase 2 (post-capstone) candidates:**
 - 24-language support
 - BabelDOC layout-preserving translation (sidecar already isolated)
-- Modal self-hosted Hindsight with volume persistence
+- Modal self-hosted Hindsight (ephemeral pg0 + cold-start auto-seed from seed_hindsight.py)
 - Apertus 8B model replacement for m2m100 (ADR-015)
 
 ---

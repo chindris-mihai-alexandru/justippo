@@ -1,10 +1,41 @@
 # ADR-016: Hindsight Hosting Strategy — Managed Cloud (reversible to BYOC / EU self-host)
 
 **Date:** 2026-07-12
-**Status:** Accepted
+**Status:** Accepted (superseded for capstone prod by the Modal self-host amendment below)
 **Decider:** Mihai Chindriș (PO/Dev)
 **Extends:** ADR-007 (Hindsight as the single RAG/memory layer), ADR-001 (RAG vector store), ADR-004 (Cloudflare infrastructure)
 **Context source:** Production-wiring blocker (`docs/infrastructure/hindsight-prod-wiring-issue.md`) + hosting research, July 2026.
+
+---
+
+## Amendment (2026-07-18): capstone production host = Modal self-host
+
+The original decision chose **Hindsight Cloud (managed SaaS)**. During Sprint 3
+the production host was changed to **self-hosted Hindsight on [Modal](https://modal.com)**
+(`backend/scripts/modal_hindsight.py` deploys `ghcr.io/vectorize-io/hindsight:latest`
+as a `modal.web_server` on a single container, `max_containers=1`). This is the
+value that actually ships in `backend/wrangler.toml` → `HINDSIGHT_API_URL`.
+
+Why Modal self-host won for the capstone (superseding the Cloud choice):
+
+- **$0 and no signup dependency.** Cloud's free credits are gated behind an
+  account/signup; Modal self-host runs the same image with no per-token billing.
+- **Ephemeral pg0 is fine here.** ADR-016 flagged "CF Containers on `pg0` = ephemeral
+  disk wipes the corpus" as a blocker — *but* Modal's `pg0` ephemerality is
+  **embraced, not fought**: `modal_hindsight.py` runs a background seed thread that
+  re-ingests the canonical EU-regulation corpus (`backend/scripts/seed_hindsight.py`)
+  on every cold start, then waits for consolidation to finish. The seeded corpus is
+  small and synthetic, so re-seeding is cheap and fully automatic. No persistent
+  volume is needed (which also sidesteps gVisor's blocked `chown`/`chmod` on volume
+  mounts — see the deployment script's history).
+- **Single-vendor + DRY preserved.** `rag_service.py`'s `_HindsightHttpClient`
+  still talks to one base URL + optional bearer; only the URL/secret changed.
+  The Cloud → self-host move is still a config swap, not a code change.
+
+Cloud (managed SaaS) remains the **documented fallback / post-capstone path** for
+EU data residency (BYOC/on-prem) when real PII documents arrive — the API contract
+is unchanged. Everything else in this ADR (why not CF Workers/Containers on `pg0`,
+the `_HindshiftHttpClient` abstraction, GDPR caveat, cost model) still holds.
 
 ---
 
