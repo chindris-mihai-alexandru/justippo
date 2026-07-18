@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback } from "react";
-import { getPostHog, getFlag } from "@/lib/posthog";
+import { getPostHog, getFlag as getPostHogFlag } from "@/lib/posthog";
 import { useGDPRConsent } from "@/context/GDPRConsentContext";
 
 // DRY: typed analytics event hook — all events are no-ops when consent is not active.
@@ -102,7 +102,7 @@ export function useAnalytics(): AnalyticsHook {
     trackTranslation,
     trackExchange,
     trackError,
-    getFlag,
+    getFlag: getPostHogFlag,
     isEnabled: hasConsent,
   };
 }

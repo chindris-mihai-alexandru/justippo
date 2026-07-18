@@ -50,8 +50,12 @@ export function getPostHog(): PostHogInterface | null {
 export function optInCapturing(): void {
   if (!_ph) return;
   _ph.opt_in_capturing();
-  _ph.startSessionRecording();
+  // Workaround for posthog-js#336: sessions don't record when opting in
+  // after opt_out_capturing_by_default. Use disable_session_recording config
+  // toggle instead of startSessionRecording() — the SDK checks this flag
+  // on each recording decision rather than requiring an explicit start call.
   _ph.set_config({
+    disable_session_recording: false,
     session_recording: {
       maskAllInputs: true,
       maskTextSelector: "[data-sensitive]",
@@ -65,7 +69,8 @@ export function optInCapturing(): void {
  */
 export function optOutCapturing(): void {
   if (!_ph) return;
-  _ph.stopSessionRecording();
+  // Mirror of opt-in workaround: use config toggle instead of stopSessionRecording
+  _ph.set_config({ disable_session_recording: true });
   _ph.opt_out_capturing();
 }
 

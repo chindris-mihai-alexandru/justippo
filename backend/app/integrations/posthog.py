@@ -127,6 +127,11 @@ async def capture_event(
         "distinct_id": distinct_id,
         "properties": {
             "$session_id": session_id,
+            # Anonymous events only — don't create person profiles for
+            # backend captures (GDPR data minimisation, Art. 5(1)(c)).
+            # PostHog still aggregates events under the distinct_id but
+            # doesn't build a person profile with properties.
+            "$process_person_profile": False,
             **(properties or {}),
         },
     }
