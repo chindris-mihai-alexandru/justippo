@@ -10,6 +10,8 @@ Requires Modal secrets:
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import modal
 
 # ── DRY: shared environment variables (non-secret config only) ──────────────
@@ -35,18 +37,26 @@ HINDSIGHT_ENV: dict[str, str] = {
 
 # ── Seed documents (excerpts of real EU regulations) ────────────────────────
 # Single source of truth: backend/scripts/seed_hindsight.py defines DOCUMENTS.
-# Modal syncs this scripts/ directory into the container (include_source=True),
-# so we import the canonical list instead of duplicating it.
-import sys
-from pathlib import Path
-
+# The canonical module is baked into the image at /root/seed_hindsight.py
+# (see add_local_file below, copy=True), and loaded at *runtime* (inside the
+# function, not at module import) so the local `modal deploy` pre-flight — which
+# imports this script in the local interpreter — never tries to read the
+# container-only path. This keeps one canonical document list with no inline copy.
 _BANK_ID = "evidence-eu-docs"
+_SEED_MODULE_PATH = "/root/seed_hindsight.py"
 
-_SCRIPT_DIR = Path(__file__).resolve().parent
-if str(_SCRIPT_DIR) not in sys.path:
-    sys.path.insert(0, str(_SCRIPT_DIR))
 
-from seed_hindsight import DOCUMENTS as _SEED_DOCUMENTS  # noqa: E402
+def _load_seed_documents() -> list[dict]:
+    """Load DOCUMENTS from the baked-in seed_hindsight module (runtime only)."""
+    import importlib.util
+    import sys
+
+    spec = importlib.util.spec_from_file_location("seed_hindsight", _SEED_MODULE_PATH)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["seed_hindsight"] = module
+    spec.loader.exec_module(module)
+    return list(module.DOCUMENTS)
+
 
 BANK_ID = _BANK_ID
 
@@ -59,6 +69,13 @@ image = (
     modal.Image.from_registry("ghcr.io/vectorize-io/hindsight:latest")
     .apt_install("gosu")
     .run_commands("useradd -m -s /bin/bash hindsight || true")
+    # Bake the canonical seed module into the image (copy=True) so it is
+    # importable at a known path (/root/seed_hindsight.py) at container runtime.
+    .add_local_file(
+        str(Path(__file__).resolve().parent / "seed_hindsight.py"),
+        remote_path="/root/seed_hindsight.py",
+        copy=True,
+    )
     .env(HINDSIGHT_ENV)
 )
 
@@ -103,7 +120,7 @@ def _seed_bank() -> None:
     }
 
     total = 0
-    for doc in _SEED_DOCUMENTS:
+    for doc in _load_seed_documents():
         content = str(doc["content"])
         chunks = [content[i : i + 800] for i in range(0, len(content), 800)]
         metadata = {k: v for k, v in doc["metadata"].items() if k != "tags"}
