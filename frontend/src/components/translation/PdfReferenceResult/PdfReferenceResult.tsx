@@ -293,7 +293,8 @@ export function PdfReferenceResult({
                 </p>
               ) : (
                 <p className="mt-md text-body-md text-on-surface-variant">
-                  No citation-grounded explanation is available. Review any verified sources below.
+                  The plain-language summary could not be generated. The verified EU sources are
+                  listed below.
                 </p>
               )}
               {result.document_explanation.citations.length > 0 && (

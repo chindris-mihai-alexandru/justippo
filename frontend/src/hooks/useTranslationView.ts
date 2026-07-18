@@ -57,7 +57,7 @@ const EXPLANATION_WARNING_COPY: Readonly<Record<string, string>> = {
   EXPLANATION_GENERATION_UNAVAILABLE:
     "Verified sources are available, but a plain-language explanation could not be generated.",
   GENERATED_CITATIONS_UNVERIFIED:
-    "The generated explanation was withheld because its citations could not be verified.",
+    "The plain-language summary could not be generated. The verified EU sources are listed below.",
   DOCUMENT_EXPLANATION_UNAVAILABLE:
     "Document guidance is temporarily unavailable; the extracted-text translation is still available.",
 };
