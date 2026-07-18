@@ -80,9 +80,12 @@ class TestRedactEndpoint:
         resp = client.post("/redact", json={"text": "", "language": "en"})
         assert resp.status_code == 400
 
-    def test_redact_missing_text_returns_422(self) -> None:
+    def test_redact_missing_text_returns_400(self) -> None:
+        """Missing required 'text' field returns 400 (custom validation handler)."""
         resp = client.post("/redact", json={"language": "en"})
-        assert resp.status_code == 422
+        assert resp.status_code == 400
+        data = resp.json()
+        assert data["error"]["code"] == "INVALID_INPUT"
 
     def test_redact_default_language(self) -> None:
         """language field is optional — defaults to 'en'."""
