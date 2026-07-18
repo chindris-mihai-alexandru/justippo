@@ -4,9 +4,12 @@ import { useTranslationWorkflow } from "./useTranslationWorkflow";
 
 const { mockReplace } = vi.hoisted(() => ({ mockReplace: vi.fn() }));
 
+const { mockPathname } = vi.hoisted(() => ({ mockPathname: vi.fn() }));
+
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(window.location.search),
   useRouter: () => ({ replace: mockReplace }),
+  usePathname: () => mockPathname(),
 }));
 
 const DOCUMENT_SESSION = {
@@ -20,6 +23,8 @@ const DOCUMENT_SESSION = {
 describe("useTranslationWorkflow", () => {
   beforeEach(() => {
     mockReplace.mockReset();
+    mockPathname.mockReset();
+    mockPathname.mockReturnValue("/translation");
     sessionStorage.clear();
     window.history.replaceState(null, "", "/translation");
   });

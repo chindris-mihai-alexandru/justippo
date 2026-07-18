@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import {
   clearUploadSession,
   readUploadSession,
@@ -25,23 +25,29 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
   const [referenceFile, setReferenceFile] = useState<File | null>(null);
   const searchParams = useSearchParams();
   const router = useRouter();
+  const pathname = usePathname();
   const requestedView = searchParams.get("view");
   const requestedStart = searchParams.get("start");
+  const isViewerRoute = pathname === "/viewer";
 
   useEffect(() => {
     setResultMode(requestedView === "compare" ? "compare" : "translation");
-    // Clear session data on fresh visits (no view param) or explicit upload
-    // starts. When view=compare is present, preserve session data and skip
-    // directly to translate stage if a document is already in session.
-    if (requestedStart === "upload" || !requestedView) {
+    // Explicit upload start: always clear and go to upload
+    if (requestedStart === "upload") {
       clearUploadSession();
       setStage("upload");
       return;
     }
-    // view=compare: skip to translate if session has a document, else upload
-    const existing = readUploadSession();
-    setStage(existing.documentId ? "translate" : "upload");
-  }, [requestedStart, requestedView]);
+    // Viewer route and compare view preserve session and skip to translate
+    if (isViewerRoute || requestedView === "compare") {
+      const existing = readUploadSession();
+      setStage(existing.documentId ? "translate" : "upload");
+      return;
+    }
+    // Fresh visit to /translation: clear and start at upload
+    clearUploadSession();
+    setStage("upload");
+  }, [requestedStart, requestedView, isViewerRoute]);
 
   const onContinue = useCallback((targetLang: string, file: File | null) => {
     updateUploadSessionTargetLanguage(targetLang);
