@@ -93,7 +93,10 @@ class TestRedactSuccess:
         with (
             patch.dict(
                 "os.environ",
-                {"PII_REDACTION_BASE_URL": "http://localhost:8760", "PII_REDACTION_ENABLED": "true"},
+                {
+                    "PII_REDACTION_BASE_URL": "http://localhost:8760",
+                    "PII_REDACTION_ENABLED": "true",
+                },
             ),
             patch.dict("sys.modules", {"httpx": mock_httpx}),
         ):
@@ -133,7 +136,10 @@ class TestRedactRetryOn503:
         with (
             patch.dict(
                 "os.environ",
-                {"PII_REDACTION_BASE_URL": "http://localhost:8760", "PII_REDACTION_ENABLED": "true"},
+                {
+                    "PII_REDACTION_BASE_URL": "http://localhost:8760",
+                    "PII_REDACTION_ENABLED": "true",
+                },
             ),
             patch.dict("sys.modules", {"httpx": mock_httpx}),
             patch(
@@ -226,7 +232,10 @@ class TestRedactNonRetryableError:
         with (
             patch.dict(
                 "os.environ",
-                {"PII_REDACTION_BASE_URL": "http://localhost:8760", "PII_REDACTION_ENABLED": "true"},
+                {
+                    "PII_REDACTION_BASE_URL": "http://localhost:8760",
+                    "PII_REDACTION_ENABLED": "true",
+                },
             ),
             patch.dict("sys.modules", {"httpx": mock_httpx}),
             pytest.raises(PIIRedactionSidecarError) as exc_info,
@@ -264,7 +273,10 @@ class TestRedactTimeoutRetry:
         with (
             patch.dict(
                 "os.environ",
-                {"PII_REDACTION_BASE_URL": "http://localhost:8760", "PII_REDACTION_ENABLED": "true"},
+                {
+                    "PII_REDACTION_BASE_URL": "http://localhost:8760",
+                    "PII_REDACTION_ENABLED": "true",
+                },
             ),
             patch.dict("sys.modules", {"httpx": mock_httpx}),
             patch(
@@ -299,7 +311,10 @@ class TestRedactConnectError:
         with (
             patch.dict(
                 "os.environ",
-                {"PII_REDACTION_BASE_URL": "http://localhost:8760", "PII_REDACTION_ENABLED": "true"},
+                {
+                    "PII_REDACTION_BASE_URL": "http://localhost:8760",
+                    "PII_REDACTION_ENABLED": "true",
+                },
             ),
             patch.dict("sys.modules", {"httpx": mock_httpx}),
             patch(
@@ -336,7 +351,10 @@ class TestRedactWithFallback:
         with (
             patch.dict(
                 "os.environ",
-                {"PII_REDACTION_BASE_URL": "http://localhost:8760", "PII_REDACTION_ENABLED": "true"},
+                {
+                    "PII_REDACTION_BASE_URL": "http://localhost:8760",
+                    "PII_REDACTION_ENABLED": "true",
+                },
             ),
             patch.dict("sys.modules", {"httpx": mock_httpx}),
         ):
@@ -359,12 +377,13 @@ class TestRedactWithFallback:
         with (
             patch.dict(
                 "os.environ",
-                {"PII_REDACTION_BASE_URL": "http://localhost:8760", "PII_REDACTION_ENABLED": "true"},
+                {
+                    "PII_REDACTION_BASE_URL": "http://localhost:8760",
+                    "PII_REDACTION_ENABLED": "true",
+                },
             ),
             patch.dict("sys.modules", {"httpx": mock_httpx}),
-            patch(
-                "app.integrations.pii_redaction_adapter.asyncio.sleep", new_callable=AsyncMock
-            ),
+            patch("app.integrations.pii_redaction_adapter.asyncio.sleep", new_callable=AsyncMock),
         ):
             text, succeeded, result = await redact_with_fallback(sample_request)
 

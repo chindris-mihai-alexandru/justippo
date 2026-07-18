@@ -132,9 +132,7 @@ async def redact(request: PIIRedactionRequest) -> PIIRedactionResult:
         # When disabled, this function should not be called — the caller
         # (TranslationService) checks is_redaction_ready() first. But we guard
         # here as a safety net.
-        raise NotImplementedError(
-            "PII redaction is disabled (PII_REDACTION_ENABLED=false)."
-        )
+        raise NotImplementedError("PII redaction is disabled (PII_REDACTION_ENABLED=false).")
 
     sidecar_url = _get_sidecar_url()
     endpoint = f"{sidecar_url}/redact"
@@ -242,7 +240,9 @@ async def redact(request: PIIRedactionRequest) -> PIIRedactionResult:
     raise PIIRedactionSidecarError(last_error)
 
 
-async def redact_with_fallback(request: PIIRedactionRequest) -> tuple[str, bool, PIIRedactionResult | None]:
+async def redact_with_fallback(
+    request: PIIRedactionRequest,
+) -> tuple[str, bool, PIIRedactionResult | None]:
     """Redact PII from text, falling back to unredacted text on failure.
 
     This is the call TranslationService should use. It never raises — if the
