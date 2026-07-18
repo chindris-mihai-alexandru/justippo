@@ -24,7 +24,7 @@ export function initPostHog(): void {
   posthog.init(POSTHOG_KEY, {
     api_host: POSTHOG_HOST,
     opt_out_capturing_by_default: true, // GDPR: suspended until consent
-    capture_pageview: false, // manual pageview tracking only
+    capture_pageview: true, // PostHog dashboard $pageview health check
     disable_session_recording: true, // enabled after consent via startSessionRecording()
     persistence: "localStorage", // no cookies — avoids cookie consent overlap
     ip: false, // GDPR: no IP capture

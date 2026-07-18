@@ -529,6 +529,27 @@ evidence-eu/
 | Use Case | [use-case.md](use-case.md) | Product vision, market validation, problem/solution, capstone scope |
 | Branding Manifesto | [docs/branding-manifesto.md](docs/branding-manifesto.md) | Visual identity, design tokens, medtech extensibility |
 
+### PostHog Product Analytics
+
+| Setting | Value |
+|---------|-------|
+| Dashboard | [PostHog EU Cloud](https://eu.posthog.com/project/227110) |
+| Region | EU Cloud (Frankfurt) |
+| Project ID | 227110 |
+| SDK | posthog-js (frontend) + direct HTTP /capture (backend) |
+
+**Setup steps (one-time, dashboard-side):**
+1. **Authorized URLs** — Project Settings → Authorized URLs. Add: `https://evidence-eu-frontend.pages.dev`, `http://localhost:3000`
+2. **Session replay** — Already enabled via `maskAllInputs: true` + `maskTextSelector: "[data-sensitive]"` in code
+3. **Feature flags** — Create flags in PostHog dashboard: `chat_enabled`, `compare_enabled`, `exchange_enabled`
+
+**GDPR guarantees:**
+- PostHog is fully silent until user grants GDPR consent (frontend `GDPRConsentContext`)
+- Backend captures are gated on `X-GDPR-Consent` header (PostHogMiddleware)
+- No document content, filenames, or extracted text in any event property
+- IP capture disabled (`ip: false` in posthog-js init)
+- Anonymous events don't create person profiles (`$process_person_profile: false` in backend captures)
+
 ---
 
 ## Team
