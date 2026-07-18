@@ -19,11 +19,14 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, field_validator
 
+from app.core.config import settings
 from app.db.d1_client import D1Client
+from app.models.audit import AuditAction
 from app.models.document_explanation import DocumentExplanation
 from app.models.pdf_reference_translation import PDFReferenceTranslationResult
 from app.models.translation_quality import TranslationQualityReport
 from app.repositories.glossary_repo import GlossaryRepo
+from app.services.audit_service import AuditService
 from app.services.classification_service import (
     DocumentClassification,
     default_classification,
@@ -94,6 +97,7 @@ class TranslationResponse(BaseModel):
     quality_report: TranslationQualityReport | None = None
     glossary_terms_applied: int = Field(default=0, ge=0)
     document_explanation: DocumentExplanation | None = None
+    redaction_metadata: dict[str, Any] | None = None
     error: str | None = None
     download_url: str | None = None  # Sprint 3: R2 signed URL
 
@@ -197,6 +201,29 @@ async def translate_document(
         glossary_repo=GlossaryRepo(D1Client.from_scope(request.scope)),
     )
     document_explanation = await _refresh_document_explanation(payload)
+
+    # Persist PII redaction metadata to the D1 audit trail (GDPR Art. 30).
+    # Metadata only: entity count, types, succeeded flag — NO entity values.
+    if job.redaction_metadata and job.redaction_metadata.get("enabled"):
+        audit = AuditService(
+            d1=D1Client.from_scope(request.scope),
+            jurisdiction=settings.DATA_RESIDENCY_REGION,
+        )
+        await audit.log_event(
+            actor_id=request.headers.get("X-User-Id", "anonymous"),
+            action=AuditAction.TRANSLATION_REDACTED,
+            resource_type="document",
+            resource_id=payload.document_id,
+            metadata={
+                "job_id": job.job_id,
+                "source_language": payload.source_language,
+                "target_language": payload.target_language,
+                "entity_count": job.redaction_metadata.get("total_entities", 0),
+                "entity_types": job.redaction_metadata.get("entity_types", []),
+                "succeeded": job.redaction_metadata.get("succeeded", False),
+            },
+        )
+
     return TranslationResponse(
         job_id=job.job_id,
         status=job.status,
@@ -204,6 +231,7 @@ async def translate_document(
         quality_report=job.quality_report,
         glossary_terms_applied=job.glossary_terms_applied,
         document_explanation=document_explanation,
+        redaction_metadata=job.redaction_metadata,
         error=job.error,
     )
 

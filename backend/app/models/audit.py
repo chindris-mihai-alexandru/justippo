@@ -37,6 +37,7 @@ class AuditAction(StrEnum):
     OAUTH_CALLBACK = "oauth.callback"
     OAUTH_LOGOUT = "oauth.logout"
     RIGHT_TO_ERASURE = "right_to_erasure"
+    TRANSLATION_REDACTED = "translation.redacted"
 
 
 class AuditEvent(BaseModel):
