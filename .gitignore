@@ -13,9 +13,14 @@ env/
 *.egg
 MANIFEST
 .pypirc
-.ipynb_checkpoints/
+.ipynb_checkpoints
 .dmypy.json
 dmypy.json
+*.so
+.pyre/
+.pytype/
+*.cover
+*.lcov
 
 # Testing / Coverage
 .pytest_cache/
@@ -47,6 +52,10 @@ npm-debug.log*
 .eslintcache/
 .npm/
 *.tsbuildinfo
+.stylelintcache
+.yarn-integrity
+.pnpm-store
+coverage/
 
 # Next.js
 frontend/.next/
