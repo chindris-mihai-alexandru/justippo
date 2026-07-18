@@ -355,6 +355,15 @@ async def search_stream(
     if normalized_language not in {"en", "de", "fr"}:
         normalized_language = "en"
 
+    from app.integrations.posthog import capture_event  # noqa: PLC0415
+
+    await capture_event(
+        "search_stream_started",
+        distinct_id=getattr(request.state, "posthog_distinct_id", ""),
+        properties={"language": normalized_language, "top_k": top_k},
+        session_id=getattr(request.state, "posthog_session_id", None),
+    )
+
     rag: HindsightRAGService = HindsightRAGService(
         glossary_repo=GlossaryRepo(D1Client.from_scope(request.scope))
     )
@@ -392,6 +401,20 @@ async def search_documents(request: Request, body: SearchRequest) -> SearchResul
 
             if not answer_text:
                 answer_text = results[0].get("text", "")
+
+        from app.integrations.posthog import capture_event  # noqa: PLC0415
+
+        await capture_event(
+            "search_performed",
+            distinct_id=getattr(request.state, "posthog_distinct_id", ""),
+            properties={
+                "language": body.language,
+                "max_results": body.max_results,
+                "result_count": len(results),
+                "has_answer": bool(answer_text),
+            },
+            session_id=getattr(request.state, "posthog_session_id", None),
+        )
 
         return SearchResult(
             answer=answer_text,

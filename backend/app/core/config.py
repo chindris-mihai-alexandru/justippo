@@ -196,6 +196,11 @@ class Settings(BaseSettings):
     ENABLE_HEALTHCARE_PHASE2: bool = False  # Phase 2 — never true in capstone
     ENABLE_FHIR_PARSING: bool = False  # Phase 2
 
+    # ── PostHog ───────────────────────────────────────────────────────────
+    POSTHOG_PROJECT_TOKEN: str = ""  # If unset, PostHog is a no-op (graceful degradation)
+    POSTHOG_HOST: str = "https://eu.i.posthog.com"
+    POSTHOG_DISABLED: bool = False
+
     # ── Sentry ────────────────────────────────────────────────────────────
     SENTRY_DSN: str = ""  # If unset, Sentry is a no-op (graceful degradation)
 

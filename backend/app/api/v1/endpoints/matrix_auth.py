@@ -529,6 +529,15 @@ async def matrix_callback(
             "updated_at": now,
         },
     )
+    from app.integrations.posthog import capture_event  # noqa: PLC0415
+
+    await capture_event(
+        "matrix_user_logged_in",
+        distinct_id=identity["user_id"],
+        properties={"login_method": "matrix_oauth"},
+        session_id=getattr(request.state, "posthog_session_id", None),
+    )
+
     response = RedirectResponse(settings.MATRIX_OAUTH_POST_LOGIN_URL, status_code=302)
     _set_session_cookie(response, session_id)
     return response
@@ -589,6 +598,16 @@ async def logout(request: Request) -> JSONResponse:
             except (HTTPException, MatrixProviderTransportError):
                 pass
         await _delete_session(request, session_id)
+
+    if session_id and record is not None:
+        from app.integrations.posthog import capture_event  # noqa: PLC0415
+
+        await capture_event(
+            "matrix_user_logged_out",
+            distinct_id=record["matrix_user_id"],
+            session_id=getattr(request.state, "posthog_session_id", None),
+        )
+
     response = JSONResponse({"status": "ok"})
     response.delete_cookie(settings.MATRIX_OAUTH_COOKIE_NAME, path="/")
     return response

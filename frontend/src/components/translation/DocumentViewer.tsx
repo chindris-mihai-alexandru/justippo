@@ -260,6 +260,7 @@ export function DocumentViewer({
                     <p
                       className={styles.pageText}
                       data-testid={`viewer-panel-original-text-${page.page}-${section.index}`}
+                      data-sensitive
                     >
                       {section.source_text}
                     </p>

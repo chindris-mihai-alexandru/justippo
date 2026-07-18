@@ -141,6 +141,7 @@ class LanguagePairsResponse(BaseModel):
     status_code=200,
 )
 async def translate_pdf_reference_document(
+    request: Request,
     file: Annotated[UploadFile, File(description="PDF to translate as a reference copy")],
     source_language: Annotated[str, Form(description="Source language: en | de | fr")],
     target_language: Annotated[str, Form(description="Target language: en | de | fr")],
@@ -166,12 +167,25 @@ async def translate_pdf_reference_document(
 
     document_bytes = await file.read()
     try:
-        return await translate_pdf_reference(
+        result = await translate_pdf_reference(
             document_bytes,
             source_language,
             target_language,
             expected_page_count,
         )
+        from app.integrations.posthog import capture_event  # noqa: PLC0415
+
+        await capture_event(
+            "pdf_reference_translated",
+            distinct_id=getattr(request.state, "posthog_distinct_id", ""),
+            properties={
+                "source_language": source_language,
+                "target_language": target_language,
+                "page_count": expected_page_count,
+            },
+            session_id=getattr(request.state, "posthog_session_id", None),
+        )
+        return result
     except PDFReferenceTranslationError as exc:
         raise HTTPException(
             status_code=exc.status_code,
@@ -201,6 +215,24 @@ async def translate_document(
         glossary_repo=GlossaryRepo(D1Client.from_scope(request.scope)),
     )
     document_explanation = await _refresh_document_explanation(payload)
+
+    # CONFLICT RESOLVED: Bot added PostHog capture, main added PII redaction
+    # audit trail. Both are preserved — PostHog event first, then audit log.
+    from app.integrations.posthog import capture_event  # noqa: PLC0415
+
+    await capture_event(
+        "document_translated",
+        distinct_id=getattr(request.state, "posthog_distinct_id", ""),
+        properties={
+            "source_language": payload.source_language,
+            "target_language": payload.target_language,
+            "page_count": len(payload.pages) if payload.pages else 0,
+            "glossary_terms_applied": job.glossary_terms_applied,
+            "has_quality_report": job.quality_report is not None,
+            "status": job.status,
+        },
+        session_id=getattr(request.state, "posthog_session_id", None),
+    )
 
     # Persist PII redaction metadata to the D1 audit trail (GDPR Art. 30).
     # Metadata only: entity count, types, succeeded flag — NO entity values.

@@ -106,6 +106,20 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
     rag = HindsightRAGService(glossary_repo=GlossaryRepo(D1Client.from_scope(request.scope)))
     request_id = _request_id(request)
 
+    from app.integrations.posthog import capture_event  # noqa: PLC0415
+
+    await capture_event(
+        "chat_stream_started",
+        distinct_id=getattr(request.state, "posthog_distinct_id", ""),
+        properties={
+            "language": body.language,
+            "top_k": body.top_k,
+            "history_length": len(body.history),
+            "is_follow_up": bool(body.history),
+        },
+        session_id=getattr(request.state, "posthog_session_id", None),
+    )
+
     generator = _sse_generator(
         q=body.message,
         retrieval_q=retrieval_query,

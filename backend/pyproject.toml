@@ -22,6 +22,7 @@ dependencies = [
     "passlib",
     "sqlmodel",
     "aiosqlite",
+    "posthog>=3.0.0",
 ]
 
 [project.optional-dependencies]

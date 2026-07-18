@@ -345,3 +345,51 @@ class DemoWarmupMiddleware(BaseHTTPMiddleware):
             )
 
         return response
+
+
+class PostHogMiddleware(BaseHTTPMiddleware):
+    """Extracts PostHog session context from request headers for event correlation.
+
+    Reads X-POSTHOG-DISTINCT-ID and X-POSTHOG-SESSION-ID headers (set by the
+    PostHog JS SDK on the frontend) to correlate backend events with frontend
+    user sessions. The middleware does NOT capture events directly — it stores
+    the context in request.state so endpoint handlers can pass it to
+    capture_event().
+
+    GDPR gate: PostHog is completely silent when X-GDPR-Consent header is
+    absent. The middleware returns 451 (via GDPRConsentMiddleware) for
+    non-exempt routes before any PostHog processing occurs.
+
+    No-op when the PostHog client is not configured.
+    """
+
+    _EXEMPT_PREFIXES: tuple[str, ...] = (
+        "/health",
+        "/api/v1/health",
+        "/api/docs",
+        "/api/redoc",
+        "/api/openapi.json",
+    )
+
+    async def dispatch(self, request: Request, call_next: RequestResponseEndpoint) -> Response:
+        from app.integrations.posthog import get_client  # noqa: PLC0415
+
+        if get_client() is None:
+            return await call_next(request)
+
+        path: str = request.url.path
+        if any(path.startswith(p) for p in self._EXEMPT_PREFIXES):
+            return await call_next(request)
+
+        # GDPR gate: skip PostHog context extraction when consent is absent.
+        # GDPRConsentMiddleware returns 451 for non-exempt routes, but we
+        # check here too for defense-in-depth (middleware ordering race).
+        gdpr_consent = request.headers.get("X-GDPR-Consent", "")
+        if not gdpr_consent:
+            return await call_next(request)
+
+        # Store PostHog context in request.state for endpoint handlers
+        request.state.posthog_distinct_id = request.headers.get("X-POSTHOG-DISTINCT-ID")
+        request.state.posthog_session_id = request.headers.get("X-POSTHOG-SESSION-ID")
+
+        return await call_next(request)

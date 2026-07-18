@@ -121,6 +121,7 @@ def _resolve_target_language(
 
 @router.post("/", response_model=DocumentUploadResponse, status_code=200)
 async def upload_document(
+    request: Request,
     file: Annotated[UploadFile, File(description="Document to process (PDF, DOCX, PNG)")],
     target_lang: Annotated[
         Literal["en", "de", "fr"],
@@ -157,11 +158,27 @@ async def upload_document(
             pdf_processing = PDFProcessingProfile.document_understanding()
             understanding_analysis = await _analyze_pdf_for_understanding(file_bytes, pages)
     except PDFIntakeError as exc:
+        from app.integrations.posthog import capture_event  # noqa: PLC0415
+
+        await capture_event(
+            "document_upload_failed",
+            distinct_id=getattr(request.state, "posthog_distinct_id", ""),
+            properties={"content_type": content_type, "error_code": exc.code},
+            session_id=getattr(request.state, "posthog_session_id", None),
+        )
         raise HTTPException(
             status_code=exc.status_code,
             detail={"code": exc.code, "message": str(exc)},
         ) from exc
     except Exception as exc:
+        from app.integrations.posthog import capture_event  # noqa: PLC0415
+
+        await capture_event(
+            "document_upload_failed",
+            distinct_id=getattr(request.state, "posthog_distinct_id", ""),
+            properties={"content_type": content_type, "error_type": type(exc).__name__},
+            session_id=getattr(request.state, "posthog_session_id", None),
+        )
         raise HTTPException(
             status_code=500,
             detail=f"OCR extraction failed: {exc}",
@@ -222,6 +239,22 @@ async def upload_document(
             await _rag.ingest_document(doc_id=doc_id, content=combined_text, metadata=metadata)
         except Exception as exc:
             logger.warning("RAG ingestion failed for doc_id=%s — continuing (%s)", doc_id, exc)
+
+    from app.integrations.posthog import capture_event  # noqa: PLC0415
+
+    await capture_event(
+        "document_uploaded",
+        distinct_id=getattr(request.state, "posthog_distinct_id", ""),
+        properties={
+            "page_count": len(pages),
+            "content_type": content_type,
+            "target_language": resolved_target_language,
+            "document_type": classification.document_type,
+            "has_explanation": document_explanation is not None,
+            "has_pdf_processing": pdf_processing is not None,
+        },
+        session_id=getattr(request.state, "posthog_session_id", None),
+    )
 
     return DocumentUploadResponse(
         doc_id=doc_id,

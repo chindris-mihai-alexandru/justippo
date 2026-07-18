@@ -98,6 +98,20 @@ async def _lookup_terms(
         records = await repo.get_all_terms(lang=source)
 
     terms = [_to_read_model(term) for term in records[:limit]]
+
+    if q and q.strip():
+        from app.integrations.posthog import get_client as _get_ph  # noqa: PLC0415
+
+        if ph := _get_ph():
+            ph.capture(
+                "glossary_searched",
+                properties={
+                    "domain": domain.lower().strip(),
+                    "language": source,
+                    "result_count": len(terms),
+                },
+            )
+
     return GlossaryLookupResponse(
         domain=domain.lower().strip(),
         source=source,
@@ -145,6 +159,19 @@ async def extract_glossary_terms(
             doc_id=payload.doc_id,
             source_lang=payload.source_lang,
             db=D1Client.from_scope(request.scope),
+        )
+
+    from app.integrations.posthog import get_client as _get_ph  # noqa: PLC0415
+
+    if ph := _get_ph():
+        ph.capture(
+            "glossary_terms_extracted",
+            properties={
+                "source_lang": payload.source_lang,
+                "extracted_count": len(terms),
+                "persisted_count": len(persisted),
+                "persisted": payload.persist,
+            },
         )
 
     return GlossaryExtractResponse(

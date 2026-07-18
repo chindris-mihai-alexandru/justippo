@@ -288,7 +288,10 @@ export function PdfReferenceResult({
             <section className="rounded-lg border border-outline-variant bg-surface-container-lowest p-lg">
               <h2 className="text-headline-md text-on-surface">Related EU-law context</h2>
               {result.document_explanation.explanation ? (
-                <p className="mt-md whitespace-pre-wrap text-body-md text-on-surface">
+                <p
+                  className="mt-md whitespace-pre-wrap text-body-md text-on-surface"
+                  data-sensitive
+                >
                   {result.document_explanation.explanation}
                 </p>
               ) : (

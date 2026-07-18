@@ -29,6 +29,15 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
     configure_baml()
 
+    # Configure PostHog product analytics (graceful no-op if token unset)
+    from app.integrations.posthog import configure as configure_posthog
+
+    configure_posthog(
+        settings.POSTHOG_PROJECT_TOKEN,
+        settings.POSTHOG_HOST,
+        disabled=settings.POSTHOG_DISABLED,
+    )
+
     # Sprint 3: Configure Sentry error monitoring (graceful no-op if DSN unset)
     from app.integrations.sentry import configure as configure_sentry
 
@@ -90,6 +99,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     # No explicit connection cleanup required in Cloudflare Workers isolate execution model.
     rag_service.close()
 
+    # PostHog uses direct HTTP fire-and-forget (no SDK queue to flush).
+    # Pending capture tasks complete via http_forwarder's ctx.waitUntil.
+
 
 app = FastAPI(
     title="EvidenceEU API",
@@ -121,6 +133,7 @@ from app.core.middleware import (  # noqa: E402
     AuditLogMiddleware,
     DatadogMetricsMiddleware,
     DemoWarmupMiddleware,
+    PostHogMiddleware,
     SentryMiddleware,
 )
 
@@ -142,6 +155,10 @@ from app.integrations.laminar import LaminarMiddleware  # noqa: E402
 
 app.add_middleware(LaminarMiddleware)
 # END ADD
+
+# PostHog middleware — wraps each request in a PostHog context to correlate backend
+# events with frontend user sessions via X-POSTHOG-DISTINCT-ID / X-POSTHOG-SESSION-ID headers.
+app.add_middleware(PostHogMiddleware)
 
 # ── Routers ───────────────────────────────────────────────────────────────────
 app.include_router(api_v1_router, prefix="/api/v1")

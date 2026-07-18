@@ -16,12 +16,13 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 from pydantic import BaseModel
 
 from app.core.config import settings
 from app.core.dependencies import require_feature
 from app.integrations.matrix.client import MatrixClient, MatrixClientError
+from app.integrations.posthog import capture_event
 from app.models.audit import AuditAction
 from app.services.audit_service import AuditService
 
@@ -58,6 +59,7 @@ def _validate_matrix_user_ids(participants: list[str]) -> None:
     dependencies=[Depends(require_feature("ENABLE_MATRIX_EXCHANGE"))],
 )
 async def send_document(
+    request: Request,
     room_id: str = Form(...),
     file: UploadFile = File(...),  # noqa: B008
 ) -> dict[str, Any]:
@@ -108,6 +110,14 @@ async def send_document(
         # GDPR NFR-04: delete file bytes reference immediately
         del doc_bytes
         await client.close()
+
+    # PostHog: exchange_document_shared event (no room IDs, user IDs, or content)
+    await capture_event(
+        "exchange_document_shared",
+        distinct_id=getattr(request.state, "posthog_distinct_id", ""),
+        properties={"protocol": "matrix", "direction": "send"},
+        session_id=getattr(request.state, "posthog_session_id", None),
+    )
 
     return {"event_id": event_id, "room_id": room_id, "ephemeral": True}
 

@@ -6,6 +6,7 @@ import { DatadogInit } from "@/components/DatadogInit";
 import { NEW_RELIC_AGENT_URL, getNewRelicScript, isNewRelicEnabled } from "@/lib/newrelic-config";
 import { TolgeeClientProvider } from "@/components/TolgeeClientProvider";
 import { AuthProvider } from "@/context/AuthContext";
+import { GDPRConsentProvider } from "@/context/GDPRConsentContext";
 import { DemoProviderWrapper } from "@/components/DemoProviderWrapper";
 import { AppShell } from "@/components/shell";
 
@@ -51,9 +52,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-screen bg-surface font-sans antialiased">
         <TolgeeClientProvider>
           <AuthProvider>
-            <DemoProviderWrapper>
-              <AppShell>{children}</AppShell>
-            </DemoProviderWrapper>
+            <GDPRConsentProvider>
+              <DemoProviderWrapper>
+                <AppShell>{children}</AppShell>
+              </DemoProviderWrapper>
+            </GDPRConsentProvider>
           </AuthProvider>
           <DatadogInit />
         </TolgeeClientProvider>

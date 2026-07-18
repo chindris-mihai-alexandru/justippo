@@ -114,7 +114,9 @@ export function UploadView({
                     {row.confidenceLabel}
                   </Badge>
                 </td>
-                <td className={styles.textPreview}>{row.previewText}</td>
+                <td className={styles.textPreview} data-sensitive>
+                  {row.previewText}
+                </td>
               </tr>
             ))}
           </tbody>
