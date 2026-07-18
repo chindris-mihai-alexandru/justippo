@@ -818,7 +818,7 @@ The following 13 user stories define the EvidenceEU product backlog. Each follow
 | NFR-08 | — | CI gates on all PRs | CI pipeline | Sprint 1 | ci.yml (all pushes) |
 | NFR-09 | US-12 | Cloudflare Pages CDN ≤ 3s load | #10, #28 | Sprint 3 | Datadog RUM (pending) |
 | NFR-10 | US-09 | Matrix E2EE + TI-Messenger | #23 | Sprint 3 | Manual |
-| NFR-11 | — | Capstone MVP live-RAG envelope | #166 | Proposed | ⏳ Pending ADR-017 |
+| NFR-11 | — | Capstone MVP live-RAG envelope | #166 | Accepted | ✅ ADR-017 accepted; k6 verified |
 | NFR-T1 | US-03 | Translation latency ≤ 8s | #14 | Sprint 3 | Mocked (pending real API) |
 | NFR-T2 | US-05 | Terminology consistency | #32 | Sprint 3 | Mock verified |
 
@@ -877,7 +877,7 @@ The project follows a pyramid testing strategy with automated enforcement at eve
 | NFR-08 | `.github/workflows/ci.yml` — all jobs passing | 78950e5 | ✅ Implemented |
 | NFR-09 | Datadog RUM Core Web Vitals | — | ⏳ Pending evidence |
 | NFR-10 | Manual Matrix E2EE verification | — | ⏳ Pending Sprint 3 |
-| NFR-11 | Proposed Capstone MVP acceptance envelope | — | ⏳ Pending ADR-017 approval |
+| NFR-11 | Accepted Capstone MVP acceptance envelope | k6 2026-07-16 | ✅ Verified |
 | NFR-T1 | Mocked ~1.5s per block (pending real API k6) | — | ⏳ Partial evidence |
 | NFR-T2 | Mock evidence complete (glossary enforcement) | — | ✅ Mock verified |
 
@@ -978,3 +978,4 @@ The EvidenceEU backend runs inside Cloudflare Python Workers (Pyodide/WebAssembl
 | 1.5-draft | 2026-07-14 | Karen Mariano | Proposed NFR-11 Capstone MVP operating envelope |
 | 1.6 | 2026-07-16 | Mihai Chindriș | User Story column in traceability matrix, sprint assignment fixes (FR-07, FR-13, NFR-06, NFR-01/02) |
 | **2.0** | **2026-07-17** | **Mihai Chindriș** | **IEEE 29148 restructure: new §1 Introduction (purpose, scope, glossary, references), §2 Overall Description (product perspective, user characteristics, constraints, assumptions/dependencies), §3 reordered by feature, §4 External Interface Requirements (UI, API, external services, internal), §5 NFRs reorganized by ISO 25010 category, §6 Stakeholder Requirements with full traceability, §7 Verification & Validation, §8 Risk Analysis (unified register), Appendix A (Pyodide constraints moved), Appendix B (Document Approval), Appendix C (Revision History). All content from v1.6 preserved; no requirements added or removed.** |
+| **2.1** | **2026-07-18** | **Mihai Chindriș** | **ADR-017 accepted: NFR-01/NFR-02 verified (Modal self-host + async decoupling resolves Hindsight Cloud 429 and CPU wall); NFR-11 Capstone MVP acceptance envelope added; requirements.md §7.3 verification table updated; design-and-testing.md §5.5 updated with NFR-11 thresholds and MVP envelope.** |

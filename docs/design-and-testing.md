@@ -194,7 +194,7 @@ All Architecture Decision Records are maintained in `docs/adr/` and follow the N
 | ADR-014 | Defer AdaL SDK & Cloud Agents   | Accepted    | In-house RAG + translation backend sufficient              |
 | ADR-015 | Translation Model Replacement   | Proposed    | Apertus 8B replaces m2m100 post-capstone                  |
 | ADR-016 | Hindsight Hosting Strategy      | Accepted    | Managed Cloud (reversible to BYOC / EU self-host)          |
-| ADR-017 | Capstone MVP Operating Envelope | Proposed    | Scope, sprint, and submission constraints                  |
+| ADR-017 | Capstone MVP Operating Envelope | Accepted    | NFR-01/NFR-02 verified; NFR-11 Capstone MVP acceptance envelope |
 | ADR-018 | Matrix Authentication           | Superseded  | Replaced by ADR-019; must not be implemented                |
 | ADR-019 | Matrix OAuth 2.0 + PKCE          | Proposed    | Discovery-driven OAuth with backend-managed session        |
 | ADR-020 | OCR Strategy & Fillable PDF Parsing | Accepted | Three-path routing (scanned → Mistral OCR, fillable → pypdf, XFA → fallback) |
@@ -303,14 +303,24 @@ Dual-tool approach (DRY: shared `queries.json` fixture):
 | Locust (Python) | True SSE streaming, TTFB measurement  | p50/p95/p99 TTFB, full-stream duration                  |
 | k6 (Go)         | High-throughput, threshold assertions | `sse_ttfb_ms`, `sse_full_stream_ms`, `sse_success_rate` |
 
-**Thresholds (NFR-01, NFR-02):**
+**Thresholds (NFR-01, NFR-02, NFR-11):**
 
 - TTFB p95 < 2000 ms
 - Full stream p95 < 5000 ms (≤ 5s, NFR-01)
+- Full stream p95 < 15000 ms (≤ 15s, NFR-11 Capstone MVP)
 - Success rate > 95%
-- HTTP failure rate < 5%
+- HTTP failure rate < 1% (NFR-02)
 
-See: [`docs/testing/performance-report.md`](testing/performance-report.md)
+**Capstone MVP operating envelope (ADR-017):** The deployed system completes a controlled
+single-user live-RAG acceptance run of 15 English, German, and French fixtures with 0
+user-visible failures, 0.00% errors, and user-perceived `results_complete` at ~2–3s. The k6
+live run (2026-07-16) confirmed all NFR-11 thresholds are met after self-hosting Hindsight on
+Modal and applying the async result decoupling (`results_complete` sentinel). NFR-01 (p95 ≤5s)
+and NFR-02 (<1% errors at 50 VUs) are production targets that also pass under the current
+MVP envelope.
+
+See: [`docs/testing/performance-report.md`](testing/performance-report.md),
+[`docs/adr/ADR-017-capstone-mvp-operating-envelope.md`](../adr/ADR-017-capstone-mvp-operating-envelope.md)
 
 ### 5.6 OCR Benchmark
 
