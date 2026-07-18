@@ -25,7 +25,7 @@ export function getRumConfig(env: string | undefined) {
   return {
     applicationId: DATADOG_APPLICATION_ID,
     clientToken: DATADOG_CLIENT_TOKEN,
-    site: "us5.datadoghq.com",
+    site: "datadoghq.eu",
     service: "evidence-eu-frontend",
     env: env ?? "development",
     version: "0.1.0",
