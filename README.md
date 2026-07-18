@@ -138,6 +138,36 @@ Translation and RAG queries are routed through [Not Diamond](https://www.notdiam
 
 ---
 
+## Architecture Decision Records
+
+*Records follow the [MADR](docs/adr/README.md) convention — one decision per ADR, with a documented status vocabulary and cross-references.*
+
+| ADR | Decision |
+|-----|---------|
+| [ADR-001](docs/adr/ADR-001-rag-vector-db.md) | ChromaDB (dev) + Cloudflare Vectorize (prod) |
+| [ADR-002](docs/adr/ADR-002-translation-babeldoc.md) | Translation engine — BabelDOC (layout-preserving, capstone) via Cloudflare Workers AI; m2m100-1.2b text-only fallback |
+| [ADR-003](docs/adr/ADR-003-matrix-protocol.md) | Matrix protocol for secure cross-border exchange |
+| [ADR-004](docs/adr/ADR-004-cloudflare-infrastructure.md) | Cloudflare-native edge infrastructure |
+| [ADR-005](docs/adr/ADR-005-glossary-terminology.md) | Domain glossary for legal term consistency (EN/DE/FR) |
+| [ADR-006](docs/adr/ADR-006-pdf-extraction-license.md) | PDF extraction library — license-driven choice (PyMuPDF → pypdfium2) |
+| [ADR-007](docs/adr/ADR-007-memory-rag-layer.md) | Memory/RAG layer — single-vendor discipline (Hindsight; Letta/Cognee deferred) |
+| [ADR-008](docs/adr/ADR-008-licensing-strategy.md) | Licensing strategy — AGPL open core with dual licensing |
+| [ADR-009](docs/adr/ADR-009-reducto-vs-inhouse-ocr.md) | Reducto (public corpus only) vs in-house OCR (user uploads) — GDPR boundary |
+| [ADR-010](docs/adr/ADR-010-baml-llm-interface.md) | BAML type-safe LLM generation (glossary only) + AdalFlow offline prompt optimization |
+| [ADR-011](docs/adr/ADR-011-ui-testing.md) | UI testing strategy — Storybook 8.6 + Chromatic TurboSnap + Vitest boundary (Playwright deferred) |
+| [ADR-012](docs/adr/ADR-012-babeldoc-sidecar-runtime.md) | BabelDOC sidecar runtime — AGPL isolation via HTTP boundary, Docker container |
+| [ADR-013](docs/adr/ADR-013-release-tagging-strategy.md) | Release tagging strategy — pre-1.0 semver per sprint, SRS tags, GitHub Releases |
+| [ADR-014](docs/adr/ADR-014-defer-adal-sdk-cloud-agents.md) | Defer AdaL SDK & Cloud Agents to post-capstone — in-house RAG + translation backend sufficient |
+| [ADR-015](docs/adr/ADR-015-translation-model-replacement-strategy.md) | Translation model replacement — Apertus 8B (Apache 2.0, Swiss) replaces m2m100 post-capstone; EuroLLM-22B as Phase 2 |
+| [ADR-016](docs/adr/ADR-016-hindsight-hosting-strategy.md) | Hindsight hosting strategy — self-hosted on Modal for capstone (Cloud/BYOC fallback) |
+| [ADR-017](docs/adr/ADR-017-capstone-mvp-operating-envelope.md) | Capstone MVP operating envelope — scope, sprint, and submission constraints |
+| [ADR-018](docs/adr/ADR-018-matrix-authentication.md) | Matrix authentication — `matrix.org` homeserver as user store, no separate DB needed |
+| [ADR-019](docs/adr/ADR-019-matrix-oauth-pkce-authentication.md) | Matrix OAuth PKCE — delegated OAuth flow with PKCE for secure token exchange |
+| [ADR-020](docs/adr/ADR-020-ocr-strategy-and-form-parsing.md) | OCR strategy — three-path document routing (scanned → Mistral OCR, fillable → PyPDF2 form parsing, XFA → fallback); dots.ocr deferred post-capstone |
+| [ADR-021](docs/adr/ADR-021-composed-fillable-pdf-translation.md) | Composed PDF reference translation — native-text & fillable PDF understanding, EU-law context (extends ADR-002/006/012) |
+
+---
+
 ## Tech Stack
 
 <p align="center">
@@ -479,13 +509,25 @@ evidence-eu/
 
 ---
 
-## Sprint Roadmap
+## Documentation
 
-| Sprint | Dates | Deliverable |
-|--------|-------|-------------|
-| **Sprint 1** | May 18 – Jun 14 | Cloudflare Workers deployment (Python Worker + Proxy Worker), FastAPI application, [Hindsight](https://hindsight.vectorize.io) RAG pipeline (4-way hybrid retrieval, stub mode), EU public document corpus (55 EUR-Lex docs, EN/DE/FR), SSE streaming search, OCR service ([Mistral](https://mistral.ai) OCR primary + [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) Apache-2.0 extraction + [Tesseract](https://github.com/tesseract-ocr/tesseract) fallback), [GDPRConsentMiddleware](backend/app/core/middleware.py) (HTTP 451 on missing consent), D1 glossary schema (ADR-005), health/upload/search endpoints, CI/CD pipeline (Ruff, mypy, pytest 70% floor, Codecov, REM-8 security grep) |
-| **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), [Reducto](https://reducto.ai) public-corpus OCR (ADR-009), [BAML](https://boundaryml.com) glossary extraction (ADR-010), glossary D1 persistence + translation-time injection, [Storybook](https://storybook.js.org) 8.6 + [Chromatic](https://www.chromatic.com) a11y CI (ADR-011), frontend–backend connection, [Playwright](https://playwright.dev) E2E 54 tests, translation accuracy test suite, performance test suite ([k6](https://k6.io) + [Locust](https://locust.io)), WCAG 2.1 AA a11y (33/33), 3-way OCR benchmark, [Bun](https://bun.sh) 1.3.14 + [Turborepo](https://turbo.build) migration (CI/CD 3.8× faster), wrangler 4.x upgrade, SRS v1.4 finalized |
-| **Sprint 3** | Jun 29 – completion | Modal self-hosted Hindsight (ephemeral pg0 + cold-start auto-seed from seed_hindsight.py, scale-to-zero), Cloudflare CPU wall fix (cpu_ms=30000), async results_complete decoupling, NFR-01/NFR-02 passed (k6: 0% errors @50 VUs, results-ready ~2-3s), Prompt injection hardening (33 tests, [OWASP LLM01:2025](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)), GDPR finalization (8/8 domains), [AGPL-3.0](https://spdx.org/licenses/AGPL-3.0-or-later.html) open core licensing, multilingual viewer (/viewer), document comparison (/compare, [LCS diff](https://en.wikipedia.org/wiki/Longest_common_subsequence)), [Matrix](https://matrix.org) E2EE secure exchange, [Tolgee](https://tolgee.io) i18n (EN/DE/FR UI localization), [Laminar](https://laminar.sh) OTLP pipeline tracing (custom Pyodide-safe forwarder), [Langfuse](https://langfuse.com) LLM quality tracing (custom Basic Auth OTLP dispatch, shared `otlp_builder.py`), 3-surface observability (Sentry + Datadog + New Relic + Laminar + Langfuse), production deploy (v1.0.0), Final D&T document v3.0, capstone demo |
+| Document | Path | Purpose |
+|----------|------|---------|
+| Software Requirements Specification | [docs/requirements.md](docs/requirements.md) | SRS with FR/NFR traceability |
+| Design & Testing | [docs/design-and-testing.md](docs/design-and-testing.md) | Capstone submission — architecture, testing strategy, NFR evidence |
+| GDPR Compliance Report | [docs/security/gdpr-compliance-report.md](docs/security/gdpr-compliance-report.md) | Article 5/6/25/30 compliance evidence |
+| A11y Report (WCAG 2.1 AA) | [docs/testing/a11y-report.md](docs/testing/a11y-report.md) | 33/33 axe-core violations resolved |
+| Performance Report | [docs/testing/performance-report.md](docs/testing/performance-report.md) | k6 + Locust SSE benchmark results |
+| OCR Benchmark | [docs/testing/ocr-benchmark.md](docs/testing/ocr-benchmark.md) | Mistral vs Tesseract vs Reducto comparison |
+| Translation Test Cases | [docs/testing/translation-test-cases.yaml](docs/testing/translation-test-cases.yaml) | EN↔DE↔FR accuracy test definitions |
+| AI Safety Posture | [docs/testing/ai-safety-posture.md](docs/testing/ai-safety-posture.md) | 3-layer prompt injection defense, EU AI Act Articles 9–17 compliance |
+
+### Product & Brand
+
+| Document | Path | Purpose |
+|----------|------|---------|
+| Use Case | [use-case.md](use-case.md) | Product vision, market validation, problem/solution, capstone scope |
+| Branding Manifesto | [docs/branding-manifesto.md](docs/branding-manifesto.md) | Visual identity, design tokens, medtech extensibility |
 
 ---
 
@@ -500,59 +542,6 @@ evidence-eu/
 
 ---
 
----
-
-## Architecture Decision Records
-
-*Records follow the [MADR](docs/adr/README.md) convention — one decision per ADR, with a documented status vocabulary and cross-references.*
-
-| ADR | Decision |
-|-----|---------|
-| [ADR-001](docs/adr/ADR-001-rag-vector-db.md) | ChromaDB (dev) + Cloudflare Vectorize (prod) |
-| [ADR-002](docs/adr/ADR-002-translation-babeldoc.md) | Translation engine — BabelDOC (layout-preserving, capstone) via Cloudflare Workers AI; m2m100-1.2b text-only fallback |
-| [ADR-003](docs/adr/ADR-003-matrix-protocol.md) | Matrix protocol for secure cross-border exchange |
-| [ADR-004](docs/adr/ADR-004-cloudflare-infrastructure.md) | Cloudflare-native edge infrastructure |
-| [ADR-005](docs/adr/ADR-005-glossary-terminology.md) | Domain glossary for legal term consistency (EN/DE/FR) |
-| [ADR-006](docs/adr/ADR-006-pdf-extraction-license.md) | PDF extraction library — license-driven choice (PyMuPDF → pypdfium2) |
-| [ADR-007](docs/adr/ADR-007-memory-rag-layer.md) | Memory/RAG layer — single-vendor discipline (Hindsight; Letta/Cognee deferred) |
-| [ADR-008](docs/adr/ADR-008-licensing-strategy.md) | Licensing strategy — AGPL open core with dual licensing |
-| [ADR-009](docs/adr/ADR-009-reducto-vs-inhouse-ocr.md) | Reducto (public corpus only) vs in-house OCR (user uploads) — GDPR boundary |
-| [ADR-010](docs/adr/ADR-010-baml-llm-interface.md) | BAML type-safe LLM generation (glossary only) + AdalFlow offline prompt optimization |
-| [ADR-011](docs/adr/ADR-011-ui-testing.md) | UI testing strategy — Storybook 8.6 + Chromatic TurboSnap + Vitest boundary (Playwright deferred) |
-| [ADR-012](docs/adr/ADR-012-babeldoc-sidecar-runtime.md) | BabelDOC sidecar runtime — AGPL isolation via HTTP boundary, Docker container |
-| [ADR-013](docs/adr/ADR-013-release-tagging-strategy.md) | Release tagging strategy — pre-1.0 semver per sprint, SRS tags, GitHub Releases |
-| [ADR-014](docs/adr/ADR-014-defer-adal-sdk-cloud-agents.md) | Defer AdaL SDK & Cloud Agents to post-capstone — in-house RAG + translation backend sufficient |
-| [ADR-015](docs/adr/ADR-015-translation-model-replacement-strategy.md) | Translation model replacement — Apertus 8B (Apache 2.0, Swiss) replaces m2m100 post-capstone; EuroLLM-22B as Phase 2 |
-| [ADR-016](docs/adr/ADR-016-hindsight-hosting-strategy.md) | Hindsight hosting strategy — self-hosted on Modal for capstone (Cloud/BYOC fallback) |
-| [ADR-017](docs/adr/ADR-017-capstone-mvp-operating-envelope.md) | Capstone MVP operating envelope — scope, sprint, and submission constraints |
-| [ADR-018](docs/adr/ADR-018-matrix-authentication.md) | Matrix authentication — `matrix.org` homeserver as user store, no separate DB needed |
-| [ADR-019](docs/adr/ADR-019-matrix-oauth-pkce-authentication.md) | Matrix OAuth PKCE — delegated OAuth flow with PKCE for secure token exchange |
-| [ADR-020](docs/adr/ADR-020-ocr-strategy-and-form-parsing.md) | OCR strategy — three-path document routing (scanned → Mistral OCR, fillable → PyPDF2 form parsing, XFA → fallback); dots.ocr deferred post-capstone |
-| [ADR-021](docs/adr/ADR-021-composed-fillable-pdf-translation.md) | Composed PDF reference translation — native-text & fillable PDF understanding, EU-law context (extends ADR-002/006/012) |
-
----
-
-## Documentation
-
-| Document | Path | Purpose |
-|----------|------|---------|
-| Software Requirements Specification | [docs/requirements.md](docs/requirements.md) | SRS with FR/NFR traceability |
-| Design & Testing | [docs/design-and-testing.md](docs/design-and-testing.md) | Capstone submission — architecture, testing strategy, NFR evidence |
-| GDPR Compliance Report | [docs/security/gdpr-compliance-report.md](docs/security/gdpr-compliance-report.md) | Article 5/6/25/30 compliance evidence |
-| A11y Report (WCAG 2.1 AA) | [docs/testing/a11y-report.md](docs/testing/a11y-report.md) | 33/33 axe-core violations resolved |
-| Performance Report | [docs/testing/performance-report.md](docs/testing/performance-report.md) | k6 + Locust SSE benchmark results |
-| OCR Benchmark | [docs/testing/ocr-benchmark.md](docs/testing/ocr-benchmark.md) | Mistral vs Tesseract vs Reducto comparison |
-| Translation Test Cases | [docs/testing/translation-test-cases.yaml](docs/testing/translation-test-cases.yaml) | EN↔DE↔FR accuracy test definitions |
-| AI Safety Posture | [docs/testing/ai-safety-posture.md](docs/testing/ai-safety-posture.md) | 3-layer prompt injection defense, EU AI Act Articles 9–17 compliance |
-### Product & Brand
-
-| Document | Path | Purpose |
-|----------|------|---------|
-| Use Case | [use-case.md](use-case.md) | Product vision, market validation, problem/solution, capstone scope |
-| Branding Manifesto | [docs/branding-manifesto.md](docs/branding-manifesto.md) | Visual identity, design tokens, medtech extensibility |
-
----
-
 ## Contributors
 
 See the [Team](#team) section for the core contributors and their roles.
@@ -560,6 +549,30 @@ See the [Team](#team) section for the core contributors and their roles.
 ### AI coding tools
 
 Built alongside: [@adal-cli](https://github.com/adal-cli) · [@cursoragent](https://github.com/cursoragent) · [@OpenCode](https://github.com/opencode-agent) · [@claude](https://github.com/claude) · [@Copilot](https://github.com/apps/copilot-swe-agent) · [@google-labs-jules](https://github.com/apps/google-labs-jules) · [@google-antigravity](https://github.com/google-antigravity) · [@openai-codex](https://github.com/openai/codex)
+
+---
+
+## Contributing
+
+We welcome contributions! Please read our [Contributing Guide](CONTRIBUTING.md) for:
+
+- **DCO sign-off** requirements for all commits
+- **Development setup** (Docker or local)
+- **Code style** and testing expectations
+
+This project follows our [Code of Conduct](CODE_OF_CONDUCT.md). By participating, you agree to uphold it.
+
+For security vulnerabilities, please see our [Security Policy](.github/SECURITY.md).
+
+---
+
+## Sprint Roadmap
+
+| Sprint | Dates | Deliverable |
+|--------|-------|-------------|
+| **Sprint 1** | May 18 – Jun 14 | Cloudflare Workers deployment (Python Worker + Proxy Worker), FastAPI application, [Hindsight](https://hindsight.vectorize.io) RAG pipeline (4-way hybrid retrieval, stub mode), EU public document corpus (55 EUR-Lex docs, EN/DE/FR), SSE streaming search, OCR service ([Mistral](https://mistral.ai) OCR primary + [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) Apache-2.0 extraction + [Tesseract](https://github.com/tesseract-ocr/tesseract) fallback), [GDPRConsentMiddleware](backend/app/core/middleware.py) (HTTP 451 on missing consent), D1 glossary schema (ADR-005), health/upload/search endpoints, CI/CD pipeline (Ruff, mypy, pytest 70% floor, Codecov, REM-8 security grep) |
+| **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), [Reducto](https://reducto.ai) public-corpus OCR (ADR-009), [BAML](https://boundaryml.com) glossary extraction (ADR-010), glossary D1 persistence + translation-time injection, [Storybook](https://storybook.js.org) 8.6 + [Chromatic](https://www.chromatic.com) a11y CI (ADR-011), frontend–backend connection, [Playwright](https://playwright.dev) E2E 54 tests, translation accuracy test suite, performance test suite ([k6](https://k6.io) + [Locust](https://locust.io)), WCAG 2.1 AA a11y (33/33), 3-way OCR benchmark, [Bun](https://bun.sh) 1.3.14 + [Turborepo](https://turbo.build) migration (CI/CD 3.8× faster), wrangler 4.x upgrade, SRS v1.4 finalized |
+| **Sprint 3** | Jun 29 – completion | Modal self-hosted Hindsight (ephemeral pg0 + cold-start auto-seed from seed_hindsight.py, scale-to-zero), Cloudflare CPU wall fix (cpu_ms=30000), async results_complete decoupling, NFR-01/NFR-02 passed (k6: 0% errors @50 VUs, results-ready ~2-3s), Prompt injection hardening (33 tests, [OWASP LLM01:2025](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)), GDPR finalization (8/8 domains), [AGPL-3.0](https://spdx.org/licenses/AGPL-3.0-or-later.html) open core licensing, multilingual viewer (/viewer), document comparison (/compare, [LCS diff](https://en.wikipedia.org/wiki/Longest_common_subsequence)), [Matrix](https://matrix.org) E2EE secure exchange, [Tolgee](https://tolgee.io) i18n (EN/DE/FR UI localization), [Laminar](https://laminar.sh) OTLP pipeline tracing (custom Pyodide-safe forwarder), [Langfuse](https://langfuse.com) LLM quality tracing (custom Basic Auth OTLP dispatch, shared `otlp_builder.py`), 3-surface observability (Sentry + Datadog + New Relic + Laminar + Langfuse), production deploy (v1.0.0), Final D&T document v3.0, capstone demo |
 
 ---
 
