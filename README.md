@@ -41,11 +41,11 @@
 
 **Observability**
 
-[![Sentry](https://img.shields.io/badge/Sentry-error%20monitoring-362D59?logo=sentry&logoColor=white)](https://sentry.io)
-[![Datadog](https://img.shields.io/badge/Datadog-metrics%20%26%20RUM-632CA6?logo=datadog&logoColor=white)](https://www.datadoghq.com)
-[![New Relic](https://img.shields.io/badge/New%20Relic-browser%20APM-1CE783?logo=newrelic&logoColor=white)](https://newrelic.com)
-[![Laminar](https://img.shields.io/badge/Laminar-OTLP%20pipeline%20tracing-FF6F61)](https://laminar.sh)
-[![Langfuse](https://img.shields.io/badge/Langfuse-LLM%20quality%20tracing-000000)](https://langfuse.com)
+[![Sentry](https://img.shields.io/badge/Sentry-error%20monitoring-362D59?logo=sentry&logoColor=white)](https://quantic-school-of-business-and.sentry.io/projects/evidence-eu-frontend/?project=4511587236577360)
+[![Datadog](https://img.shields.io/badge/Datadog-metrics%20%26%20RUM-632CA6?logo=datadog&logoColor=white)](https://app.datadoghq.eu)
+[![New Relic](https://img.shields.io/badge/New%20Relic-browser%20APM-1CE783?logo=newrelic&logoColor=white)](https://one.eu.newrelic.com/dashboards?account=8188968&state=b9679937-03c8-8991-17be-dc77a8f1d462)
+[![Laminar](https://img.shields.io/badge/Laminar-OTLP%20pipeline%20tracing-FF6F61)](https://laminar.sh/project/037cc1e3-1337-44a2-baea-8baf8361ea4b/dashboards)
+[![Langfuse](https://img.shields.io/badge/Langfuse-LLM%20quality%20tracing-000000)](https://cloud.langfuse.com/project/cmrctoxw40ci7ad0dag18cm4g)
 [![PostHog](https://img.shields.io/badge/PostHog-product%20analytics-291B5A?logo=posthog&logoColor=white)](https://eu.posthog.com/project/227110)
 
 **Localization**
@@ -529,18 +529,7 @@ evidence-eu/
 | Use Case | [use-case.md](use-case.md) | Product vision, market validation, problem/solution, capstone scope |
 | Branding Manifesto | [docs/branding-manifesto.md](docs/branding-manifesto.md) | Visual identity, design tokens, medtech extensibility |
 
-### Observability & Analytics
 
-| Tool | Purpose | Dashboard |
-|------|---------|-----------|
-| Sentry | Error monitoring | [sentry.io](https://sentry.io) |
-| Datadog | Metrics + RUM | [app.datadoghq.com](https://app.datadoghq.com) |
-| PostHog | Product analytics + session replay | [eu.posthog.com/project/227110](https://eu.posthog.com/project/227110) |
-| Laminar | LLM pipeline tracing | [laminar.sh](https://laminar.sh) |
-| Langfuse | LLM quality tracing | [cloud.langfuse.com](https://cloud.langfuse.com) |
-| New Relic | Browser APM | [one.newrelic.com](https://one.newrelic.com) |
-
-PostHog is GDPR-gated: fully silent until user consent (frontend `GDPRConsentContext`, backend `PostHogMiddleware`). No document content, filenames, or PII in any event property. See `docs/observability/monitoring-overview.md` for the full reference.
 
 ---
 
