@@ -413,10 +413,8 @@ def _explanation_question(language: str, document_source_number: int) -> str:
         "Focus on: (1) what the EU directives require or establish, (2) the purpose of the "
         "uploaded document in the context of those directives, and (3) cite each official "
         "source as [SOURCE N]. "
-        "Do not interpret, infer, or reference any personal data, names, addresses, dates, "
-        "or specific values found in the uploaded document. "
-        "Do not ask follow-up questions or request additional information from the user. "
-        "Do not provide legal advice or claim a form has been completed or approved. "
+        "Do not reference any personal data (names, addresses, dates, or specific values) "
+        "found in the uploaded document. "
         "If the retrieved context is insufficient to identify applicable EU law, say so explicitly. "
         f"Respond in {language}."
     )

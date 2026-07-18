@@ -580,7 +580,7 @@ async def test_explanation_prompt_focuses_on_directives_not_personal_data() -> N
     )
 
     prompt = generator.await_args.args[0]
-    assert "Do not interpret, infer, or reference any personal data" in prompt
+    assert "Do not reference any personal data" in prompt
     assert "Do not ask follow-up questions" in prompt
     assert "EU directives and regulations" in prompt
     assert "citation-grounded EU legal research assistant" in prompt
