@@ -31,13 +31,16 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
   useEffect(() => {
     setResultMode(requestedView === "compare" ? "compare" : "translation");
     // Clear session data on fresh visits (no view param) or explicit upload
-    // starts. When view=compare is present, preserve session data — the user
-    // is viewing a comparison, not starting a new upload. This also fixes
-    // E2E tests that inject session data before navigating to ?view=compare.
+    // starts. When view=compare is present, preserve session data and skip
+    // directly to translate stage if a document is already in session.
     if (requestedStart === "upload" || !requestedView) {
       clearUploadSession();
+      setStage("upload");
+      return;
     }
-    setStage("upload");
+    // view=compare: skip to translate if session has a document, else upload
+    const existing = readUploadSession();
+    setStage(existing.documentId ? "translate" : "upload");
   }, [requestedStart, requestedView]);
 
   const onContinue = useCallback((targetLang: string, file: File | null) => {

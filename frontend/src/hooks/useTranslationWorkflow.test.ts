@@ -61,7 +61,7 @@ describe("useTranslationWorkflow", () => {
     sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
     const { result } = renderHook(() => useTranslationWorkflow());
 
-    await waitFor(() => expect(result.current.stage).toBe("upload"));
+    await waitFor(() => expect(result.current.stage).toBe("translate"));
     expect(result.current.resultMode).toBe("compare");
   });
 

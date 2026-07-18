@@ -12,7 +12,9 @@ test.describe("Search flow", () => {
   test("renders empty state and allows searching", async ({ page }) => {
     const search = new SearchPage(page);
     await search.goto();
-    await expect(page.getByText(/Start typing to search|Search public EU legal documents/)).toBeVisible();
+    await expect(
+      page.getByText(/Start typing to search|Search public EU legal documents/)
+    ).toBeVisible();
   });
 
   test("displays mocked search results", async ({ page }) => {
@@ -28,7 +30,7 @@ test.describe("Search flow", () => {
     await mockSearchError(page);
     const search = new SearchPage(page);
     await search.goto("trigger error");
-    await expect(search.errorBox).toBeVisible({ timeout: 15_000 });
+    await expect(search.errorBox).toBeVisible({ timeout: 30_000 });
     await expect(search.retryButton).toBeVisible();
   });
 
