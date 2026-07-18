@@ -160,14 +160,24 @@ export function useSearchSSE(): SearchSSEState {
         }
       });
 
-      // Transport-level error (connection drop)
+      // Transport-level error (connection drop or HTTP error)
       es.onerror = (event) => {
         // `event: error` SSE messages also reach the browser's `onerror`
         // handler. The application-level listener above already owns those.
         if (event instanceof MessageEvent) return;
         if (!mountedRef.current || esRef.current !== es) return;
-        // Only retry if we haven't received "done"
-        if (es.readyState === EventSource.CLOSED) return;
+
+        // When the connection is closed (HTTP error, server unreachable),
+        // there is nothing to retry — set the error state immediately.
+        if (es.readyState === EventSource.CLOSED) {
+          closeConnection();
+          setStatus("error");
+          setIsStreaming(false);
+          setError(SEARCH_ERROR_COPY.unavailable);
+          retriesRef.current = 0;
+          return;
+        }
+
         closeConnection();
 
         if (retriesRef.current < MAX_RETRIES) {

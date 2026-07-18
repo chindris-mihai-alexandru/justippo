@@ -143,19 +143,15 @@ class TestMatrixUserIdValidation:
             assert response.json()["room_id"] == "!newroom:matrix.org"
 
 
-# ─── MatrixClient Unit Tests (mocked nio) ────────────────────────────────────
-
-try:
-    import nio  # noqa: F401
-
-    _has_nio = True
-except ModuleNotFoundError:
-    _has_nio = False
+# ─── MatrixClient Unit Tests (mocked httpx) ───────────────────────────────────
 
 
-@pytest.mark.skipif(not _has_nio, reason="matrix-nio not installed (optional dep)")
 class TestMatrixClientMocked:
-    """Unit tests for MatrixClient with mocked matrix-nio."""
+    """Unit tests for MatrixClient with mocked httpx.AsyncClient.
+
+    MatrixClient uses direct HTTP API calls via httpx (Pyodide-safe), not
+    matrix-nio. Tests mock httpx.AsyncClient to avoid real network calls.
+    """
 
     @pytest.fixture(autouse=True)
     def _enable_flag(self, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -166,46 +162,47 @@ class TestMatrixClientMocked:
         monkeypatch.setattr("app.core.config.settings.MATRIX_ACCESS_TOKEN", "test-token")
         monkeypatch.setattr("app.core.config.settings.MATRIX_DEVICE_ID", "TESTDEVICE")
 
-    @patch("nio.AsyncClient")
+    @patch("app.integrations.matrix.client.httpx.AsyncClient")
     @pytest.mark.asyncio
     async def test_create_secure_room(self, MockAsyncClient: MagicMock) -> None:
-        from nio import RoomCreateResponse
-
         from app.integrations.matrix.client import MatrixClient
 
-        mock_instance = AsyncMock()
-        MockAsyncClient.return_value = mock_instance
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {"room_id": "!abc123:matrix.org"}
 
-        mock_response = MagicMock(spec=RoomCreateResponse)
-        mock_response.room_id = "!abc123:matrix.org"
-        mock_instance.room_create = AsyncMock(return_value=mock_response)
-        mock_instance.close = AsyncMock()
+        mock_client = AsyncMock()
+        mock_client.post = AsyncMock(return_value=mock_response)
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=False)
+        MockAsyncClient.return_value = mock_client
 
         client = MatrixClient()
         room_id = await client.create_secure_room(["@bob:matrix.org"])
 
         assert room_id == "!abc123:matrix.org"
-        mock_instance.room_create.assert_called_once()
+        mock_client.post.assert_called_once()
         await client.close()
 
-    @patch("nio.AsyncClient")
+    @patch("app.integrations.matrix.client.httpx.AsyncClient")
     @pytest.mark.asyncio
     async def test_send_document(self, MockAsyncClient: MagicMock) -> None:
-        from nio import RoomSendResponse, UploadResponse
-
         from app.integrations.matrix.client import MatrixClient
 
-        mock_instance = AsyncMock()
-        MockAsyncClient.return_value = mock_instance
+        mock_upload_response = MagicMock()
+        mock_upload_response.status_code = 200
+        mock_upload_response.json.return_value = {"content_uri": "mxc://matrix.org/abc123"}
 
-        mock_upload = MagicMock(spec=UploadResponse)
-        mock_upload.content_uri = "mxc://matrix.org/abc123"
-        mock_instance.upload = AsyncMock(return_value=(mock_upload, None))
+        mock_send_response = MagicMock()
+        mock_send_response.status_code = 200
+        mock_send_response.json.return_value = {"event_id": "$event123"}
 
-        mock_send = MagicMock(spec=RoomSendResponse)
-        mock_send.event_id = "$event123"
-        mock_instance.room_send = AsyncMock(return_value=mock_send)
-        mock_instance.close = AsyncMock()
+        mock_client = AsyncMock()
+        mock_client.post = AsyncMock(return_value=mock_upload_response)
+        mock_client.put = AsyncMock(return_value=mock_send_response)
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=False)
+        MockAsyncClient.return_value = mock_client
 
         client = MatrixClient()
         event_id = await client.send_document(
@@ -216,34 +213,38 @@ class TestMatrixClientMocked:
         )
 
         assert event_id == "$event123"
-        mock_instance.upload.assert_called_once()
-        mock_instance.room_send.assert_called_once()
+        mock_client.post.assert_called_once()  # upload
+        mock_client.put.assert_called_once()  # send message
         await client.close()
 
-    @patch("nio.AsyncClient")
+    @patch("app.integrations.matrix.client.httpx.AsyncClient")
     @pytest.mark.asyncio
     async def test_get_room_events(self, MockAsyncClient: MagicMock) -> None:
-        from nio import RoomMessagesResponse
-
         from app.integrations.matrix.client import MatrixClient
 
-        mock_instance = AsyncMock()
-        MockAsyncClient.return_value = mock_instance
-
-        # Create a mock event
-        mock_event = MagicMock()
-        mock_event.event_id = "$evt1"
-        mock_event.sender = "@alice:matrix.org"
-        mock_event.server_timestamp = 1717600000000
-        mock_event.source = {
-            "type": "m.room.message",
-            "content": {"msgtype": "m.file", "body": "doc.pdf", "url": "mxc://x/y"},
+        mock_response = MagicMock()
+        mock_response.status_code = 200
+        mock_response.json.return_value = {
+            "chunk": [
+                {
+                    "event_id": "$evt1",
+                    "sender": "@alice:matrix.org",
+                    "origin_server_ts": 1717600000000,
+                    "type": "m.room.message",
+                    "content": {
+                        "msgtype": "m.file",
+                        "body": "doc.pdf",
+                        "url": "mxc://x/y",
+                    },
+                }
+            ]
         }
 
-        mock_response = MagicMock(spec=RoomMessagesResponse)
-        mock_response.chunk = [mock_event]
-        mock_instance.room_messages = AsyncMock(return_value=mock_response)
-        mock_instance.close = AsyncMock()
+        mock_client = AsyncMock()
+        mock_client.get = AsyncMock(return_value=mock_response)
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=False)
+        MockAsyncClient.return_value = mock_client
 
         client = MatrixClient()
         events = await client.get_room_events("!room:matrix.org", limit=10)

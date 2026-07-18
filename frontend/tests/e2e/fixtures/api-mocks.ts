@@ -112,19 +112,15 @@ export async function mockSearchSuccess(page: Page): Promise<void> {
   });
 }
 
-/** Mock GET /api/v1/search/ to return an SSE error on every connection */
+/** Mock GET /api/v1/search/ to return an HTTP 500 error (non-retryable) */
 export async function mockSearchError(page: Page): Promise<void> {
-  await page.route("**/api/v1/search/**", (route) => {
-    const sseBody =
-      `event: error\ndata: ${JSON.stringify({ message: "Search failed" })}\n\n` +
-      `event: done\ndata: {}\n\n`;
+  await page.route("**/api/v1/search/**", (route) =>
     route.fulfill({
-      status: 200,
-      contentType: "text/event-stream",
-      headers: { "Cache-Control": "no-cache", Connection: "keep-alive" },
-      body: sseBody,
-    });
-  });
+      status: 500,
+      contentType: "application/json",
+      body: JSON.stringify({ detail: "Search failed" }),
+    })
+  );
 }
 
 /** Mock POST /api/v1/documents/ to return a successful upload result + mock translate */
