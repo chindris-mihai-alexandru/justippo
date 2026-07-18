@@ -1,9 +1,7 @@
 # Python
 __pycache__/
-*.py[cod]
+*.py[codz]
 *$py.class
-*.pyo
-*.pyd
 .Python
 *.egg-info/
 dist/
@@ -14,6 +12,10 @@ venv/
 env/
 *.egg
 MANIFEST
+.pypirc
+.ipynb_checkpoints/
+.dmypy.json
+dmypy.json
 
 # Testing / Coverage
 .pytest_cache/
@@ -41,7 +43,6 @@ frontend/.env.local
 .envrc
 
 # Node.js / Frontend
-node_modules/
 npm-debug.log*
 .eslintcache/
 .npm/
@@ -106,7 +107,6 @@ backend/tmp/
 
 # Logs
 *.log
-build-storybook.log
 
 # Root artifacts (root package.json is now tracked for Turborepo workspaces)
 /node_modules/
@@ -132,7 +132,6 @@ frontend/docs/visual-audit/
 
 # Test artifacts / dummy files — never committed
 *dummy*
-ci.log
 docs/design-reference-bootcamp.md
 
 # Locust load test reports (should never be committed)
