@@ -30,7 +30,12 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
 
   useEffect(() => {
     setResultMode(requestedView === "compare" ? "compare" : "translation");
-    clearUploadSession();
+    // Only clear session data when explicitly starting the upload flow.
+    // Clearing on every mount wipes data injected by E2E tests or carried
+    // over from the upload page redirect.
+    if (requestedStart === "upload") {
+      clearUploadSession();
+    }
     setStage("upload");
   }, [requestedStart, requestedView]);
 
