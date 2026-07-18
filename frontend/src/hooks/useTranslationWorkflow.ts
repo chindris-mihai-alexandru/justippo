@@ -30,10 +30,11 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
 
   useEffect(() => {
     setResultMode(requestedView === "compare" ? "compare" : "translation");
-    // Only clear session data when explicitly starting the upload flow.
-    // Clearing on every mount wipes data injected by E2E tests or carried
-    // over from the upload page redirect.
-    if (requestedStart === "upload") {
+    // Clear session data on fresh visits (no view param) or explicit upload
+    // starts. When view=compare is present, preserve session data — the user
+    // is viewing a comparison, not starting a new upload. This also fixes
+    // E2E tests that inject session data before navigating to ?view=compare.
+    if (requestedStart === "upload" || !requestedView) {
       clearUploadSession();
     }
     setStage("upload");
