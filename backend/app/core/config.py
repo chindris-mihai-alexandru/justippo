@@ -151,6 +151,18 @@ class Settings(BaseSettings):
         ""  # Custom router ID from trainCustomRouter (empty = use pre-trained)
     )
 
+    # ── PII Redaction (GDPR Art. 5(1)(c) data minimisation) ──────────────
+    # Redact personal data (names, addresses, dates, ID numbers) from OCR text
+    # BEFORE it reaches external translation backends. Follows the BabelDOC
+    # sidecar pattern (ADR-012) — Presidio + spaCy run in a Docker container,
+    # never imported in the Pyodide backend.
+    # No-op contract: when PII_REDACTION_ENABLED is False, redaction is a
+    # transparent no-op — translation proceeds with unredacted text (same as
+    # Sentry/Datadog/D1Client graceful degradation).
+    PII_REDACTION_ENABLED: bool = False
+    PII_REDACTION_BASE_URL: str = "http://pii-redactor:8760"
+    PII_REDACTION_TIMEOUT_S: int = 10
+
     # ── Matrix Protocol ───────────────────────────────────────────────────
     MATRIX_HOMESERVER_URL: str = "https://matrix-client.matrix.org"
     MATRIX_ACCESS_TOKEN: str = ""

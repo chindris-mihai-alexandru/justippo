@@ -38,6 +38,11 @@ from app.core.config import settings
 from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_gateway_url
 from app.integrations.laminar import observe
 from app.integrations.langfuse import observe_generation
+from app.integrations.pii_redaction_adapter import (
+    PIIRedactionRequest,
+    is_redaction_ready,
+    redact_with_fallback,
+)
 from app.models.glossary import parse_mistranslations
 from app.models.translation_quality import TranslationQualityReport
 from app.services.glossary_service import extract_terms
@@ -235,6 +240,7 @@ class TranslationJob:
     glossary_terms_applied: int = 0
     error: str | None = None
     output_path: str | None = None  # Sprint 3: D1 / R2 object key
+    redaction_metadata: dict[str, object] | None = None  # PII redaction stats (Art. 5)
 
 
 # ---------------------------------------------------------------------------
@@ -370,12 +376,40 @@ class TranslationService:
 
             semaphore = asyncio.Semaphore(_TRANSLATION_CONCURRENCY)
 
+            # PII redaction state (GDPR Art. 5(1)(c) data minimisation).
+            # When enabled, redact each section BEFORE it reaches the external
+            # translation backend. Falls back to unredacted text on sidecar
+            # failure — translation (the user's primary intent) is never blocked.
+            redaction_enabled = is_redaction_ready()
+            _redaction_total_entities = 0
+            _redaction_entity_types: list[str] = []
+            _redaction_succeeded = True
+
             async def translate_section(source_text: str) -> dict[str, object]:
+                nonlocal _redaction_total_entities, _redaction_entity_types, _redaction_succeeded
                 async with semaphore:
+                    # Redact PII before sending to external translation backend
+                    text_to_translate = source_text
+                    if redaction_enabled:
+                        redacted, succeeded, result = await redact_with_fallback(
+                            PIIRedactionRequest(
+                                text=source_text,
+                                language=source_language if source_language != "auto" else "en",
+                            )
+                        )
+                        text_to_translate = redacted
+                        if result is not None:
+                            _redaction_total_entities += result.entity_count
+                            for etype in result.entity_types:
+                                if etype not in _redaction_entity_types:
+                                    _redaction_entity_types.append(etype)
+                        if not succeeded:
+                            _redaction_succeeded = False
+
                     for attempt in range(1, _TRANSLATION_MAX_ATTEMPTS + 1):
                         try:
                             translated_text = await self._translate_section_content(
-                                text=source_text,
+                                text=text_to_translate,
                                 source_lang=source_language,
                                 target_lang=target_language,
                             )
@@ -461,6 +495,21 @@ class TranslationService:
         )
         job.translated_pages = glossary_result.pages
         job.glossary_terms_applied = glossary_result.terms_applied
+        redaction_metadata = {
+            "enabled": redaction_enabled,
+            "total_entities": _redaction_total_entities,
+            "entity_types": _redaction_entity_types,
+            "succeeded": _redaction_succeeded,
+        }
+        job.redaction_metadata = redaction_metadata
+        if redaction_enabled:
+            logger.info(
+                "PII redaction for document %s: entities=%d, types=%s, succeeded=%s",
+                document_id,
+                _redaction_total_entities,
+                _redaction_entity_types,
+                _redaction_succeeded,
+            )
         terminology_review_status: Literal[
             "applied",
             "checked_no_changes",
