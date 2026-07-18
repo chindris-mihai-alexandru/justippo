@@ -46,7 +46,7 @@
 [![New Relic](https://img.shields.io/badge/New%20Relic-browser%20APM-1CE783?logo=newrelic&logoColor=white)](https://newrelic.com)
 [![Laminar](https://img.shields.io/badge/Laminar-OTLP%20pipeline%20tracing-FF6F61)](https://laminar.sh)
 [![Langfuse](https://img.shields.io/badge/Langfuse-LLM%20quality%20tracing-000000)](https://langfuse.com)
-[![PostHog](https://img.shields.io/badge/PostHog-product%20analytics-291B5A?logo=posthog&logoColor=white)](https://posthog.com)
+[![PostHog](https://img.shields.io/badge/PostHog-product%20analytics-291B5A?logo=posthog&logoColor=white)](https://eu.posthog.com/project/227110)
 
 **Localization**
 
@@ -529,26 +529,18 @@ evidence-eu/
 | Use Case | [use-case.md](use-case.md) | Product vision, market validation, problem/solution, capstone scope |
 | Branding Manifesto | [docs/branding-manifesto.md](docs/branding-manifesto.md) | Visual identity, design tokens, medtech extensibility |
 
-### PostHog Product Analytics
+### Observability & Analytics
 
-| Setting | Value |
-|---------|-------|
-| Dashboard | [PostHog EU Cloud](https://eu.posthog.com/project/227110) |
-| Region | EU Cloud (Frankfurt) |
-| Project ID | 227110 |
-| SDK | posthog-js (frontend) + direct HTTP /capture (backend) |
+| Tool | Purpose | Dashboard |
+|------|---------|-----------|
+| Sentry | Error monitoring | [sentry.io](https://sentry.io) |
+| Datadog | Metrics + RUM | [app.datadoghq.com](https://app.datadoghq.com) |
+| PostHog | Product analytics + session replay | [eu.posthog.com/project/227110](https://eu.posthog.com/project/227110) |
+| Laminar | LLM pipeline tracing | [laminar.sh](https://laminar.sh) |
+| Langfuse | LLM quality tracing | [cloud.langfuse.com](https://cloud.langfuse.com) |
+| New Relic | Browser APM | [one.newrelic.com](https://one.newrelic.com) |
 
-**Setup steps (one-time, dashboard-side):**
-1. **Authorized URLs** — Project Settings → Authorized URLs. Add: `https://evidence-eu-frontend.pages.dev`, `http://localhost:3000`
-2. **Session replay** — Already enabled via `maskAllInputs: true` + `maskTextSelector: "[data-sensitive]"` in code
-3. **Feature flags** — Create flags in PostHog dashboard: `chat_enabled`, `compare_enabled`, `exchange_enabled`
-
-**GDPR guarantees:**
-- PostHog is fully silent until user grants GDPR consent (frontend `GDPRConsentContext`)
-- Backend captures are gated on `X-GDPR-Consent` header (PostHogMiddleware)
-- No document content, filenames, or extracted text in any event property
-- IP capture disabled (`ip: false` in posthog-js init)
-- Anonymous events don't create person profiles (`$process_person_profile: false` in backend captures)
+PostHog is GDPR-gated: fully silent until user consent (frontend `GDPRConsentContext`, backend `PostHogMiddleware`). No document content, filenames, or PII in any event property. See `docs/observability/monitoring-overview.md` for the full reference.
 
 ---
 
