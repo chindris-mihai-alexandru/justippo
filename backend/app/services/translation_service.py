@@ -395,6 +395,7 @@ class TranslationService:
                             PIIRedactionRequest(
                                 text=source_text,
                                 language=source_language if source_language != "auto" else "en",
+                                timeout_seconds=settings.PII_REDACTION_TIMEOUT_S,
                             )
                         )
                         text_to_translate = redacted

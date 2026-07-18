@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -145,8 +144,13 @@ async def health() -> HealthResponse:
 
 
 @app.post("/redact")
-async def redact(request: RedactRequest) -> JSONResponse:
-    """Detect and redact PII entities from text."""
+def redact(request: RedactRequest) -> JSONResponse:
+    """Detect and redact PII entities from text.
+
+    Sync endpoint (not async) — Presidio's analyze() and anonymize() are
+    blocking CPU-bound calls. FastAPI runs sync endpoints in a threadpool,
+    preventing event-loop blocking.
+    """
     start = time.perf_counter()
 
     try:
@@ -177,16 +181,11 @@ async def redact(request: RedactRequest) -> JSONResponse:
             status_code=500,
         )
 
-    # Redact using replace operator: [ENTITY_TYPE_1], [ENTITY_TYPE_2], etc.
+    # Redact using replace operator: [ENTITY_TYPE] for each detected entity.
     operators: dict[str, OperatorConfig] = {}
     entity_types_found = set()
-    counters: dict[str, int] = {}
     for result in results:
-        entity_type = result.entity_type
-        if entity_type not in counters:
-            counters[entity_type] = 0
-        counters[entity_type] += 1
-        entity_types_found.add(entity_type)
+        entity_types_found.add(result.entity_type)
 
     # Use a single "replace" operator per entity type with a generic placeholder.
     # This keeps it simple and avoids index tracking complexity in the anonymizer.

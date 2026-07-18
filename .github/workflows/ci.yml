@@ -83,6 +83,7 @@ jobs:
               - '.github/workflows/ci.yml'
             sidecar:
               - 'sidecars/babeldoc/**'
+              - 'sidecars/pii-redactor/**'
               - 'docker-compose.yml'
               - 'Makefile'
               - '.github/workflows/ci.yml'
@@ -131,6 +132,47 @@ jobs:
       - name: Run sidecar contract tests
         if: steps.docker.outputs.available == 'true'
         run: docker run --rm evidence-eu-babeldoc python -m unittest discover -s tests -v
+
+  # ── PII Redactor Sidecar ─────────────────────────────────────────────────────
+  pii_redactor_sidecar:
+    name: PII Redactor Sidecar
+    needs: changes
+    if: needs.changes.outputs.sidecar == 'true'
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    continue-on-error: true
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check Docker availability
+        id: docker
+        run: |
+          if docker info >/dev/null 2>&1; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Docker daemon not available on this runner — skipping PII redactor sidecar contract tests"
+          fi
+
+      - name: Pre-pull base image
+        if: steps.docker.outputs.available == 'true'
+        run: |
+          for i in 1 2 3; do
+            docker pull python:3.12-slim && break
+            echo "Pull attempt $i failed, retrying..."
+            sleep 10
+          done
+
+      - name: Build sidecar image
+        if: steps.docker.outputs.available == 'true'
+        run: docker compose --profile pii-redaction build pii-redactor
+
+      - name: Run sidecar contract tests
+        if: steps.docker.outputs.available == 'true'
+        run: docker run --rm evidence-eu-pii-redactor python -m pytest tests/ -v
 
   # ── Backend ──────────────────────────────────────────────────────────────────
   backend:
