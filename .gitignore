@@ -1,6 +1,7 @@
 # Python
 __pycache__/
 *.py[cod]
+*$py.class
 *.pyo
 *.pyd
 .Python
@@ -12,6 +13,7 @@ build/
 venv/
 env/
 *.egg
+MANIFEST
 
 # Testing / Coverage
 .pytest_cache/
@@ -20,6 +22,10 @@ coverage.xml
 htmlcov/
 .mypy_cache/
 .ruff_cache/
+.tox/
+.nox/
+.hypothesis/
+.cache
 
 # Database
 *.db
@@ -32,6 +38,14 @@ htmlcov/
 .env.*.local
 backend/.env
 frontend/.env.local
+.envrc
+
+# Node.js / Frontend
+node_modules/
+npm-debug.log*
+.eslintcache/
+.npm/
+*.tsbuildinfo
 
 # Next.js
 frontend/.next/
@@ -49,7 +63,12 @@ docker-compose.override.yml
 
 # IDE
 .idea/
-.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.vsix
 
 # Wrangler build cache
 .wrangler/
@@ -63,7 +82,6 @@ frontend/.wrangler/
 # the upload, causing ModuleNotFoundError: No module named 'fastapi' (502).
 backend/python_modules/
 backend/.venv-workers/
-
 
 # uv lockfile (not needed in CI — pyproject.toml is the source of truth)
 backend/uv.lock
@@ -94,7 +112,7 @@ build-storybook.log
 /node_modules/
 /package-lock.json
 **/package-lock.json
-/.turbo/
+**/.turbo/
 
 # Experiment outputs (generated data, NOT source code)
 experiments/**/optimized_prompt.json
