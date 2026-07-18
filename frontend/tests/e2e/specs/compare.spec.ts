@@ -3,6 +3,7 @@
 import { type Page } from "@playwright/test";
 import { test, expect } from "../fixtures/a11y";
 import { injectAuthSession } from "../fixtures/auth";
+import { mockHealthyApi } from "../fixtures/health-mock";
 import { mockUploadSuccess } from "../fixtures/api-mocks";
 
 async function injectTranslationData(page: Page): Promise<void> {
@@ -23,6 +24,7 @@ async function injectTranslationData(page: Page): Promise<void> {
 
 test.describe("Contextual translation comparison", () => {
   test.beforeEach(async ({ page }) => {
+    await mockHealthyApi(page);
     await injectAuthSession(page);
     await mockUploadSuccess(page);
     await injectTranslationData(page);

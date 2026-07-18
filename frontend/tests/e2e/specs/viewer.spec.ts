@@ -12,6 +12,7 @@
 
 import { test, expect, type Page } from "@playwright/test";
 import { injectAuthSession } from "../fixtures/auth";
+import { mockHealthyApi } from "../fixtures/health-mock";
 
 const VIEWER_ROUTE = "/viewer";
 
@@ -47,6 +48,7 @@ async function injectSessionData(page: Page) {
 
 test.describe("Multilingual Output Viewer", () => {
   test.beforeEach(async ({ page }) => {
+    await mockHealthyApi(page);
     await injectAuthSession(page);
 
     await page.route("**/api/v1/translate/", async (route) => {
