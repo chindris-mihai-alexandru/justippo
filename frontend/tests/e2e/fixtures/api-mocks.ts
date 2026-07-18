@@ -94,33 +94,136 @@ const SEARCH_SSE_RESULT = {
   rank: 1,
 };
 
-/** Mock GET /api/v1/search/ to return a successful canned SSE result */
-export async function mockSearchSuccess(page: Page): Promise<void> {
-  await page.route("**/api/v1/search/**", (route) => {
-    const sseBody =
-      `event: result\ndata: ${JSON.stringify({ ...SEARCH_SSE_RESULT, text: "EU Directive 2011/24 " })}\n\n` +
-      `event: result\ndata: ${JSON.stringify({ ...SEARCH_SSE_RESULT, id: "chunk-search-002", text: "grants patients the right ", rank: 2 })}\n\n` +
-      `event: result\ndata: ${JSON.stringify({ ...SEARCH_SSE_RESULT, id: "chunk-search-003", text: "to receive healthcare in any EU member state.", rank: 3 })}\n\n` +
-      `event: done\ndata: {}\n\n`;
+/**
+ * Mock EventSource at the JavaScript level for search SSE.
+ * page.route() is unreliable with EventSource — intercepting at the JS level
+ * gives deterministic control over event dispatch timing.
+ */
+async function installMockEventSource(page: Page, events: Array<{ type: string; data: unknown }>) {
+  await page.addInitScript((eventsJson) => {
+    const events = JSON.parse(eventsJson);
+    class MockEventSource {
+      static CLOSED = 2;
+      static CONNECTING = 0;
+      static OPEN = 1;
+      readyState = 1;
+      url: string;
+      withCredentials = false;
+      private listeners: Record<string, EventListener[]> = {};
 
-    route.fulfill({
-      status: 200,
-      contentType: "text/event-stream",
-      headers: { "Cache-Control": "no-cache", Connection: "keep-alive" },
-      body: sseBody,
-    });
-  });
+      constructor(url: string) {
+        this.url = url;
+        this.readyState = 1;
+        // Dispatch events asynchronously after construction
+        setTimeout(() => {
+          for (const event of events) {
+            const listeners = this.listeners[event.type] || [];
+            const messageEvent = new MessageEvent(event.type, { data: JSON.stringify(event.data) });
+            for (const listener of listeners) listener(messageEvent);
+            const onHandler = (this as any)[`on${event.type}`];
+            if (typeof onHandler === "function") onHandler(messageEvent);
+          }
+        }, 50);
+      }
+      addEventListener(type: string, listener: EventListener) {
+        if (!this.listeners[type]) this.listeners[type] = [];
+        this.listeners[type].push(listener);
+      }
+      removeEventListener(type: string, listener: EventListener) {
+        if (!this.listeners[type]) return;
+        this.listeners[type] = this.listeners[type].filter((l) => l !== listener);
+      }
+      close() {
+        this.readyState = 2;
+      }
+      set onmessage(fn: any) {
+        this.listeners["message"] = [fn];
+      }
+      set onerror(fn: any) {
+        this.listeners["error"] = [fn];
+      }
+      set onopen(fn: any) {
+        this.listeners["open"] = [fn];
+      }
+    }
+    (window as any).EventSource = MockEventSource;
+  }, JSON.stringify(events));
 }
 
-/** Mock GET /api/v1/search/ to return an HTTP 500 error (non-retryable) */
+/** Mock GET /api/v1/search/ to return a successful canned SSE result */
+export async function mockSearchSuccess(page: Page): Promise<void> {
+  const events = [
+    { type: "result", data: { ...SEARCH_SSE_RESULT, text: "EU Directive 2011/24 " } },
+    {
+      type: "result",
+      data: {
+        ...SEARCH_SSE_RESULT,
+        id: "chunk-search-002",
+        text: "grants patients the right ",
+        rank: 2,
+      },
+    },
+    {
+      type: "result",
+      data: {
+        ...SEARCH_SSE_RESULT,
+        id: "chunk-search-003",
+        text: "to receive healthcare in any EU member state.",
+        rank: 3,
+      },
+    },
+    { type: "done", data: {} },
+  ];
+  await installMockEventSource(page, events);
+}
+
+/** Mock GET /api/v1/search/ to return an immediate error (triggers error state) */
 export async function mockSearchError(page: Page): Promise<void> {
-  await page.route("**/api/v1/search/**", (route) =>
-    route.fulfill({
-      status: 500,
-      contentType: "application/json",
-      body: JSON.stringify({ detail: "Search failed" }),
-    })
-  );
+  // Override EventSource to immediately dispatch an error event + close
+  await page.addInitScript(() => {
+    class MockErrorEventSource {
+      static CLOSED = 2;
+      static CONNECTING = 0;
+      static OPEN = 1;
+      readyState = 1;
+      url: string;
+      withCredentials = false;
+      private listeners: Record<string, EventListener[]> = {};
+
+      constructor(url: string) {
+        this.url = url;
+        this.readyState = 2; // CLOSED
+        setTimeout(() => {
+          const listeners = this.listeners["error"] || [];
+          const errorEvent = new Event("error");
+          for (const listener of listeners) listener(errorEvent);
+          const onHandler = (this as any)["onerror"];
+          if (typeof onHandler === "function") onHandler(errorEvent);
+        }, 50);
+      }
+      addEventListener(type: string, listener: EventListener) {
+        if (!this.listeners[type]) this.listeners[type] = [];
+        this.listeners[type].push(listener);
+      }
+      removeEventListener(type: string, listener: EventListener) {
+        if (!this.listeners[type]) return;
+        this.listeners[type] = this.listeners[type].filter((l) => l !== listener);
+      }
+      close() {
+        this.readyState = 2;
+      }
+      set onmessage(fn: any) {
+        this.listeners["message"] = [fn];
+      }
+      set onerror(fn: any) {
+        this.listeners["error"] = [fn];
+      }
+      set onopen(fn: any) {
+        this.listeners["open"] = [fn];
+      }
+    }
+    (window as any).EventSource = MockErrorEventSource;
+  });
 }
 
 /** Mock POST /api/v1/documents/ to return a successful upload result + mock translate */
