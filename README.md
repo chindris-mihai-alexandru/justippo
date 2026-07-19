@@ -42,7 +42,7 @@
 **Observability**
 
 [![Sentry](https://img.shields.io/badge/Sentry-error%20monitoring-362D59?logo=sentry&logoColor=white)](https://quantic-school-of-business-and.sentry.io/projects/evidence-eu-frontend/?project=4511587236577360)
-[![Datadog](https://img.shields.io/badge/Datadog-metrics%20%26%20RUM-632CA6?logo=datadog&logoColor=white)](https://app.datadoghq.eu)
+[![Datadog](https://img.shields.io/badge/Datadog-metrics%20%26%20RUM-632CA6?logo=datadog&logoColor=white)](https://app.us5.datadoghq.com/rum/summary?query=%40application.id%3Acea8635f-6c64-479b-a831-26db5d819ba6)
 [![New Relic](https://img.shields.io/badge/New%20Relic-browser%20APM-1CE783?logo=newrelic&logoColor=white)](https://one.eu.newrelic.com/dashboards?account=8188968&state=b9679937-03c8-8991-17be-dc77a8f1d462)
 [![Laminar](https://img.shields.io/badge/Laminar-OTLP%20pipeline%20tracing-FF6F61)](https://laminar.sh/project/037cc1e3-1337-44a2-baea-8baf8361ea4b/dashboards)
 [![Langfuse](https://img.shields.io/badge/Langfuse-LLM%20quality%20tracing-000000)](https://cloud.langfuse.com/project/cmrctoxw40ci7ad0dag18cm4g)
