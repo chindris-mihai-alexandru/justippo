@@ -10,9 +10,6 @@ from __future__ import annotations
 import logging
 from typing import Literal
 
-import pypdfium2 as pdfium
-from pypdfium2 import PdfiumError
-
 from app.models.pdf_intake import PDFProcessingProfile
 
 logger = logging.getLogger(__name__)
@@ -78,6 +75,13 @@ def _detect_fillable_form(file_bytes: bytes) -> bool:
     Never raises: a detection failure degrades to "not a form" so the existing
     reference/understanding routing is unaffected by this signal.
     """
+    # Lazy import: pypdfium2 is not available in Pyodide (Cloudflare Workers).
+    # Match the lazy-import pattern already used in ocr_service.py.
+    try:
+        import pypdfium2 as pdfium
+        from pypdfium2 import PdfiumError
+    except ImportError:
+        return False
     try:
         pdf = pdfium.PdfDocument(file_bytes)
     except (PdfiumError, Exception):  # noqa: BLE001 — detection must never block upload
