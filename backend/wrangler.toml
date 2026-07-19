@@ -28,9 +28,9 @@ HINDSIGHT_API_URL = "https://chindris-mihai-alexandru--evidence-eu-hindsight-run
 AZURE_DOCUMENT_INTELLIGENCE_ENABLED = "true"
 AZURE_DOCUMENT_INTELLIGENCE_TIER = "F0"
 AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT = "https://evidenceeu-docintel-km-2026.cognitiveservices.azure.com"
-# BabelDOC stays disabled until its EU-hosted sidecar passes the production
-# health check. CI injects the URL when configured without committing it.
-BABELDOC_ENABLED = "false"
+# BabelDOC EU sidecar deployed on Modal (issue #239).
+# /ready verified, warm-up translation succeeded, secrets configured.
+BABELDOC_ENABLED = "true"
 # APP_SECRET_KEY is injected as a wrangler secret (not a plain var) via CI.
 # AZURE_DOCUMENT_INTELLIGENCE_KEY is injected as a wrangler secret via CI.
 
