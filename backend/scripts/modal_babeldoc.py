@@ -53,7 +53,7 @@ model_volume = modal.Volume.from_name("babeldoc-model-cache", create_if_missing=
     memory=6144,
     timeout=3600,
     region="eu-west",
-    min_containers=0,
+    min_containers=1,
     max_containers=1,
     scaledown_window=600,
     volumes={"/app/.cache": model_volume},
