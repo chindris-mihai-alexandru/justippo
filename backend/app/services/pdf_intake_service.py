@@ -83,7 +83,7 @@ def _detect_fillable_form(file_bytes: bytes) -> bool:
     except (PdfiumError, Exception):  # noqa: BLE001 — detection must never block upload
         return False
     try:
-        return pdf.get_formtype() != _FORMTYPE_NONE
+        return bool(pdf.get_formtype() != _FORMTYPE_NONE)
     except Exception:  # noqa: BLE001
         return False
     finally:
