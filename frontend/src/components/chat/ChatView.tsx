@@ -76,6 +76,7 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
             clarificationQuestion={chat.chatClarification}
             documentChecklist={chat.chatDocumentChecklist}
             actionPlan={chat.chatActionPlan}
+            onSelectOption={chat.selectClarificationOption}
           />
         )}
         <div>

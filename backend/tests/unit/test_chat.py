@@ -241,7 +241,7 @@ def test_chat_streams_journey_state_update_on_first_turn() -> None:
 
     assert response.status_code == 200
     assert "event: journey_state_update" in response.text
-    assert '"journey_type": "work_in_germany"' in response.text
+    assert '"journey_type": "work"' in response.text
     assert '"jurisdiction": "DE"' in response.text
     assert '"confidence": "medium"' in response.text
     assert response.text.endswith("event: done\ndata: [DONE]\n\n")
@@ -269,7 +269,7 @@ def test_chat_emits_journey_state_on_subsequent_turns() -> None:
                     "message": "I have a job offer",
                     "language": "en",
                     "journey_state": {
-                        "journey_type": "work_in_germany",
+                        "journey_type": "work",
                         "jurisdiction": "DE",
                         "citizenship_group": "eu_citizen",
                         "facts": {"has_job_offer": True},
@@ -289,7 +289,7 @@ def test_chat_emits_journey_state_on_subsequent_turns() -> None:
     assert '"current_step": "check_citizenship"' in response.text
     assert '"completed_steps"' in response.text
     assert '"check_permit_type"' in response.text
-    assert '"journey_type": "work_in_germany"' in response.text
+    assert '"journey_type": "work"' in response.text
 
 
 def test_chat_streams_guidance_when_retrieval_is_empty() -> None:
@@ -408,7 +408,7 @@ def test_chat_emits_clarification_question_with_options() -> None:
 
     assert response.status_code == 200
     assert "event: clarification_question" in response.text
-    assert '"question": "Do you already have a job offer in Germany?"' in response.text
+    assert '"question": "Do you already have a job offer?"' in response.text
     assert '"type": "yes_no"' in response.text
     assert '"Yes, I have a job offer"' in response.text
     assert '"No, not yet"' in response.text
@@ -470,7 +470,7 @@ def test_chat_emits_action_plan_with_all_steps() -> None:
 
     assert response.status_code == 200
     assert "event: action_plan" in response.text
-    assert '"journey_type": "work_in_germany"' in response.text
+    assert '"journey_type": "work"' in response.text
     assert '"status": "current"' in response.text
     assert '"label": "Work permit type"' in response.text
     assert '"label": "Citizenship status"' in response.text

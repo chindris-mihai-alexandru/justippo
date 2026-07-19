@@ -68,6 +68,7 @@ interface UseChatViewResult {
   readonly chatClarification: ClarificationQuestionEvent | null;
   readonly chatDocumentChecklist: DocumentChecklistEvent | null;
   readonly chatActionPlan: ActionPlanEvent | null;
+  readonly selectClarificationOption: (value: string) => void;
 }
 
 const EMPTY_ANSWER =
@@ -197,7 +198,7 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
       // Record the question for repetition detection
       journey.recordQuestion(submittedQuery);
 
-      if (!stream.send(submittedQuery, history, journey.state)) return;
+      if (!stream.send(submittedQuery, history, journey.state, "en")) return;
 
       activeAssistantIdRef.current = assistantMessage.id;
       setMessages((previous) => [...previous, userMessage, assistantMessage]);
@@ -245,6 +246,19 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
     [sendMessage, journey]
   );
 
+  const selectClarificationOption = useCallback(
+    (value: string) => {
+      const clarification = stream.clarificationQuestion;
+      if (!clarification) return;
+
+      const option = clarification.options?.find((o) => o.value === value);
+      const submittedQuery = option ? option.label : value;
+      journey.recordAction(`clarification:${value}`);
+      sendMessage(submittedQuery);
+    },
+    [stream.clarificationQuestion, sendMessage, journey]
+  );
+
   const prompt = isAuthenticated ? CHAT_AUTH_PROMPT : CHAT_EMPTY_PROMPT;
   const liveViewState: ChatViewState = messages.length > 0 ? "success" : "empty";
   const viewState = forcedState ?? liveViewState;
@@ -281,6 +295,7 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
       chatClarification: stream.clarificationQuestion,
       chatDocumentChecklist: stream.documentChecklist,
       chatActionPlan: stream.actionPlan,
+      selectClarificationOption,
     }),
     [
       forcedState,
@@ -293,6 +308,7 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
       journey.state,
       prompt,
       query,
+      selectClarificationOption,
       selectGuidanceOption,
       stream.actionPlan,
       stream.clarificationQuestion,

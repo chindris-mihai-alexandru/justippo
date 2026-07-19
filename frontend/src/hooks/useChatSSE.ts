@@ -120,7 +120,8 @@ interface ChatSSEState {
   readonly send: (
     message: string,
     history: readonly ChatHistoryTurn[],
-    journeyState?: JourneyState | null
+    journeyState?: JourneyState | null,
+    language?: "en" | "de" | "fr"
   ) => boolean;
   readonly retry: () => void;
   readonly reset: () => void;
@@ -355,13 +356,14 @@ export function useChatSSE(
     (
       message: string,
       history: readonly ChatHistoryTurn[],
-      journeyState?: JourneyState | null
+      journeyState?: JourneyState | null,
+      language: "en" | "de" | "fr" = "en"
     ): boolean => {
       if (activeRequestIdRef.current !== null) return false;
       const request: ChatRequest = {
         message: message.trim(),
         history: history.slice(-6),
-        language: "en",
+        language,
         journey_state: journeyState,
       };
       requestSequenceRef.current += 1;

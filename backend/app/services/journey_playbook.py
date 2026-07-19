@@ -64,6 +64,10 @@ def _has_health_insurance(facts: dict[str, object]) -> bool:
     return bool(facts.get("health_insurance"))
 
 
+def _has_authority(facts: dict[str, object]) -> bool:
+    return bool(facts.get("authority_identified")) or bool(facts.get("responsible_office"))
+
+
 # Step → checker function mapping
 _STEP_CHECKERS: dict[PlaybookStep, Callable[[dict[str, object]], bool]] = {
     "check_permit_type": _has_job_offer,
@@ -75,12 +79,13 @@ _STEP_CHECKERS: dict[PlaybookStep, Callable[[dict[str, object]], bool]] = {
     "check_documents": _has_documents,
     "check_admission": _has_admission,
     "check_health_insurance": _has_health_insurance,
+    "check_authority": _has_authority,
 }
 
 # Journey type → citizenship group → ordered playbook steps
 # EU citizens get shorter playbooks (freedom of movement), non-EU get full process.
 _PLAYBOOKS: dict[str, dict[str, Playbook]] = {
-    "work_in_germany": {
+    "work": {
         "eu_citizen": [
             "check_permit_type",
             "check_citizenship",
@@ -96,7 +101,7 @@ _PLAYBOOKS: dict[str, dict[str, Playbook]] = {
             "check_citizenship",
         ],
     },
-    "relocate_to_germany": {
+    "relocate": {
         "eu_citizen": [
             "check_purpose",
             "check_citizenship",
@@ -112,7 +117,7 @@ _PLAYBOOKS: dict[str, dict[str, Playbook]] = {
             "check_citizenship",
         ],
     },
-    "study_in_germany": {
+    "study": {
         "eu_citizen": [
             "check_citizenship",
             "check_admission",
@@ -127,6 +132,21 @@ _PLAYBOOKS: dict[str, dict[str, Playbook]] = {
         "unknown": [
             "check_citizenship",
             "check_admission",
+        ],
+    },
+    "maintain": {
+        "eu_citizen": [
+            "check_purpose",
+            "check_documents",
+        ],
+        "non_eu": [
+            "check_purpose",
+            "check_documents",
+            "check_authority",
+        ],
+        "unknown": [
+            "check_purpose",
+            "check_documents",
         ],
     },
 }
@@ -157,7 +177,7 @@ class JourneyPlaybookService:
         Determine the current step and update completed steps.
 
         Args:
-            journey_type: The classified journey type (e.g. 'work_in_germany').
+            journey_type: The classified journey type (e.g. 'work', 'relocate', 'study').
             facts: Key-value facts collected so far from conversation.
             completed_steps: Steps the backend has already marked complete.
             citizenship_group: Detected citizenship group ('eu_citizen', 'non_eu', 'unknown').

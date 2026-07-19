@@ -82,7 +82,7 @@ _COMPILED_JURISDICTION: dict[str, re.Pattern[str]] = {
 # ── Journey type keyword scoring ─────────────────────────────────────────────
 
 _JOURNEY_KW: dict[JourneyType, list[str]] = {
-    "work_in_germany": [
+    "work": [
         "work",
         "job",
         "employment",
@@ -98,7 +98,7 @@ _JOURNEY_KW: dict[JourneyType, list[str]] = {
         "travailler",
         "travail",
     ],
-    "relocate_to_germany": [
+    "relocate": [
         "relocate",
         "move",
         "residence permit",
@@ -114,7 +114,7 @@ _JOURNEY_KW: dict[JourneyType, list[str]] = {
         "deménager",
         "emménager",
     ],
-    "study_in_germany": [
+    "study": [
         "study",
         "student",
         "university",
@@ -127,6 +127,37 @@ _JOURNEY_KW: dict[JourneyType, list[str]] = {
         "universität",
         "étudier",
         "université",
+    ],
+    "maintain": [
+        "register",
+        "registration",
+        " anmeldung",
+        "enregistrement",
+        "renew",
+        "renewal",
+        "extend",
+        "extension",
+        "verlängern",
+        "verlängerung",
+        "renouveler",
+        "bank account",
+        "bankkonto",
+        "compte bancaire",
+        "social security",
+        "sozialversicherung",
+        "sécurité sociale",
+        "tax id",
+        "steuer-id",
+        "numéro fiscal",
+        "family reunification",
+        "familiennachzug",
+        "regroupement familial",
+        "change employer",
+        "arbeitgeber wechseln",
+        "changer d'employeur",
+        "address",
+        "wohnsitz",
+        "domicile",
     ],
     "other": [],  # default — never matched by keyword
 }
@@ -188,9 +219,10 @@ def _detect_jurisdiction(text: str) -> tuple[str | None, str | None]:
 
 _KNOWN_JOURNEY_TYPES: frozenset[str] = frozenset(
     {
-        "work_in_germany",
-        "relocate_to_germany",
-        "study_in_germany",
+        "work",
+        "relocate",
+        "study",
+        "maintain",
     }
 )
 

@@ -27,6 +27,7 @@ from app.models.journey_events import (
 )
 from app.repositories.glossary_repo import GlossaryRepo
 from app.services.journey_classifier import JourneyClassifierService
+from app.services.journey_content import get_authority_info, get_step_documents
 from app.services.journey_playbook import JourneyPlaybookService
 from app.services.rag_service import HindsightRAGService
 from app.services.session_topic import SessionTopicTracker
@@ -200,33 +201,35 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
     )
 
     # ── Structured journey events (every turn with a journey type) ────────
-    # Human-readable metadata for each playbook step
+    # Human-readable metadata for each playbook step (country-agnostic)
     _STEP_LABELS: dict[str, str] = {
         "check_permit_type": "Work permit type",
         "check_citizenship": "Citizenship status",
         "check_qualifications": "Professional qualifications",
         "check_language": "Language requirements",
-        "check_purpose": "Relocation purpose",
+        "check_purpose": "Task details",
         "check_financial": "Financial means",
         "check_documents": "Required documents",
         "check_admission": "University admission",
         "check_health_insurance": "Health insurance",
+        "check_authority": "Responsible office",
     }
     _STEP_DESCRIPTIONS: dict[str, str] = {
         "check_permit_type": "Confirm whether you have a job offer and what type of work you will do.",
         "check_citizenship": "Confirm your citizenship status — EU/EEA/Swiss or non-EU.",
         "check_qualifications": "Determine whether your professional qualifications need recognition.",
-        "check_language": "Check whether you need to prove German language proficiency.",
-        "check_purpose": "Clarify why you are relocating — work, family, or other reasons.",
+        "check_language": "Check whether you need to prove language proficiency.",
+        "check_purpose": "Clarify what you need to do — this helps us find the right procedure.",
         "check_financial": "Confirm that you have sufficient financial means for your stay.",
         "check_documents": "Identify which documents you need to prepare for your application.",
         "check_admission": "Confirm that you have received an admission letter from a recognised institution.",
         "check_health_insurance": "Confirm that you have valid health insurance coverage.",
+        "check_authority": "Identify which office or authority handles this procedure.",
     }
     # Clarification questions per step (asked when step is current and fact is missing)
     _STEP_CLARIFICATIONS: dict[str, ClarificationQuestionEvent] = {
         "check_permit_type": ClarificationQuestionEvent(
-            question="Do you already have a job offer in Germany?",
+            question="Do you already have a job offer?",
             type="yes_no",
             options=[
                 ClarificationOption(label="Yes, I have a job offer", value="yes"),
@@ -242,7 +245,7 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
             ],
         ),
         "check_qualifications": ClarificationQuestionEvent(
-            question="Is your profession regulated in Germany?",
+            question="Is your profession regulated in your target country?",
             type="yes_no",
             options=[
                 ClarificationOption(label="Yes, it is regulated", value="yes"),
@@ -250,7 +253,7 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
             ],
         ),
         "check_language": ClarificationQuestionEvent(
-            question="Do you have a German language certificate?",
+            question="Do you have a language certificate for the local language?",
             type="yes_no",
             options=[
                 ClarificationOption(label="Yes, I have a certificate", value="yes"),
@@ -258,7 +261,7 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
             ],
         ),
         "check_purpose": ClarificationQuestionEvent(
-            question="What is your main reason for relocating to Germany?",
+            question="What specific administrative task do you need help with?",
             type="free_text",
         ),
         "check_financial": ClarificationQuestionEvent(
@@ -286,20 +289,28 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
             ],
         ),
         "check_health_insurance": ClarificationQuestionEvent(
-            question="Do you have valid health insurance for Germany?",
+            question="Do you have valid health insurance for your stay?",
             type="yes_no",
             options=[
                 ClarificationOption(label="Yes, I have insurance", value="yes"),
                 ClarificationOption(label="No, what do I need?", value="no"),
             ],
         ),
+        "check_authority": ClarificationQuestionEvent(
+            question="Do you know which office handles this procedure?",
+            type="yes_no",
+            options=[
+                ClarificationOption(label="Yes, I know the office", value="yes"),
+                ClarificationOption(label="No, please help me find it", value="no"),
+            ],
+        ),
     }
-    # Documents that become relevant per step
+    # Documents that become relevant per step (country-agnostic)
     _STEP_DOCUMENTS: dict[str, list[DocumentItem]] = {
         "check_permit_type": [
             DocumentItem(
                 name="Employment contract",
-                description="Signed contract from your German employer",
+                description="Signed contract from your employer",
                 required=True,
             ),
         ],
@@ -318,14 +329,14 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
             ),
             DocumentItem(
                 name="Qualification recognition statement",
-                description="Assessment from the competent German authority (if regulated)",
+                description="Assessment from the competent authority (if regulated)",
                 required=False,
             ),
         ],
         "check_language": [
             DocumentItem(
-                name="German language certificate",
-                description="Goethe, TestDaF, or equivalent (typically B1 or B2)",
+                name="Language certificate",
+                description="Official certificate of local language proficiency",
                 required=True,
             ),
         ],
@@ -345,24 +356,25 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
             ),
             DocumentItem(
                 name="Recent biometric photos",
-                description="Passport-style photos meeting German visa specifications",
+                description="Passport-style photos meeting visa specifications",
                 required=True,
             ),
         ],
         "check_admission": [
             DocumentItem(
                 name="University admission letter",
-                description="Official letter from a recognised German university",
+                description="Official letter from a recognised institution",
                 required=True,
             ),
         ],
         "check_health_insurance": [
             DocumentItem(
                 name="Health insurance certificate",
-                description="Proof of valid health insurance coverage in Germany",
+                description="Proof of valid health insurance coverage",
                 required=True,
             ),
         ],
+        "check_authority": [],
     }
 
     def _build_next_step() -> NextStepEvent | None:
@@ -390,7 +402,13 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
     def _build_document_checklist() -> DocumentChecklistEvent | None:
         if progress.current_step is None:
             return None
-        docs = _STEP_DOCUMENTS.get(progress.current_step, [])
+        # Use country-specific docs if available, otherwise generic defaults
+        country_docs = get_step_documents(progress.current_step, initial_jurisdiction)
+        docs = (
+            country_docs
+            if country_docs is not None
+            else _STEP_DOCUMENTS.get(progress.current_step, [])
+        )
         if not docs:
             return None
         return DocumentChecklistEvent(step=progress.current_step, documents=docs)
@@ -426,6 +444,9 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
                 "facts": journey_facts,
                 "confidence": initial_confidence,
             }
+            authority = get_authority_info(initial_jurisdiction)
+            if authority is not None:
+                payload["authority"] = authority
             yield sse_frame("journey_state_update", payload)
 
             # Structured journey events — each optional, emitted only when applicable

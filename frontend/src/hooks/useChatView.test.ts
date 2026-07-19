@@ -69,7 +69,8 @@ describe("useChatView", () => {
     expect(stream.send).toHaveBeenCalledWith(
       "Spanish remote-work tax rules",
       [],
-      expect.anything()
+      expect.anything(),
+      "en"
     );
     expect(result.current.messages[0]).toMatchObject({
       role: "user",
@@ -250,7 +251,8 @@ describe("useChatView", () => {
     expect(stream.send).toHaveBeenLastCalledWith(
       "How is individual tax residency determined in Spain?",
       expect.any(Array),
-      expect.anything()
+      expect.anything(),
+      "en"
     );
   });
 

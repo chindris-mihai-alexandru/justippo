@@ -77,7 +77,7 @@ describe("useJourneyState", () => {
     const { result } = renderHook(() => useJourneyState());
 
     const backendState = {
-      journey_type: "work_in_germany" as const,
+      journey_type: "work" as const,
       jurisdiction: "DE",
       citizenship_group: "non_eu" as const,
       facts: { job_offer: true },
@@ -94,7 +94,7 @@ describe("useJourneyState", () => {
       result.current.updateFromResponse(backendState);
     });
 
-    expect(result.current.state.journey_type).toBe("work_in_germany");
+    expect(result.current.state.journey_type).toBe("work");
     expect(result.current.state.jurisdiction).toBe("DE");
     expect(result.current.state.citizenship_group).toBe("non_eu");
     expect(result.current.state.facts).toEqual({ job_offer: true });

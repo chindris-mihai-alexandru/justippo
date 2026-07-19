@@ -91,6 +91,40 @@
   line-height: 1.35;
 }
 
+.optionsList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--stitch-spacing-xs);
+  margin-top: var(--stitch-spacing-xs);
+}
+
+.optionButton {
+  display: block;
+  width: 100%;
+  padding: var(--stitch-spacing-xs) var(--stitch-spacing-sm);
+  font-size: var(--stitch-text-xs);
+  font-weight: var(--stitch-weight-medium);
+  color: var(--stitch-primary);
+  background: var(--stitch-surface-container-low);
+  border: 1px solid var(--stitch-outline-variant);
+  border-radius: var(--stitch-radius-md);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.optionButton:hover {
+  background: var(--stitch-surface-container);
+  border-color: var(--stitch-primary);
+}
+
+.optionButton:focus-visible {
+  outline: 2px solid var(--stitch-focus);
+  outline-offset: 1px;
+}
+
 /* ── Document checklist ──────────────────────────────────────────────────── */
 
 .docsList {

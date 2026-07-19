@@ -14,6 +14,7 @@ interface JourneyPanelProps {
   readonly clarificationQuestion: ClarificationQuestionEvent | null;
   readonly documentChecklist: DocumentChecklistEvent | null;
   readonly actionPlan: ActionPlanEvent | null;
+  readonly onSelectOption?: (value: string) => void;
 }
 
 export function JourneyPanel({
@@ -21,6 +22,7 @@ export function JourneyPanel({
   clarificationQuestion,
   documentChecklist,
   actionPlan,
+  onSelectOption,
 }: Readonly<JourneyPanelProps>) {
   const hasContent = nextStep || clarificationQuestion || documentChecklist || actionPlan;
   if (!hasContent) return null;
@@ -40,8 +42,6 @@ export function JourneyPanel({
                 <span className={styles.stepIcon}>
                   {step.status === "completed" ? (
                     <Check size={16} aria-hidden="true" />
-                  ) : step.status === "current" ? (
-                    <Circle size={16} aria-hidden="true" />
                   ) : (
                     <Circle size={16} aria-hidden="true" />
                   )}
@@ -73,6 +73,20 @@ export function JourneyPanel({
             We need to know
           </h3>
           <p className={styles.question}>{clarificationQuestion.question}</p>
+          {clarificationQuestion.options && clarificationQuestion.options.length > 0 && (
+            <div className={styles.optionsList}>
+              {clarificationQuestion.options.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  className={styles.optionButton}
+                  onClick={() => onSelectOption?.(option.value)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          )}
         </section>
       )}
 

@@ -6,7 +6,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-JourneyType = Literal["work_in_germany", "relocate_to_germany", "study_in_germany", "other"]
+JourneyType = Literal["work", "relocate", "study", "maintain", "other"]
 CitizenshipGroup = Literal["eu_citizen", "non_eu", "unknown"]
 Confidence = Literal["high", "medium", "low"]
 

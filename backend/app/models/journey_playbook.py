@@ -16,11 +16,8 @@ PlaybookStep = Literal[
     "check_documents",
     "check_admission",
     "check_health_insurance",
+    "check_authority",
 ]
-
-PlaybookId = Literal["work_in_germany", "relocate_to_germany", "study_in_germany"]
-
-CitizenshipGroup = Literal["eu_citizen", "non_eu", "unknown"]
 
 
 class JourneyProgress(BaseModel):

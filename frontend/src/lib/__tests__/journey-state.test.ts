@@ -38,7 +38,7 @@ describe("journey-state", () => {
     it("returns false when journey_type differs", () => {
       const a: JourneyState = {
         ...createInitialJourneyState(),
-        journey_type: "work_in_germany",
+        journey_type: "work",
       };
       const b = createInitialJourneyState();
       expect(journeyStatesEqual(a, b)).toBe(false);

@@ -8,7 +8,7 @@
 /**
  * Journey types supported by the guided-process engine.
  */
-export type JourneyType = "work_in_germany" | "relocate_to_germany" | "study_in_germany" | "other";
+export type JourneyType = "work" | "relocate" | "study" | "maintain" | "other";
 
 /**
  * Citizenship groups for EU-law classification.
