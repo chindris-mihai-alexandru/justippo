@@ -34,12 +34,10 @@ These capabilities are explicitly deferred to **post-capstone** and would only b
 ### What we ARE using now (in-scope tooling)
 | Tool | Role | Config |
 |------|------|--------|
-| Zed IDE agent / opencode | Development coding agent | `opencode.json` (opencode) + `~/.zed/settings.json` (Zed IDE) |
-| `stitch` MCP | Read Stitch design source of truth | `~/.zed/settings.json` |
-| `holystitch` MCP | Compile Stitch → Next.js/React baseline | `~/.zed/settings.json`, built at `/Volumes/990Pro2TB/OtherProjects/holystitch` (now named **stitch-to-react**, `@stitch-to-react/mcp-server`) |
-| `github` MCP | Manage Issues/PRs from the agent | `~/.zed/settings.json` |
-| `chrome-devtools` MCP | Debug the live frontend | `~/.zed/settings.json` |
-| `document-skills` (pdf/docx/pptx) | Capstone doc generation | Zed `.agents/skills/` (e.g. `.agents/skills/evidenceeu/`) |
+| AdaL CLI / opencode | Development coding agent | `~/.adal/settings.json` (AdaL) + `opencode.json` (opencode) |
+| `stitch-proxy` MCP | Read Stitch design source of truth | `~/.adal/settings.json` |
+| `hindsight` MCP | Memory bank (retain/recall/reflect) | `~/.adal/settings.json` |
+| `github` MCP | Manage Issues/PRs from the agent | `~/.adal/settings.json` |
 
 ## Consequences
 
