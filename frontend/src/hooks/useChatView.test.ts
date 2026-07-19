@@ -66,7 +66,11 @@ describe("useChatView", () => {
       } as unknown as FormEvent<HTMLFormElement>);
     });
 
-    expect(stream.send).toHaveBeenCalledWith("Spanish remote-work tax rules", []);
+    expect(stream.send).toHaveBeenCalledWith(
+      "Spanish remote-work tax rules",
+      [],
+      expect.anything()
+    );
     expect(result.current.messages[0]).toMatchObject({
       role: "user",
       content: "Spanish remote-work tax rules",
@@ -168,6 +172,9 @@ describe("useChatView", () => {
     const lastCall = stream.send.mock.calls.at(-1);
     expect(lastCall?.[0]).toBe("Question eight");
     expect(lastCall?.[1]).toHaveLength(6);
+    expect(lastCall?.[2]).toMatchObject({
+      asked_questions: expect.any(Array),
+    });
     expect(lastCall?.[1][0]).toMatchObject({ role: "user", content: "Question two" });
   });
 
@@ -242,7 +249,8 @@ describe("useChatView", () => {
     act(() => result.current.selectGuidanceOption(guidance!.options[0], "chat-assistant-1"));
     expect(stream.send).toHaveBeenLastCalledWith(
       "How is individual tax residency determined in Spain?",
-      expect.any(Array)
+      expect.any(Array),
+      expect.anything()
     );
   });
 

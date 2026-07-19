@@ -47,6 +47,22 @@ class ChatTurn(BaseModel):
         return normalized
 
 
+class JourneyState(BaseModel):
+    """Structured ephemeral journey state submitted with each request."""
+
+    journey_type: str | None = None
+    jurisdiction: str | None = None
+    citizenship_group: str | None = None
+    facts: dict[str, object] = Field(default_factory=dict)
+    current_step: str | None = None
+    completed_steps: list[str] = Field(default_factory=list)
+    offered_actions: list[str] = Field(default_factory=list)
+    asked_questions: list[str] = Field(default_factory=list)
+    confirmed_facts: list[str] = Field(default_factory=list)
+    shown_sources: list[str] = Field(default_factory=list)
+    turn_count: int = Field(default=0, ge=0)
+
+
 class ChatRequest(BaseModel):
     """A stateless chat request; conversation history is never persisted."""
 
@@ -54,6 +70,7 @@ class ChatRequest(BaseModel):
     language: Literal["en", "de", "fr"] = "en"
     history: list[ChatTurn] = Field(default_factory=list, max_length=6)
     top_k: int = Field(default=5, ge=1, le=10)
+    journey_state: JourneyState | None = None
 
     @field_validator("message")
     @classmethod

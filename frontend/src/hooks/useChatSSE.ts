@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SEARCH_ERROR_COPY } from "@/data/mockData";
 import { API_BASE } from "@/lib/config";
+import type { JourneyState } from "@/lib/journey-state";
 import type { SSEResult } from "@/hooks/useSearchSSE";
 
 export interface ChatHistoryTurn {
@@ -52,6 +53,7 @@ interface ChatRequest {
   readonly message: string;
   readonly history: readonly ChatHistoryTurn[];
   readonly language: "en" | "de" | "fr";
+  readonly journey_state?: JourneyState | null;
 }
 
 type ChatStatus = "empty" | "loading" | "success" | "error";
@@ -64,7 +66,11 @@ interface ChatSSEState {
   readonly status: ChatStatus;
   readonly isStreaming: boolean;
   readonly error: string | null;
-  readonly send: (message: string, history: readonly ChatHistoryTurn[]) => boolean;
+  readonly send: (
+    message: string,
+    history: readonly ChatHistoryTurn[],
+    journeyState?: JourneyState | null
+  ) => boolean;
   readonly retry: () => void;
   readonly reset: () => void;
 }
@@ -270,12 +276,17 @@ export function useChatSSE(): ChatSSEState {
   );
 
   const send = useCallback(
-    (message: string, history: readonly ChatHistoryTurn[]): boolean => {
+    (
+      message: string,
+      history: readonly ChatHistoryTurn[],
+      journeyState?: JourneyState | null
+    ): boolean => {
       if (activeRequestIdRef.current !== null) return false;
       const request: ChatRequest = {
         message: message.trim(),
         history: history.slice(-6),
         language: "en",
+        journey_state: journeyState,
       };
       requestSequenceRef.current += 1;
       const requestId = requestSequenceRef.current;

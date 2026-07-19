@@ -11,6 +11,7 @@ import {
   type LegacyChatGuidanceOption,
 } from "@/hooks/useChatSSE";
 import { trustedCitationUrl, trustedGuidanceUrl } from "@/hooks/useCitationAccess";
+import { useJourneyState } from "@/hooks/useJourneyState";
 
 export type ChatViewState = "loading" | "success" | "error" | "empty";
 
@@ -54,6 +55,10 @@ interface UseChatViewResult {
     messageId: string
   ) => void;
   readonly retry: () => void;
+  /** Structured journey state for guided-process engine */
+  readonly journeyState: import("@/lib/journey-state").JourneyState;
+  /** Reset journey state (called when starting a new conversation) */
+  readonly resetJourney: () => void;
 }
 
 const EMPTY_ANSWER =
@@ -82,6 +87,7 @@ function sourcesFromResults(
 export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}): UseChatViewResult {
   const { isAuthenticated } = useAuth();
   const stream = useChatSSE();
+  const journey = useJourneyState();
   const [query, setQuery] = useState("");
   const [composerPrompt, setComposerPrompt] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -178,14 +184,18 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
         .filter((message) => message.content && message.content !== ANSWER_UNAVAILABLE)
         .slice(-6)
         .map(({ role, content }) => ({ role, content }));
-      if (!stream.send(submittedQuery, history)) return;
+
+      // Record the question for repetition detection
+      journey.recordQuestion(submittedQuery);
+
+      if (!stream.send(submittedQuery, history, journey.state)) return;
 
       activeAssistantIdRef.current = assistantMessage.id;
       setMessages((previous) => [...previous, userMessage, assistantMessage]);
       setQuery("");
       setComposerPrompt(null);
     },
-    [isAuthenticated, messages, stream]
+    [isAuthenticated, messages, stream, journey]
   );
 
   const handleSubmit = useCallback(
@@ -209,6 +219,11 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
         })
       );
 
+      // Record the action for repetition detection
+      if ("query" in option) {
+        journey.recordAction(option.query);
+      }
+
       if (option.action === "compose") {
         setQuery("");
         setComposerPrompt(option.prompt);
@@ -218,7 +233,7 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
 
       sendMessage(option.query.trim());
     },
-    [sendMessage]
+    [sendMessage, journey]
   );
 
   const prompt = isAuthenticated ? CHAT_AUTH_PROMPT : CHAT_EMPTY_PROMPT;
@@ -251,6 +266,8 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
       handleSubmit,
       selectGuidanceOption,
       retry: stream.retry,
+      journeyState: journey.state,
+      resetJourney: journey.reset,
     }),
     [
       forcedState,
@@ -259,6 +276,8 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
       isAuthenticated,
       isInputEnabled,
       isSubmitDisabled,
+      journey.reset,
+      journey.state,
       prompt,
       query,
       selectGuidanceOption,
