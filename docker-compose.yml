@@ -85,26 +85,6 @@ services:
       - HINDSIGHT_API_WORKER_ID=hindsight-evidence-eu
     restart: unless-stopped
 
-  babeldoc:
-    build:
-      context: ./sidecars/babeldoc
-      dockerfile: Dockerfile
-    profiles:
-      - babeldoc
-    ports:
-      - "8750:8750"
-    environment:
-      - PYTHONUNBUFFERED=1
-      - BABELDOC_OPENAI_BASE_URL=${BABELDOC_OPENAI_BASE_URL:-}
-      - BABELDOC_OPENAI_API_KEY=${BABELDOC_OPENAI_API_KEY:-}
-      - BABELDOC_OPENAI_MODEL=${BABELDOC_OPENAI_MODEL:-}
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8750/health', timeout=5).read()"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 30s
-
   propella:
     image: lmsysorg/sglang:v0.5.13.post1-runtime
     ports:

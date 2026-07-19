@@ -1,4 +1,4 @@
-.PHONY: dev dev-build test-backend test-frontend test-e2e test-babeldoc-sidecar babeldoc-sidecar eval-multilingual eval-multilingual-report eval-seed-and-lint lint format seed clean logs perf-locust perf-k6 perf-all deploy-production pre-deploy-check smoke-test create-release
+.PHONY: dev dev-build test-backend test-frontend test-e2e eval-multilingual eval-multilingual-report eval-seed-and-lint lint format seed clean logs perf-locust perf-k6 perf-all deploy-production pre-deploy-check smoke-test create-release
 
 # ── Local Development ─────────────────────────────────────────────────────────
 dev:
@@ -16,13 +16,6 @@ test-frontend:
 
 test-e2e:
 	cd frontend && npx playwright test
-
-test-babeldoc-sidecar:
-	docker compose --profile babeldoc build babeldoc
-	docker run --rm evidence-eu-babeldoc python -m unittest discover -s tests -v
-
-babeldoc-sidecar:
-	docker compose --profile babeldoc up --build babeldoc
 
 # ── Lint & Format ─────────────────────────────────────────────────────────────
 lint:
