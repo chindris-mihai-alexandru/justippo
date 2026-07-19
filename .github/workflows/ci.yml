@@ -222,13 +222,15 @@ jobs:
             mypy-${{ runner.os }}-
 
       - name: Lint (Ruff)
-        run: uv run ruff check app/ tests/
+        # Only check git-tracked files — self-hosted runners may have
+        # untracked files that would trigger false CI failures.
+        run: uv run ruff check $(git ls-files 'app/**/*.py' 'tests/**/*.py')
 
       - name: Format check (Ruff)
-        run: uv run ruff format --check app/ tests/
+        run: uv run ruff format --check $(git ls-files 'app/**/*.py' 'tests/**/*.py')
 
       - name: Type check (mypy)
-        run: uv run mypy app/ --ignore-missing-imports --explicit-package-bases
+        run: uv run mypy $(git ls-files 'app/**/*.py') --ignore-missing-imports --explicit-package-bases
 
       - name: Security — no direct LLM provider URLs (REM-8)
         run: |
