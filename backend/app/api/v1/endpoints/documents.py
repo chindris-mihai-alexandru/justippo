@@ -113,7 +113,9 @@ async def _analyze_pdf_for_understanding(
     one (e.g. for a fillable-form upload) instead of fetching a second time.
     """
     analysis = (
-        azure_analysis if azure_analysis is not None else await _try_fetch_azure_analysis(file_bytes)
+        azure_analysis
+        if azure_analysis is not None
+        else await _try_fetch_azure_analysis(file_bytes)
     )
     if analysis is not None:
         return analysis
