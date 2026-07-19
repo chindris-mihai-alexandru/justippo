@@ -312,8 +312,7 @@ ADR-017 (accepted) distinguishes the Capstone MVP acceptance envelope (NFR-11) f
 production targets (NFR-01, NFR-02) and tracks post-MVP capacity work under Issue #166.
 
 Issue #75's separate authenticated observability evidence is now complete: Datadog RUM reports
-1.56s p95 frontend loading time, and the production Sentry findings are explicitly triaged in
-`docs/testing/issue-75-closure-evidence.md`.
+1.56s p95 frontend loading time.
 
 ## Deviations from plan
 

@@ -38,7 +38,7 @@ name: CI
 #   backend tests alone take 69-73s and the deploy job takes 110-113s.
 #   Revised controlled target: ≤300s (5 min) from workflow creation to green deploy.
 #   E2E, Chromatic, Lighthouse, BrowserStack, and live E2E remain off this path.
-#   Evidence: docs/testing/issue-75-closure-evidence.md
+#   Evidence: perf NFR-01/NFR-02 verified in docs/testing/performance-report.md
 
 env:
   # DRY: single source of truth for the live frontend URL.
