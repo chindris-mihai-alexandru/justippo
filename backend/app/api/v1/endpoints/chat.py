@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import AsyncGenerator
 from typing import Literal
 
 from fastapi import APIRouter, Request
@@ -11,8 +12,11 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
 from app.api.v1.endpoints.search import _request_id, _sse_generator, _sse_response
+from app.core.sse import sse_frame
 from app.db.d1_client import D1Client
+from app.models.journey_classifier import JourneyClassification
 from app.repositories.glossary_repo import GlossaryRepo
+from app.services.journey_classifier import JourneyClassifierService
 from app.services.rag_service import HindsightRAGService
 
 router = APIRouter()
@@ -137,16 +141,37 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
         session_id=getattr(request.state, "posthog_session_id", None),
     )
 
-    generator = _sse_generator(
-        q=body.message,
-        retrieval_q=retrieval_query,
-        top_k=body.top_k,
-        rag=rag,
-        request=request,
-        lang=body.language,
-        conversation_history=history,
-        guidance=True,
-        emit_model=True,
-        request_id=request_id,
-    )
-    return _sse_response(generator, request_id)
+    # ── Journey classification (first turn only) ────────────────────────────
+    is_first_turn = body.journey_state is None or body.journey_state.journey_type is None
+    classification: JourneyClassification | None = None
+    if is_first_turn:
+        classifier = JourneyClassifierService()
+        classification = classifier.classify(body.message, body.language)
+
+    async def _wrapped_generator() -> AsyncGenerator[str, None]:
+        # Emit journey_state_update before RAG results on first turn
+        if classification is not None and classification.journey_type is not None:
+            payload = {
+                "journey_type": classification.journey_type,
+                "citizenship_group": classification.citizenship_group,
+                "jurisdiction": classification.jurisdiction,
+                "current_step": None,
+                "confidence": classification.confidence,
+            }
+            yield sse_frame("journey_state_update", payload)
+
+        async for frame in _sse_generator(
+            q=body.message,
+            retrieval_q=retrieval_query,
+            top_k=body.top_k,
+            rag=rag,
+            request=request,
+            lang=body.language,
+            conversation_history=history,
+            guidance=True,
+            emit_model=True,
+            request_id=request_id,
+        ):
+            yield frame
+
+    return _sse_response(_wrapped_generator(), request_id)

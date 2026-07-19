@@ -218,6 +218,76 @@ def test_chat_streams_grounded_answer_model_and_citations() -> None:
     assert "[SOURCE 1: Directive 2004/38/EC]" in prompt
 
 
+def test_chat_streams_journey_state_update_on_first_turn() -> None:
+    """Verify journey_state_update SSE event is emitted for first-turn work queries."""
+    fake_rag = MagicMock()
+    fake_rag.query = AsyncMock(return_value=[])
+
+    with (
+        patch("app.api.v1.endpoints.chat.HindsightRAGService", return_value=fake_rag),
+        patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+        patch(
+            "app.api.v1.endpoints.search.flush_search_stage_batch",
+            new_callable=AsyncMock,
+        ),
+        patch("app.api.v1.endpoints.search.settings") as settings,
+    ):
+        settings.SSE_CHUNK_DELAY_MS = 0
+        with TestClient(_app()) as client:
+            response = client.post(
+                "/api/v1/chat/",
+                json={"message": "I want to work in Germany", "language": "en"},
+            )
+
+    assert response.status_code == 200
+    assert "event: journey_state_update" in response.text
+    assert '"journey_type": "work_in_germany"' in response.text
+    assert '"jurisdiction": "DE"' in response.text
+    assert '"confidence": "medium"' in response.text
+    assert response.text.endswith("event: done\ndata: [DONE]\n\n")
+
+
+def test_chat_skips_journey_state_on_second_turn() -> None:
+    """Verify journey_state_update is NOT emitted when journey_state is already set."""
+    fake_rag = MagicMock()
+    fake_rag.query = AsyncMock(return_value=[])
+
+    with (
+        patch("app.api.v1.endpoints.chat.HindsightRAGService", return_value=fake_rag),
+        patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+        patch(
+            "app.api.v1.endpoints.search.flush_search_stage_batch",
+            new_callable=AsyncMock,
+        ),
+        patch("app.api.v1.endpoints.search.settings") as settings,
+    ):
+        settings.SSE_CHUNK_DELAY_MS = 0
+        with TestClient(_app()) as client:
+            response = client.post(
+                "/api/v1/chat/",
+                json={
+                    "message": "What documents do I need?",
+                    "language": "en",
+                    "journey_state": {
+                        "journey_type": "work_in_germany",
+                        "jurisdiction": "DE",
+                        "citizenship_group": "eu_citizen",
+                        "facts": {},
+                        "current_step": None,
+                        "completed_steps": [],
+                        "offered_actions": [],
+                        "asked_questions": [],
+                        "confirmed_facts": [],
+                        "shown_sources": [],
+                        "turn_count": 1,
+                    },
+                },
+            )
+
+    assert response.status_code == 200
+    assert "event: journey_state_update" not in response.text
+
+
 def test_chat_streams_guidance_when_retrieval_is_empty() -> None:
     fake_rag = MagicMock()
     fake_rag.query = AsyncMock(return_value=[])
