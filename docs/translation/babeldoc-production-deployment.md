@@ -125,30 +125,24 @@ If successful, stop the container: `Ctrl+C`
 
 ### 5. Deploy to Production Host
 
-**Option A: Docker Compose (recommended for single-server deployments)**
-
-Copy the `docker-compose.babeldoc.yml` file to your host:
+Production runs on **Modal** (eu-west / Dublin) — see `backend/scripts/modal_babeldoc.py`.
 
 ```bash
-scp docker-compose.babeldoc.yml user@host:/opt/evidence-eu/
-scp .env.babeldoc user@host:/opt/evidence-eu/
+# Create Modal secret (one-time)
+modal secret create babeldoc-config \
+  BABELDOC_OPENAI_BASE_URL=https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1 \
+  BABELDOC_OPENAI_API_KEY={CLOUDFLARE_AI_GATEWAY_TOKEN} \
+  BABELDOC_OPENAI_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast \
+  BABELDOC_AUTH_TOKEN={GENERATE_RANDOM_SECRET_TOKEN}
+
+# Deploy
+modal deploy backend/scripts/modal_babeldoc.py
+
+# Warm up and validate
+AUTH_TOKEN={token} ./scripts/warmup-babeldoc-sidecar.sh <modal-url>
 ```
 
-On the production host:
-
-```bash
-cd /opt/evidence-eu
-docker compose -f docker-compose.babeldoc.yml up -d
-```
-
-Verify it's running:
-
-```bash
-docker ps | grep babeldoc
-docker compose -f docker-compose.babeldoc.yml logs babeldoc
-```
-
-**Option B: Kubernetes (for multi-region or high-availability setups)**
+For local Docker testing (development only):
 
 Use the manifest in `sidecars/babeldoc/k8s-deployment.yaml`:
 
@@ -173,14 +167,10 @@ Expected response (200 OK):
 {"status": "ok", "version": "1.0"}
 ```
 
-If health check fails, check logs:
+If health check fails, check Modal logs:
 
 ```bash
-# Docker Compose
-docker compose -f docker-compose.babeldoc.yml logs babeldoc -f
-
-# Kubernetes
-kubectl logs -n evidence-eu -l app=babeldoc -f
+modal logs --app evidence-eu-babeldoc-run-babeldoc
 ```
 
 Common issues:
@@ -326,10 +316,10 @@ Enable debug logging in the sidecar:
 BABELDOC_LOG_LEVEL=DEBUG
 ```
 
-Logs are sent to stdout; check with:
+Logs are available via Modal:
 
 ```bash
-docker compose -f docker-compose.babeldoc.yml logs babeldoc -f --tail=100
+modal logs --app evidence-eu-babeldoc-run-babeldoc --tail 100
 ```
 
 Key log messages:
@@ -350,7 +340,7 @@ The backend gracefully handles sidecar unavailability:
 
 **To restore:**
 1. Check sidecar logs for errors
-2. Restart the container: `docker compose restart babeldoc`
+2. Redeploy if needed: `modal deploy backend/scripts/modal_babeldoc.py`
 3. Verify health: `curl https://{SIDECAR_HOST}/health`
 4. Re-test with a small PDF
 

@@ -4,7 +4,7 @@
 **Status:** Accepted (superseded for capstone prod by the Modal self-host amendment below)
 **Decider:** Mihai Chindriș (PO/Dev)
 **Extends:** ADR-007 (Hindsight as the single RAG/memory layer), ADR-001 (RAG vector store), ADR-004 (Cloudflare infrastructure)
-**Context source:** Production-wiring blocker (`docs/infrastructure/hindsight-prod-wiring-issue.md`) + hosting research, July 2026.
+**Context source:** Hosting research, July 2026.
 
 ---
 
@@ -239,7 +239,6 @@ Full procedure: `docs/infrastructure/hindsight-production-runbook.md`.
 ## References
 
 - `docs/infrastructure/hindsight-production-runbook.md` — operational steps
-- `docs/infrastructure/hindsight-prod-wiring-issue.md` — the blocker this resolves
 - ADR-007 — Hindsight as single RAG/memory layer; startup-program deferral
 - ADR-012 — BabelDOC sidecar (same Pyodide-can't-host-it constraint class)
 - Hindsight Cloud pricing — https://vectorize.io/pricing

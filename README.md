@@ -483,7 +483,7 @@ evidence-eu/
 │   ├── translation/                  # Translation QA, PDF reference API contract
 │   ├── wireframes/                   # UI wireframe PNGs
 │   ├── stitch-reference/             # Stitch design reference screenshots
-│   ├── reference/                    # Production component guide, dead-lawyer theory, emoji conventions
+│   ├── reference/                    # Production component guide
 │   └── visual-audit/                 # Visual audit results
 ├── assets/                           # Project visuals (architecture, tech stack, banner — OverViz-generated PNGs)
 ├── LICENSES/                         # License texts (AGPL-3.0-or-later, MIT, CC-BY-4.0, LicenseRef-Commercial)
