@@ -144,8 +144,8 @@ class JourneyPlaybookService:
                 completed.add(step)
 
         # Remove any completed steps that are no longer valid (facts changed)
-        for step in list(completed):
-            if step in playbook and not _is_step_complete(step, facts):
+        for step in playbook:
+            if step in completed and not _is_step_complete(step, facts):
                 completed.discard(step)
 
         # Determine current step: first uncompleted step, or None if all done
