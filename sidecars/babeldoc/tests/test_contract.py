@@ -7,7 +7,7 @@ import base64
 import json
 import os
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.runtime import (
     BabelDocConfigError,
@@ -245,9 +245,23 @@ class ReadyEndpointTests(unittest.TestCase):
         self.assertFalse(payload["checks"]["configuration"])
 
     def test_ready_reports_ready_when_configured_and_executable_present(self) -> None:
+        from app.runtime import BabelDocRuntimeConfig
+
+        mock_config = BabelDocRuntimeConfig(
+            openai_base_url="https://api.cloudflare.com/client/v4/accounts/test/ai/v1",
+            openai_api_key="test-key",
+            openai_model="@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+        )
+        mock_response = MagicMock(status_code=200)
+        mock_client = MagicMock()
+        mock_client.__enter__ = MagicMock(return_value=mock_client)
+        mock_client.__exit__ = MagicMock(return_value=False)
+        mock_client.head = MagicMock(return_value=mock_response)
+
         with (
-            patch("app.main.get_runtime_config", return_value=None),
+            patch("app.main.get_runtime_config", return_value=mock_config),
             patch("shutil.which", return_value="/usr/local/bin/babeldoc"),
+            patch("httpx.Client", return_value=mock_client),
         ):
             response = asyncio.run(ready())
 
@@ -256,6 +270,7 @@ class ReadyEndpointTests(unittest.TestCase):
         self.assertTrue(payload["ready"])
         self.assertTrue(payload["checks"]["configuration"])
         self.assertTrue(payload["checks"]["babeldoc_executable"])
+        self.assertTrue(payload["checks"]["llm_endpoint_reachable"])
 
 
 if __name__ == "__main__":
