@@ -3,7 +3,7 @@
 **Audience:** Infrastructure owner, cloud platform team  
 **Purpose:** Deploy and wire the BabelDOC sidecar for production PDF reference translation  
 **Last updated:** 2026-07-17  
-**Status:** Ready for deployment
+**Status:** Deployed (Modal eu-west, 2026-07-19)
 
 ---
 
@@ -394,15 +394,11 @@ docker run \
 
 ---
 
-## Next Steps
+## References
 
-1. ✅ Complete steps 1–9 above
-2. ✅ Validate end-to-end (step 10)
-3. ✅ Monitor sidecar health for 24 hours
-4. ✅ Update on-call runbook with sidecar restart procedure
-5. Document any custom monitoring or alerting in your internal ops wiki
-
-For questions or issues, see:
 - `docs/adr/ADR-012-babeldoc-sidecar-runtime.md` (architecture)
 - `sidecars/babeldoc/README.md` (local testing)
 - `backend/app/integrations/babeldoc_adapter.py` (API contract — source of truth)
+- `backend/scripts/modal_babeldoc.py` (Modal deploy script — production path)
+- `scripts/warmup-babeldoc-sidecar.sh` (post-deploy warm-up)
+- `scripts/validate-babeldoc-sidecar.sh` (pre-deploy validation)
