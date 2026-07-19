@@ -28,6 +28,7 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
   const pathname = usePathname();
   const requestedView = searchParams.get("view");
   const requestedStart = searchParams.get("start");
+  const requestedDocumentId = searchParams.get("documentId");
   const isViewerRoute = pathname === "/viewer";
 
   useEffect(() => {
@@ -38,8 +39,9 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
       setStage("upload");
       return;
     }
-    // Viewer route and compare view preserve session and skip to translate
-    if (isViewerRoute || requestedView === "compare") {
+    // Viewer route, compare view, and an explicit documentId (set by onContinue
+    // below, or a bookmarked/shared link) preserve session and skip to translate.
+    if (isViewerRoute || requestedView === "compare" || requestedDocumentId) {
       const existing = readUploadSession();
       setStage(existing.documentId ? "translate" : "upload");
       return;
@@ -47,18 +49,29 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
     // Fresh visit to /translation: clear and start at upload
     clearUploadSession();
     setStage("upload");
-  }, [requestedStart, requestedView, isViewerRoute]);
+  }, [requestedStart, requestedView, requestedDocumentId, isViewerRoute]);
 
-  const onContinue = useCallback((targetLang: string, file: File | null) => {
-    updateUploadSessionTargetLanguage(targetLang);
-    const session = readUploadSession();
-    setReferenceFile(
-      session.pdfProcessingMode === "pdf_reference_translation" && file?.type === "application/pdf"
-        ? file
-        : null
-    );
-    setStage("translate");
-  }, []);
+  const onContinue = useCallback(
+    (targetLang: string, file: File | null) => {
+      updateUploadSessionTargetLanguage(targetLang);
+      const session = readUploadSession();
+      setReferenceFile(
+        session.pdfProcessingMode === "pdf_reference_translation" &&
+          file?.type === "application/pdf"
+          ? file
+          : null
+      );
+      setStage("translate");
+      // Reflect the active document in the URL so the translation view is
+      // shareable/bookmarkable and a page refresh can be validated against
+      // the session (sessionStorage remains the source of truth for content;
+      // this is a URL-level pointer, not a second storage mechanism).
+      if (session.documentId) {
+        router.replace(`/translation?documentId=${encodeURIComponent(session.documentId)}`);
+      }
+    },
+    [router]
+  );
 
   const onChooseAnother = useCallback(() => {
     setReferenceFile(null);

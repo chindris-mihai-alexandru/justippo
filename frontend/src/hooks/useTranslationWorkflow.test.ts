@@ -152,6 +152,9 @@ describe("useTranslationWorkflow", () => {
     expect(result.current.stage).toBe("translate");
     expect(result.current.referenceFile).toBe(file);
 
+    // onContinue now also calls router.replace to reflect documentId in the
+    // URL — clear it so the assertion below is scoped to onChooseAnother.
+    mockReplace.mockClear();
     act(() => result.current.onChooseAnother());
 
     expect(result.current.stage).toBe("upload");

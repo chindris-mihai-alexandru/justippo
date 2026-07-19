@@ -187,6 +187,13 @@ export function useUploadView({
   const onReset = useCallback(() => {
     uploadState.reset();
     drag.clearFile();
+    // React state (drag.file) is now null, but the native <input> element still
+    // holds its previous value. Without clearing it, re-selecting the exact
+    // same file after an error does not fire onChange (the browser only fires
+    // it on a value change), leaving the user stuck unable to retry.
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
     setConsentError(null);
     setGdprConsent(false);
     lastRecordedDocIdRef.current = null;
@@ -194,6 +201,9 @@ export function useUploadView({
 
   const onClearFile = useCallback(() => {
     drag.clearFile();
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
     setConsentError(null);
   }, [drag]);
 
