@@ -23,21 +23,21 @@
 [![Next.js](https://img.shields.io/badge/Next.js-14-black?logo=nextdotjs&logoColor=white)](https://nextjs.org)
 [![Bun](https://img.shields.io/badge/Bun-1.3.14-000000?logo=bun&logoColor=white)](https://bun.sh)
 [![Turborepo](https://img.shields.io/badge/Turborepo-2.10-EF4444?logo=turborepo&logoColor=white)](https://turbo.build)
-[![Storybook](https://img.shields.io/badge/Storybook-8.6-FF4785?logo=storybook&logoColor=white)](https://storybook.js.org)
+[![Storybook](https://img.shields.io/badge/Storybook-8.6-FF4785?logo=storybook&logoColor=white)](https://www.chromatic.com/builds?appId=6a2c85ba9b73c9f8f94a64e0)
 
 **Testing**
 
 [![Playwright](https://img.shields.io/badge/Playwright-E2E-45ba4b?logo=playwright&logoColor=white)](https://playwright.dev)
-[![BrowserStack](https://img.shields.io/badge/BrowserStack-cross--browser%20E2E-F86014?logo=browserstack&logoColor=white)](https://www.browserstack.com)
+[![BrowserStack](https://img.shields.io/badge/BrowserStack-cross--browser%20E2E-F86014?logo=browserstack&logoColor=white)](https://www.browserstack.com/projects/3939524)
 [![Locust](https://img.shields.io/badge/Locust-performance%20testing-00E676?logo=python&logoColor=white)](https://locust.io)
 [![k6](https://img.shields.io/badge/k6-load%20testing-7A64FF?logo=k6&logoColor=white)](https://k6.io)
 
 **AI & Infrastructure**
 
-[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-edge-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com)
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-edge-F38020?logo=cloudflare&logoColor=white)](https://dash.cloudflare.com/9f26393d5ba4186296b36e2af8714b1c/workers-and-pages)
 [![BAML](https://img.shields.io/badge/BAML-type--safe%20LLM-6E3FF3)](https://boundaryml.com)
 [![Modal](https://img.shields.io/badge/Modal-self--hosted%20Hindsight-1705FF?logo=modal&logoColor=white)](https://modal.com)
-[![Azure Doc Intelligence](https://img.shields.io/badge/Azure%20Doc%20Intelligence-PDF%20layout%20analysis-0078D4?logo=microsoftazure&logoColor=white)](https://azure.microsoft.com/en-us/products/ai-services/document-intelligence)
+[![Azure Doc Intelligence](https://img.shields.io/badge/Azure%20Doc%20Intelligence-PDF%20layout%20analysis-0078D4?logo=microsoftazure&logoColor=white)](https://portal.azure.com/#@ellakarenmarianohotmail.onmicrosoft.com/resource/subscriptions/3c51aa75-e0e0-42cb-a388-f8b4b1cc21b3/resourceGroups/rg-evidenceeu-capstone/providers/Microsoft.CognitiveServices/accounts/evidenceeu-docintel-km-2026/overview)
 
 **Observability**
 
@@ -50,7 +50,7 @@
 
 **Localization**
 
-[![Tolgee](https://img.shields.io/badge/Tolgee-i18n%20EN%2FDE%2FFR-7B68EE)](https://tolgee.io)
+[![Tolgee](https://img.shields.io/badge/Tolgee-i18n%20EN%2FDE%2FFR-7B68EE)](https://app.tolgee.io/projects/33096)
 
 **Project**
 
@@ -550,7 +550,7 @@ See the [Team](#team) section for the core contributors and their roles.
 
 ### AI coding tools
 
-Built alongside: [@adal-cli](https://github.com/adal-cli) · [@cursoragent](https://github.com/cursoragent) · [@OpenCode](https://github.com/opencode-agent) · [@claude](https://github.com/claude) · [@Copilot](https://github.com/apps/copilot-swe-agent) · [@google-labs-jules](https://github.com/apps/google-labs-jules) · [@google-antigravity](https://github.com/google-antigravity) · [@openai-codex](https://github.com/openai/codex)
+Built alongside: [@adal-cli](https://github.com/adal-cli) · [@cursoragent](https://github.com/cursoragent) · [@OpenCode](https://github.com/opencode-agent) · [@claude](https://github.com/claude) · [@Copilot](https://github.com/apps/copilot-swe-agent) · [@google-labs-jules](https://github.com/apps/google-labs-jules) · [@google-antigravity](https://github.com/google-antigravity) · [@openai-codex](https://github.com/openai/codex) · [@posthog-eu](https://github.com/apps/posthog-eu)
 
 ---
 
