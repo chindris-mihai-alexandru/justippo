@@ -105,6 +105,16 @@ def _is_enabled() -> bool:
     return os.environ.get("BABELDOC_ENABLED", "false").lower() in ("true", "1", "yes")
 
 
+def _get_auth_headers() -> dict[str, str]:
+    """Build the Authorization header when BABELDOC_AUTH_TOKEN is configured.
+
+    No-op-safe: returns an empty dict when the token is unset, matching the
+    sidecar's own no-op contract — local dev without a token continues to work.
+    """
+    token = os.environ.get("BABELDOC_AUTH_TOKEN", "").strip()
+    return {"Authorization": f"Bearer {token}"} if token else {}
+
+
 def is_babeldoc_ready() -> bool:
     """Return whether production routing may offer layout-preserved translation.
 
@@ -164,7 +174,7 @@ async def translate(request: BabelDocRequest) -> BabelDocResponse:
         try:
             async with httpx.AsyncClient(timeout=request.timeout_seconds) as client:
                 start = time.perf_counter()
-                resp = await client.post(endpoint, json=payload)
+                resp = await client.post(endpoint, json=payload, headers=_get_auth_headers())
                 elapsed_ms = (time.perf_counter() - start) * 1000
 
             if resp.status_code == 200:
