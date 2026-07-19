@@ -175,10 +175,17 @@ class Default(WorkerEntrypoint):
                 "sex": "T",
                 "age": "TOTAL",
                 "unit": "NR",
-                "geo": "DE,FR,IT,ES,NL,AT,BE,PL,SE,EL,EU27_2020",
+                "geo": ["DE", "FR", "IT", "ES", "NL", "AT", "BE", "PL", "SE", "EL", "EU27_2020"],
                 "time": "2023",
             }
-            params = "&".join(f"{k}={v}" for k, v in filters.items())
+            parts = []
+            for k, v in filters.items():
+                if isinstance(v, list):
+                    for item in v:
+                        parts.append(f"{k}={item}")
+                else:
+                    parts.append(f"{k}={v}")
+            params = "&".join(parts)
             url = f"{settings.EUROSTAT_API_URL}?{params}"
 
             async with httpx.AsyncClient(timeout=15.0) as client:

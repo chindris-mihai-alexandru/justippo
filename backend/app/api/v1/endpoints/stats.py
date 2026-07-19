@@ -22,16 +22,23 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-_DEFAULT_FILTERS = {
-    "format": "JSON",
-    "freq": "A",
-    "citizen": "FOR_STLS",
-    "sex": "T",
-    "age": "TOTAL",
-    "unit": "NR",
-    "geo": "DE,FR,IT,ES,NL,AT,BE,PL,SE,EL,EU27_2020",
-    "time": "2023",
-}
+_GEO_FILTERS = ["DE", "FR", "IT", "ES", "NL", "AT", "BE", "PL", "SE", "EL", "EU27_2020"]
+
+
+def _build_query_params() -> str:
+    """Build URL query params — Eurostat uses repeated geo params, not comma-separated."""
+    parts = [
+        "format=JSON",
+        "freq=A",
+        "citizen=FOR_STLS",
+        "sex=T",
+        "age=TOTAL",
+        "unit=NR",
+        "time=2023",
+    ]
+    for geo in _GEO_FILTERS:
+        parts.append(f"geo={geo}")
+    return "&".join(parts)
 
 
 @router.get("/migration")
@@ -39,7 +46,7 @@ async def get_migration_stats(request: Request) -> JSONResponse:
     """Return migration statistics, cached in D1 with 24h TTL.
 
     Flow:
-    1. Check D1 for a fresh snapshot (within TTL) → return immediately
+    1. Check D1 for a fresh snapshot (within TTL) -> return immediately
     2. If stale or missing, fetch from Eurostat API
     3. If Eurostat fetch fails, return last-known-good snapshot (graceful degradation)
     4. If no snapshot at all, return 503
@@ -54,8 +61,7 @@ async def get_migration_stats(request: Request) -> JSONResponse:
 
     # 2. Fetch from Eurostat
     try:
-        params = "&".join(f"{k}={v}" for k, v in _DEFAULT_FILTERS.items())
-        url = f"{settings.EUROSTAT_API_URL}?{params}"
+        url = f"{settings.EUROSTAT_API_URL}?{_build_query_params()}"
 
         async with httpx.AsyncClient(timeout=15.0) as client:
             resp = await client.get(url)
@@ -66,7 +72,7 @@ async def get_migration_stats(request: Request) -> JSONResponse:
 
         data = resp.json()
 
-        # 3. Cache the fresh response in D1 (fire-and-forget)
+        # 3. Cache the fresh response in D1
         await repo.save_snapshot(data)
 
         return JSONResponse(status_code=200, content=data)

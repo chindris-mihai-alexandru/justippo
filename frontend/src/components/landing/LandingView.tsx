@@ -8,6 +8,7 @@ import { ProblemSection } from "./ProblemSection";
 import { ScrollNarrative } from "./ScrollNarrative";
 import { SolutionSection } from "./SolutionSection";
 import { TrustSection } from "./TrustSection";
+import { MigrationStatsCard } from "@/components/dashboard/MigrationStatsCard";
 import styles from "./LandingView.module.css";
 
 interface LandingViewProps {
