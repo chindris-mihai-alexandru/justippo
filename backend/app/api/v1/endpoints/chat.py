@@ -181,9 +181,8 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
     journey_completed = (
         list(body.journey_state.completed_steps) if body.journey_state is not None else []
     )
-    progress = playbook_service.compute_progress(journey_type, journey_facts, journey_completed)
 
-    # Resolve citizenship_group and jurisdiction for subsequent turns
+    # Resolve citizenship_group before playbook (citizenship affects which steps are shown)
     initial_citizenship: str = "unknown"
     initial_jurisdiction: str | None = None
     initial_confidence: str = "low"
@@ -195,6 +194,10 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
         initial_citizenship = body.journey_state.citizenship_group or "unknown"
         initial_jurisdiction = body.journey_state.jurisdiction
         initial_confidence = "medium" if body.journey_state.citizenship_group else "low"
+
+    progress = playbook_service.compute_progress(
+        journey_type, journey_facts, journey_completed, initial_citizenship
+    )
 
     # ── Structured journey events (every turn with a journey type) ────────
     # Human-readable metadata for each playbook step

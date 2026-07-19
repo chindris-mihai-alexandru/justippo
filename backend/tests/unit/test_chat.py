@@ -379,7 +379,7 @@ def test_chat_emits_next_step_on_first_turn() -> None:
     assert '"step": "check_permit_type"' in response.text
     assert '"label": "Work permit type"' in response.text
     assert '"completed": 0' in response.text
-    assert '"total": 4' in response.text
+    assert '"total": 2' in response.text
 
 
 def test_chat_emits_clarification_question_with_options() -> None:
@@ -474,8 +474,6 @@ def test_chat_emits_action_plan_with_all_steps() -> None:
     assert '"status": "current"' in response.text
     assert '"label": "Work permit type"' in response.text
     assert '"label": "Citizenship status"' in response.text
-    assert '"label": "Professional qualifications"' in response.text
-    assert '"label": "Language requirements"' in response.text
 
 
 def test_chat_structured_events_not_emitted_without_journey_type() -> None:

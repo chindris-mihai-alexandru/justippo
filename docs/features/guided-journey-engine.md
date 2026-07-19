@@ -13,7 +13,7 @@ Users often come to EvidenceEU not just to ask a question but to accomplish a ta
 | 1 | Structured ephemeral state + repetition detection | JourneyState type, useJourneyState hook, helpers for detecting repeated questions/actions/sources/facts (PR #250) | Done |
 | 2 | Journey classifier service | Backend deterministic classifier that detects journey type, citizenship, and jurisdiction from first message (PR #252) | Done |
 | 3 | Multi-turn step progression | Backend state machine that advances through journey steps; frontend presents different guidance based on current step | Done |
-| 4 | Citizen-specific playbooks | Different workflows for EU citizens vs non-EU, per journey type | Pending |
+| 4 | Citizen-specific playbooks | Different workflows for EU citizens vs non-EU, per journey type | Done |
 
 ## Module Layout
 
@@ -146,15 +146,33 @@ The `JourneyPlaybookService` (`backend/app/services/journey_playbook.py`) advanc
 
 Chat integration test (`test_chat_emits_journey_state_on_subsequent_turns`) verifies SSE payload includes `current_step` and `completed_steps` on non-first-turn requests.
 
-## Citizen-specific Playbooks (Step 4, planned)
+## Citizen-specific Playbooks (Step 5)
 
-Once citizenship and journey type are known, the backend can present a different set of steps and guidance:
+Playbooks are now keyed by `(journey_type, citizenship_group)`. EU citizens get shorter playbooks (freedom of movement), non-EU citizens get the full process.
 
-- EU citizens: simpler process, show EU freedom of movement rights
-- Non-EU: more steps, show visa/residence permit paths
-- Unknown: ask clarifying question first
+### EU citizen playbooks (shorter)
 
-This enables the right-hand sidebar to dynamically offer relevant next actions depending on the user's journey context.
+| Journey type | Steps |
+|---|---|
+| work_in_germany | check_permit_type, check_citizenship |
+| relocate_to_germany | check_purpose, check_citizenship |
+| study_in_germany | check_citizenship, check_admission, check_health_insurance |
+
+### Non-EU playbooks (full process)
+
+| Journey type | Steps |
+|---|---|
+| work_in_germany | check_permit_type, check_citizenship, check_qualifications, check_language |
+| relocate_to_germany | check_purpose, check_citizenship, check_financial, check_documents |
+| study_in_germany | check_citizenship, check_admission, check_financial, check_health_insurance |
+
+### Unknown citizenship
+
+Falls back to the EU-length playbook (2-3 steps) — asks for citizenship first, then proceeds.
+
+### Tests
+
+26 unit tests in `backend/tests/unit/test_journey_playbook.py` covering all three citizenship groups per journey type.
 
 ## Testing
 
