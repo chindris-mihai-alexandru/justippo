@@ -73,6 +73,7 @@ export function LandingView({ forcedState }: Readonly<LandingViewProps>) {
         <TrustSection items={trustItems} />
         <CtaSection headline={cta.headline} buttonLabel={cta.buttonLabel} href={cta.href} />
       </ScrollNarrative>
+      <MigrationStatsCard className={styles.migrationCard} />
     </>
   );
 }
