@@ -12,7 +12,7 @@ Requires Modal secrets:
 
 Architecture (mirrors Hindsight ADR-016 pattern):
     Cloudflare Worker -> babeldoc_adapter.py (httpx) -> Modal web_server -> BabelDOC CLI
-    EU data residency: regions=["eu"] (Dublin, Ireland)
+    EU data residency: region="eu" (Dublin, Ireland)
     DRY: same modal.App + @modal.web_server pattern as modal_hindsight.py
 """
 
@@ -52,7 +52,7 @@ model_volume = modal.Volume.from_name("babeldoc-model-cache", create_if_missing=
     cpu=2,
     memory=6144,
     timeout=3600,
-    regions=["eu"],
+    region="eu",
     min_containers=1,
     max_containers=1,
     scaledown_window=600,
