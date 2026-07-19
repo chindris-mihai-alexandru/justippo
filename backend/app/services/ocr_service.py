@@ -33,6 +33,12 @@ from typing import TYPE_CHECKING, TypedDict
 import httpx
 
 from app.core.config import settings
+from app.integrations.azure_document_intelligence import (
+    AzureDocumentAnalysis,
+    AzureDocumentIntelligenceError,
+    analyze_pdf,
+    get_analysis_limits,
+)
 from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_gateway_url
 from app.integrations.laminar import observe
 from app.integrations.langfuse import observe_generation
@@ -277,6 +283,17 @@ def _render_pdf_bytes_to_pil_images(
     # EPHEMERAL: PdfDocument(bytes) loads the PDF entirely in RAM;
     # no intermediate file is written by pypdfium2 for this call path.
     pdf = pdfium.PdfDocument(pdf_bytes)
+    try:
+        # Initialize the form environment BEFORE rendering so that filled-in
+        # AcroForm/XFA field values are drawn into the bitmap. Without this,
+        # PDFium renders only the blank template — Tesseract then OCRs an
+        # empty form, silently dropping every value the user filled in.
+        # No-op for PDFs without forms (see pypdfium2 init_forms() docs);
+        # wrapped defensively so a forms-layer quirk degrades to prior
+        # (template-only) rendering rather than aborting extraction.
+        pdf.init_forms()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("PDF form initialization failed — rendering without form layer (%s)", exc)
     images: list[Image.Image] = []
     scale = dpi / 72
     try:
@@ -360,12 +377,30 @@ class OCRService:
     # ADD: trace engine used (Mistral/Tesseract), page count, confidence score
     @observe(name="document.ocr", span_type="TOOL")
     # END ADD
-    async def process(self, file_bytes: bytes, mime_type: str) -> list[OCRPage]:
+    async def process(
+        self,
+        file_bytes: bytes,
+        mime_type: str,
+        *,
+        is_fillable_form: bool = False,
+        azure_analysis: AzureDocumentAnalysis | None = None,
+    ) -> list[OCRPage]:
         """Extract text from document bytes, returning per-page structured results.
 
         Args:
             file_bytes: Raw document bytes (PDF, DOCX, PNG, JPEG, WEBP).
             mime_type:  MIME type string, e.g. "application/pdf", "image/png".
+            is_fillable_form: When True (PDF has an AcroForm/XFA layer, detected
+                at intake), prefer Azure Document Intelligence — its
+                ``keyValuePairs`` feature reliably reads filled-in field values,
+                whereas Mistral/Tesseract rasterization can miss them (see
+                ``_render_pdf_bytes_to_pil_images``). Falls through to
+                Mistral/Tesseract if Azure is disabled, over the tier's byte
+                limit, or the call fails.
+            azure_analysis: Pre-fetched Azure result to reuse instead of making
+                a second API call (the caller may already need Azure output for
+                document-understanding). Only consulted when
+                ``is_fillable_form=True``.
 
         Returns:
             List of OCRPage dicts ordered by page index (1-based).
@@ -376,6 +411,15 @@ class OCRService:
         # EPHEMERAL: file_bytes is a plain bytes object; it lives only in heap memory.
         # Do NOT pass it to any function that writes to disk (e.g., open(..., "wb")).
         pages: list[OCRPage] = []
+
+        if is_fillable_form and mime_type == "application/pdf":
+            form_pages = await self._process_fillable_form(file_bytes, azure_analysis)
+            if form_pages is not None:
+                try:
+                    await _run_doclayout_analysis(form_pages, page_images=None)
+                except Exception as _layout_exc:  # noqa: BLE001
+                    logger.warning("Layout analysis raised unexpectedly: %s", _layout_exc)
+                return form_pages
 
         if settings.MISTRAL_OCR_ENABLED:
             try:
@@ -412,6 +456,55 @@ class OCRService:
         except Exception as _layout_exc:  # noqa: BLE001
             logger.warning("Layout analysis raised unexpectedly: %s", _layout_exc)
         return pages
+
+    # ------------------------------------------------------------------
+    # Fillable-form path (Azure Document Intelligence)
+    # ------------------------------------------------------------------
+
+    async def _process_fillable_form(
+        self,
+        file_bytes: bytes,
+        azure_analysis: AzureDocumentAnalysis | None,
+    ) -> list[OCRPage] | None:
+        """Extract text from a fillable PDF via Azure Document Intelligence.
+
+        Returns None (never raises) when Azure is disabled, the document
+        exceeds the configured tier's byte limit, or the call fails — the
+        caller falls through to the Mistral/Tesseract path in that case.
+
+        Azure's ``prebuilt-layout`` model (with ``keyValuePairs`` requested —
+        see ``analyze_pdf``) reads filled-in AcroForm/XFA field values directly
+        from the PDF's form dictionary, which is what Mistral/Tesseract
+        rasterization can miss for interactive forms.
+        """
+        try:
+            analysis = azure_analysis
+            if analysis is None:
+                limits = get_analysis_limits()
+                if len(file_bytes) > limits.max_bytes:
+                    logger.info(
+                        "Fillable form exceeds Azure %s tier limit (%d bytes) — "
+                        "falling back to Mistral/Tesseract.",
+                        limits.tier,
+                        limits.max_bytes,
+                    )
+                    return None
+                analysis = await analyze_pdf(file_bytes)
+        except AzureDocumentIntelligenceError as exc:
+            logger.warning(
+                "Azure form analysis unavailable (%s) — falling back to Mistral/Tesseract.",
+                exc,
+            )
+            return None
+
+        if not analysis.content.strip():
+            return None
+
+        # Azure's layout model returns one markdown document per analysis, not
+        # per-page text. Attribute the full content to page 1 rather than
+        # guessing a page split — downstream consumers treat OCRPage.text as
+        # the source of truth regardless of how many physical pages exist.
+        return [OCRPage(page=1, text=analysis.content, confidence=None)]
 
     # ------------------------------------------------------------------
     # Mistral OCR path

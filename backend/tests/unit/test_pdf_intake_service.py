@@ -18,6 +18,7 @@ def test_routes_native_pdf_to_reference_translation() -> None:
     assert result.layout_preserved is True
     assert result.original_unchanged is True
     assert result.form_filling_supported is False
+    assert result.is_fillable_form is False
 
 
 def test_explicit_document_understanding_profile_does_not_claim_layout() -> None:

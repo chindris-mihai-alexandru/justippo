@@ -181,6 +181,7 @@ class TestUploadResponseShape:
             "layout_preserved": False,
             "original_unchanged": True,
             "form_filling_supported": False,
+            "is_fillable_form": False,
         }
         assert data["document_explanation"]["legal_context_status"] == "unavailable"
         assert data["target_language"] == "de"
@@ -241,6 +242,7 @@ class TestUploadResponseShape:
             "layout_preserved": True,
             "original_unchanged": True,
             "form_filling_supported": False,
+            "is_fillable_form": False,
         }
         assert response.json()["document_explanation"] is None
 

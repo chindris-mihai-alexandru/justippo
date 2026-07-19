@@ -16,6 +16,7 @@ class PDFProcessingProfile(BaseModel):
     layout_preserved: bool = True
     original_unchanged: Literal[True] = True
     form_filling_supported: Literal[False] = False
+    is_fillable_form: bool = False
 
     @classmethod
     def document_understanding(cls) -> "PDFProcessingProfile":

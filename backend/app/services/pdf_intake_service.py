@@ -7,14 +7,25 @@ page count, encryption, and renderability.
 
 from __future__ import annotations
 
+import logging
 from typing import Literal
 
+import pypdfium2 as pdfium
+from pypdfium2 import PdfiumError
+
 from app.models.pdf_intake import PDFProcessingProfile
+
+logger = logging.getLogger(__name__)
 
 PDF_CONTENT_TYPE = "application/pdf"
 PDF_HEADER_SCAN_BYTES = 1024
 PDF_MAX_BYTES = 10 * 1024 * 1024
 PDFIntakeErrorCode = Literal["FILE_TOO_LARGE", "INVALID_PDF"]
+
+# PDFium FORMTYPE_NONE == 0 — any other value means the PDF carries an
+# interactive form (AcroForm, XFA, or XFAF). See pypdfium2 internal.consts
+# .FormTypeToStr = {0: 'None', 1: 'AcroForm', 2: 'XFA', 3: 'XFAF'}.
+_FORMTYPE_NONE = 0
 
 
 class PDFIntakeError(ValueError):
@@ -57,4 +68,23 @@ def route_pdf_upload(
             status_code=422,
         )
 
-    return PDFProcessingProfile()
+    return PDFProcessingProfile(is_fillable_form=_detect_fillable_form(file_bytes))
+
+
+def _detect_fillable_form(file_bytes: bytes) -> bool:
+    """Detect an interactive form (AcroForm/XFA) without extracting content.
+
+    Read-only, in-memory check via pypdfium2 (already a dependency — ADR-006).
+    Never raises: a detection failure degrades to "not a form" so the existing
+    reference/understanding routing is unaffected by this signal.
+    """
+    try:
+        pdf = pdfium.PdfDocument(file_bytes)
+    except (PdfiumError, Exception):  # noqa: BLE001 — detection must never block upload
+        return False
+    try:
+        return pdf.get_formtype() != _FORMTYPE_NONE
+    except Exception:  # noqa: BLE001
+        return False
+    finally:
+        pdf.close()

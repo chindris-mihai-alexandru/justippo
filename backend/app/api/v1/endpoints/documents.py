@@ -84,20 +84,39 @@ class DocumentMetadata(BaseModel):
     classification: DocumentClassification | None = None
 
 
+async def _try_fetch_azure_analysis(file_bytes: bytes) -> AzureDocumentAnalysis | None:
+    """Best-effort Azure analysis fetch; returns None on any provider failure.
+
+    Shared by the OCR fillable-form path and the document-understanding path so
+    a single upload never issues two Azure calls for the same PDF bytes — the
+    F0 tier has no call budget to spare for a duplicate request.
+    """
+    try:
+        limits = get_analysis_limits()
+        if len(file_bytes) > limits.max_bytes:
+            return None
+        return await analyze_pdf(file_bytes)
+    except AzureDocumentIntelligenceError:
+        logger.warning("Azure Document Intelligence analysis unavailable", exc_info=False)
+        return None
+
+
 async def _analyze_pdf_for_understanding(
     file_bytes: bytes,
     pages: list[OCRPage],
+    *,
+    azure_analysis: AzureDocumentAnalysis | None = None,
 ) -> AzureDocumentAnalysis:
-    """Prefer Azure structure analysis and safely retain OCR as a fallback."""
-    try:
-        limits = get_analysis_limits()
-        if len(file_bytes) <= limits.max_bytes:
-            return await analyze_pdf(file_bytes)
-    except AzureDocumentIntelligenceError:
-        logger.warning(
-            "Azure PDF understanding unavailable; using extracted OCR structure",
-            exc_info=False,
-        )
+    """Prefer Azure structure analysis and safely retain OCR as a fallback.
+
+    Reuses a pre-fetched ``azure_analysis`` when the caller already obtained
+    one (e.g. for a fillable-form upload) instead of fetching a second time.
+    """
+    analysis = (
+        azure_analysis if azure_analysis is not None else await _try_fetch_azure_analysis(file_bytes)
+    )
+    if analysis is not None:
+        return analysis
     fallback_pages: list[dict[str, object]] = [
         {
             "page": page["page"],
@@ -153,10 +172,23 @@ async def upload_document(
     understanding_analysis: AzureDocumentAnalysis | None = None
     try:
         pdf_processing = route_pdf_upload(file_bytes, content_type)
-        pages: list[OCRPage] = await _ocr.process(file_bytes, content_type)
+        is_fillable_form = bool(pdf_processing is not None and pdf_processing.is_fillable_form)
+        # Fetch once and share it: a fillable form needs Azure for both OCR text
+        # (filled-in field values) and, below, document-understanding structure.
+        shared_azure_analysis = (
+            await _try_fetch_azure_analysis(file_bytes) if is_fillable_form else None
+        )
+        pages: list[OCRPage] = await _ocr.process(
+            file_bytes,
+            content_type,
+            is_fillable_form=is_fillable_form,
+            azure_analysis=shared_azure_analysis,
+        )
         if pdf_processing is not None and not is_babeldoc_ready():
             pdf_processing = PDFProcessingProfile.document_understanding()
-            understanding_analysis = await _analyze_pdf_for_understanding(file_bytes, pages)
+            understanding_analysis = await _analyze_pdf_for_understanding(
+                file_bytes, pages, azure_analysis=shared_azure_analysis
+            )
     except PDFIntakeError as exc:
         from app.integrations.posthog import capture_event  # noqa: PLC0415
 
