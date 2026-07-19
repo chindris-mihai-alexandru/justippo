@@ -111,7 +111,9 @@ class EurostatRepo:
             "VALUES (?, ?, ?, ?)"
         )
         try:
-            return bool(await self._db.execute(sql, [dataset_code, json.dumps(data), now, ttl_seconds]))
+            return bool(
+                await self._db.execute(sql, [dataset_code, json.dumps(data), now, ttl_seconds])
+            )
         except Exception:
             logger.warning("Failed to save Eurostat snapshot to D1", exc_info=False)
             return False

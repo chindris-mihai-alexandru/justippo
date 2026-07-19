@@ -7,7 +7,9 @@ function makeMultiGeoResponse(): EurostatResponse {
     size: [1, 1, 1, 1, 1, 3, 1],
     dimension: {
       freq: { category: { index: { A: 0 }, label: { A: "Annual" } } },
-      citizen: { category: { index: { FOR_STLS: 0 }, label: { FOR_STLS: "Foreign citizens and stateless" } } },
+      citizen: {
+        category: { index: { FOR_STLS: 0 }, label: { FOR_STLS: "Foreign citizens and stateless" } },
+      },
       sex: { category: { index: { T: 0 }, label: { T: "Total" } } },
       age: { category: { index: { TOTAL: 0 }, label: { TOTAL: "Total" } } },
       unit: { category: { index: { NR: 0 }, label: { NR: "Number" } } },
@@ -29,7 +31,9 @@ function makeSingleGeoResponse(): EurostatResponse {
     size: [1, 1, 1, 1, 1, 1, 1],
     dimension: {
       freq: { category: { index: { A: 0 }, label: { A: "Annual" } } },
-      citizen: { category: { index: { FOR_STLS: 0 }, label: { FOR_STLS: "Foreign citizens and stateless" } } },
+      citizen: {
+        category: { index: { FOR_STLS: 0 }, label: { FOR_STLS: "Foreign citizens and stateless" } },
+      },
       sex: { category: { index: { T: 0 }, label: { T: "Total" } } },
       age: { category: { index: { TOTAL: 0 }, label: { TOTAL: "Total" } } },
       unit: { category: { index: { NR: 0 }, label: { NR: "Number" } } },
@@ -51,7 +55,9 @@ function makeResponseWithNulls(): EurostatResponse {
     size: [1, 1, 1, 1, 1, 3, 1],
     dimension: {
       freq: { category: { index: { A: 0 }, label: { A: "Annual" } } },
-      citizen: { category: { index: { FOR_STLS: 0 }, label: { FOR_STLS: "Foreign citizens and stateless" } } },
+      citizen: {
+        category: { index: { FOR_STLS: 0 }, label: { FOR_STLS: "Foreign citizens and stateless" } },
+      },
       sex: { category: { index: { T: 0 }, label: { T: "Total" } } },
       age: { category: { index: { TOTAL: 0 }, label: { TOTAL: "Total" } } },
       unit: { category: { index: { NR: 0 }, label: { NR: "Number" } } },
