@@ -14,7 +14,7 @@ name: CI
 #   + bun install: 45s→6s on miss, ~2s on hit (setup-bun cache)
 #   + Turborepo .turbo/cache shared across runs
 #   + Playwright still uses npx (Bun unsupported)
-# R5 (Jul 2026):  E2E isolation + dedup + wider uv cache key (per docs/adal/ci-optimization-research.md)
+# R5 (Jul 2026):  E2E isolation + dedup + wider uv cache key
 #   + Playwright E2E moved OUT of frontend job into its own non-blocking `e2e` job
 #     — reuses the frontend-pages artifact (no rebuild) → frontend job: ~90s→~65s
 #     — e2e job never gates deploy (continue-on-error, not in deploy `needs:`)
@@ -25,11 +25,8 @@ name: CI
 #   + Deploy job gained Bun + uv caches (jobs are separate runners so installs
 #     cannot be eliminated, only made cache-fast — ~30-40s → ~10-15s on hit)
 #   NOTE: Turborepo remote cache (R2/Vercel) and Depot runners were evaluated
-#   and explicitly NOT adopted — see docs/adal/ci-optimization-research.md §2.2/§2.3
-#   (Mercari production data: 10s cold-start negates short-task savings; Depot
-#   is $20/mo for private repos with no critical-path benefit here).
-#   Dormant activation scaffold and rollback notes:
-#   docs/adal/ci-optimization-implementation.md §2.
+#   and NOT adopted (10s cold-start negates short-task savings; Depot is $20/mo
+#   for private repos with no critical-path benefit here).
 # R6 (Jul 13, 2026): measured controlled production runs, same commit
 #   attempt 1: backend 122s, frontend 100s, deploy 113s → 267s to deployed
 #   attempt 2: backend 131s, frontend 76s,  deploy 110s → 275s to deployed
