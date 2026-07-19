@@ -33,11 +33,17 @@ def test_ci_delivers_azure_key_as_worker_secret() -> None:
 
 
 def test_ci_delivers_babeldoc_sidecar_url_as_worker_secret() -> None:
-    """Deployments inject a configured URL without requiring an absent sidecar."""
+    """Deployments inject a configured URL and auth token as Worker secrets.
+
+    BABELDOC_ENABLED is now 'true' — the sidecar is deployed on Modal (eu-west)
+    and the GitHub secrets BABELDOC_SIDECAR_URL + BABELDOC_AUTH_TOKEN are set.
+    The test verifies the CI workflow wiring is in place to inject them.
+    """
     config = tomllib.loads((_REPO_ROOT / "backend" / "wrangler.toml").read_text())
     workflow = (_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text()
 
-    assert config["vars"]["BABELDOC_ENABLED"] == "false"
+    assert config["vars"]["BABELDOC_ENABLED"] == "true"
     assert 'if [ -n "${BABELDOC_SIDECAR_URL:-}" ]; then' in workflow
     assert "wrangler secret put BABELDOC_SIDECAR_URL --name evidence-eu-api" in workflow
+    assert "wrangler secret put BABELDOC_AUTH_TOKEN --name evidence-eu-api" in workflow
     assert "BabelDOC sidecar URL missing" not in workflow
