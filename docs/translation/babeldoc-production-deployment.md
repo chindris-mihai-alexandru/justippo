@@ -405,4 +405,4 @@ docker run \
 For questions or issues, see:
 - `docs/adr/ADR-012-babeldoc-sidecar-runtime.md` (architecture)
 - `sidecars/babeldoc/README.md` (local testing)
-- `docs/translation/pdf-reference-translation-api-contract.md` (API contract)
+- `backend/app/integrations/babeldoc_adapter.py` (API contract — source of truth)

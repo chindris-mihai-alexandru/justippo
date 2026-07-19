@@ -185,7 +185,7 @@ The response explicitly identifies the artifact as an ephemeral reference copy, 
 browser-held original remains unchanged, and states that form filling is unsupported. The endpoint
 is implemented but returns a typed `503 SERVICE_UNAVAILABLE` until both provider integrations are
 enabled and configured. Full fields and error codes are documented in
-`docs/translation/pdf-reference-translation-api-contract.md`.
+`backend/app/integrations/babeldoc_adapter.py` (source of truth).
 
 ## Search
 
