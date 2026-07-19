@@ -77,26 +77,58 @@ _STEP_CHECKERS: dict[PlaybookStep, Callable[[dict[str, object]], bool]] = {
     "check_health_insurance": _has_health_insurance,
 }
 
-# Journey type → ordered playbook steps
-_PLAYBOOKS: dict[str, Playbook] = {
-    "work_in_germany": [
-        "check_permit_type",
-        "check_citizenship",
-        "check_qualifications",
-        "check_language",
-    ],
-    "relocate_to_germany": [
-        "check_purpose",
-        "check_citizenship",
-        "check_financial",
-        "check_documents",
-    ],
-    "study_in_germany": [
-        "check_citizenship",
-        "check_admission",
-        "check_financial",
-        "check_health_insurance",
-    ],
+# Journey type → citizenship group → ordered playbook steps
+# EU citizens get shorter playbooks (freedom of movement), non-EU get full process.
+_PLAYBOOKS: dict[str, dict[str, Playbook]] = {
+    "work_in_germany": {
+        "eu_citizen": [
+            "check_permit_type",
+            "check_citizenship",
+        ],
+        "non_eu": [
+            "check_permit_type",
+            "check_citizenship",
+            "check_qualifications",
+            "check_language",
+        ],
+        "unknown": [
+            "check_permit_type",
+            "check_citizenship",
+        ],
+    },
+    "relocate_to_germany": {
+        "eu_citizen": [
+            "check_purpose",
+            "check_citizenship",
+        ],
+        "non_eu": [
+            "check_purpose",
+            "check_citizenship",
+            "check_financial",
+            "check_documents",
+        ],
+        "unknown": [
+            "check_purpose",
+            "check_citizenship",
+        ],
+    },
+    "study_in_germany": {
+        "eu_citizen": [
+            "check_citizenship",
+            "check_admission",
+            "check_health_insurance",
+        ],
+        "non_eu": [
+            "check_citizenship",
+            "check_admission",
+            "check_financial",
+            "check_health_insurance",
+        ],
+        "unknown": [
+            "check_citizenship",
+            "check_admission",
+        ],
+    },
 }
 
 
@@ -119,6 +151,7 @@ class JourneyPlaybookService:
         journey_type: str | None,
         facts: dict[str, object] | None,
         completed_steps: list[str] | None,
+        citizenship_group: str | None = None,
     ) -> JourneyProgress:
         """
         Determine the current step and update completed steps.
@@ -127,6 +160,7 @@ class JourneyPlaybookService:
             journey_type: The classified journey type (e.g. 'work_in_germany').
             facts: Key-value facts collected so far from conversation.
             completed_steps: Steps the backend has already marked complete.
+            citizenship_group: Detected citizenship group ('eu_citizen', 'non_eu', 'unknown').
 
         Returns:
             JourneyProgress with current_step and updated completed_steps.
@@ -134,9 +168,12 @@ class JourneyPlaybookService:
         if journey_type is None or journey_type not in _PLAYBOOKS:
             return JourneyProgress(current_step=None, completed_steps=[])
 
+        citizenship = citizenship_group or "unknown"
+        journey_playbooks = _PLAYBOOKS[journey_type]
+        playbook = journey_playbooks.get(citizenship, journey_playbooks["unknown"])
+
         facts = facts or {}
         completed = set(completed_steps or [])
-        playbook = _PLAYBOOKS[journey_type]
 
         # Check each step in order — if not already completed, check if it's done now
         for step in playbook:
@@ -163,8 +200,12 @@ class JourneyPlaybookService:
             ),
         )
 
-    def get_playbook_steps(self, journey_type: str | None) -> Playbook:
-        """Return the ordered steps for a journey type, or empty list."""
+    def get_playbook_steps(
+        self, journey_type: str | None, citizenship_group: str | None = None
+    ) -> Playbook:
+        """Return the ordered steps for a journey type and citizenship group, or empty list."""
         if journey_type is None:
             return []
-        return _PLAYBOOKS.get(journey_type, [])
+        journey_playbooks = _PLAYBOOKS.get(journey_type, {})
+        citizenship = citizenship_group or "unknown"
+        return journey_playbooks.get(citizenship, journey_playbooks.get("unknown", []))

@@ -20,6 +20,8 @@ PlaybookStep = Literal[
 
 PlaybookId = Literal["work_in_germany", "relocate_to_germany", "study_in_germany"]
 
+CitizenshipGroup = Literal["eu_citizen", "non_eu", "unknown"]
+
 
 class JourneyProgress(BaseModel):
     """Computed progress through a journey playbook."""
