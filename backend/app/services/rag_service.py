@@ -618,7 +618,10 @@ _CHAT_GUIDANCE_INSTRUCTION = (
     "from national procedures. When supported by the retrieved context, provide concise next steps "
     "and a list of documents the user may need. If jurisdiction, citizenship, employment status, "
     "or another material fact is missing, ask one concise clarifying question instead of assuming it. "
-    "If the retrieved context is insufficient, say so explicitly. Never claim that a form has been "
+    "Treat this as an ongoing conversation: after answering, invite the user to ask a follow-up "
+    "question, request more detail on a cited source, or narrow the scope to their specific "
+    "situation. If the retrieved context is insufficient, say so explicitly and suggest what "
+    "additional detail would let you help further. Never claim that a form has been "
     "completed, filed, approved, or legally validated."
 )
 

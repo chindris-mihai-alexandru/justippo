@@ -56,8 +56,10 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
       </div>
 
       <div className={styles.disclaimer} role="note">
-        <strong>Note:</strong> AI Chat is currently in beta. Answers are generated strictly based on
-        the provided documents and public corpus. Conversational interactions are limited.
+        <strong>Note:</strong> This assistant provides EU-level legal research citations, not legal
+        advice. Answers are generated strictly from verified official sources and do not account
+        for your national procedures or personal circumstances. Always confirm requirements with a
+        qualified professional or the relevant authority before acting.
       </div>
 
       {chat.viewState === "empty" && (
