@@ -2,12 +2,11 @@
 
 **Purpose:** Detailed instructions for AI agents to convert Stitch design references into production React components.
 
-**Tool:** Zed IDE agent (with the `stitch`/`holystitch` MCP servers) — the agentic coding environment for this repo. Open Zed IDE in the evidence-eu directory; the agent reads `AGENTS.md` automatically. Works with Gemini 3.1 Pro, Claude, GPT, and other models.
+**Tool:** AI coding agent (AdaL, Zed IDE, or equivalent) — the agentic coding environment for this repo. The agent reads `AGENTS.md` automatically.
 
 **Source of Truth:** Stitch project `16375579204261083556` (105 screens)
 **Screenshots:** `docs/stitch-reference/generated/` (105 PNG files)
-**HolyStitch (MCP):** `holystitch` MCP server — deterministic Stitch → React/Next.js compiler (no AI tokens). Point it at Stitch project `16375579204261083556` to get a baseline Next.js app; use its output as the structural reference, then refine into EvidenceEU's component architecture. (See Agent Setup below for wiring.)
-> **Note:** HolyStitch has been renamed to **stitch-to-react** (`@stitch-to-react/mcp-server`). The MCP server binary path and functionality remain the same.
+**Stitch MCP:** `stitch-proxy` MCP server — reads Stitch project/screens for design reference. (See Agent Setup below for wiring.)
 **Production Destination:** `frontend/src/components/` (organized by domain)
 
 ---
@@ -16,43 +15,34 @@
 
 These are configured in Zed's `~/.zed/settings.json` under the evidence-eu project's `context_servers` (see ADR-014) and via Zed's skill system for skills. They must be available before running the workflow below.
 
-### MCP servers (in `~/.zed/settings.json` — per-project config)
+### MCP servers
 | Server | Purpose | Key |
 |--------|---------|-----|
-| `stitch` | Read Stitch project/screens (design source of truth) | `~/.secrets/stitch-api-key` |
-| `holystitch` | Compile Stitch project → Next.js/React baseline | `STITCH_API_KEY` (same key) |
+| `stitch-proxy` | Read Stitch project/screens (design source of truth) | `STITCH_API_KEY` |
+| `hindsight` | Memory bank (retain/recall/reflect) | `Authorization: Bearer {token}` |
 | `github` | Manage Issues/PRs from the agent | `GITHUB_TOKEN` |
-| `chrome-devtools` | Debug the live frontend (console, network, Lighthouse, perf) | none |
 
-Zed MCP config (primary — already set up in `.zed/settings.json`):
-- `stitch` — read Stitch design source of truth
-- `holystitch` (stitch-to-react) — compile Stitch → Next.js/React baseline
+AdaL MCP config (in `~/.adal/settings.json` — per-project `mcpServers` section):
+- `stitch-proxy` — read Stitch design source of truth
+- `hindsight` — memory bank for architecture decisions and context
 - `github` — manage Issues/PRs
-- `chrome-devtools` — debug live frontend
-All four are declared under `context_servers` in `.zed/settings.json` (the previous AdaL-CLI `/mcp add` style is obsolete).
 
-### Skills (Zed — `.agents/skills/`, document-skills covers pdf/docx/pptx)
-EvidenceEU's project conventions live in `.agents/skills/evidenceeu/SKILL.md`. For capstone docs, the `document-skills` suite (pdf/docx/pptx) is available via the agent skill system.
-These are useful for the capstone docs: `pdf` for fixture/PDF inspection, `docx`/`pptx` for the Design & Testing report and demo deck. (Source-available license — do not redistribute.)
-
-> **Out of scope (post-capstone):** AdaL SDK and AdaL Cloud Agents are intentionally NOT used for the capstone. EvidenceEU already has its own FastAPI + RAG + translation backend; an agent-facing user feature would only be relevant after the capstone. See `docs/adr/ADR-014-defer-adal-sdk-cloud-agents.md`.
+### Skills
+EvidenceEU's project conventions live in `frontend/AGENTS.md` and `AGENTS.md` (root). For capstone docs, the `document-skills` suite (pdf/docx/pptx) is available via the agent skill system.
 
 ---
 
-## How to Use This Guide with the Zed IDE Agent
+## How to Use This Guide
 
-1. **Open Zed IDE** in the project root (the agent reads `AGENTS.md` automatically for project conventions)
-2. **Ensure MCP servers are live** — confirm `stitch`/`holystitch`/`github`/`chrome-devtools` are connected in Zed's MCP panel
-3. **Point to this guide** — tell the agent: "Read `docs/production-component-guide.md` and build the Upload flow components"
-4. **Generate the HolyStitch baseline** — ask the agent to call the `holystitch` MCP server on Stitch project `16375579204261083556` (or reference the already-compiled output) to get Stitch's intended component structure, naming, and Tailwind classes
-5. **Attach screenshots** — reference the PNG files in `docs/stitch-reference/generated/` when prompting
-6. **Refine into EvidenceEU architecture** — adapt the HolyStitch baseline into `frontend/src/components/{domain}/` following Atomic Design, `Readonly<T>` props, logic in `src/hooks/`, theme-mapped Tailwind. Cherry-pick patterns; do not copy wholesale.
-7. **Iterate & verify** — `bun run test`, add Storybook stories, use `chrome-devtools` MCP to debug the live UI
+1. **Ensure MCP servers are live** — confirm `stitch-proxy` and `hindsight` are connected
+2. **Point to this guide** — tell the agent: "Read `docs/reference/production-component-guide.md` and build the Upload flow components"
+3. **Reference Stitch screenshots** — point to the PNG files in `docs/stitch-reference/generated/` for visual reference
+4. **Refine into EvidenceEU architecture** — adapt the Stitch reference into `frontend/src/components/{domain}/` following Atomic Design, `Readonly<T>` props, logic in `src/hooks/`, theme-mapped Tailwind. Cherry-pick patterns; do not copy wholesale.
+5. **Iterate & verify** — `bun run test`, add Storybook stories, verify against design tokens
 
-**Example AdaL prompt:**
+**Example prompt:**
 ```
-Read docs/production-component-guide.md. Build the Upload flow (screens 01-15).
-Use the HolyStitch MCP server on Stitch project 16375579204261083556 as the structural baseline.
+Read docs/reference/production-component-guide.md. Build the Upload flow (screens 01-15).
 Use the screenshots in docs/stitch-reference/generated/screen-01-upload-idle.png through screen-15-upload-batch-complete.png as visual reference.
 Refine into our architecture: Atomic Design (atoms → molecules → organisms), Readonly<T> props,
 logic in src/hooks/, theme-mapped Tailwind (no hardcoded hex). Destination: frontend/src/components/upload/.

@@ -46,4 +46,4 @@ These capabilities are explicitly deferred to **post-capstone** and would only b
 - No SDK integration, no Cloud Agent deployment, no extra infra or billing for the capstone.
 - The Chat flow (screens 55–69) remains backed by the in-house Hindsight RAG + translation backend (ADR-007), not an external agent runtime.
 - If a post-capstone agent-facing feature is scoped, revisit this ADR and select SDK vs Cloud Agents based on whether the agent must run inside our Python backend (SDK) or be exposed to end users over HTTP without us operating runtime infra (Cloud Agents).
-- `~/.zed/settings.json` and `docs/production-component-guide.md` document the in-scope MCP/skills; SDK/Cloud are intentionally absent there.
+- `docs/reference/production-component-guide.md` documents the in-scope MCP/skills; SDK/Cloud are intentionally absent there.

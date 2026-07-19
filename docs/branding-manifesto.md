@@ -1,7 +1,7 @@
 # EvidenceEU Branding Manifesto
 
 > **Single source of truth for platform visual identity.**
-> All other UI docs (`production-component-guide.md`,
+> All other UI docs (`docs/reference/production-component-guide.md`,
 > `docs/stitch-reference/stitch-generation-prompts.md`) are implementation guides — this file defines
 > the *what* and *why* of the brand. Update this file when the brand evolves.
 
@@ -140,7 +140,7 @@ directly; the `--stitch-*` layer will be removed in v2.0.
 - **Stitch project:** `16375579204261083556` (105 screens, desktop + mobile)
 - **Do NOT use** Karen's archived project `14853395309297419919`
 - **Screen-to-route mapping:** `docs/stitch-reference/screen-mapping.md`
-- **Implementation guide:** `docs/production-component-guide.md`
+- **Implementation guide:** `docs/reference/production-component-guide.md`
 
 ---
 
@@ -175,7 +175,7 @@ directly; the `--stitch-*` layer will be removed in v2.0.
 
 | Doc | Scope | When to read |
 |-----|-------|-------------|
-| `docs/production-component-guide.md` | Atomic Design mechanics, per-flow prompt templates, 105-screen inventory | Building components |
+| `docs/reference/production-component-guide.md` | Atomic Design mechanics, per-flow prompt templates, 105-screen inventory | Building components |
 | `docs/stitch-reference/stitch-generation-prompts.md` | Stitch design system specs (colors, type scale, spacing) | Generating new Stitch screens |
 | `docs/stitch-reference/screen-mapping.md` | Screen ID → route mapping (105 screens) | Wiring screens to routes |
 | `docs/stitch-reference/wireframe-annotations-guide.md` | Wireframe annotation conventions | Designing new flows |
