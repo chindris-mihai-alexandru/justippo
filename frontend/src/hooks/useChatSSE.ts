@@ -105,7 +105,9 @@ function isAbortError(error: unknown): boolean {
   return error instanceof DOMException && error.name === "AbortError";
 }
 
-export function useChatSSE(): ChatSSEState {
+export function useChatSSE(
+  onJourneyStateUpdate?: (state: import("@/lib/journey-state").JourneyState) => void
+): ChatSSEState {
   const [results, setResults] = useState<SSEResult[]>([]);
   const [answer, setAnswer] = useState("");
   const [model, setModel] = useState<ChatModelInfo | null>(null);
@@ -167,7 +169,9 @@ export function useChatSSE(): ChatSSEState {
 
         const processEvent = (parsed: ParsedEvent): void => {
           if (!isCurrentRequest()) return;
-          if (parsed.event === "result" && typeof parsed.data === "object") {
+          if (parsed.event === "journey_state_update" && typeof parsed.data === "object") {
+            onJourneyStateUpdate?.(parsed.data as import("@/lib/journey-state").JourneyState);
+          } else if (parsed.event === "result" && typeof parsed.data === "object") {
             setResults((previous) => [...previous, parsed.data as SSEResult]);
             setStatus("success");
           } else if (parsed.event === "answer_model" && typeof parsed.data === "object") {
@@ -272,7 +276,7 @@ export function useChatSSE(): ChatSSEState {
 
       void run(0);
     },
-    [abort]
+    [abort, onJourneyStateUpdate]
   );
 
   const send = useCallback(

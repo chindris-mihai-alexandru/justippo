@@ -12,7 +12,7 @@ Users often come to EvidenceEU not just to ask a question but to accomplish a ta
 |------|------|-------------|--------|
 | 1 | Structured ephemeral state + repetition detection | JourneyState type, useJourneyState hook, helpers for detecting repeated questions/actions/sources/facts (PR #250) | Done |
 | 2 | Journey classifier service | Backend deterministic classifier that detects journey type, citizenship, and jurisdiction from first message (PR #252) | Done |
-| 3 | Multi-turn step progression | Backend state machine that advances through journey steps; frontend presents different guidance based on current step | Pending |
+| 3 | Multi-turn step progression | Backend state machine that advances through journey steps; frontend presents different guidance based on current step | Done |
 | 4 | Citizen-specific playbooks | Different workflows for EU citizens vs non-EU, per journey type | Pending |
 
 ## Module Layout
@@ -80,16 +80,23 @@ Deterministic keyword/regex classifier -- no LLM call, no network IO, no additio
 
 ## SSE Events
 
-### journey_state_update (Step 2)
+### journey_state_update (Step 2 + Step 3)
 
-Emitted once on the first chat turn when a journey type is detected:
+Emitted on every chat turn when a journey type is classified. Includes playbook progression:
 
+First turn (classification + initial step):
 ```
 event: journey_state_update
-data: {"journey_type": "work_in_germany", "citizenship_group": "eu_citizen", "jurisdiction": "DE", "current_step": null, "confidence": "high"}
+data: {"journey_type": "work_in_germany", "citizenship_group": "eu_citizen", "jurisdiction": "DE", "current_step": "check_permit_type", "completed_steps": [], "confidence": "high"}
 ```
 
-Emitted before RAG results, only on the first turn (when incoming journey_state is null or its journey_type is null).
+Subsequent turn (after job offer collected):
+```
+event: journey_state_update
+data: {"journey_type": "work_in_germany", "citizenship_group": "eu_citizen", "jurisdiction": "DE", "current_step": "check_citizenship", "completed_steps": ["check_permit_type"], "confidence": "high"}
+```
+
+Emitted before RAG results on every turn where `journey_type` is set.
 
 ## Repetition Prevention (Step 1)
 
@@ -102,13 +109,42 @@ The JourneyState includes fields to prevent repeating the same question, action,
 
 The four helpers (isQuestionRepeated, isActionOffered, isSourceShown, isFactConfirmed) check these lists before emitting new questions or actions.
 
-## Multi-step Progression (Step 3, planned)
+## Multi-step Progression (Step 3)
 
-The current_step and completed_steps fields in JourneyState will be used to drive a state machine:
+The `JourneyPlaybookService` (`backend/app/services/journey_playbook.py`) advances through playbook steps on every chat turn:
 
-1. Each journey type has a playbook (ordered list of steps): e.g., work_in_germany: [check_permit_type, check_citizenship, check_qualifications, check_language]
-2. When a step is completed (either automatically or by user confirmation), the backend advances current_step
-3. Frontend renders different guidance/options based on current step
+1. Each journey type has a playbook (ordered list of steps):
+   - `work_in_germany`: `[check_permit_type, check_citizenship, check_qualifications, check_language]`
+   - `relocate_to_germany`: `[check_purpose, check_citizenship, check_financial, check_documents]`
+   - `study_in_germany`: `[check_citizenship, check_admission, check_financial, check_health_insurance]`
+2. Each step has a completion checker function that inspects `facts` (e.g., `has_job_offer` → `check_permit_type` complete)
+3. `compute_progress()` returns `JourneyProgress(current_step, completed_steps)` — `current_step` is `None` when all steps done
+4. `current_step` retrogresses if a fact is removed (facts change)
+5. Frontend receives step updates via SSE `journey_state_update` on every turn and merges them via `useJourneyState.updateFromResponse()`
+
+### Playbook Steps
+
+| Step | Completion check | Triggers |
+|------|-----------------|----------|
+| `check_permit_type` | `has_job_offer` truthy | Job/Blue Card mention |
+| `check_citizenship` | `citizenship_group` or `citizenship` truthy | EU/non-EU classification |
+| `check_qualifications` | `qualification_recognized` or `profession_regulated` truthy | Regulated profession |
+| `check_language` | `language_level` truthy | B1/C1 language cert |
+| `check_purpose` | `relocation_purpose` or `permit_type` truthy | Family/work/study reunification |
+| `check_financial` | `financial_means` truthy | Blocked account/salary |
+| `check_documents` | `documents_ready` truthy | Passport/contract/forms |
+| `check_admission` | `admission_letter` or `university_accepted` truthy | Uni acceptance |
+| `check_health_insurance` | `health_insurance` truthy | EU card or German insurance |
+
+### Tests
+
+19 unit tests in `backend/tests/unit/test_journey_playbook.py` covering:
+- All three playbooks: initial step, advancement, completion
+- Edge cases: `None` journey type, unknown type, empty facts
+- Fact removal regression (step reverts to incomplete)
+- Frozen model contract
+
+Chat integration test (`test_chat_emits_journey_state_on_subsequent_turns`) verifies SSE payload includes `current_step` and `completed_steps` on non-first-turn requests.
 
 ## Citizen-specific Playbooks (Step 4, planned)
 

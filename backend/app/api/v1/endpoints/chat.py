@@ -17,7 +17,9 @@ from app.db.d1_client import D1Client
 from app.models.journey_classifier import JourneyClassification
 from app.repositories.glossary_repo import GlossaryRepo
 from app.services.journey_classifier import JourneyClassifierService
+from app.services.journey_playbook import JourneyPlaybookService
 from app.services.rag_service import HindsightRAGService
+from app.services.session_topic import SessionTopicTracker
 
 router = APIRouter()
 
@@ -123,7 +125,15 @@ def build_contextual_retrieval_query(message: str, history: list[ChatTurn]) -> s
 async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
     """Stream grounded results, runtime model metadata, answer chunks, and `done`."""
     history = [turn.model_dump() for turn in body.history]
-    retrieval_query = build_contextual_retrieval_query(body.message, body.history)
+
+    # ── Session topic tracking (every turn) ──────────────────────────────
+    is_first_turn_topic = body.journey_state is None or not body.journey_state.facts.get("topic")
+    topic_tracker = SessionTopicTracker()
+    facts = dict(body.journey_state.facts) if body.journey_state is not None else {}
+    facts = topic_tracker.update_topic(body.message, facts, body.language, is_first_turn_topic)
+    topic_query = topic_tracker.get_retrieval_context(body.message, facts)
+
+    retrieval_query = build_contextual_retrieval_query(topic_query, body.history)
     rag = HindsightRAGService(glossary_repo=GlossaryRepo(D1Client.from_scope(request.scope)))
     request_id = _request_id(request)
 
@@ -148,17 +158,54 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
         classifier = JourneyClassifierService()
         classification = classifier.classify(body.message, body.language)
 
+    # ── Journey playbook progression (every turn) ───────────────────────────
+    playbook_service = JourneyPlaybookService()
+    journey_type = (
+        classification.journey_type
+        if is_first_turn and classification is not None
+        else body.journey_state.journey_type
+        if body.journey_state is not None
+        else None
+    )
+    journey_facts = facts  # Use topic-updated facts (includes topic tracking fields)
+    journey_completed = (
+        list(body.journey_state.completed_steps) if body.journey_state is not None else []
+    )
+    progress = playbook_service.compute_progress(journey_type, journey_facts, journey_completed)
+
+    # Resolve citizenship_group and jurisdiction for subsequent turns
+    initial_citizenship: str = "unknown"
+    initial_jurisdiction: str | None = None
+    initial_confidence: str = "low"
+    if is_first_turn and classification is not None:
+        initial_citizenship = classification.citizenship_group
+        initial_jurisdiction = classification.jurisdiction
+        initial_confidence = classification.confidence
+    elif body.journey_state is not None:
+        initial_citizenship = body.journey_state.citizenship_group or "unknown"
+        initial_jurisdiction = body.journey_state.jurisdiction
+        initial_confidence = "medium" if body.journey_state.citizenship_group else "low"
+
     async def _wrapped_generator() -> AsyncGenerator[str, None]:
-        # Emit journey_state_update before RAG results on first turn
-        if classification is not None and classification.journey_type is not None:
-            payload = {
-                "journey_type": classification.journey_type,
-                "citizenship_group": classification.citizenship_group,
-                "jurisdiction": classification.jurisdiction,
-                "current_step": None,
-                "confidence": classification.confidence,
+        # Emit journey_state_update on every turn (includes playbook progress and topic facts)
+        if journey_type is not None:
+            payload: dict[str, object] = {
+                "journey_type": journey_type,
+                "citizenship_group": initial_citizenship,
+                "jurisdiction": initial_jurisdiction,
+                "current_step": progress.current_step,
+                "completed_steps": progress.completed_steps,
+                "facts": journey_facts,
+                "confidence": initial_confidence,
             }
             yield sse_frame("journey_state_update", payload)
+        elif body.journey_state is None or body.journey_state.journey_type is None:
+            # No journey type detected — still emit facts with topic tracking
+            nojourney_payload: dict[str, object] = {
+                "journey_type": None,
+                "facts": journey_facts,
+            }
+            yield sse_frame("journey_state_update", nojourney_payload)
 
         async for frame in _sse_generator(
             q=body.message,

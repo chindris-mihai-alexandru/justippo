@@ -247,8 +247,8 @@ def test_chat_streams_journey_state_update_on_first_turn() -> None:
     assert response.text.endswith("event: done\ndata: [DONE]\n\n")
 
 
-def test_chat_skips_journey_state_on_second_turn() -> None:
-    """Verify journey_state_update is NOT emitted when journey_state is already set."""
+def test_chat_emits_journey_state_on_subsequent_turns() -> None:
+    """Verify journey_state_update IS emitted on subsequent turns with current_step."""
     fake_rag = MagicMock()
     fake_rag.query = AsyncMock(return_value=[])
 
@@ -266,13 +266,13 @@ def test_chat_skips_journey_state_on_second_turn() -> None:
             response = client.post(
                 "/api/v1/chat/",
                 json={
-                    "message": "What documents do I need?",
+                    "message": "I have a job offer",
                     "language": "en",
                     "journey_state": {
                         "journey_type": "work_in_germany",
                         "jurisdiction": "DE",
                         "citizenship_group": "eu_citizen",
-                        "facts": {},
+                        "facts": {"has_job_offer": True},
                         "current_step": None,
                         "completed_steps": [],
                         "offered_actions": [],
@@ -285,7 +285,11 @@ def test_chat_skips_journey_state_on_second_turn() -> None:
             )
 
     assert response.status_code == 200
-    assert "event: journey_state_update" not in response.text
+    assert "event: journey_state_update" in response.text
+    assert '"current_step": "check_citizenship"' in response.text
+    assert '"completed_steps"' in response.text
+    assert '"check_permit_type"' in response.text
+    assert '"journey_type": "work_in_germany"' in response.text
 
 
 def test_chat_streams_guidance_when_retrieval_is_empty() -> None:
@@ -314,3 +318,83 @@ def test_chat_streams_guidance_when_retrieval_is_empty() -> None:
     assert "Spanish Tax Agency" in response.text
     assert "Germany" not in response.text
     assert response.text.endswith("event: done\ndata: [DONE]\n\n")
+
+
+def test_chat_topic_tracking_in_facts() -> None:
+    """Verify topic tracking fields are present in SSE journey_state_update on first turn."""
+    fake_rag = MagicMock()
+    fake_rag.query = AsyncMock(return_value=[])
+
+    with (
+        patch("app.api.v1.endpoints.chat.HindsightRAGService", return_value=fake_rag),
+        patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+        patch(
+            "app.api.v1.endpoints.search.flush_search_stage_batch",
+            new_callable=AsyncMock,
+        ),
+        patch("app.api.v1.endpoints.search.settings") as settings,
+    ):
+        settings.SSE_CHUNK_DELAY_MS = 0
+        with TestClient(_app()) as client:
+            response = client.post(
+                "/api/v1/chat/",
+                json={
+                    "message": "How do I get a work permit in Germany?",
+                    "language": "en",
+                },
+            )
+
+    assert response.status_code == 200
+    assert '"topic"' in response.text
+    assert '"subject"' in response.text
+    assert '"last_user_queries"' in response.text
+
+
+def test_chat_topic_persists_on_subsequent_turn() -> None:
+    """Verify topic tracking persists with existing journey_state."""
+    fake_rag = MagicMock()
+    fake_rag.query = AsyncMock(return_value=[])
+
+    with (
+        patch("app.api.v1.endpoints.chat.HindsightRAGService", return_value=fake_rag),
+        patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+        patch(
+            "app.api.v1.endpoints.search.flush_search_stage_batch",
+            new_callable=AsyncMock,
+        ),
+        patch("app.api.v1.endpoints.search.settings") as settings,
+    ):
+        settings.SSE_CHUNK_DELAY_MS = 0
+        with TestClient(_app()) as client:
+            response = client.post(
+                "/api/v1/chat/",
+                json={
+                    "message": "What about studying in France?",
+                    "language": "en",
+                    "journey_state": {
+                        "journey_type": None,
+                        "jurisdiction": None,
+                        "citizenship_group": None,
+                        "facts": {
+                            "topic": {
+                                "subject": "work permit germany",
+                                "keywords": ["work", "permit", "germany"],
+                                "since_turn": 1,
+                            },
+                            "topics_history": [],
+                            "last_user_queries": ["How do I get a work permit in Germany?"],
+                            "_last_topic_shift": False,
+                        },
+                        "current_step": None,
+                        "completed_steps": [],
+                        "offered_actions": [],
+                        "asked_questions": [],
+                        "confirmed_facts": [],
+                        "shown_sources": [],
+                        "turn_count": 2,
+                    },
+                },
+            )
+
+    assert response.status_code == 200
+    assert '"journey_state_update"' in response.text or '"topic"' in response.text

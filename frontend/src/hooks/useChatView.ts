@@ -86,8 +86,8 @@ function sourcesFromResults(
 
 export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}): UseChatViewResult {
   const { isAuthenticated } = useAuth();
-  const stream = useChatSSE();
   const journey = useJourneyState();
+  const stream = useChatSSE(journey.updateFromResponse);
   const [query, setQuery] = useState("");
   const [composerPrompt, setComposerPrompt] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
