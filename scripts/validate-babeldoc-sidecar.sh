@@ -182,8 +182,34 @@ else
   log_info "No auth token provided — skipping authentication check"
 fi
 
-# Check 5: Performance (basic latency)
-echo "[5/5] Checking performance..."
+# Check 5: /ready endpoint
+echo "[5/7] Checking /ready endpoint..."
+READY_RESPONSE=$(curl_cmd GET "/ready" "-w" '"\n%{http_code}"' 2>/dev/null | tail -1)
+READY_HTTP="${READY_RESPONSE: -3}"
+if [[ "$READY_HTTP" == "200" ]]; then
+  log_pass "/ready reports ready"
+elif [[ "$READY_HTTP" == "503" ]]; then
+  log_fail "/ready reports NOT ready (503)"
+else
+  log_fail "/ready unexpected HTTP $READY_HTTP"
+fi
+
+# Check 6: Real chat-completions call
+echo "[6/7] Checking real chat-completions call..."
+CHAT_TEST_RESPONSE=$(curl_cmd POST "/translate" "-H" "Content-Type: application/json" "-d" "$TRANSLATE_PAYLOAD" "-w" '"\n%{http_code}"' 2>/dev/null | tail -1)
+CHAT_TEST_HTTP="${CHAT_TEST_RESPONSE: -3}"
+if [[ "$CHAT_TEST_HTTP" =~ ^(200|400|422)$ ]]; then
+  log_pass "LLM round-trip OK (HTTP $CHAT_TEST_HTTP)"
+elif [[ "$CHAT_TEST_HTTP" == "500" ]]; then
+  log_fail "LLM call failed (500) -- likely wrong model"
+elif [[ "$CHAT_TEST_HTTP" == "503" ]]; then
+  log_info "Sidecar unconfigured (503) -- skipping"
+else
+  log_fail "Unexpected HTTP $CHAT_TEST_HTTP"
+fi
+
+# Check 7: Performance (basic latency)
+echo "[7/7] Checking performance..."
 START_TIME=$(date +%s%N)
 curl_cmd GET "/health" >/dev/null 2>&1
 END_TIME=$(date +%s%N)

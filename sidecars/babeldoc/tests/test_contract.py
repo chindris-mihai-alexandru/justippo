@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import json
+import os
 import unittest
 from unittest.mock import AsyncMock, patch
 
@@ -16,7 +17,7 @@ from app.runtime import (
     BabelDocTimeoutError,
 )
 
-from app.main import BabelDocRequest, translate, validate_glossary_csv
+from app.main import BabelDocRequest, ready, require_bearer_auth, translate, validate_glossary_csv
 
 
 def encode(value: bytes | str) -> str:
@@ -181,6 +182,80 @@ class GlossaryContractTests(unittest.TestCase):
     def test_partial_glossary_row_is_rejected(self) -> None:
         with self.assertRaisesRegex(ValueError, "row 1"):
             validate_glossary_csv(encode("term_en,term_de,term_fr\nnotarized copy,,\n"))
+
+
+class AuthContractTests(unittest.TestCase):
+    """Verify BABELDOC_AUTH_TOKEN enforcement on POST /translate."""
+
+    def setUp(self) -> None:
+        self._original_token = os.environ.pop("BABELDOC_AUTH_TOKEN", None)
+
+    def tearDown(self) -> None:
+        if self._original_token is None:
+            os.environ.pop("BABELDOC_AUTH_TOKEN", None)
+        else:
+            os.environ["BABELDOC_AUTH_TOKEN"] = self._original_token
+
+    def test_no_token_configured_allows_any_request(self) -> None:
+        self.assertIsNone(require_bearer_auth(None))
+        self.assertIsNone(require_bearer_auth("Bearer anything"))
+
+    def test_missing_header_is_rejected_when_token_configured(self) -> None:
+        os.environ["BABELDOC_AUTH_TOKEN"] = "secret-token"
+        self.assertEqual(require_bearer_auth(None), "UNAUTHORIZED")
+
+    def test_wrong_token_is_rejected(self) -> None:
+        os.environ["BABELDOC_AUTH_TOKEN"] = "secret-token"
+        self.assertEqual(require_bearer_auth("Bearer wrong-token"), "UNAUTHORIZED")
+
+    def test_malformed_header_is_rejected(self) -> None:
+        os.environ["BABELDOC_AUTH_TOKEN"] = "secret-token"
+        self.assertEqual(require_bearer_auth("secret-token"), "UNAUTHORIZED")
+
+    def test_correct_token_is_accepted(self) -> None:
+        os.environ["BABELDOC_AUTH_TOKEN"] = "secret-token"
+        self.assertIsNone(require_bearer_auth("Bearer secret-token"))
+
+    def test_translate_endpoint_rejects_unauthorized_request(self) -> None:
+        os.environ["BABELDOC_AUTH_TOKEN"] = "secret-token"
+        request = BabelDocRequest(
+            source_lang="en",
+            target_lang="de",
+            document_b64=encode(b"%PDF-1.4\n%%EOF\n"),
+        )
+        response = asyncio.run(translate(request, authorization=None))
+        payload = response_payload(response)
+        self.assertEqual(response.status_code, 401)
+        self.assertEqual(payload["error"]["code"], "UNAUTHORIZED")
+
+
+class ReadyEndpointTests(unittest.TestCase):
+    """Verify /ready distinguishes real readiness from process liveness."""
+
+    def test_ready_reports_unready_when_unconfigured(self) -> None:
+        with patch(
+            "app.main.get_runtime_config",
+            side_effect=BabelDocConfigError("BabelDOC runtime is not configured"),
+        ):
+            response = asyncio.run(ready())
+
+        payload = response_payload(response)
+        self.assertEqual(response.status_code, 503)
+        self.assertFalse(payload["ready"])
+        self.assertFalse(payload["checks"]["configuration"])
+
+    def test_ready_reports_ready_when_configured_and_executable_present(self) -> None:
+        with (
+            patch("app.main.get_runtime_config", return_value=None),
+            patch("shutil.which", return_value="/usr/local/bin/babeldoc"),
+        ):
+            response = asyncio.run(ready())
+
+        payload = response_payload(response)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(payload["ready"])
+        self.assertTrue(payload["checks"]["configuration"])
+        self.assertTrue(payload["checks"]["babeldoc_executable"])
 
 
 if __name__ == "__main__":

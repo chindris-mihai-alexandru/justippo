@@ -91,8 +91,13 @@ def get_runtime_config() -> BabelDocRuntimeConfig:
             "BabelDOC runtime is not configured; missing " + ", ".join(missing)
         )
     parsed_base_url = urlparse(base_url)
-    if parsed_base_url.scheme != "https" or parsed_base_url.hostname != "gateway.ai.cloudflare.com":
-        raise BabelDocConfigError("BABELDOC_OPENAI_BASE_URL must point to Cloudflare AI Gateway")
+    _ALLOWED_HOSTNAMES = {"gateway.ai.cloudflare.com", "api.cloudflare.com"}
+    if parsed_base_url.scheme != "https" or parsed_base_url.hostname not in _ALLOWED_HOSTNAMES:
+        raise BabelDocConfigError(
+            "BABELDOC_OPENAI_BASE_URL must point to Cloudflare AI Gateway "
+            "(gateway.ai.cloudflare.com) or the Workers AI REST endpoint "
+            "(api.cloudflare.com)"
+        )
 
     return BabelDocRuntimeConfig(
         openai_base_url=base_url,

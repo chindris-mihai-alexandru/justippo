@@ -24,7 +24,14 @@ services:
       # Replace {API_TOKEN} with your Cloudflare API token (Workers AI scope)
       BABELDOC_OPENAI_BASE_URL: ${BABELDOC_OPENAI_BASE_URL:-https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1}
       BABELDOC_OPENAI_API_KEY: ${BABELDOC_OPENAI_API_KEY:-{REPLACE_WITH_TOKEN}}
-      BABELDOC_OPENAI_MODEL: ${BABELDOC_OPENAI_MODEL:-@cf/meta/m2m100-1.2b}
+      # m2m100-1.2b is NOT a chat model — BabelDOC requires an OpenAI-compatible
+      # chat-completions model. The Cloudflare AI Gateway /compat endpoint is
+      # deprecated (still functional, but Cloudflare recommends the REST
+      # endpoint below) — use the new endpoint for new deployments:
+      #   api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1/chat/completions
+      # with a BARE model slug (no "workers-ai/" prefix, unlike /compat).
+      BABELDOC_OPENAI_BASE_URL: ${BABELDOC_OPENAI_BASE_URL:-https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1}
+      BABELDOC_OPENAI_MODEL: ${BABELDOC_OPENAI_MODEL:-@cf/meta/llama-3.3-70b-instruct-fp8-fast}
       
       # HTTP server config
       BABELDOC_HOST: 0.0.0.0

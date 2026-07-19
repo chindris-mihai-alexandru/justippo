@@ -27,7 +27,7 @@ Cloudflare Worker (Pyodide)
         └─────────────────────────────┘
               │
               ▼ (internal)
-        Cloudflare AI Gateway (m2m100, OpenAI-compatible)
+        Cloudflare AI Gateway (chat-completions model, OpenAI-compatible)
 ```
 
 ---
@@ -60,10 +60,20 @@ Create a `.env.babeldoc` file with server-only configuration:
 
 ```bash
 cat > .env.babeldoc << 'EOF'
-# OpenAI-compatible LLM endpoint (Cloudflare AI Gateway)
+# ⚠️ WRONG MODEL WARNING: m2m100-1.2b is NOT a chat model and will fail —
+# BabelDOC calls /chat/completions. Use a chat-completions-capable model.
+#
+# RECOMMENDED (new, non-deprecated Workers AI REST endpoint — bare slug,
+# no "workers-ai/" prefix). get_runtime_config() in app/runtime.py accepts
+# either this host or the /compat host below.
 BABELDOC_OPENAI_BASE_URL=https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1
 BABELDOC_OPENAI_API_KEY={CLOUDFLARE_AI_GATEWAY_TOKEN}
-BABELDOC_OPENAI_MODEL=@cf/meta/m2m100-1.2b
+BABELDOC_OPENAI_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast
+#
+# ALTERNATIVE (deprecated but still functional — Cloudflare AI Gateway
+# /compat endpoint; requires the "workers-ai/" provider prefix on the slug):
+#   BABELDOC_OPENAI_BASE_URL=https://gateway.ai.cloudflare.com/v1/{ACCOUNT_ID}/{GATEWAY_ID}/compat
+#   BABELDOC_OPENAI_MODEL=workers-ai/@cf/meta/llama-3.3-70b-instruct-fp8-fast
 
 # HTTP server
 BABELDOC_HOST=0.0.0.0
@@ -75,10 +85,10 @@ EOF
 ```
 
 **Variables:**
-- `BABELDOC_OPENAI_BASE_URL`: Cloudflare AI Gateway endpoint for your account
+- `BABELDOC_OPENAI_BASE_URL`: `api.cloudflare.com` (recommended REST endpoint) or `gateway.ai.cloudflare.com` (deprecated `/compat`, still functional) — both are validated by `get_runtime_config()`; any other hostname is rejected
 - `BABELDOC_OPENAI_API_KEY`: API token with Workers AI scope (create in Cloudflare dashboard)
-- `BABELDOC_OPENAI_MODEL`: Translation model (m2m100-1.2b is free on CF Workers AI)
-- `BABELDOC_AUTH_TOKEN`: (Optional) Bearer token for service-to-service auth; if set, the backend must include `Authorization: Bearer {token}` in all requests
+- `BABELDOC_OPENAI_MODEL`: An OpenAI-compatible **chat-completions** model. On the REST endpoint use a bare slug (`@cf/meta/llama-3.3-70b-instruct-fp8-fast`); on the deprecated `/compat` endpoint the slug needs a `workers-ai/` prefix. m2m100-1.2b is a translation-only model and does not implement `/chat/completions` on either endpoint
+- `BABELDOC_AUTH_TOKEN`: **Required for production.** Bearer token enforced by the sidecar's `require_bearer_auth()` on `POST /translate`; the backend adapter sends it automatically via `_get_auth_headers()` when set on both sides
 
 ### 3. Build the Docker Image
 
@@ -176,7 +186,7 @@ kubectl logs -n evidence-eu -l app=babeldoc -f
 Common issues:
 - **Network timeout**: Check egress firewall rules (must reach Cloudflare API)
 - **Auth error**: Verify `BABELDOC_OPENAI_API_KEY` and `BABELDOC_OPENAI_BASE_URL`
-- **Model not found**: Verify m2m100-1.2b is available in your Cloudflare account
+- **Model not found**: Verify the configured chat-completions model (e.g. `@cf/meta/llama-4-scout-17b-16e-instruct`) is available in your Cloudflare account
 
 ### 7. Test the Translation Endpoint
 
@@ -303,7 +313,7 @@ curl -X POST https://{SIDECAR_HOST}/translate \
 
 ### Cost Estimation
 
-- **Cloudflare AI Gateway:** Token-based pricing (m2m100 is cheaper than Mistral; see Cloudflare docs)
+- **Cloudflare AI Gateway:** Token-based pricing for the configured chat-completions model; see Cloudflare docs for per-model rates
 - **Hosting:** Varies by cloud provider; budget 50–100 USD/month for a t2.medium or equivalent
 - **Egress:** Plan for ~1–2 MB per request (LLM API calls + model inference)
 
@@ -353,7 +363,7 @@ The backend gracefully handles sidecar unavailability:
 
 ### If Translation Quality is Poor
 
-- Check that the correct model is configured: `BABELDOC_OPENAI_MODEL=@cf/meta/m2m100-1.2b`
+- Check that a chat-completions model is configured: `BABELDOC_OPENAI_MODEL=@cf/meta/llama-4-scout-17b-16e-instruct` (NOT m2m100-1.2b — it does not support `/chat/completions`)
 - Verify the source PDF is readable (not scanned or password-protected)
 - Check BabelDOC version matches the pinned requirements in `sidecars/babeldoc/requirements.txt`
 

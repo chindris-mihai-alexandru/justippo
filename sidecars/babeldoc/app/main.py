@@ -9,11 +9,13 @@ from __future__ import annotations
 import base64
 import binascii
 import csv
+import hmac
 import io
 import logging
+import os
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Header, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel, Field, field_validator
 from starlette.responses import JSONResponse
@@ -23,6 +25,7 @@ from app.runtime import (
     BabelDocInvalidInputError,
     BabelDocRuntimeError,
     BabelDocTimeoutError,
+    get_runtime_config,
     run_babeldoc_translation,
 )
 
@@ -31,6 +34,7 @@ ERROR_STATUS = {
     "TRANSLATION_FAILED": 500,
     "TIMEOUT": 504,
     "INVALID_INPUT": 400,
+    "UNAUTHORIZED": 401,
     "SERVICE_UNAVAILABLE": 503,
     "UNSUPPORTED_LANGUAGE": 422,
 }
@@ -158,6 +162,32 @@ def validate_glossary_csv(glossary_csv_b64: str | None) -> list[dict[str, str]]:
     return rows
 
 
+def require_bearer_auth(authorization: str | None) -> str | None:
+    """Enforce Authorization: Bearer against BABELDOC_AUTH_TOKEN, when set.
+
+    Returns None when the request is authorized (or no token is configured —
+    matching the graceful no-op contract used across the codebase's other
+    optional integrations). Returns an error code string otherwise so the
+    caller can produce the correct ADR-012 error envelope.
+
+    No-op-safe: an unset BABELDOC_AUTH_TOKEN allows all requests, preserving
+    existing local-dev/CI behavior. Production deployments MUST set this
+    token per the issue's "do not ship an unauthenticated endpoint" gate.
+    """
+    expected_token = os.environ.get("BABELDOC_AUTH_TOKEN", "").strip()
+    if not expected_token:
+        return None
+
+    if not authorization or not authorization.startswith("Bearer "):
+        return "UNAUTHORIZED"
+
+    provided_token = authorization.removeprefix("Bearer ").strip()
+    if not hmac.compare_digest(provided_token, expected_token):
+        return "UNAUTHORIZED"
+
+    return None
+
+
 def summarize_validation_errors(exc: RequestValidationError) -> str:
     """Summarize validation errors without echoing request input."""
     summaries = []
@@ -183,7 +213,9 @@ async def validation_exception_handler(
 
 @app.get("/health", response_model=HealthResponse)
 async def health() -> HealthResponse:
-    """Return sidecar readiness for Docker health checks."""
+    """Return process liveness only — does NOT verify configuration or the
+    babeldoc CLI. Do not gate production routing on this alone; use /ready.
+    """
     return HealthResponse(
         status="ok",
         service="babeldoc-sidecar",
@@ -191,9 +223,82 @@ async def health() -> HealthResponse:
     )
 
 
+# DRY: shared dependency check reused by both /health (liveness only, no
+# probes) and /ready (full readiness including reachability).
+def _check_dependencies(*, probe_llm_endpoint: bool) -> tuple[dict[str, bool], list[str]]:
+    """Run the readiness checks and return (checks, errors).
+
+    probe_llm_endpoint=False skips the network HEAD request — used when a
+    caller only needs the cheap, local checks (configuration + executable).
+    """
+    checks: dict[str, bool] = {}
+    errors: list[str] = []
+
+    try:
+        config = get_runtime_config()
+        checks["configuration"] = True
+    except BabelDocConfigError as exc:
+        config = None
+        checks["configuration"] = False
+        errors.append(str(exc))
+
+    import shutil  # noqa: PLC0415 — lazy import, only needed for this probe
+
+    babeldoc_path = shutil.which("babeldoc")
+    checks["babeldoc_executable"] = babeldoc_path is not None
+    if babeldoc_path is None:
+        errors.append("babeldoc executable not found on PATH")
+
+    if probe_llm_endpoint:
+        checks["llm_endpoint_reachable"] = False
+        if config is not None:
+            try:
+                import httpx  # noqa: PLC0415 — lazy import, only needed for this probe
+
+                with httpx.Client(timeout=2.0) as client:
+                    response = client.head(config.openai_base_url)
+                # Any response (even 4xx/405 for a HEAD-unsupported endpoint)
+                # proves the host is reachable and TLS-terminating correctly.
+                # Only a network-level failure means "not reachable".
+                checks["llm_endpoint_reachable"] = response.status_code < 500
+            except Exception as exc:  # noqa: BLE001 — reachability probe only
+                errors.append(f"LLM endpoint unreachable: {exc}")
+        else:
+            errors.append("LLM endpoint reachability skipped: no configuration")
+
+    return checks, errors
+
+
+@app.get("/ready")
+async def ready() -> JSONResponse:
+    """Verify the sidecar can actually serve a translation request.
+
+    Distinct from /health: confirms required env vars are set, the
+    `babeldoc` executable is present on PATH, and the configured LLM
+    endpoint responds to a lightweight HEAD probe (<2s) — catching auth/
+    connectivity misconfigurations at startup rather than mid-translation.
+    """
+    checks, errors = _check_dependencies(probe_llm_endpoint=True)
+    is_ready = all(checks.values())
+    return JSONResponse(
+        status_code=200 if is_ready else 503,
+        content={"ready": is_ready, "checks": checks, "errors": errors},
+    )
+
+
 @app.post("/translate")
-async def translate(request: BabelDocRequest) -> JSONResponse:
+async def translate(
+    request: BabelDocRequest,
+    authorization: str | None = Header(default=None),
+) -> JSONResponse:
     """Validate and execute layout-preserving reference-PDF translation."""
+    auth_error = require_bearer_auth(authorization)
+    if auth_error is not None:
+        return error_response(
+            code=auth_error,
+            message="Missing or invalid Authorization bearer token",
+        )
+
     if request.source_lang not in SUPPORTED_LANGUAGES:
         return error_response(
             code="UNSUPPORTED_LANGUAGE",

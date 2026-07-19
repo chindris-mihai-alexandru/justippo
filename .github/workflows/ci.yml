@@ -745,7 +745,10 @@ jobs:
       - name: Push secrets to backend Worker
         run: |
           if [ -n "${BABELDOC_SIDECAR_URL:-}" ]; then
+            # BabelDOC EU sidecar (issue #239)
             printf '%s' "$BABELDOC_SIDECAR_URL" | wrangler secret put BABELDOC_SIDECAR_URL --name evidence-eu-api &
+            # BabelDOC EU sidecar (issue #239)
+            printf '%s' "${BABELDOC_AUTH_TOKEN:-}" | wrangler secret put BABELDOC_AUTH_TOKEN --name evidence-eu-api &
           else
             echo "::notice title=BabelDOC disabled::No sidecar URL configured; continuing with the feature gate off"
           fi
@@ -789,6 +792,7 @@ jobs:
           CF_WORKERS_AI_API_TOKEN: ${{ secrets.CF_WORKERS_AI_API_TOKEN || '' }}
           AZURE_DOCUMENT_INTELLIGENCE_KEY: ${{ secrets.AZURE_DOCUMENT_INTELLIGENCE_KEY }}
           BABELDOC_SIDECAR_URL: ${{ secrets.BABELDOC_SIDECAR_URL || '' }}
+          BABELDOC_AUTH_TOKEN: ${{ secrets.BABELDOC_AUTH_TOKEN || '' }}
           MATRIX_ACCESS_TOKEN: ${{ secrets.MATRIX_ACCESS_TOKEN || '' }}
           MATRIX_DEVICE_ID: ${{ secrets.MATRIX_DEVICE_ID || '' }}
           MATRIX_CLIENT_ID: ${{ secrets.MATRIX_CLIENT_ID || '' }}
