@@ -49,6 +49,52 @@ export interface ChatGuidance {
   readonly references: readonly ChatGuidanceReference[];
 }
 
+/* ── Structured journey response events ───────────────────────────────────── */
+
+export interface ProgressSummary {
+  readonly completed: number;
+  readonly total: number;
+}
+
+export interface NextStepEvent {
+  readonly step: string;
+  readonly label: string;
+  readonly description: string;
+  readonly progress: ProgressSummary;
+}
+
+export interface ClarificationOption {
+  readonly label: string;
+  readonly value: string;
+}
+
+export interface ClarificationQuestionEvent {
+  readonly question: string;
+  readonly type: "yes_no" | "multiple_choice" | "free_text";
+  readonly options?: readonly ClarificationOption[];
+}
+
+export interface DocumentItem {
+  readonly name: string;
+  readonly description: string;
+  readonly required: boolean;
+}
+
+export interface DocumentChecklistEvent {
+  readonly step: string;
+  readonly documents: readonly DocumentItem[];
+}
+
+export interface ActionPlanStep {
+  readonly label: string;
+  readonly status: "completed" | "current" | "pending";
+}
+
+export interface ActionPlanEvent {
+  readonly journey_type: string;
+  readonly steps: readonly ActionPlanStep[];
+}
+
 interface ChatRequest {
   readonly message: string;
   readonly history: readonly ChatHistoryTurn[];
@@ -66,6 +112,11 @@ interface ChatSSEState {
   readonly status: ChatStatus;
   readonly isStreaming: boolean;
   readonly error: string | null;
+  /** Structured journey response events */
+  readonly nextStep: NextStepEvent | null;
+  readonly clarificationQuestion: ClarificationQuestionEvent | null;
+  readonly documentChecklist: DocumentChecklistEvent | null;
+  readonly actionPlan: ActionPlanEvent | null;
   readonly send: (
     message: string,
     history: readonly ChatHistoryTurn[],
@@ -112,6 +163,10 @@ export function useChatSSE(
   const [answer, setAnswer] = useState("");
   const [model, setModel] = useState<ChatModelInfo | null>(null);
   const [guidance, setGuidance] = useState<ChatGuidance | null>(null);
+  const [nextStep, setNextStep] = useState<NextStepEvent | null>(null);
+  const [clarificationQuestion, setClarificationQuestion] = useState<ClarificationQuestionEvent | null>(null);
+  const [documentChecklist, setDocumentChecklist] = useState<DocumentChecklistEvent | null>(null);
+  const [actionPlan, setActionPlan] = useState<ActionPlanEvent | null>(null);
   const [status, setStatus] = useState<ChatStatus>("empty");
   const [isStreaming, setIsStreaming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -153,6 +208,10 @@ export function useChatSSE(
       setAnswer("");
       setModel(null);
       setGuidance(null);
+      setNextStep(null);
+      setClarificationQuestion(null);
+      setDocumentChecklist(null);
+      setActionPlan(null);
       setStatus("loading");
       setIsStreaming(true);
       setError(null);
@@ -184,6 +243,18 @@ export function useChatSSE(
             }
           } else if (parsed.event === "guidance" && typeof parsed.data === "object") {
             setGuidance(parsed.data as ChatGuidance);
+            setStatus("success");
+          } else if (parsed.event === "next_step" && typeof parsed.data === "object") {
+            setNextStep(parsed.data as NextStepEvent);
+            setStatus("success");
+          } else if (parsed.event === "clarification_question" && typeof parsed.data === "object") {
+            setClarificationQuestion(parsed.data as ClarificationQuestionEvent);
+            setStatus("success");
+          } else if (parsed.event === "document_checklist" && typeof parsed.data === "object") {
+            setDocumentChecklist(parsed.data as DocumentChecklistEvent);
+            setStatus("success");
+          } else if (parsed.event === "action_plan" && typeof parsed.data === "object") {
+            setActionPlan(parsed.data as ActionPlanEvent);
             setStatus("success");
           } else if (parsed.event === "answer_error") {
             setModel(null);
@@ -318,10 +389,14 @@ export function useChatSSE(
     setAnswer("");
     setModel(null);
     setGuidance(null);
+    setNextStep(null);
+    setClarificationQuestion(null);
+    setDocumentChecklist(null);
+    setActionPlan(null);
     setStatus("empty");
     setIsStreaming(false);
     setError(null);
   }, [abort]);
 
-  return { results, answer, model, guidance, status, isStreaming, error, send, retry, reset };
+  return { results, answer, model, guidance, nextStep, clarificationQuestion, documentChecklist, actionPlan, status, isStreaming, error, send, retry, reset };
 }

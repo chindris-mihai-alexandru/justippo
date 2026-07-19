@@ -15,6 +15,16 @@ from app.api.v1.endpoints.search import _request_id, _sse_generator, _sse_respon
 from app.core.sse import sse_frame
 from app.db.d1_client import D1Client
 from app.models.journey_classifier import JourneyClassification
+from app.models.journey_events import (
+    ActionPlanEvent,
+    ActionPlanStep,
+    ClarificationOption,
+    ClarificationQuestionEvent,
+    DocumentChecklistEvent,
+    DocumentItem,
+    NextStepEvent,
+    ProgressSummary,
+)
 from app.repositories.glossary_repo import GlossaryRepo
 from app.services.journey_classifier import JourneyClassifierService
 from app.services.journey_playbook import JourneyPlaybookService
@@ -186,6 +196,221 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
         initial_jurisdiction = body.journey_state.jurisdiction
         initial_confidence = "medium" if body.journey_state.citizenship_group else "low"
 
+    # ── Structured journey events (every turn with a journey type) ────────
+    # Human-readable metadata for each playbook step
+    _STEP_LABELS: dict[str, str] = {
+        "check_permit_type": "Work permit type",
+        "check_citizenship": "Citizenship status",
+        "check_qualifications": "Professional qualifications",
+        "check_language": "Language requirements",
+        "check_purpose": "Relocation purpose",
+        "check_financial": "Financial means",
+        "check_documents": "Required documents",
+        "check_admission": "University admission",
+        "check_health_insurance": "Health insurance",
+    }
+    _STEP_DESCRIPTIONS: dict[str, str] = {
+        "check_permit_type": "Confirm whether you have a job offer and what type of work you will do.",
+        "check_citizenship": "Confirm your citizenship status — EU/EEA/Swiss or non-EU.",
+        "check_qualifications": "Determine whether your professional qualifications need recognition.",
+        "check_language": "Check whether you need to prove German language proficiency.",
+        "check_purpose": "Clarify why you are relocating — work, family, or other reasons.",
+        "check_financial": "Confirm that you have sufficient financial means for your stay.",
+        "check_documents": "Identify which documents you need to prepare for your application.",
+        "check_admission": "Confirm that you have received an admission letter from a recognised institution.",
+        "check_health_insurance": "Confirm that you have valid health insurance coverage.",
+    }
+    # Clarification questions per step (asked when step is current and fact is missing)
+    _STEP_CLARIFICATIONS: dict[str, ClarificationQuestionEvent] = {
+        "check_permit_type": ClarificationQuestionEvent(
+            question="Do you already have a job offer in Germany?",
+            type="yes_no",
+            options=[
+                ClarificationOption(label="Yes, I have a job offer", value="yes"),
+                ClarificationOption(label="No, not yet", value="no"),
+            ],
+        ),
+        "check_citizenship": ClarificationQuestionEvent(
+            question="What is your citizenship status?",
+            type="multiple_choice",
+            options=[
+                ClarificationOption(label="EU/EEA/Swiss citizen", value="eu_citizen"),
+                ClarificationOption(label="Non-EU citizen", value="non_eu"),
+            ],
+        ),
+        "check_qualifications": ClarificationQuestionEvent(
+            question="Is your profession regulated in Germany?",
+            type="yes_no",
+            options=[
+                ClarificationOption(label="Yes, it is regulated", value="yes"),
+                ClarificationOption(label="No, it is not regulated", value="no"),
+            ],
+        ),
+        "check_language": ClarificationQuestionEvent(
+            question="Do you have a German language certificate?",
+            type="yes_no",
+            options=[
+                ClarificationOption(label="Yes, I have a certificate", value="yes"),
+                ClarificationOption(label="No, not yet", value="no"),
+            ],
+        ),
+        "check_purpose": ClarificationQuestionEvent(
+            question="What is your main reason for relocating to Germany?",
+            type="free_text",
+        ),
+        "check_financial": ClarificationQuestionEvent(
+            question="Can you demonstrate sufficient financial means for your stay?",
+            type="yes_no",
+            options=[
+                ClarificationOption(label="Yes, I have sufficient funds", value="yes"),
+                ClarificationOption(label="No, I need more information", value="no"),
+            ],
+        ),
+        "check_documents": ClarificationQuestionEvent(
+            question="Have you prepared the required documents?",
+            type="yes_no",
+            options=[
+                ClarificationOption(label="Yes, I have them ready", value="yes"),
+                ClarificationOption(label="No, what do I need?", value="no"),
+            ],
+        ),
+        "check_admission": ClarificationQuestionEvent(
+            question="Do you have an admission letter from a recognised university?",
+            type="yes_no",
+            options=[
+                ClarificationOption(label="Yes, I have been admitted", value="yes"),
+                ClarificationOption(label="No, I am still applying", value="no"),
+            ],
+        ),
+        "check_health_insurance": ClarificationQuestionEvent(
+            question="Do you have valid health insurance for Germany?",
+            type="yes_no",
+            options=[
+                ClarificationOption(label="Yes, I have insurance", value="yes"),
+                ClarificationOption(label="No, what do I need?", value="no"),
+            ],
+        ),
+    }
+    # Documents that become relevant per step
+    _STEP_DOCUMENTS: dict[str, list[DocumentItem]] = {
+        "check_permit_type": [
+            DocumentItem(
+                name="Employment contract",
+                description="Signed contract from your German employer",
+                required=True,
+            ),
+        ],
+        "check_citizenship": [
+            DocumentItem(
+                name="Valid passport or identity card",
+                description="Proof of nationality and identity",
+                required=True,
+            ),
+        ],
+        "check_qualifications": [
+            DocumentItem(
+                name="Diploma or degree certificate",
+                description="Proof of your professional qualification",
+                required=True,
+            ),
+            DocumentItem(
+                name="Qualification recognition statement",
+                description="Assessment from the competent German authority (if regulated)",
+                required=False,
+            ),
+        ],
+        "check_language": [
+            DocumentItem(
+                name="German language certificate",
+                description="Goethe, TestDaF, or equivalent (typically B1 or B2)",
+                required=True,
+            ),
+        ],
+        "check_purpose": [],
+        "check_financial": [
+            DocumentItem(
+                name="Bank statements or blocked account",
+                description="Proof of sufficient financial resources",
+                required=True,
+            ),
+        ],
+        "check_documents": [
+            DocumentItem(
+                name="Completed application forms",
+                description="Official forms for your specific permit type",
+                required=True,
+            ),
+            DocumentItem(
+                name="Recent biometric photos",
+                description="Passport-style photos meeting German visa specifications",
+                required=True,
+            ),
+        ],
+        "check_admission": [
+            DocumentItem(
+                name="University admission letter",
+                description="Official letter from a recognised German university",
+                required=True,
+            ),
+        ],
+        "check_health_insurance": [
+            DocumentItem(
+                name="Health insurance certificate",
+                description="Proof of valid health insurance coverage in Germany",
+                required=True,
+            ),
+        ],
+    }
+
+    def _build_next_step() -> NextStepEvent | None:
+        if progress.current_step is None:
+            return None
+        step_id = progress.current_step
+        label = _STEP_LABELS.get(step_id, step_id)
+        description = _STEP_DESCRIPTIONS.get(step_id, "")
+        playbook = playbook_service.get_playbook_steps(journey_type)
+        return NextStepEvent(
+            step=step_id,
+            label=label,
+            description=description,
+            progress=ProgressSummary(
+                completed=len(progress.completed_steps),
+                total=len(playbook),
+            ),
+        )
+
+    def _build_clarification() -> ClarificationQuestionEvent | None:
+        if progress.current_step is None:
+            return None
+        return _STEP_CLARIFICATIONS.get(progress.current_step)
+
+    def _build_document_checklist() -> DocumentChecklistEvent | None:
+        if progress.current_step is None:
+            return None
+        docs = _STEP_DOCUMENTS.get(progress.current_step, [])
+        if not docs:
+            return None
+        return DocumentChecklistEvent(step=progress.current_step, documents=docs)
+
+    def _build_action_plan() -> ActionPlanEvent | None:
+        if journey_type is None:
+            return None
+        playbook = playbook_service.get_playbook_steps(journey_type)
+        if not playbook:
+            return None
+        completed_set = set(progress.completed_steps)
+        steps: list[ActionPlanStep] = []
+        for i, step_id in enumerate(playbook):
+            if step_id in completed_set:
+                step_status: Literal["completed", "current", "pending"] = "completed"
+            elif (progress.current_step is not None and step_id == progress.current_step) or i == 0:
+                step_status = "current"
+            else:
+                step_status = "pending"
+            label = _STEP_LABELS.get(step_id, step_id)
+            steps.append(ActionPlanStep(label=label, status=step_status))
+        return ActionPlanEvent(journey_type=journey_type, steps=steps)
+
     async def _wrapped_generator() -> AsyncGenerator[str, None]:
         # Emit journey_state_update on every turn (includes playbook progress and topic facts)
         if journey_type is not None:
@@ -199,6 +424,23 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
                 "confidence": initial_confidence,
             }
             yield sse_frame("journey_state_update", payload)
+
+            # Structured journey events — each optional, emitted only when applicable
+            next_step = _build_next_step()
+            if next_step is not None:
+                yield sse_frame("next_step", next_step.model_dump())
+
+            clarification = _build_clarification()
+            if clarification is not None:
+                yield sse_frame("clarification_question", clarification.model_dump())
+
+            doc_checklist = _build_document_checklist()
+            if doc_checklist is not None:
+                yield sse_frame("document_checklist", doc_checklist.model_dump())
+
+            action_plan = _build_action_plan()
+            if action_plan is not None:
+                yield sse_frame("action_plan", action_plan.model_dump())
         elif body.journey_state is None or body.journey_state.journey_type is None:
             # No journey type detected — still emit facts with topic tracking
             nojourney_payload: dict[str, object] = {

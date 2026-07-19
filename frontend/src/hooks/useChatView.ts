@@ -5,10 +5,14 @@ import { useAuth } from "@/context/AuthContext";
 import { CHAT_AUTH_PROMPT, CHAT_EMPTY_PROMPT, CHAT_MESSAGES } from "@/data/mockData";
 import {
   useChatSSE,
+  type ActionPlanEvent,
   type ChatGuidance,
   type ChatGuidanceOption,
   type ChatModelInfo,
+  type ClarificationQuestionEvent,
+  type DocumentChecklistEvent,
   type LegacyChatGuidanceOption,
+  type NextStepEvent,
 } from "@/hooks/useChatSSE";
 import { trustedCitationUrl, trustedGuidanceUrl } from "@/hooks/useCitationAccess";
 import { useJourneyState } from "@/hooks/useJourneyState";
@@ -59,6 +63,11 @@ interface UseChatViewResult {
   readonly journeyState: import("@/lib/journey-state").JourneyState;
   /** Reset journey state (called when starting a new conversation) */
   readonly resetJourney: () => void;
+  /** Structured journey response events */
+  readonly chatNextStep: NextStepEvent | null;
+  readonly chatClarification: ClarificationQuestionEvent | null;
+  readonly chatDocumentChecklist: DocumentChecklistEvent | null;
+  readonly chatActionPlan: ActionPlanEvent | null;
 }
 
 const EMPTY_ANSWER =
@@ -268,6 +277,10 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
       retry: stream.retry,
       journeyState: journey.state,
       resetJourney: journey.reset,
+      chatNextStep: stream.nextStep,
+      chatClarification: stream.clarificationQuestion,
+      chatDocumentChecklist: stream.documentChecklist,
+      chatActionPlan: stream.actionPlan,
     }),
     [
       forcedState,
@@ -281,8 +294,12 @@ export function useChatView({ forcedState }: Readonly<UseChatViewOptions> = {}):
       prompt,
       query,
       selectGuidanceOption,
+      stream.actionPlan,
+      stream.clarificationQuestion,
+      stream.documentChecklist,
       stream.error,
       stream.isStreaming,
+      stream.nextStep,
       stream.retry,
       viewState,
       visibleMessages,

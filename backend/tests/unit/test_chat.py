@@ -350,6 +350,165 @@ def test_chat_topic_tracking_in_facts() -> None:
     assert '"last_user_queries"' in response.text
 
 
+def test_chat_emits_next_step_on_first_turn() -> None:
+    """Verify next_step event is emitted with current step and progress."""
+    fake_rag = MagicMock()
+    fake_rag.query = AsyncMock(return_value=[])
+
+    with (
+        patch("app.api.v1.endpoints.chat.HindsightRAGService", return_value=fake_rag),
+        patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+        patch(
+            "app.api.v1.endpoints.search.flush_search_stage_batch",
+            new_callable=AsyncMock,
+        ),
+        patch("app.api.v1.endpoints.search.settings") as settings,
+    ):
+        settings.SSE_CHUNK_DELAY_MS = 0
+        with TestClient(_app()) as client:
+            response = client.post(
+                "/api/v1/chat/",
+                json={
+                    "message": "How do I work in Germany?",
+                    "language": "en",
+                },
+            )
+
+    assert response.status_code == 200
+    assert "event: next_step" in response.text
+    assert '"step": "check_permit_type"' in response.text
+    assert '"label": "Work permit type"' in response.text
+    assert '"completed": 0' in response.text
+    assert '"total": 4' in response.text
+
+
+def test_chat_emits_clarification_question_with_options() -> None:
+    """Verify clarification_question event appears with yes_no options."""
+    fake_rag = MagicMock()
+    fake_rag.query = AsyncMock(return_value=[])
+
+    with (
+        patch("app.api.v1.endpoints.chat.HindsightRAGService", return_value=fake_rag),
+        patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+        patch(
+            "app.api.v1.endpoints.search.flush_search_stage_batch",
+            new_callable=AsyncMock,
+        ),
+        patch("app.api.v1.endpoints.search.settings") as settings,
+    ):
+        settings.SSE_CHUNK_DELAY_MS = 0
+        with TestClient(_app()) as client:
+            response = client.post(
+                "/api/v1/chat/",
+                json={
+                    "message": "How do I work in Germany?",
+                    "language": "en",
+                },
+            )
+
+    assert response.status_code == 200
+    assert "event: clarification_question" in response.text
+    assert '"question": "Do you already have a job offer in Germany?"' in response.text
+    assert '"type": "yes_no"' in response.text
+    assert '"Yes, I have a job offer"' in response.text
+    assert '"No, not yet"' in response.text
+
+
+def test_chat_emits_document_checklist_for_relevant_step() -> None:
+    """Verify document_checklist event appears with documents for the current step."""
+    fake_rag = MagicMock()
+    fake_rag.query = AsyncMock(return_value=[])
+
+    with (
+        patch("app.api.v1.endpoints.chat.HindsightRAGService", return_value=fake_rag),
+        patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+        patch(
+            "app.api.v1.endpoints.search.flush_search_stage_batch",
+            new_callable=AsyncMock,
+        ),
+        patch("app.api.v1.endpoints.search.settings") as settings,
+    ):
+        settings.SSE_CHUNK_DELAY_MS = 0
+        with TestClient(_app()) as client:
+            response = client.post(
+                "/api/v1/chat/",
+                json={
+                    "message": "How do I work in Germany?",
+                    "language": "en",
+                },
+            )
+
+    assert response.status_code == 200
+    assert "event: document_checklist" in response.text
+    assert '"Employment contract"' in response.text
+    assert '"required": true' in response.text
+
+
+def test_chat_emits_action_plan_with_all_steps() -> None:
+    """Verify action_plan event shows all playbook steps with statuses."""
+    fake_rag = MagicMock()
+    fake_rag.query = AsyncMock(return_value=[])
+
+    with (
+        patch("app.api.v1.endpoints.chat.HindsightRAGService", return_value=fake_rag),
+        patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+        patch(
+            "app.api.v1.endpoints.search.flush_search_stage_batch",
+            new_callable=AsyncMock,
+        ),
+        patch("app.api.v1.endpoints.search.settings") as settings,
+    ):
+        settings.SSE_CHUNK_DELAY_MS = 0
+        with TestClient(_app()) as client:
+            response = client.post(
+                "/api/v1/chat/",
+                json={
+                    "message": "How do I work in Germany?",
+                    "language": "en",
+                },
+            )
+
+    assert response.status_code == 200
+    assert "event: action_plan" in response.text
+    assert '"journey_type": "work_in_germany"' in response.text
+    assert '"status": "current"' in response.text
+    assert '"label": "Work permit type"' in response.text
+    assert '"label": "Citizenship status"' in response.text
+    assert '"label": "Professional qualifications"' in response.text
+    assert '"label": "Language requirements"' in response.text
+
+
+def test_chat_structured_events_not_emitted_without_journey_type() -> None:
+    """Verify structured events are NOT emitted when no journey type is detected."""
+    fake_rag = MagicMock()
+    fake_rag.query = AsyncMock(return_value=[])
+
+    with (
+        patch("app.api.v1.endpoints.chat.HindsightRAGService", return_value=fake_rag),
+        patch("app.api.v1.endpoints.search.apertus_enabled", return_value=True),
+        patch(
+            "app.api.v1.endpoints.search.flush_search_stage_batch",
+            new_callable=AsyncMock,
+        ),
+        patch("app.api.v1.endpoints.search.settings") as settings,
+    ):
+        settings.SSE_CHUNK_DELAY_MS = 0
+        with TestClient(_app()) as client:
+            response = client.post(
+                "/api/v1/chat/",
+                json={
+                    "message": "What is the weather in Paris?",
+                    "language": "en",
+                },
+            )
+
+    assert response.status_code == 200
+    assert "event: next_step" not in response.text
+    assert "event: clarification_question" not in response.text
+    assert "event: document_checklist" not in response.text
+    assert "event: action_plan" not in response.text
+
+
 def test_chat_topic_persists_on_subsequent_turn() -> None:
     """Verify topic tracking persists with existing journey_state."""
     fake_rag = MagicMock()
