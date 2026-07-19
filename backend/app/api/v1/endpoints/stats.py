@@ -29,7 +29,7 @@ _DEFAULT_FILTERS = {
     "sex": "T",
     "age": "TOTAL",
     "unit": "NR",
-    "geo": "DE,FR,IT,ES,NL,AT,BE,PL,SE,EL",
+    "geo": "DE,FR,IT,ES,NL,AT,BE,PL,SE,EL,EU27_2020",
     "time": "2023",
 }
 

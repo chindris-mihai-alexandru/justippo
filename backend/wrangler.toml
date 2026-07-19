@@ -31,8 +31,15 @@ AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT = "https://evidenceeu-docintel-km-2026.cogn
 # BabelDOC EU sidecar deployed on Modal (issue #239).
 # /ready verified, warm-up translation succeeded, secrets configured.
 BABELDOC_ENABLED = "true"
+EUROSTAT_API_URL = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/migr_pop1ctz"
 # APP_SECRET_KEY is injected as a wrangler secret (not a plain var) via CI.
 # AZURE_DOCUMENT_INTELLIGENCE_KEY is injected as a wrangler secret via CI.
+
+# Daily 6am UTC Eurostat cache refresh (issue #232 Phase 3).
+# The scheduled handler in worker.py fetches fresh migration stats and
+# caches in D1 so the first user request each day is an instant cache hit.
+[triggers]
+crons = ["0 6 * * *"]
 
 
 

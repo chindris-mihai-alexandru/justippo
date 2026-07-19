@@ -75,6 +75,7 @@ _ENV_BINDINGS = [
     "RAG_LLM_MODEL",
     "RAG_LLM_MAX_TOKENS",
     "RAG_LLM_TIMEOUT_S",
+    "EUROSTAT_API_URL",
 ]
 
 
@@ -130,3 +131,65 @@ class Default(WorkerEntrypoint):
             return await asgi.fetch(_asgi_app, request, self.env)
         finally:
             reset_wait_until(wait_until_token)
+
+    async def on_scheduled(self, event: Any, env: Any = None, ctx: Any = None) -> None:
+        """Daily Eurostat cache refresh (issue #232 Phase 3).
+
+        Triggered by Cloudflare Cron Trigger (daily 6am UTC). Fetches
+        fresh migration statistics from Eurostat and caches in D1 so
+        the first user request each day gets an instant cache hit
+        instead of a cold Eurostat API call.
+        """
+        bridge_env = getattr(self, "env", None) or env
+        if bridge_env is not None:
+            _bridge_env(bridge_env)
+
+        import logging  # noqa: PLC0415
+
+        logger = logging.getLogger(__name__)
+
+        try:
+            import httpx  # noqa: PLC0415
+
+            from app.core.config import settings  # noqa: PLC0415
+            from app.db.d1_client import D1Client  # noqa: PLC0415
+            from app.repositories.eurostat_repo import EurostatRepo  # noqa: PLC0415
+
+            # DRY: reuse the same Eurostat fetch + cache logic as the stats endpoint.
+            # The scheduled handler runs outside an HTTP request scope, so we
+            # construct D1Client from env bindings directly.
+            db = D1Client.from_scope({"env": bridge_env})
+            repo = EurostatRepo(db)
+
+            # Check if a refresh is needed (within 23h = skip, avoids double-fetch)
+            cached = await repo.get_fresh_snapshot()
+            if cached is not None:
+                logger.info("Eurostat cache still fresh — skipping scheduled refresh")
+                return
+
+            # Fetch from Eurostat
+            filters = {
+                "format": "JSON",
+                "freq": "A",
+                "citizen": "FOR_STLS",
+                "sex": "T",
+                "age": "TOTAL",
+                "unit": "NR",
+                "geo": "DE,FR,IT,ES,NL,AT,BE,PL,SE,EL,EU27_2020",
+                "time": "2023",
+            }
+            params = "&".join(f"{k}={v}" for k, v in filters.items())
+            url = f"{settings.EUROSTAT_API_URL}?{params}"
+
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                resp = await client.get(url)
+
+            if resp.status_code == 200:
+                data = resp.json()
+                await repo.save_snapshot(data)
+                logger.info("Eurostat scheduled refresh succeeded")
+            else:
+                logger.warning("Eurostat scheduled refresh failed: HTTP %d", resp.status_code)
+
+        except Exception as exc:
+            logger.warning("Eurostat scheduled refresh error: %s", exc)
