@@ -115,7 +115,10 @@ export function ChatView({ className = "", forcedState }: Readonly<ChatViewProps
                     {msg.role === "assistant" && msg.guidance && (
                       <div className={styles.guidance}>
                         <p className={styles.guidanceQuestion}>{msg.guidance.question}</p>
-                        <div className={styles.guidanceOptions} aria-label="Suggested next questions">
+                        <div
+                          className={styles.guidanceOptions}
+                          aria-label="Suggested next questions"
+                        >
                           {msg.guidance.options.map((option) => (
                             <button
                               key={`${option.action ?? "submit"}-${option.label}`}

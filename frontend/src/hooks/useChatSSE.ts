@@ -164,7 +164,8 @@ export function useChatSSE(
   const [model, setModel] = useState<ChatModelInfo | null>(null);
   const [guidance, setGuidance] = useState<ChatGuidance | null>(null);
   const [nextStep, setNextStep] = useState<NextStepEvent | null>(null);
-  const [clarificationQuestion, setClarificationQuestion] = useState<ClarificationQuestionEvent | null>(null);
+  const [clarificationQuestion, setClarificationQuestion] =
+    useState<ClarificationQuestionEvent | null>(null);
   const [documentChecklist, setDocumentChecklist] = useState<DocumentChecklistEvent | null>(null);
   const [actionPlan, setActionPlan] = useState<ActionPlanEvent | null>(null);
   const [status, setStatus] = useState<ChatStatus>("empty");
@@ -398,5 +399,20 @@ export function useChatSSE(
     setError(null);
   }, [abort]);
 
-  return { results, answer, model, guidance, nextStep, clarificationQuestion, documentChecklist, actionPlan, status, isStreaming, error, send, retry, reset };
+  return {
+    results,
+    answer,
+    model,
+    guidance,
+    nextStep,
+    clarificationQuestion,
+    documentChecklist,
+    actionPlan,
+    status,
+    isStreaming,
+    error,
+    send,
+    retry,
+    reset,
+  };
 }
