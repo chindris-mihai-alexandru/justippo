@@ -4,10 +4,10 @@ Usage:
     modal deploy backend/scripts/modal_babeldoc.py
 
 Requires Modal secrets:
-    modal secret create babeldoc-config \
-        BABELDOC_OPENAI_BASE_URL=https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1 \
-        BABELDOC_OPENAI_API_KEY=<cloudflare-ai-gateway-token> \
-        BABELDOC_OPENAI_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast \
+    modal secret create babeldoc-config \\
+        BABELDOC_OPENAI_BASE_URL=https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1 \\
+        BABELDOC_OPENAI_API_KEY=<cloudflare-ai-gateway-token> \\
+        BABELDOC_OPENAI_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast \\
         BABELDOC_AUTH_TOKEN=<generate-random-secret>
 
 Architecture (mirrors Hindsight ADR-016 pattern):
@@ -24,19 +24,22 @@ import modal
 
 app = modal.App("evidence-eu-babeldoc")
 
-# Build image from the sidecar Dockerfile (already tested locally).
-# The Dockerfile installs BabelDOC + FastAPI + uvicorn from requirements.txt.
+# Build image natively on Modal (avoids Dockerfile COPY context issues).
+# Mirrors the sidecar Dockerfile but uses Modal's image API directly.
 sidecar_path = Path(__file__).resolve().parents[2] / "sidecars" / "babeldoc"
 
-image = modal.Image.from_dockerfile(
-    str(sidecar_path / "Dockerfile"),
-    context_mount=modal.Mount.from_local_dir(str(sidecar_path), remote_path="/app"),
+image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .pip_install("BabelDOC==0.6.3", "fastapi==0.115.6", "uvicorn[standard]==0.34.0")
+    .copy_local_file(str(sidecar_path / "app" / "main.py"), remote_path="/app/app/main.py")
+    .copy_local_file(str(sidecar_path / "app" / "runtime.py"), remote_path="/app/app/runtime.py")
+    .copy_local_file(str(sidecar_path / "app" / "__init__.py"), remote_path="/app/app/__init__.py")
+    .workdir("/app")
 )
 
 # Persistent volume for BabelDOC's DocLayout-YOLO ONNX model cache (~500MB).
 # Without this, every cold start re-downloads the model from the registry,
-# inflating cold start from ~30s to potentially minutes. DRY: same
-# modal.Volume pattern available for Hindsight if needed in the future.
+# inflating cold start from ~30s to potentially minutes.
 model_volume = modal.Volume.from_name("babeldoc-model-cache", create_if_missing=True)
 
 
@@ -44,9 +47,9 @@ model_volume = modal.Volume.from_name("babeldoc-model-cache", create_if_missing=
     image=image,
     secrets=[modal.Secret.from_name("babeldoc-config")],
     cpu=2,
-    memory=6144,  # 6 GiB — above the 4 GiB floor to survive ONNX inference peaks
+    memory=6144,  # 6 GiB -- above the 4 GiB floor to survive ONNX inference peaks
     timeout=3600,
-    region="eu-west",  # Dublin, Ireland — EU/GDPR compliant
+    region="eu-west",  # Dublin, Ireland -- EU/GDPR compliant
     min_containers=0,  # Scale-to-zero ($0 when idle). Set to 1 for demo reliability.
     max_containers=1,
     scaledown_window=600,  # Keep warm 10 min after last request
