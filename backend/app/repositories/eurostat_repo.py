@@ -62,7 +62,13 @@ class EurostatRepo:
             return None
 
         try:
-            return dict(json.loads(row["data_json"]))
+            parsed = dict(json.loads(row["data_json"]))
+            # Validity check: skip cached responses with empty value dicts
+            # (caused by previous broken geo param format)
+            if not parsed.get("value"):
+                logger.info("Cached Eurostat snapshot has empty value dict — treating as stale")
+                return None
+            return parsed
         except (json.JSONDecodeError, KeyError, TypeError):
             logger.warning("Failed to parse cached Eurostat JSON", exc_info=False)
             return None
@@ -88,7 +94,11 @@ class EurostatRepo:
             return None
 
         try:
-            return dict(json.loads(row["data_json"]))
+            parsed = dict(json.loads(row["data_json"]))
+            if not parsed.get("value"):
+                logger.info("Cached Eurostat fallback snapshot has empty value dict — skipping")
+                return None
+            return parsed
         except (json.JSONDecodeError, KeyError, TypeError):
             return None
 
