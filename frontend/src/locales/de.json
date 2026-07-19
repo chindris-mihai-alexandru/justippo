@@ -14,7 +14,6 @@
   "nav.lang.to_fr": "Zu Französisch wechseln",
   "nav.toggle_menu": "Navigationsmenü umschalten",
   "nav.logo_aria": "EvidenceEU Startseite",
-
   "page.home.title": "EvidenceEU — Mehrsprachige Dokumentintelligenz",
   "page.home.description": "Suchen, übersetzen und tauschen Sie grenzüberschreitende Dokumente in EU-Sprachen mit erhaltenem Format aus.",
   "page.search.title": "Dokumente durchsuchen",
@@ -22,28 +21,25 @@
   "page.viewer.title": "Dokumentansicht",
   "page.compare.title": "Grenzüberschreitender Vergleich",
   "page.exchange.title": "Sicherer Austausch",
-
   "upload.heading": "Dokument hochladen",
   "upload.subheading": "Ziehen Sie eine Datei hierher oder klicken Sie zum Durchsuchen. Unterstützt PDF, DOCX, PNG, JPEG.",
   "upload.button.label": "Datei auswählen",
-  "upload.button.uploading": "Wird hochgeladen\u2026",
-  "upload.progress.processing": "OCR wird verarbeitet\u2026",
-  "upload.progress.translating": "Wird übersetzt\u2026",
+  "upload.button.uploading": "Wird hochgeladen…",
+  "upload.progress.processing": "OCR wird verarbeitet…",
+  "upload.progress.translating": "Wird übersetzt…",
   "upload.success": "Dokument erfolgreich hochgeladen und indiziert.",
   "upload.error.too_large": "Datei überschreitet die maximale Upload-Größe. Bitte verwenden Sie ein kleineres Dokument.",
   "upload.error.unsupported_format": "Nicht unterstütztes Dateiformat. Bitte laden Sie PDF, DOCX, PNG oder JPEG hoch.",
   "upload.error.network": "Netzwerkfehler beim Upload. Bitte überprüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
   "upload.error.generic": "Upload fehlgeschlagen. Bitte versuchen Sie es erneut.",
-
-  "search.placeholder": "Stellen Sie eine Frage oder durchsuchen Sie den Korpus\u2026",
+  "search.placeholder": "Stellen Sie eine Frage oder durchsuchen Sie den Korpus…",
   "search.button.label": "Suchen",
   "search.empty": "Keine Ergebnisse gefunden. Versuchen Sie eine andere Anfrage.",
-  "search.loading": "Wird gesucht\u2026",
+  "search.loading": "Wird gesucht…",
   "search.error": "Suche fehlgeschlagen. Bitte versuchen Sie es erneut.",
   "search.results_count": "{count} Ergebnisse",
-
   "translate.status.pending": "Übersetzung ausstehend",
-  "translate.status.in_progress": "Wird übersetzt\u2026",
+  "translate.status.in_progress": "Wird übersetzt…",
   "translate.status.done": "Übersetzung abgeschlossen",
   "translate.status.failed": "Übersetzung fehlgeschlagen",
   "translate.source_label": "Quellsprache",
@@ -51,12 +47,10 @@
   "translate.select_source": "Quellsprache auswählen",
   "translate.select_target": "Zielsprache auswählen",
   "translate.error": "Übersetzung fehlgeschlagen. Bitte versuchen Sie es erneut.",
-
   "viewer.side_by_side": "Seite an Seite",
   "viewer.source_only": "Nur Originaltext",
   "viewer.empty": "Kein Dokument ausgewählt.",
   "viewer.page_of": "Seite {page} von {total}",
-
   "compare.mode_label": "Vergleichsmodus",
   "compare.mode.side_by_side": "Seite an Seite",
   "compare.mode.inline": "Inline-Diff",
@@ -65,7 +59,6 @@
   "compare.empty": "Wählen Sie zwei Dokumente zum Vergleichen aus.",
   "compare.document_a": "Dokument A",
   "compare.document_b": "Dokument B",
-
   "exchange.heading": "Sicherer Austausch",
   "exchange.subheading": "Teilen Sie Dokumente mit anderen Institutionen über Matrix-Ende-zu-Ende-Verschlüsselung.",
   "exchange.share_button": "Dokument teilen",
@@ -77,8 +70,7 @@
   "exchange.matrix_login_title": "Anmelden zum Fortfahren",
   "exchange.matrix_login_description": "Verwenden Sie das Konto Ihrer Institution, um Dokumente sicher zu teilen.",
   "exchange.error": "Austausch fehlgeschlagen. Bitte versuchen Sie es erneut.",
-
-  "common.loading": "Wird geladen\u2026",
+  "common.loading": "Wird geladen…",
   "common.error": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
   "common.retry": "Erneut versuchen",
   "common.cancel": "Abbrechen",
@@ -89,9 +81,14 @@
   "common.continue": "Weiter",
   "common.search": "Suchen",
   "common.submit": "Absenden",
-
   "glossary.document": "Dokument",
   "glossary.translate": "übersetzen",
   "glossary.search": "Suchen",
-  "glossary.exchange": "Austausch"
+  "glossary.exchange": "Austausch",
+  "dashboard.migration.headline": "Nicht-EU-Buerger und Staatenlose in der EU",
+  "dashboard.migration.source_attribution": "Quelle: Eurostat, migr_pop1ctz",
+  "dashboard.migration.last_updated": "Zuletzt aktualisiert: {date}",
+  "dashboard.migration.language_suggestion": "Uebersetzung: {lang}",
+  "dashboard.migration.error": "Migrationsdaten nicht verfuegbar",
+  "dashboard.migration.unavailable": "Migrationsstatistiken nicht verfuegbar"
 }

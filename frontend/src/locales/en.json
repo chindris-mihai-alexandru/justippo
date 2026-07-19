@@ -90,6 +90,13 @@
   "common.search": "Search",
   "common.submit": "Submit",
 
+  "dashboard.migration.headline": "non-EU citizens and stateless persons in the EU",
+  "dashboard.migration.source_attribution": "Source: Eurostat, migr_pop1ctz",
+  "dashboard.migration.last_updated": "Last updated: {date}",
+  "dashboard.migration.language_suggestion": "Translation: {lang}",
+  "dashboard.migration.error": "Migration data unavailable",
+  "dashboard.migration.unavailable": "Migration statistics unavailable",
+
   "glossary.document": "document",
   "glossary.translate": "translate",
   "glossary.search": "search",

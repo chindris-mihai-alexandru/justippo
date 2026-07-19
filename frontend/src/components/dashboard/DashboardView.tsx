@@ -5,6 +5,7 @@ import { useDashboard, type DashboardViewState } from "@/hooks/useDashboard";
 import { Badge, Button, Skeleton, SkeletonCard } from "@/components/atoms";
 import { DASHBOARD_COPY } from "@/data/mockData";
 import { Languages, Mail, Search, ShieldCheck } from "lucide-react";
+import { MigrationStatsCard } from "@/components/dashboard/MigrationStatsCard";
 
 interface DashboardViewProps {
   readonly className?: string;

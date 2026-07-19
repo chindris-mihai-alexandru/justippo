@@ -14,7 +14,6 @@
   "nav.lang.to_fr": "Passer au français",
   "nav.toggle_menu": "Basculer le menu de navigation",
   "nav.logo_aria": "Accueil EvidenceEU",
-
   "page.home.title": "EvidenceEU — Intelligence documentaire multilingue",
   "page.home.description": "Recherchez, traduisez et échangez des documents transfrontaliers dans les langues de l'UE en préservant la mise en forme.",
   "page.search.title": "Rechercher des documents",
@@ -22,28 +21,25 @@
   "page.viewer.title": "Visionneuse de documents",
   "page.compare.title": "Comparaison transfrontalière",
   "page.exchange.title": "Échange sécurisé",
-
   "upload.heading": "Téléverser un document",
   "upload.subheading": "Glissez un fichier ici ou cliquez pour parcourir. Prend en charge PDF, DOCX, PNG, JPEG.",
   "upload.button.label": "Choisir un fichier",
-  "upload.button.uploading": "Téléversement\u2026",
-  "upload.progress.processing": "Traitement OCR\u2026",
-  "upload.progress.translating": "Traduction\u2026",
+  "upload.button.uploading": "Téléversement…",
+  "upload.progress.processing": "Traitement OCR…",
+  "upload.progress.translating": "Traduction…",
   "upload.success": "Document téléversé et indexé avec succès.",
   "upload.error.too_large": "Le fichier dépasse la taille maximale. Veuillez utiliser un document plus petit.",
   "upload.error.unsupported_format": "Format de fichier non pris en charge. Veuillez téléverser PDF, DOCX, PNG ou JPEG.",
   "upload.error.network": "Erreur réseau lors du téléversement. Vérifiez votre connexion et réessayez.",
   "upload.error.generic": "Échec du téléversement. Veuillez réessayer.",
-
-  "search.placeholder": "Posez une question ou recherchez dans le corpus\u2026",
+  "search.placeholder": "Posez une question ou recherchez dans le corpus…",
   "search.button.label": "Rechercher",
   "search.empty": "Aucun résultat trouvé. Essayez une autre requête.",
-  "search.loading": "Recherche\u2026",
+  "search.loading": "Recherche…",
   "search.error": "Échec de la recherche. Veuillez réessayer.",
   "search.results_count": "{count} résultats",
-
   "translate.status.pending": "Traduction en attente",
-  "translate.status.in_progress": "Traduction\u2026",
+  "translate.status.in_progress": "Traduction…",
   "translate.status.done": "Traduction terminée",
   "translate.status.failed": "Échec de la traduction",
   "translate.source_label": "Langue source",
@@ -51,12 +47,10 @@
   "translate.select_source": "Sélectionner la langue source",
   "translate.select_target": "Sélectionner la langue cible",
   "translate.error": "Échec de la traduction. Veuillez réessayer.",
-
   "viewer.side_by_side": "Côte à côte",
   "viewer.source_only": "Texte source uniquement",
   "viewer.empty": "Aucun document sélectionné.",
   "viewer.page_of": "Page {page} sur {total}",
-
   "compare.mode_label": "Mode de comparaison",
   "compare.mode.side_by_side": "Côte à côte",
   "compare.mode.inline": "Diff en ligne",
@@ -65,7 +59,6 @@
   "compare.empty": "Sélectionnez deux documents à comparer.",
   "compare.document_a": "Document A",
   "compare.document_b": "Document B",
-
   "exchange.heading": "Échange sécurisé",
   "exchange.subheading": "Partagez des documents avec d'autres institutions via le chiffrement de bout en bout Matrix.",
   "exchange.share_button": "Partager le document",
@@ -77,8 +70,7 @@
   "exchange.matrix_login_title": "Se connecter pour continuer",
   "exchange.matrix_login_description": "Utilisez le compte de votre institution pour partager des documents en toute sécurité.",
   "exchange.error": "Échec de l'échange. Veuillez réessayer.",
-
-  "common.loading": "Chargement\u2026",
+  "common.loading": "Chargement…",
   "common.error": "Une erreur s'est produite. Veuillez réessayer.",
   "common.retry": "Réessayer",
   "common.cancel": "Annuler",
@@ -89,9 +81,14 @@
   "common.continue": "Continuer",
   "common.search": "Rechercher",
   "common.submit": "Soumettre",
-
   "glossary.document": "document",
   "glossary.translate": "traduire",
   "glossary.search": "rechercher",
-  "glossary.exchange": "échange"
+  "glossary.exchange": "échange",
+  "dashboard.migration.headline": "citoyens non-UE et apatrides dans l UE",
+  "dashboard.migration.source_attribution": "Source : Eurostat, migr_pop1ctz",
+  "dashboard.migration.last_updated": "Derniere mise a jour : {date}",
+  "dashboard.migration.language_suggestion": "Traduction : {lang}",
+  "dashboard.migration.error": "Donnees de migration indisponibles",
+  "dashboard.migration.unavailable": "Statistiques de migration indisponibles"
 }

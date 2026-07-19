@@ -17,6 +17,7 @@ from app.api.v1.endpoints import (
     health,
     matrix_auth,
     search,
+    stats,
     translate,
 )
 from app.core.config import settings
@@ -29,6 +30,7 @@ router.include_router(chat.router, prefix="/chat", tags=["chat"])
 router.include_router(documents.router, prefix="/documents", tags=["documents"])
 router.include_router(translate.router, prefix="/translate", tags=["translate"])
 router.include_router(glossary.router, prefix="/glossary", tags=["glossary"])
+router.include_router(stats.router, prefix="/stats", tags=["stats"])
 
 # Sprint 3 — Matrix cross-border exchange (gated by require_feature dependency)
 router.include_router(exchange.router, prefix="/exchange", tags=["exchange"])

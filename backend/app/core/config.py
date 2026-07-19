@@ -231,6 +231,12 @@ class Settings(BaseSettings):
     LANGFUSE_SAMPLE_RATE: float = 0.1
     LANGFUSE_SERVICE_NAME: str = "evidence-eu-backend"
 
+    # ── Eurostat ─────────────────────────────────────────────────────────
+    EUROSTAT_API_URL: str = (
+        "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/migr_pop1ctz"
+    )
+    EUROSTAT_CACHE_TTL_S: int = 86400  # 24h — dataset updates annually
+
     # ── GDPR ──────────────────────────────────────────────────────────────
     DATA_RESIDENCY_REGION: str = "EU"
     GDPR_CONSENT_REQUIRED: bool = True
