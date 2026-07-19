@@ -87,7 +87,7 @@ export default function () {
       "X-GDPR-Consent": "true",
     },
     tags: { category: query.category, language: query.language },
-    timeout: "30s",
+    timeout: "45s",
   };
 
   const startTime = Date.now();

@@ -834,7 +834,19 @@ class _HindsightHttpClient:
         }
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
-        self._client = httpx.AsyncClient(base_url=base_url, headers=headers, timeout=30.0)
+
+        from app.core.config import settings  # noqa: PLC0415
+
+        self._client = httpx.AsyncClient(
+            base_url=base_url,
+            headers=headers,
+            timeout=httpx.Timeout(
+                connect=5.0,
+                read=settings.HINDSIGHT_RECALL_TIMEOUT_S,
+                write=5.0,
+                pool=5.0,
+            ),
+        )
 
     async def aretain(self, *, bank_id: str, items: list[dict[str, Any]]) -> None:
         # Hindsight API v0.8.4: bank_id is a PATH param; body is a RetainRequest
@@ -1093,14 +1105,30 @@ class HindsightRAGService:
         )
 
         # ── Glossary query expansion (graceful degradation) ──────────────────
-        expanded_q = await self._expand_query_with_glossary(q, lang) if self._glossary_repo else q
-        if expanded_q != q:
-            logger.debug("Query expanded with glossary terms — q_hash=%s", q_hash)
-
         from app.core.config import settings  # noqa: PLC0415
 
+        expansion_started = time.perf_counter()
+        expanded_q = await self._expand_query_with_glossary(q, lang) if self._glossary_repo else q
+        expansion_duration_ms = (time.perf_counter() - expansion_started) * 1000
+        if expanded_q != q:
+            logger.debug(
+                "Query expanded with glossary terms — q_hash=%s expansion_ms=%.1f",
+                q_hash,
+                expansion_duration_ms,
+            )
+
+        expansion_metric = build_search_stage_series(
+            stage="glossary_expansion",
+            outcome="expanded" if expanded_q != q else "passthrough",
+            duration_ms=expansion_duration_ms,
+            env=settings.APP_ENV,
+        )
+        await record_search_stage(expansion_metric)
+
+        # ── Primary recall ─────────────────────────────────────────────────
         recall_started = time.perf_counter()
         recall_outcome = "success"
+        recall_used_fallback = False
         try:
             response = await self._client.arecall(
                 bank_id=self._bank_id,
@@ -1113,15 +1141,55 @@ class HindsightRAGService:
         except asyncio.CancelledError:
             recall_outcome = "cancelled"
             raise
-        except Exception:  # noqa: BLE001
-            recall_outcome = "error"
-            raise
+        except Exception as primary_exc:  # noqa: BLE001
+            # ── Degraded fallback: original query, low budget ───────────────
+            fallback_started = time.perf_counter()
+            fallback_outcome = "success"
+            logger.info(
+                "Primary recall failed (%s: %s) — retrying with low-budget fallback (q_hash=%s)",
+                type(primary_exc).__name__,
+                primary_exc,
+                q_hash,
+            )
+            try:
+                response = await self._client.arecall(
+                    bank_id=self._bank_id,
+                    query=q,
+                    budget="low",
+                    include_chunks=True,
+                    include_source_facts=False,
+                    max_tokens=1024,
+                )
+                recall_used_fallback = True
+            except asyncio.CancelledError:
+                fallback_outcome = "cancelled"
+                recall_outcome = "cancelled"
+                raise
+            except Exception as fallback_exc:  # noqa: BLE001
+                fallback_outcome = "error"
+                recall_outcome = "error"
+                logger.warning(
+                    "Fallback recall also failed (%s: %s) — q_hash=%s",
+                    type(fallback_exc).__name__,
+                    fallback_exc,
+                    q_hash,
+                )
+                raise
+            finally:
+                fallback_metric = build_search_stage_series(
+                    stage="hindsight_recall_fallback",
+                    outcome=fallback_outcome,
+                    duration_ms=(time.perf_counter() - fallback_started) * 1000,
+                    env=settings.APP_ENV,
+                )
+                await record_search_stage(fallback_metric)
         finally:
             recall_metric = build_search_stage_series(
                 stage="hindsight_recall",
                 outcome=recall_outcome,
                 duration_ms=(time.perf_counter() - recall_started) * 1000,
                 env=settings.APP_ENV,
+                fallback=recall_used_fallback,
             )
             await record_search_stage(recall_metric)
 
@@ -1207,16 +1275,23 @@ class HindsightRAGService:
         Strategy (ADR-005 §4.3):
           1. Tokenise the query into lowercase word tokens (Unicode-aware).
           2. For each token >2 chars, fuzzy-match against the glossary_terms
-             D1 table via GlossaryRepo.search_terms().
+             D1 table via GlossaryRepo.search_terms() — concurrently.
           3. Collect the canonical term_en, term_de, term_fr from each match.
           4. Append unique canonical terms to the query as additional context
              tokens so Hindsight's BM25 and dense retrieval can cross-match.
+
+        Bounds (Issue #251):
+          - Max tokens searched: GLOSSARY_EXPANSION_MAX_TOKENS (default 6)
+          - Max canonical terms: GLOSSARY_EXPANSION_MAX_TERMS (default 9)
+          - Max expanded query length: GLOSSARY_EXPANSION_MAX_CHARS (default 500)
+          - Deadline: GLOSSARY_EXPANSION_DEADLINE_S (default 1.0s)
 
         Graceful degradation:
           - If the glossary repo is None or D1 is unreachable, returns the
             original query unmodified (logs a warning, never fails).
           - If no glossary matches are found, returns the original query.
           - Empty input → returned as-is.
+          - If the deadline is exceeded, returns the original query.
 
         Pyodide-safe: uses only re + pure-Python str operations; no C extensions.
         """
@@ -1224,32 +1299,68 @@ class HindsightRAGService:
             return query
 
         try:
+            from app.core.config import settings  # noqa: PLC0415
+
             # Tokenise: extract alphabetic word tokens ≥3 chars
             tokens: set[str] = {t.lower() for t in re.findall(r"\b\w{3,}\b", query, re.UNICODE)}
             if not tokens:
                 return query
 
-            # Query glossary for each token — collect canonical triples
+            # Bound the number of tokens we look up
+            bounded_tokens = list(tokens)[: settings.GLOSSARY_EXPANSION_MAX_TOKENS]
+
+            # Query glossary for each token — run concurrently with a deadline
+            async def _lookup_token(token: str) -> list[Any]:
+                return await self._glossary_repo.search_terms(token, lang=lang)  # type: ignore[union-attr,no-any-return]
+
+            try:
+                results = await asyncio.wait_for(
+                    asyncio.gather(*[_lookup_token(t) for t in bounded_tokens]),
+                    timeout=settings.GLOSSARY_EXPANSION_DEADLINE_S,
+                )
+            except TimeoutError:
+                logger.info(
+                    "Glossary expansion deadline exceeded (%.1fs) — using original query",
+                    settings.GLOSSARY_EXPANSION_DEADLINE_S,
+                )
+                return query
+
+            # Collect canonical triples, bounded by GLOSSARY_EXPANSION_MAX_TERMS
             canonical_terms: set[str] = set()
-            for token in tokens:
-                matches = await self._glossary_repo.search_terms(token, lang=lang)  # type: ignore[union-attr]
+            for matches in results:
                 for term in matches:
-                    # Collect all three language variants
                     for attr in ("term_en", "term_de", "term_fr"):
                         val = getattr(term, attr, None)
                         if val and isinstance(val, str) and val.strip():
                             canonical_terms.add(val.strip().lower())
+                    if len(canonical_terms) >= settings.GLOSSARY_EXPANSION_MAX_TERMS:
+                        break
+                if len(canonical_terms) >= settings.GLOSSARY_EXPANSION_MAX_TERMS:
+                    break
 
             if not canonical_terms:
                 return query
 
             # Build expanded query: original + canonical terms as context
-            # Use a delimiter that Hindsight's tokeniser won't confuse with natural language
             glossary_context = " ; ".join(sorted(canonical_terms))
             expanded = f"{query}  [glossary: {glossary_context}]"
+
+            # Bound total expanded query length
+            if len(expanded) > settings.GLOSSARY_EXPANSION_MAX_CHARS:
+                logger.debug(
+                    "Expanded query exceeds %d chars — truncating glossary context",
+                    settings.GLOSSARY_EXPANSION_MAX_CHARS,
+                )
+                max_context_len = settings.GLOSSARY_EXPANSION_MAX_CHARS - len(query) - 20
+                if max_context_len < 20:
+                    return query
+                glossary_context = glossary_context[:max_context_len]
+                expanded = f"{query}  [glossary: {glossary_context}]"
+
             logger.debug(
-                "Expanded query with %d glossary terms (lang=%s)",
+                "Expanded query with %d glossary terms from %d tokens (lang=%s)",
                 len(canonical_terms),
+                len(bounded_tokens),
                 lang,
             )
             return expanded

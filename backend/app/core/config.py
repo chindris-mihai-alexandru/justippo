@@ -58,6 +58,11 @@ class Settings(BaseSettings):
     # maximum search depth and twice the documented response-token default.
     HINDSIGHT_RECALL_BUDGET: Literal["low", "mid", "high"] = "mid"
     HINDSIGHT_RECALL_MAX_TOKENS: int = Field(default=4096, ge=1)
+    HINDSIGHT_RECALL_TIMEOUT_S: float = Field(default=20.0, ge=1.0)
+    GLOSSARY_EXPANSION_MAX_TOKENS: int = Field(default=6, ge=1)
+    GLOSSARY_EXPANSION_MAX_TERMS: int = Field(default=9, ge=1)
+    GLOSSARY_EXPANSION_MAX_CHARS: int = Field(default=500, ge=50)
+    GLOSSARY_EXPANSION_DEADLINE_S: float = Field(default=1.0, ge=0.1)
     EMBEDDING_MODEL: str = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
 
     # ── RAG Answer Generation ──────────────────────────────────────────────

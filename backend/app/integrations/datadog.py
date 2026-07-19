@@ -198,6 +198,8 @@ def build_search_stage_series(
     outcome: str,
     duration_ms: float,
     env: str,
+    *,
+    fallback: bool = False,
 ) -> dict[str, Any]:
     """Build a privacy-safe latency metric for one search pipeline stage.
 
@@ -211,6 +213,8 @@ def build_search_stage_series(
         f"outcome:{outcome}",
         f"env:{env}",
     ]
+    if fallback:
+        tags.append("fallback:true")
 
     return {
         "series": [

@@ -192,14 +192,14 @@ class GlossaryRepo:
             sql = (
                 "SELECT * FROM glossary_terms "
                 f"WHERE LOWER({column}) LIKE ? "
-                "ORDER BY updated_at DESC"
+                "ORDER BY updated_at DESC LIMIT 5"
             )
             rows = await self._db.fetch_all(sql, [needle])  # type: ignore[union-attr]
         else:
             sql = (
                 "SELECT * FROM glossary_terms "
                 "WHERE LOWER(term_en) LIKE ? OR LOWER(term_de) LIKE ? OR LOWER(term_fr) LIKE ? "
-                "ORDER BY updated_at DESC"
+                "ORDER BY updated_at DESC LIMIT 5"
             )
             rows = await self._db.fetch_all(sql, [needle, needle, needle])  # type: ignore[union-attr]
 

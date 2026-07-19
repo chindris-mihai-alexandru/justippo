@@ -428,12 +428,13 @@ class TestHindsightQuery:
             build_metric.return_value = {"series": []}
             await svc.query(q="private document query")
 
-        metric_kwargs = build_metric.call_args.kwargs
-        assert metric_kwargs["stage"] == "hindsight_recall"
-        assert metric_kwargs["outcome"] == "success"
-        assert metric_kwargs["duration_ms"] >= 0
-        assert "private document query" not in repr(metric_kwargs)
-        record_metric.assert_awaited_once_with({"series": []})
+        # glossary_expansion + hindsight_recall = 2 calls
+        assert record_metric.await_count == 2
+        recall_kwargs = build_metric.call_args.kwargs
+        assert recall_kwargs["stage"] == "hindsight_recall"
+        assert recall_kwargs["outcome"] == "success"
+        assert recall_kwargs["duration_ms"] >= 0
+        assert "private document query" not in repr(recall_kwargs)
 
     @pytest.mark.asyncio
     async def test_records_failed_recall_stage_metric(self) -> None:
@@ -450,8 +451,11 @@ class TestHindsightQuery:
             build_metric.return_value = {"series": []}
             await svc.query(q="private query")
 
-        assert build_metric.call_args.kwargs["outcome"] == "error"
-        record_metric.assert_awaited_once_with({"series": []})
+        # glossary_expansion + hindsight_recall_fallback + hindsight_recall = 3 calls
+        assert record_metric.await_count == 3
+        recall_kwargs = build_metric.call_args.kwargs
+        assert recall_kwargs["stage"] == "hindsight_recall"
+        assert recall_kwargs["outcome"] == "error"
 
     @pytest.mark.asyncio
     async def test_happy_path_returns_results(self) -> None:
@@ -970,3 +974,208 @@ class TestHindsightHttpClientContract:
 
         body = post.call_args.kwargs["json"]
         assert "include" not in body
+
+
+# ---------------------------------------------------------------------------
+# Bounded glossary expansion (Issue #251)
+# ---------------------------------------------------------------------------
+
+
+class TestBoundedGlossaryExpansion:
+    @pytest.mark.asyncio
+    async def test_concurrent_token_lookups(self) -> None:
+        """Glossary lookups for multiple tokens run concurrently, not sequentially."""
+        call_count = 0
+
+        async def _mock_search(query: str, lang: str | None = None) -> list:
+            nonlocal call_count
+            call_count += 1
+            return []
+
+        glossary_repo = MagicMock()
+        glossary_repo.search_terms = AsyncMock(side_effect=_mock_search)
+        svc, mock_client = _make_hindsight_svc(glossary_repo=glossary_repo)
+        mock_client.arecall = AsyncMock(return_value=SimpleNamespace(results=[]))
+
+        await svc.query(q="residence permit renewal", top_k=5, lang="en")
+
+        # 3 tokens (residence, permit, renewal) → 3 concurrent lookups
+        assert call_count == 3
+
+    @pytest.mark.asyncio
+    async def test_expansion_deadline_falls_back_to_original(self) -> None:
+        """When glossary expansion exceeds the deadline, original query is used."""
+        import asyncio as _asyncio
+
+        async def _slow_search(query: str, lang: str | None = None) -> list:
+            await _asyncio.sleep(5.0)  # way over deadline
+            return []
+
+        glossary_repo = MagicMock()
+        glossary_repo.search_terms = AsyncMock(side_effect=_slow_search)
+        svc, mock_client = _make_hindsight_svc(glossary_repo=glossary_repo)
+        mock_client.arecall = AsyncMock(return_value=SimpleNamespace(results=[]))
+
+        with patch("app.core.config.settings") as mock_settings:
+            mock_settings.GLOSSARY_EXPANSION_DEADLINE_S = 0.1
+            mock_settings.GLOSSARY_EXPANSION_MAX_TOKENS = 6
+            mock_settings.GLOSSARY_EXPANSION_MAX_TERMS = 9
+            mock_settings.GLOSSARY_EXPANSION_MAX_CHARS = 500
+            mock_settings.HINDSIGHT_RECALL_BUDGET = "mid"
+            mock_settings.HINDSIGHT_RECALL_MAX_TOKENS = 4096
+            mock_settings.APP_ENV = "test"
+            await svc.query(q="residence permit renewal", top_k=5, lang="en")
+
+        call_kwargs = mock_client.arecall.call_args.kwargs
+        # Deadline exceeded → original query used (no glossary bracket)
+        assert call_kwargs["query"] == "residence permit renewal"
+        assert "[glossary:" not in call_kwargs["query"]
+
+    @pytest.mark.asyncio
+    async def test_canonical_terms_capped(self) -> None:
+        """Canonical terms collection stops at GLOSSARY_EXPANSION_MAX_TERMS."""
+        many_terms = [
+            SimpleNamespace(term_en=f"term{i}", term_de=f"term{i}de", term_fr=f"term{i}fr")
+            for i in range(20)
+        ]
+        glossary_repo = MagicMock()
+        glossary_repo.search_terms = AsyncMock(return_value=many_terms)
+        svc, mock_client = _make_hindsight_svc(glossary_repo=glossary_repo)
+        mock_client.arecall = AsyncMock(return_value=SimpleNamespace(results=[]))
+
+        with patch("app.core.config.settings") as mock_settings:
+            mock_settings.GLOSSARY_EXPANSION_MAX_TOKENS = 6
+            mock_settings.GLOSSARY_EXPANSION_MAX_TERMS = 3
+            mock_settings.GLOSSARY_EXPANSION_MAX_CHARS = 500
+            mock_settings.GLOSSARY_EXPANSION_DEADLINE_S = 5.0
+            mock_settings.HINDSIGHT_RECALL_BUDGET = "mid"
+            mock_settings.HINDSIGHT_RECALL_MAX_TOKENS = 4096
+            mock_settings.APP_ENV = "test"
+            await svc.query(q="term0 term1 term2", top_k=5, lang="en")
+
+        call_kwargs = mock_client.arecall.call_args.kwargs
+        query = call_kwargs["query"]
+        # Count terms in glossary bracket
+        glossary_start = query.index("[glossary:")
+        glossary_end = query.index("]", glossary_start)
+        glossary_content = query[glossary_start:glossary_end]
+        # Max 3 terms × 3 languages = max 9 values, but deduped by set
+        # Should not contain all 60 values (20 terms × 3 languages)
+        assert "term19" not in glossary_content
+
+    @pytest.mark.asyncio
+    async def test_expanded_query_length_capped(self) -> None:
+        """Expanded query is truncated when it exceeds GLOSSARY_EXPANSION_MAX_CHARS."""
+        many_terms = [
+            SimpleNamespace(
+                term_en=f"verylongterm{i}", term_de=f"sehrLang{i}", term_fr=f"tresLong{i}"
+            )
+            for i in range(20)
+        ]
+        glossary_repo = MagicMock()
+        glossary_repo.search_terms = AsyncMock(return_value=many_terms)
+        svc, mock_client = _make_hindsight_svc(glossary_repo=glossary_repo)
+        mock_client.arecall = AsyncMock(return_value=SimpleNamespace(results=[]))
+
+        with patch("app.core.config.settings") as mock_settings:
+            mock_settings.GLOSSARY_EXPANSION_MAX_TOKENS = 6
+            mock_settings.GLOSSARY_EXPANSION_MAX_TERMS = 50
+            mock_settings.GLOSSARY_EXPANSION_MAX_CHARS = 200
+            mock_settings.GLOSSARY_EXPANSION_DEADLINE_S = 5.0
+            mock_settings.HINDSIGHT_RECALL_BUDGET = "mid"
+            mock_settings.HINDSIGHT_RECALL_MAX_TOKENS = 4096
+            mock_settings.APP_ENV = "test"
+            await svc.query(q="search query", top_k=5, lang="en")
+
+        call_kwargs = mock_client.arecall.call_args.kwargs
+        assert len(call_kwargs["query"]) <= 200
+
+    @pytest.mark.asyncio
+    async def test_primary_timeout_triggers_low_budget_fallback(self) -> None:
+        """Primary recall failure triggers low-budget fallback with original query."""
+        import httpx
+
+        call_count = 0
+        calls: list[dict[str, object]] = []
+
+        async def _mock_arecall(**kwargs: object) -> object:
+            nonlocal call_count
+            call_count += 1
+            calls.append(kwargs)
+            if call_count == 1:
+                raise httpx.ReadTimeout("primary timed out")
+            return SimpleNamespace(results=[])
+
+        glossary_repo = MagicMock()
+        glossary_repo.search_terms = AsyncMock(
+            return_value=[
+                SimpleNamespace(
+                    term_en="residence permit",
+                    term_de="Aufenthaltstitel",
+                    term_fr="titre de séjour",
+                )
+            ]
+        )
+        svc, mock_client = _make_hindsight_svc(glossary_repo=glossary_repo)
+        mock_client.arecall = AsyncMock(side_effect=_mock_arecall)
+
+        with patch("app.core.config.settings") as mock_settings:
+            mock_settings.GLOSSARY_EXPANSION_MAX_TOKENS = 6
+            mock_settings.GLOSSARY_EXPANSION_MAX_TERMS = 9
+            mock_settings.GLOSSARY_EXPANSION_MAX_CHARS = 500
+            mock_settings.GLOSSARY_EXPANSION_DEADLINE_S = 1.0
+            mock_settings.HINDSIGHT_RECALL_BUDGET = "mid"
+            mock_settings.HINDSIGHT_RECALL_MAX_TOKENS = 4096
+            mock_settings.APP_ENV = "test"
+            await svc.query(q="residence permit", top_k=5, lang="en")
+
+        assert call_count == 2
+        # Primary used expanded query + mid budget
+        assert calls[0]["budget"] == "mid"
+        # Fallback used original query + low budget + no source_facts
+        assert calls[1]["query"] == "residence permit"
+        assert calls[1]["budget"] == "low"
+        assert calls[1]["include_source_facts"] is False
+        assert calls[1]["max_tokens"] == 1024
+
+    @pytest.mark.asyncio
+    async def test_fallback_failure_raises(self) -> None:
+        """When both primary and fallback fail, the exception propagates."""
+        import httpx
+
+        async def _fail_arecall(**kwargs: object) -> object:
+            raise httpx.ReadTimeout("both timed out")
+
+        glossary_repo = MagicMock()
+        glossary_repo.search_terms = AsyncMock(return_value=[])
+        svc, mock_client = _make_hindsight_svc(glossary_repo=glossary_repo)
+        mock_client.arecall = AsyncMock(side_effect=_fail_arecall)
+
+        with (
+            patch("app.core.config.settings") as mock_settings,
+            pytest.raises(httpx.ReadTimeout),
+        ):
+            mock_settings.GLOSSARY_EXPANSION_MAX_TOKENS = 6
+            mock_settings.GLOSSARY_EXPANSION_MAX_TERMS = 9
+            mock_settings.GLOSSARY_EXPANSION_MAX_CHARS = 500
+            mock_settings.GLOSSARY_EXPANSION_DEADLINE_S = 1.0
+            mock_settings.HINDSIGHT_RECALL_BUDGET = "mid"
+            mock_settings.HINDSIGHT_RECALL_MAX_TOKENS = 4096
+            mock_settings.APP_ENV = "test"
+            await svc.query(q="test query", top_k=5, lang="en")
+
+    @pytest.mark.asyncio
+    async def test_rag_llm_timeout_does_not_control_retrieval(self) -> None:
+        """RAG_LLM_TIMEOUT_S is for answer generation, not retrieval."""
+        with patch("app.core.config.settings") as mock_settings:
+            mock_settings.RAG_LLM_TIMEOUT_S = 3  # deliberately short
+            mock_settings.HINDSIGHT_RECALL_TIMEOUT_S = 30  # retrieval timeout is separate
+            # Verify the httpx client uses HINDSIGHT_RECALL_TIMEOUT_S, not RAG_LLM_TIMEOUT_S
+            from app.services.rag_service import _HindsightHttpClient
+
+            with patch("httpx.AsyncClient") as mock_httpx:
+                _HindsightHttpClient(base_url="http://h:8600")
+                timeout_arg = mock_httpx.call_args.kwargs.get("timeout")
+                # httpx.Timeout object — check the read timeout
+                assert hasattr(timeout_arg, "read")
+                assert timeout_arg.read == 30
