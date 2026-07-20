@@ -1,5 +1,4 @@
 {
-  "extends": "../../tsconfig.json",
   "compilerOptions": {
     "noImplicitAny": true,
     "noImplicitThis": true,
@@ -8,9 +7,15 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "strict": true,
     "skipLibCheck": true,
-    "forceConsistentCasingInFileNames": true
+    "forceConsistentCasingInFileNames": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "outDir": "./dist",
+    "rootDir": "./src"
   },
-  "exclude": ["node_modules", "dist", "build", "storybook-static", ".next", "out"],
-  "include": ["src/**/*", "src/**/*.d.ts"]
+  "exclude": ["node_modules", "dist"],
+  "include": ["src/**/*"]
 }
