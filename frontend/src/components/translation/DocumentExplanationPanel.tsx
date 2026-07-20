@@ -1,5 +1,6 @@
 import { CheckCircle2 } from "lucide-react";
 import type { DocumentExplanation } from "@/lib/api-generated";
+import { useT } from "@/hooks/useT";
 
 interface DocumentExplanationPanelProps {
   readonly explanation: DocumentExplanation;
@@ -10,10 +11,12 @@ export function DocumentExplanationPanel({
   explanation,
   warnings,
 }: Readonly<DocumentExplanationPanelProps>) {
+  const { t } = useT();
+
   return (
     <>
       {warnings.length > 0 && (
-        <section className="space-y-xs" aria-label="Document understanding notices">
+        <section className="space-y-xs" aria-label={t("translation.explanation.notices")}>
           {warnings.map((warning) => (
             <p
               key={warning}
@@ -29,7 +32,7 @@ export function DocumentExplanationPanel({
         <section className="rounded-lg border border-outline-variant bg-surface-container-lowest p-lg">
           <h2 className="flex items-center gap-xs text-headline-md text-on-surface">
             <CheckCircle2 className="text-success" size={20} aria-hidden="true" />
-            What this document asks for
+            {t("translation.explanation.requirements_title")}
           </h2>
           {explanation.requirements.length > 0 ? (
             <ul className="mt-md space-y-sm">
@@ -41,7 +44,7 @@ export function DocumentExplanationPanel({
                   {requirement.text}
                   {requirement.page_number && (
                     <span className="ml-xs text-label-sm text-on-surface-variant">
-                      Page {requirement.page_number}
+                      {t("translation.upload.page")} {requirement.page_number}
                     </span>
                   )}
                 </li>
@@ -49,21 +52,22 @@ export function DocumentExplanationPanel({
             </ul>
           ) : (
             <p className="mt-md text-body-md text-on-surface-variant">
-              No explicit fields or instructions were identified.
+              {t("translation.explanation.no_requirements")}
             </p>
           )}
         </section>
 
         <section className="rounded-lg border border-outline-variant bg-surface-container-lowest p-lg">
-          <h2 className="text-headline-md text-on-surface">Related EU-law context</h2>
+          <h2 className="text-headline-md text-on-surface">
+            {t("translation.explanation.eu_context")}
+          </h2>
           {explanation.explanation ? (
             <p className="mt-md whitespace-pre-wrap text-body-md text-on-surface">
               {explanation.explanation}
             </p>
           ) : (
             <p className="mt-md text-body-md text-on-surface-variant">
-              The plain-language summary could not be generated. The verified EU sources are listed
-              below.
+              {t("translation.explanation.no_summary")}
             </p>
           )}
           {explanation.citations.length > 0 && (
@@ -76,7 +80,7 @@ export function DocumentExplanationPanel({
                     rel="noreferrer"
                     className="font-bold text-primary underline focus:outline focus:outline-2 focus:outline-focus"
                   >
-                    Source {citation.source_number}: {citation.title}
+                    {t("translation.explanation.source")} {citation.source_number}: {citation.title}
                   </a>
                   <p className="mt-xs text-label-sm text-on-surface-variant">{citation.excerpt}</p>
                 </li>

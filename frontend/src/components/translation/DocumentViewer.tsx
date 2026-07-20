@@ -10,6 +10,7 @@ import type { DocumentViewerState, TranslationResultMode } from "@/hooks/useTran
 import type { DocumentExplanation, TranslateResponse } from "@/lib/api-generated";
 import { getLanguageLabel } from "@/lib/language-codes";
 import { Columns2, Download, FileUp, Languages, ShieldCheck } from "lucide-react";
+import { useT } from "@/hooks/useT";
 
 interface SourcePage {
   readonly page: number;
@@ -76,11 +77,17 @@ export function DocumentViewer({
   canDownload = false,
   onDownload,
 }: Readonly<DocumentViewerProps>) {
+  const { t } = useT();
+  const interfaceLanguageLabel = (languageCode: string, fallback: string) => {
+    const translatedLabel = t(`language.${languageCode}`);
+    return translatedLabel === `language.${languageCode}` ? fallback : translatedLabel;
+  };
+
   const renderToolbar = () => (
     <div className={styles.toolbar} data-testid="viewer-toolbar">
       <div className={styles.toolbarStart}>
         <h1 className={styles.title} data-testid="viewer-title">
-          Translation result
+          {t("translation.viewer.result_title")}
         </h1>
         <div className={styles.filename} data-testid="viewer-filename">
           {filename}
@@ -88,7 +95,11 @@ export function DocumentViewer({
       </div>
       <div className={styles.toolbarEnd}>
         {viewState === "success" && (
-          <div className={styles.viewToggle} role="group" aria-label="Result view">
+          <div
+            className={styles.viewToggle}
+            role="group"
+            aria-label={t("translation.viewer.result_view")}
+          >
             <button
               type="button"
               className={`${styles.viewToggleButton} ${
@@ -98,7 +109,7 @@ export function DocumentViewer({
               onClick={onShowTranslation}
             >
               <Languages size={16} aria-hidden="true" />
-              Translation
+              {t("translation.viewer.translation")}
             </button>
             <button
               type="button"
@@ -109,30 +120,30 @@ export function DocumentViewer({
               onClick={onShowComparison}
             >
               <Columns2 size={16} aria-hidden="true" />
-              Compare
+              {t("translation.viewer.compare")}
             </button>
           </div>
         )}
         {viewState === "success" && canDownload && (
           <Button variant="ghost" onClick={onDownload} data-testid="download-translation">
             <Download size={16} aria-hidden="true" />
-            Download text
+            {t("translation.viewer.download_text")}
           </Button>
         )}
         <Button variant="ghost" onClick={onUploadClick} data-testid="translate-another">
           <FileUp size={16} aria-hidden="true" />
-          Translate another
+          {t("translation.viewer.another")}
         </Button>
         <LanguagePairBadge sourceLang={sourceLang} targetLang={targetLang} />
         <select
           data-testid="viewer-lang"
           value={targetLang}
           onChange={onLanguageChange}
-          aria-label="Target language"
+          aria-label={t("translate.target_label")}
         >
           {languageOptions.map((language) => (
             <option key={language.code} value={language.code}>
-              {language.label}
+              {interfaceLanguageLabel(language.code, language.label)}
             </option>
           ))}
         </select>
@@ -144,16 +155,21 @@ export function DocumentViewer({
     return (
       <div className={`${styles.container} ${className}`} data-testid="viewer-panels">
         {renderToolbar()}
-        <div className={styles.sideBySide} role="status" aria-label="Translating document">
+        <div
+          className={styles.sideBySide}
+          role="status"
+          aria-label={t("translation.viewer.translating_document")}
+        >
           {sourceSections.map((section) => (
             <div key={`${section.page}-${section.index}`} className={styles.pageRow}>
               <div className={styles.panel} data-testid="viewer-panel-original">
                 <Badge variant="info">
-                  Section {section.index + 1} — {getLanguageLabel(sourceLang)}
+                  {t("translation.viewer.section")} {section.index + 1} —{" "}
+                  {interfaceLanguageLabel(sourceLang, getLanguageLabel(sourceLang))}
                 </Badge>
                 <p className={styles.pageText}>{section.text}</p>
               </div>
-              <div className={styles.panel} role="group" aria-label="Translation pending">
+              <div className={styles.panel} role="group" aria-label={t("translate.status.pending")}>
                 <Skeleton height="1rem" width="140px" borderRadius="var(--stitch-radius-sm)" />
                 <SkeletonText lines={3} lastLineWidth="55%" />
               </div>
@@ -173,7 +189,7 @@ export function DocumentViewer({
             {error}
           </p>
           <Button variant="primary" onClick={onReset}>
-            Try again
+            {t("common.try_again")}
           </Button>
         </div>
       </div>
@@ -188,18 +204,16 @@ export function DocumentViewer({
         {isDocumentUnderstanding && (
           <section
             className="rounded-lg border border-primary bg-surface-container-lowest p-md"
-            aria-label="Document understanding translation notice"
+            aria-label={t("translation.viewer.understanding_notice")}
           >
             <div className="flex gap-sm">
               <ShieldCheck className="shrink-0 text-primary" size={24} aria-hidden="true" />
               <div>
                 <h2 className="text-headline-md text-on-surface">
-                  Document understanding translation
+                  {t("translation.viewer.understanding_title")}
                 </h2>
                 <p className="mt-xs text-body-md text-on-surface-variant">
-                  This view translates extracted text to help you understand the document. It does
-                  not reproduce the PDF layout or fillable controls. Your original file is
-                  unchanged.
+                  {t("translation.viewer.understanding_body")}
                 </p>
               </div>
             </div>
@@ -218,8 +232,7 @@ export function DocumentViewer({
             data-testid="partial-translation-banner"
             role="status"
           >
-            Some sections could not be translated. Successful sections are shown; review the marked
-            sections.
+            {t("translation.viewer.partial")}
           </div>
         )}
 
@@ -236,7 +249,7 @@ export function DocumentViewer({
                     index: 0,
                     source_text:
                       sourcePages.find((sourcePage) => sourcePage.page === page.page)?.text ||
-                      "Source text not available",
+                      t("translation.viewer.source_unavailable"),
                     translated_text: page.text,
                   },
                 ];
@@ -255,7 +268,8 @@ export function DocumentViewer({
                     data-testid="viewer-panel-original"
                   >
                     <Badge variant="info">
-                      Section {section.index + 1} — {getLanguageLabel(sourceLang)}
+                      {t("translation.viewer.section")} {section.index + 1} —{" "}
+                      {interfaceLanguageLabel(sourceLang, getLanguageLabel(sourceLang))}
                     </Badge>
                     <p
                       className={styles.pageText}
@@ -278,14 +292,17 @@ export function DocumentViewer({
                   }
                 >
                   <Badge variant={section.status === "failed" ? "warning" : "success"}>
-                    Section {section.index + 1} — {getLanguageLabel(targetLang)}
+                    {t("translation.viewer.section")} {section.index + 1} —{" "}
+                    {interfaceLanguageLabel(targetLang, getLanguageLabel(targetLang))}
                   </Badge>
                   <p
                     className={styles.pageText}
                     data-testid={`viewer-panel-translated-text-${page.page}-${section.index}`}
                   >
                     {section.status === "failed"
-                      ? `Translation unavailable for this section after ${section.attempts ?? 2} attempts.`
+                      ? `${t("translation.viewer.failed_before")} ${section.attempts ?? 2} ${t(
+                          "translation.viewer.failed_after"
+                        )}`
                       : stripTruncationMarker(section.translated_text)}
                   </p>
                 </div>
@@ -313,12 +330,10 @@ export function DocumentViewer({
     <div className={`${styles.container} ${className}`} data-testid="viewer-panels">
       {renderToolbar()}
       <div className={styles.centerState}>
-        <h2 className={styles.heading}>Translation</h2>
-        <p className={styles.stateText}>
-          No document loaded. Start a translation to select and process a document.
-        </p>
+        <h2 className={styles.heading}>{t("translation.viewer.translation")}</h2>
+        <p className={styles.stateText}>{t("translation.viewer.empty_body")}</p>
         <Button variant="primary" onClick={onUploadClick} data-testid="viewer-upload-cta">
-          Start translation
+          {t("translation.viewer.start")}
         </Button>
       </div>
     </div>

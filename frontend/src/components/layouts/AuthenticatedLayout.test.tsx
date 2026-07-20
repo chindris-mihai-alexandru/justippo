@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 import { AuthenticatedLayout } from "./AuthenticatedLayout";
+import { renderWithI18n as render } from "@/test-utils";
 
 describe("AuthenticatedLayout", () => {
   it("renders children in main landmark", () => {

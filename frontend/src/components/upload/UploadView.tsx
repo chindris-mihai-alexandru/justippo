@@ -5,6 +5,7 @@ import { useUploadView, type UploadViewState } from "@/hooks/useUploadView";
 import { Button, Spinner, Badge, Skeleton } from "@/components/atoms";
 import { formatConfidencePercent, getConfidenceBadgeVariant } from "@/lib/upload-confidence";
 import { getLanguageLabel } from "@/lib/language-codes";
+import { useT } from "@/hooks/useT";
 
 interface UploadViewProps {
   readonly className?: string;
@@ -28,14 +29,21 @@ export function UploadView({
   onContinue,
 }: Readonly<UploadViewProps>) {
   const upload = useUploadView({ forcedState, onContinue });
+  const { t } = useT();
   const isTranslationFlow = context === "translation";
-  const pageTitle = isTranslationFlow ? "Translate document" : "Upload documents";
+  const pageTitle = isTranslationFlow
+    ? t("translation.upload.title")
+    : t("translation.upload.documents_title");
 
   if (upload.viewState === "loading") {
     return (
       <div className={`${styles.container} ${className}`}>
         <h1 className={styles.pageTitle}>{pageTitle}</h1>
-        <div className={styles.centerState} role="status" aria-label="Uploading document">
+        <div
+          className={styles.centerState}
+          role="status"
+          aria-label={t("translation.upload.uploading_aria")}
+        >
           <div className={styles.successHeader}>
             <Skeleton height="1.5rem" width="200px" />
             <Skeleton height="1.5rem" width="80px" borderRadius="var(--stitch-radius-sm)" />
@@ -49,8 +57,8 @@ export function UploadView({
               </div>
             ))}
           </div>
-          <Spinner size="md" aria-label="Processing" />
-          <p className={styles.stateText}>Uploading and extracting text…</p>
+          <Spinner size="md" aria-label={t("translation.upload.processing")} />
+          <p className={styles.stateText}>{t("translation.upload.extracting")}</p>
         </div>
       </div>
     );
@@ -65,7 +73,7 @@ export function UploadView({
             {upload.error}
           </p>
           <Button variant="primary" onClick={upload.onReset}>
-            Try again
+            {t("common.try_again")}
           </Button>
         </div>
       </div>
@@ -77,13 +85,13 @@ export function UploadView({
       <div className={`${styles.container} ${className}`}>
         <h1 className={styles.pageTitle}>{pageTitle}</h1>
         <div className={styles.successHeader}>
-          <h2 className={styles.heading}>Document processed</h2>
+          <h2 className={styles.heading}>{t("translation.upload.processed")}</h2>
           <Badge
             variant={upload.averageConfidenceVariant}
             className={upload.averageConfidenceClassName}
             data-testid="upload-avg-confidence"
           >
-            OCR quality {upload.averageConfidenceLabel}
+            {t("translation.upload.ocr_quality")} {upload.averageConfidenceLabel}
           </Badge>
         </div>
         {upload.lowQualityWarning && (
@@ -100,9 +108,9 @@ export function UploadView({
         <table className={styles.pagesTable}>
           <thead>
             <tr>
-              <th scope="col">Page</th>
-              <th scope="col">Confidence</th>
-              <th scope="col">Text preview</th>
+              <th scope="col">{t("translation.upload.page")}</th>
+              <th scope="col">{t("translation.upload.confidence")}</th>
+              <th scope="col">{t("translation.upload.text_preview")}</th>
             </tr>
           </thead>
           <tbody>
@@ -124,18 +132,18 @@ export function UploadView({
         {isTranslationFlow && (
           <div className={styles.translationSetup}>
             <p className={styles.langLabel} data-testid="translation-target-confirmation">
-              Translation target: {getLanguageLabel(upload.targetLang)}
+              {t("translation.upload.target")}: {getLanguageLabel(upload.targetLang)}
             </p>
           </div>
         )}
         <div className={styles.actions}>
           {isTranslationFlow && (
             <Button variant="primary" onClick={upload.onContinueToTranslation}>
-              Continue to translation
+              {t("translation.upload.continue")}
             </Button>
           )}
           <Button variant={isTranslationFlow ? "ghost" : "primary"} onClick={upload.onReset}>
-            Upload another
+            {t("translation.upload.another")}
           </Button>
         </div>
       </div>
@@ -145,9 +153,7 @@ export function UploadView({
   return (
     <div className={`${styles.container} ${className}`}>
       <h1 className={styles.pageTitle}>{pageTitle}</h1>
-      <p className={styles.intro}>
-        Upload PDF, DOCX, or scanned images for OCR extraction and translation.
-      </p>
+      <p className={styles.intro}>{t("translation.upload.intro")}</p>
 
       <form onSubmit={upload.onSubmit}>
         <div
@@ -159,7 +165,7 @@ export function UploadView({
           onDrop={upload.onDrop}
         >
           <p className={styles.dropText}>
-            {upload.file ? upload.file.name : "Drag and drop your document here"}
+            {upload.file ? upload.file.name : t("translation.upload.drop")}
           </p>
           <input
             ref={upload.fileInputRef}
@@ -167,10 +173,10 @@ export function UploadView({
             accept=".pdf,.docx,.png,.jpg,.jpeg"
             className={styles.hiddenInput}
             onChange={upload.onFileInputChange}
-            aria-label="Select file"
+            aria-label={t("translation.upload.select_file")}
           />
           <Button type="button" variant="ghost" onClick={upload.onBrowseClick}>
-            Browse files
+            {t("translation.upload.browse")}
           </Button>
           <p className={styles.hint}>PDF, DOCX, PNG, JPEG · Max 15 MB</p>
         </div>
@@ -187,7 +193,9 @@ export function UploadView({
               className={styles.langLabel}
               htmlFor={isTranslationFlow ? "translation-target-lang" : "upload-target-lang"}
             >
-              {isTranslationFlow ? "Translate into" : "Target language"}
+              {isTranslationFlow
+                ? t("translation.upload.translate_into")
+                : t("translate.target_label")}
               <select
                 id={isTranslationFlow ? "translation-target-lang" : "upload-target-lang"}
                 className={styles.langSelect}
@@ -197,7 +205,9 @@ export function UploadView({
               >
                 {upload.targetLanguageOptions.map((language) => (
                   <option key={language.code} value={language.code}>
-                    {language.label}
+                    {t(`language.${language.code}`) === `language.${language.code}`
+                      ? language.label
+                      : t(`language.${language.code}`)}
                   </option>
                 ))}
               </select>
@@ -225,10 +235,10 @@ export function UploadView({
         {upload.file && !upload.fileError && (
           <div className={styles.submitActions}>
             <Button type="submit" variant="primary" disabled={!upload.canSubmit}>
-              Upload for analysis
+              {t("translation.upload.submit")}
             </Button>
             <Button type="button" variant="ghost" onClick={upload.onClearFile}>
-              Cancel
+              {t("common.cancel")}
             </Button>
           </div>
         )}

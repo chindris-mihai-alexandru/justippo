@@ -1,7 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, it, expect } from "vitest";
 import { NavigationBar } from "./NavigationBar";
 import { AuthProvider } from "@/context/AuthContext";
+import { renderWithI18n as render } from "@/test-utils";
 
 function renderWithAuth() {
   return render(
@@ -14,6 +15,8 @@ function renderWithAuth() {
 describe("NavigationBar", () => {
   beforeEach(() => {
     localStorage.clear();
+    document.cookie = "NEXT_LOCALE=; Max-Age=0; Path=/";
+    document.documentElement.lang = "en";
   });
 
   it("renders brand link", () => {
@@ -48,5 +51,21 @@ describe("NavigationBar", () => {
       "href",
       "/settings"
     );
+  });
+
+  it("changes and persists the interface language", async () => {
+    localStorage.setItem("evidenceeu_auth", "true");
+    renderWithAuth();
+
+    const languageSelect = await screen.findByTestId("interface-language-select");
+    fireEvent.change(languageSelect, { target: { value: "de" } });
+
+    await waitFor(() => {
+      expect(languageSelect).toHaveValue("de");
+      expect(screen.getByText("Übersetzen")).toBeInTheDocument();
+    });
+    expect(document.documentElement.lang).toBe("de");
+    expect(localStorage.getItem("evidenceeu_interface_language")).toBe("de");
+    expect(document.cookie).toContain("NEXT_LOCALE=de");
   });
 });

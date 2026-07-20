@@ -1,31 +1,36 @@
+"use client";
+
 import styles from "./AnonymousLayout.module.css";
 import Link from "next/link";
+import { useT } from "@/hooks/useT";
 
 interface AnonymousLayoutProps {
   readonly children: React.ReactNode;
 }
 
 export function AnonymousLayout({ children }: Readonly<AnonymousLayoutProps>) {
+  const { t } = useT();
+
   return (
     <div className={styles.shell}>
       <header className={styles.nav}>
         <div className={styles.navInner}>
-          <Link href="/" className={styles.brand} aria-label="EvidenceEU home">
+          <Link href="/" className={styles.brand} aria-label={t("nav.logo_aria")}>
             EvidenceEU
           </Link>
-          <nav className={styles.navLinks} aria-label="Public navigation">
+          <nav className={styles.navLinks} aria-label={t("nav.public")}>
             <Link href="/search" className={styles.navLink}>
-              Search
+              {t("nav.search")}
             </Link>
             <Link href="/chat" className={styles.navLink}>
-              Chat
+              {t("nav.chat")}
             </Link>
             <Link href="/public" className={styles.navLink}>
-              Corpus
+              {t("nav.corpus")}
             </Link>
           </nav>
           <Link href="/login" className={styles.signInLink}>
-            Sign in
+            {t("nav.sign_in")}
           </Link>
         </div>
       </header>
@@ -35,15 +40,15 @@ export function AnonymousLayout({ children }: Readonly<AnonymousLayoutProps>) {
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
           <span className={styles.footerBrand}>EvidenceEU</span>
-          <nav className={styles.footerLinks} aria-label="Legal links">
+          <nav className={styles.footerLinks} aria-label={t("nav.legal")}>
             <Link href="/settings/gdpr" className={styles.footerLink}>
-              Privacy
+              {t("footer.privacy")}
             </Link>
             <span className={styles.footerLink} aria-hidden="true">
               ·
             </span>
             <Link href="/settings/gdpr" className={styles.footerLink}>
-              Terms
+              {t("footer.terms")}
             </Link>
             <span className={styles.footerLink} aria-hidden="true">
               ·

@@ -15,6 +15,7 @@ import en from "../locales/en.json";
 import de from "../locales/de.json";
 import fr from "../locales/fr.json";
 import { Tolgee, DevTools, FormatSimple, type TolgeeStaticDataProp } from "@tolgee/web";
+import { DEFAULT_APP_LANGUAGE, type AppLanguage } from "@/lib/interface-language";
 
 /**
  * Build-time translation bundle. Shared by both the Tolgee instance init and
@@ -71,7 +72,7 @@ const tolgeeEnvironment: TolgeeEnvironment =
 
 export const tolgeeConfig = buildTolgeeConfig(tolgeeEnvironment);
 
-export function createTolgeeInstance() {
+export function createTolgeeInstance(language: AppLanguage = DEFAULT_APP_LANGUAGE) {
   const tolgee = Tolgee().use(FormatSimple());
 
   // DevTools enables in-context translation editing — only load it when a
@@ -84,6 +85,7 @@ export function createTolgeeInstance() {
 
   return tolgee.init({
     ...tolgeeConfig,
+    language,
     staticData,
   });
 }

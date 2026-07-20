@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { AppShell } from "./AppShell";
+import { renderWithI18n as render } from "@/test-utils";
 
 const shellState = vi.hoisted(() => ({
   pathname: "/dashboard",

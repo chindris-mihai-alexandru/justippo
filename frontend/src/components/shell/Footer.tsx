@@ -1,15 +1,18 @@
+"use client";
+
 import styles from "./Footer.module.css";
+import { useT } from "@/hooks/useT";
 
 export function Footer() {
+  const { t } = useT();
+
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>
-        <p className={styles.copy}>
-          &copy; 2026 EvidenceEU &mdash; Multilingual Document Intelligence
-        </p>
-        <nav className={styles.links} aria-label="Footer navigation">
+        <p className={styles.copy}>&copy; 2026 EvidenceEU &mdash; {t("footer.tagline")}</p>
+        <nav className={styles.links} aria-label={t("nav.footer")}>
           <a href="/settings" className={styles.link}>
-            Settings
+            {t("nav.settings")}
           </a>
         </nav>
       </div>

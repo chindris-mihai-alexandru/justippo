@@ -1,8 +1,7 @@
 "use client";
 
 import { useTolgee, useTranslate } from "@tolgee/react";
-
-type AppLanguage = "en" | "de" | "fr";
+import { persistInterfaceLanguage, type AppLanguage } from "@/lib/interface-language";
 
 interface UseTResult {
   readonly t: ReturnType<typeof useTranslate>["t"];
@@ -22,6 +21,7 @@ export function useT(): UseTResult {
     language: tolgee.getLanguage() ?? "en",
     changeLanguage: async (language: AppLanguage) => {
       await tolgee.changeLanguage(language);
+      persistInterfaceLanguage(language);
     },
   };
 }

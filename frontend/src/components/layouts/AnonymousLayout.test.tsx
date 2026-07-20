@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { describe, it, expect } from "vitest";
 import { AnonymousLayout } from "./AnonymousLayout";
+import { renderWithI18n as render } from "@/test-utils";
 
 describe("AnonymousLayout", () => {
   it("renders footer without GitHub link", () => {
