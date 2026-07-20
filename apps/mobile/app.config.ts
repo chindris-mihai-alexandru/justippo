@@ -1,25 +1,24 @@
-{
-  "name": "EvidenceEU",
-  "slug": "evidenceeu",
-  "version": "1.0.0",
-  "orientation": "portrait",
-  "scheme": "evidenceeu",
-  "platforms": ["ios", "android"],
-  "newArchEnabled": true,
-  "ios": {
-    "bundleIdentifier": "com.evidenceeu.app",
-    "supportsTablet": true
+import { ExpoConfig } from "expo/config";
+
+const config: ExpoConfig = {
+  name: "EvidenceEU",
+  slug: "evidenceeu",
+  version: "1.0.0",
+  orientation: "portrait",
+  scheme: "evidenceeu",
+  platforms: ["ios", "android"],
+  newArchEnabled: true,
+  ios: {
+    supportsTablet: true,
+    bundleIdentifier: "eu.evidence.evidenceeu",
   },
-  "android": {
-    "package": "com.evidenceeu.app",
-    "adaptiveIcon": {
-      "foregroundImage": "./assets/adaptive-icon.png",
-      "backgroundColor": "#005796"
-    }
+  android: {
+    adaptiveIcon: {
+      backgroundColor: "#005796",
+    },
+    package: "eu.evidence.evidenceeu",
   },
-  "plugins": [
-    "expo-router",
-    "expo-secure-store",
-    "expo-document-picker"
-  ]
-}
+  plugins: ["expo-router", "expo-secure-store"],
+};
+
+export default config;

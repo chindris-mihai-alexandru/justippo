@@ -1,18 +1,8 @@
 const { getDefaultConfig } = require("expo/metro-config");
-const path = require("path");
 
-const projectRoot = __dirname;
-const workspaceRoot = path.resolve(projectRoot, "../..");
-
-const config = getDefaultConfig(projectRoot);
-
-config.watchFolders = [workspaceRoot];
-
-config.resolver.nodeModulesPaths = [
-  path.resolve(projectRoot, "node_modules"),
-  path.resolve(workspaceRoot, "node_modules"),
-];
-
-config.resolver.disableHierarchicalLookup = true;
+// SDK 52+ auto-detects monorepos and configures Metro.
+// No manual watchFolders or nodeModulesPaths needed.
+// See: https://docs.expo.dev/guides/monorepos/
+const config = getDefaultConfig(__dirname);
 
 module.exports = config;
