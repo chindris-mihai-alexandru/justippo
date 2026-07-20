@@ -8,12 +8,18 @@ interface Settings {
   readonly theme: "light" | "dark" | "system";
   readonly language: "en" | "de" | "fr";
   readonly notifications: boolean;
+  readonly name: string;
+  readonly email: string;
+  readonly jurisdiction: string;
 }
 
 const DEFAULT_SETTINGS: Settings = {
   theme: "system",
   language: "en",
   notifications: true,
+  name: "",
+  email: "",
+  jurisdiction: "",
 };
 
 type SettingsStatus = "loading" | "success" | "error";

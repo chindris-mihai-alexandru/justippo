@@ -46,6 +46,20 @@
   color: var(--stitch-on-surface);
 }
 
+.panelSubtitle {
+  margin: var(--stitch-spacing-xl) 0 var(--stitch-spacing-xs);
+  font-size: var(--stitch-text-lg);
+  font-weight: var(--stitch-weight-bold);
+  color: var(--stitch-on-surface);
+}
+
+.buttonGroup {
+  display: flex;
+  gap: var(--stitch-spacing-md);
+  flex-wrap: wrap;
+  margin-top: var(--stitch-spacing-md);
+}
+
 .panelDescription {
   margin: 0;
   font-size: var(--stitch-text-sm);
