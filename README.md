@@ -61,6 +61,7 @@
 [![Task Board](https://img.shields.io/badge/board-Notion-000000?logo=notion)](https://interesting-crawdad-5e0.notion.site/EvidenceEU-38cbf1cf330680aabda5e32554524599)
 [![GitHub Issues](https://img.shields.io/badge/issues-GitHub-181717?logo=github)](https://github.com/chindris-mihai-alexandru/evidence-eu/issues?q=is%3Aissue)
 [![DeepWiki](https://img.shields.io/badge/DeepWiki-chindris--mihai--alexandru/evidence--eu-blue)](https://deepwiki.com/chindris-mihai-alexandru/evidence-eu)
+[![Understand Anything](https://img.shields.io/badge/Understand%20Anything-codebase%20knowledge%20graph-F5A623)](https://understand-anything.com/chindris-mihai-alexandru/evidence-eu)
 
 **Multilingual Document Intelligence for Cross-Border Europe**
 
