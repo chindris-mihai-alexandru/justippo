@@ -41,7 +41,12 @@ from app.integrations.llm.answer_generation import generate_answer as apertus_ge
 from app.integrations.llm.answer_generation import is_enabled as apertus_enabled
 from app.repositories.glossary_repo import GlossaryRepo
 from app.services.chat_guidance import build_empty_result_guidance
-from app.services.rag_service import HindsightRAGService, build_rag_prompt
+from app.services.rag_service import (
+    PLACEHOLDER_DISCLAIMER,
+    HindsightRAGService,
+    build_rag_prompt,
+    detect_placeholders,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
@@ -174,6 +179,7 @@ async def _sse_events(
         if apertus_enabled() and results and not await request.is_disconnected():
             generation_started = time.perf_counter()
             generation_completed = False
+            answer_parts: list[str] = []
             try:
                 prompt = build_rag_prompt(
                     q,
@@ -187,6 +193,7 @@ async def _sse_events(
                     if await request.is_disconnected():
                         disconnected = True
                     else:
+                        answer_parts.append(first_token)
                         model_info = active_model_info() if emit_model else None
                         if model_info is not None:
                             yield sse_frame("answer_model", model_info.as_event_payload())
@@ -199,8 +206,21 @@ async def _sse_events(
                         logger.debug("SSE client disconnected during generation (q=%r)", q)
                         disconnected = True
                         break
+                    answer_parts.append(token)
                     yield sse_frame("answer_chunk", {"text": token})
                 generation_completed = not disconnected
+
+                # Post-generation placeholder check — defense-in-depth.
+                # If the LLM output contains skeleton placeholders (bare %,
+                # empty ranges), append a disclaimer so the user knows to
+                # verify exact figures externally.
+                if generation_completed and not disconnected:
+                    full_answer = "".join(answer_parts)
+                    if detect_placeholders(full_answer):
+                        yield sse_frame(
+                            "answer_chunk",
+                            {"text": PLACEHOLDER_DISCLAIMER},
+                        )
             except RuntimeError as exc:
                 # Answer-generation failure is non-fatal; retrieved chunks remain useful.
                 # Frontend already has the raw chunks; answer is an enhancement.

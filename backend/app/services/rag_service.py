@@ -621,7 +621,10 @@ _CHAT_GUIDANCE_INSTRUCTION = (
     "Treat this as an ongoing conversation: after answering, invite the user to ask a follow-up "
     "question, request more detail on a cited source, or narrow the scope to their specific "
     "situation. If the retrieved context is insufficient, say so explicitly and suggest what "
-    "additional detail would let you help further. Never claim that a form has been "
+    "additional detail would let you help further. Never output placeholder values "
+    "(such as bare %, blank numbers, or empty ranges like 'from X% to Y%'). Either "
+    "include the exact figure stated in the retrieved context or explicitly say the "
+    "specific value is not available in your sources. Never claim that a form has been "
     "completed, filed, approved, or legally validated."
 )
 
@@ -787,6 +790,42 @@ def build_rag_prompt(
 
 
 # ── End Prompt Injection Guard ────────────────────────────────────────────────
+
+# Post-generation placeholder detection — defense-in-depth for LLM output.
+# Matches bare "%" without adjacent digits, or "from % to %"-style empty ranges.
+_PLACEHOLDER_RE = re.compile(
+    r"(?<!\d)"  # no digit before
+    r"%"  # bare percent sign
+    r"(?!\d)"  # no digit after
+    r"|"
+    r"from\s+%\s+to\s+%"  # "from % to %"
+    r"|"
+    r"(?:more|less)\s+than\s+(?:\d+\s+)?(?:days|months|years)\s"  # incomplete ranges
+    r"|"
+    r"\d+\s*-\s*\d+\s*(?:days|months|years)",  # "30-60 days" is fine, but "30-" is not
+    re.IGNORECASE,
+)
+
+PLACEHOLDER_DISCLAIMER = (
+    "\n\n*Note: Some specific values may not be available in the retrieved sources. "
+    "Please verify exact figures with the relevant national authority.*"
+)
+
+
+def detect_placeholders(text: str) -> bool:
+    """Return True if *text* contains suspicious placeholder patterns.
+
+    These indicate the LLM generated sentence skeletons without filling in
+    actual values (e.g., "from % to %" instead of "from 19% to 21%").
+    """
+    return bool(_PLACEHOLDER_RE.search(text))
+
+
+def append_placeholder_disclaimer(text: str) -> str:
+    """Append a disclaimer if placeholders are detected, otherwise return unchanged."""
+    if detect_placeholders(text):
+        return text + PLACEHOLDER_DISCLAIMER
+    return text
 
 
 def _chunk_text(text: str, size: int = _CHUNK_SIZE, overlap: int = _CHUNK_OVERLAP) -> list[str]:
