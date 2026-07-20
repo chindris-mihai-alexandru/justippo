@@ -3,7 +3,7 @@ import { ExpoConfig } from "expo/config";
 const config: ExpoConfig = {
   name: "EvidenceEU",
   slug: "evidence-eu",
-  owner: "mihai-chindris",
+  owner: "chindris-mihai-alexandru",
   version: "0.1.0",
   orientation: "portrait",
   scheme: "evidenceeu",
