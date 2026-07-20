@@ -1,94 +1,80 @@
-"use client";
-
-import { useState, useCallback } from "react";
-import { useRouter } from "expo-router";
+import { useState, useEffect, useCallback } from "react";
 import * as AuthSession from "expo-auth-session";
-import { Platform } from "react-native";
-import { useSharedAuth } from "@evidenceeu/shared/auth";
+import * as SecureStore from "expo-secure-store";
 
-/**
- * Mobile authentication hook with platform-specific OAuth flows
- * @platform web mobile:adapter
- * @mobile-gap: window.location redirects on web → expo-auth-session on mobile
- */
+const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:8000";
+
+const discovery = {
+  authorizationEndpoint: `${API_BASE}/oauth/authorize`,
+  tokenEndpoint: `${API_BASE}/oauth/token`,
+};
+
+interface AuthState {
+  accessToken: string | null;
+  isLoading: boolean;
+  isAuthenticated: boolean;
+}
+
 export function useMobileAuth() {
-  const [isAuthenticating, setIsAuthenticating] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
-  const router = useRouter();
-  const sharedAuth = useSharedAuth();
+  const [state, setState] = useState<AuthState>({
+    accessToken: null,
+    isLoading: true,
+    isAuthenticated: false,
+  });
 
-  const authenticate = useCallback(async (provider: string, authCode?: string) => {
-    if (Platform.OS === "web") {
-      // Web uses window.location redirect (existing implementation)
-      return await sharedAuth.authenticate(provider, authCode);
-    }
+  useEffect(() => {
+    SecureStore.getItemAsync("accessToken").then((token) => {
+      setState({
+        accessToken: token,
+        isLoading: false,
+        isAuthenticated: !!token,
+      });
+    });
+  }, []);
 
-    // Mobile uses expo-auth-session
-    setIsAuthenticating(true);
-    setAuthError(null);
-
+  const signIn = useCallback(async () => {
     try {
-      // Start OAuth flow with native redirect handling
-      const redirectUri = AuthSession.makeRedirectUri({
-        path: "auth/callback",
-        scheme: "evidenceeu",
+      const redirectUri = AuthSession.makeRedirectUri({ scheme: "evidenceeu" });
+      const request = new AuthSession.AuthRequest({
+        clientId: "evidenceeu-mobile",
+        redirectUri,
+        responseType: AuthSession.ResponseType.Code,
+        scopes: ["openid", "profile", "email"],
       });
 
-      const authResponse = await AuthSession.startAsync({
-        authUrl: `${process.env.EXPO_AUTH_URL}/oauth/authorize?provider=${provider}`,
-        returnUrl: redirectUri,
-      });
+      const result = await request.promptAsync(discovery);
 
-      if (authResponse.type === "success" && authResponse.params?.code) {
-        // Exchange code for token using your backend
-        const tokenResponse = await fetch(`/api/auth/${provider}/token`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            code: authResponse.params.code,
-            redirect_uri: redirectUri,
-          }),
+      if (result.type === "success" && result.params.code) {
+        const tokenResponse = await AuthSession.exchangeCodeAsync(
+          {
+            clientId: "evidenceeu-mobile",
+            code: result.params.code,
+            redirectUri,
+            extraParams: {},
+          },
+          discovery,
+        );
+
+        await SecureStore.setItemAsync("accessToken", tokenResponse.accessToken);
+        setState({
+          accessToken: tokenResponse.accessToken,
+          isLoading: false,
+          isAuthenticated: true,
         });
-
-        if (tokenResponse.ok) {
-          const { token, user } = await tokenResponse.json();
-          await sharedAuth.setAuthToken(token);
-          await sharedAuth.setUser(user);
-
-          // Navigate to appropriate screen
-          router.replace("/(tabs)");
-          return true;
-        } else {
-          throw new Error("Failed to authenticate");
-        }
-      } else if (authResponse.type === "cancel") {
-        throw new Error("Authentication cancelled by user");
-      } else {
-        throw new Error("Authentication failed");
       }
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : "Authentication error";
-      setAuthError(errorMessage);
-      return false;
-    } finally {
-      setIsAuthenticating(false);
+    } catch {
+      setState((prev) => ({ ...prev, isLoading: false }));
     }
-  }, [sharedAuth, router]);
+  }, []);
 
-  const logout = useCallback(async () => {
-    await sharedAuth.clearAuth();
-    router.replace("/login");
-  }, [sharedAuth, router]);
-
-  const getStoredToken = useCallback(() => {
-    return sharedAuth.getAuthToken();
-  }, [sharedAuth]);
+  const signOut = useCallback(async () => {
+    await SecureStore.deleteItemAsync("accessToken");
+    setState({ accessToken: null, isLoading: false, isAuthenticated: false });
+  }, []);
 
   return {
-    isAuthenticating,
-    authError,
-    authenticate,
-    logout,
-    getStoredToken,
+    ...state,
+    signIn,
+    signOut,
   };
 }

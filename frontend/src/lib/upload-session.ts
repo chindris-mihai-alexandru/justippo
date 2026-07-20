@@ -7,9 +7,7 @@ import type {
 type SourceLanguage = "en" | "de" | "fr";
 type TargetLanguage = "en" | "de" | "fr";
 export type PdfProcessingMode =
-  | "none"
-  | "pdf_reference_translation"
-  | "document_understanding_translation";
+  "none" | "pdf_reference_translation" | "document_understanding_translation";
 
 export interface UploadSessionData {
   readonly filename: string;

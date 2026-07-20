@@ -9,23 +9,23 @@
     "android": "expo run:android"
   },
   "dependencies": {
-    "expo": "~52.0.0",
-    "expo-auth-session": "~6.0.0",
-    "expo-document-picker": "~13.0.0",
-    "expo-file-system": "~18.0.0",
-    "expo-secure-store": "~14.0.0",
-    "expo-router": "~4.0.0",
-    "expo-status-bar": "~2.0.0",
-    "react": "18.3.1",
-    "react-native": "0.76.9",
-    "react-native-safe-area-context": "5.1.0",
-    "react-native-screens": "~4.4.0",
-    "react-native-gesture-handler": "~2.20.0",
-    "@evidenceeu/shared": "workspace:*"
+    "@evidenceeu/shared": "workspace:*",
+    "expo": "~57.0.0",
+    "expo-auth-session": "~57.0.4",
+    "expo-document-picker": "~57.0.1",
+    "expo-file-system": "~57.0.1",
+    "expo-router": "~57.0.0",
+    "expo-secure-store": "~57.0.1",
+    "react": "19.2.3",
+    "react-native": "0.86",
+    "react-native-gesture-handler": "~2.32.0",
+    "react-native-reanimated": "4.5.0",
+    "react-native-safe-area-context": "~5.7.0",
+    "react-native-screens": "4.25.2"
   },
   "devDependencies": {
     "@babel/core": "^7.26.0",
-    "@types/react": "~18.3.0",
-    "typescript": "~5.5.0"
+    "@types/react": "~19.2.4",
+    "typescript": "~6.0.3"
   }
 }
