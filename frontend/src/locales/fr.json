@@ -53,6 +53,8 @@
   "translation.upload.browse": "Parcourir les fichiers",
   "translation.upload.translate_into": "Traduire en",
   "translation.upload.submit": "Téléverser pour analyse",
+  "translation.upload.consent": "Je consens au traitement de ce document à des fins de reconnaissance optique de caractères (OCR) et de traduction. Les données sont traitées de manière éphémère conformément à l’article 6, paragraphe 1, point a), du RGPD.",
+  "translation.upload.consent_required": "Le consentement au titre du RGPD est requis avant le téléversement.",
   "translation.viewer.result_title": "Résultat de la traduction",
   "translation.viewer.result_view": "Vue du résultat",
   "translation.viewer.translation": "Traduction",

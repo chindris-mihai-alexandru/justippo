@@ -307,9 +307,6 @@ export function formatUploadPreviewNotice(charLimit: number): string {
   return `Preview limited to first ${charLimit} characters per page.`;
 }
 
-export const UPLOAD_GDPR_CONSENT_LABEL =
-  "I consent to processing this document for OCR and translation. Data is handled ephemerally under GDPR Article 6(1)(a).";
-
 export const TRANSLATION_SAMPLE_FILENAME = "residence-permit-application.pdf";
 
 export const TRANSLATION_ERROR_COPY = {

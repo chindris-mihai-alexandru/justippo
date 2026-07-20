@@ -49,6 +49,11 @@ describe("UploadView", () => {
   it("shows GDPR consent checkbox", () => {
     render(<UploadView />);
     expect(screen.getByTestId("upload-gdpr-consent")).toBeDefined();
+    expect(
+      screen.getByText(
+        "I consent to processing this document for OCR and translation. Data is handled ephemerally under GDPR Article 6(1)(a)."
+      )
+    ).toBeDefined();
   });
 
   it("shows upload history", () => {

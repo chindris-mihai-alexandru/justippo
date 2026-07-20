@@ -223,11 +223,11 @@ export function UploadView({
               onChange={(event) => upload.setGdprConsent(event.target.checked)}
               data-testid="upload-gdpr-consent"
             />
-            <span>{upload.gdprConsentLabel}</span>
+            <span>{t("translation.upload.consent")}</span>
           </label>
           {upload.consentError && (
             <p className={styles.consentError} role="alert">
-              {upload.consentError}
+              {t("translation.upload.consent_required")}
             </p>
           )}
         </div>

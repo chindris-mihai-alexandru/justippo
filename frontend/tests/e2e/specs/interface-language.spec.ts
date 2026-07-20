@@ -20,6 +20,11 @@ test.describe("Interface language", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
     await expect(page.getByRole("link", { name: "Übersetzen", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Dokument übersetzen" })).toBeVisible();
+    await expect(
+      page.getByText(
+        "Ich willige in die Verarbeitung dieses Dokuments für OCR und Übersetzung ein."
+      )
+    ).toBeVisible();
 
     await page.reload();
 
@@ -28,6 +33,11 @@ test.describe("Interface language", () => {
 
     await page.getByTestId("interface-language-select").selectOption("fr");
     await expect(page.getByRole("heading", { name: "Traduire un document" })).toBeVisible();
+    await expect(
+      page.getByText(
+        "Je consens au traitement de ce document à des fins de reconnaissance optique de caractères (OCR) et de traduction."
+      )
+    ).toBeVisible();
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   });
 });
