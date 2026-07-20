@@ -41,6 +41,12 @@ interface UseSettingsViewResult {
 
 const FORCED_ERROR_MESSAGE = "Settings could not be loaded. Please try again.";
 
+function applyTheme(theme: "light" | "dark" | "system"): void {
+  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  const isDark = theme === "dark" || (theme === "system" && prefersDark);
+  document.documentElement.classList.toggle("dark", isDark);
+}
+
 export function useSettingsView({
   forcedState,
   initialSection = "profile",
@@ -73,7 +79,8 @@ export function useSettingsView({
         // Ignore invalid accessibility preferences.
       }
     }
-  }, [forcedState]);
+    applyTheme(settingsState.settings.theme);
+  }, [forcedState, settingsState.settings.theme]);
 
   const onSave = useCallback(() => {
     if (forcedState) {
@@ -82,6 +89,7 @@ export function useSettingsView({
 
     settingsState.save();
     void changeLanguage(settingsState.settings.language);
+    applyTheme(settingsState.settings.theme);
 
     try {
       window.localStorage.setItem("evidenceeu_accessibility", JSON.stringify({ reducedMotion }));

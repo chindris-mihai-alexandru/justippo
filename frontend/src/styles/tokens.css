@@ -182,6 +182,55 @@
   --stitch-transition-slow: 300ms ease;
 }
 
+/* ── Dark mode ──────────────────────────────────────────────────────────── */
+.dark {
+  --color-primary: #a0caff;
+  --color-on-primary: #003258;
+  --color-primary-container: #1b5e9e;
+  --color-error: #ffb4ab;
+  --color-warning: #ffb77b;
+  --color-success: #8ed07e;
+  --color-surface: #1a1c1c;
+  --color-on-surface: #e3e2e1;
+  --color-on-surface-variant: #c1c7d2;
+  --color-outline: #8b9099;
+  --color-outline-variant: #414751;
+  --color-focus: #ffd617;
+
+  --stitch-secondary: #c7c6c6;
+  --stitch-secondary-container: #4a4a4a;
+  --stitch-on-secondary: #1a1c1c;
+  --stitch-on-secondary-container: #e3e2e1;
+
+  --stitch-tertiary: #ffb77b;
+  --stitch-tertiary-container: #824600;
+  --stitch-on-tertiary: #1a1c1c;
+  --stitch-on-tertiary-container: #ffede2;
+
+  --stitch-error-container: #93000a;
+  --stitch-on-error-container: #ffb4ab;
+
+  --stitch-surface-dim: #1a1c1c;
+  --stitch-surface-bright: #2f3130;
+  --stitch-surface-container-lowest: #0f1111;
+  --stitch-surface-container-low: #1a1c1c;
+  --stitch-surface-container: #222324;
+  --stitch-surface-container-high: #2d2e2f;
+  --stitch-surface-container-highest: #383939;
+  --stitch-surface-variant: #414751;
+  --stitch-inverse-surface: #e3e2e1;
+  --stitch-inverse-on-surface: #1a1c1c;
+
+  --stitch-border-subtle: #414751;
+
+  --glass-fill: rgba(26, 28, 28, 0.75);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.5);
+}
+
 @media (prefers-reduced-transparency: reduce) {
   :root {
     --glass-fill: var(--color-surface);
