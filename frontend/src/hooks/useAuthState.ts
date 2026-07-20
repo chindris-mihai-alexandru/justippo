@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * MOBILE_GAP: This PKCE flow uses window.location for redirect.
+ * Mobile requires expo-auth-session. See ADR-019 and
+ * docs/mobile/mobile-compat.md for the adaptation plan.
+ */
+
+
 import { useState, useEffect, useCallback } from "react";
 import { API_BASE, MATRIX_AUTH_PREVIEW_ENABLED } from "@/lib/config";
 

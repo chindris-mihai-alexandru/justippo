@@ -1,5 +1,12 @@
 "use client";
 
+/**
+ * MOBILE_GAP: posthog-js is web-only. Mobile uses posthog-react-native.
+ * The event names and properties in this file are shared-compatible.
+ * See docs/mobile/mobile-compat.md.
+ */
+
+
 import { useCallback } from "react";
 import { getPostHog, getFlag as getPostHogFlag } from "@/lib/posthog";
 import { useGDPRConsent } from "@/context/GDPRConsentContext";
