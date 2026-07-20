@@ -1,4 +1,3 @@
-import Image from "next/image";
 import styles from "./HeroSection.module.css";
 
 interface HeroSectionProps {
@@ -21,14 +20,30 @@ export function HeroSection({
   return (
     <section className={styles.hero} aria-label="Hero">
       <div className={styles.imageWrap}>
-        <Image
-          src="/assets/hero.jpg"
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          className={styles.heroImage}
-        />
+        <picture>
+          <source
+            type="image/avif"
+            srcSet="/assets/hero-640.avif 640w, /assets/hero-1280.avif 1280w, /assets/hero-1920.avif 1920w"
+            sizes="100vw"
+          />
+          <source
+            type="image/webp"
+            srcSet="/assets/hero-640.webp 640w, /assets/hero-1280.webp 1280w, /assets/hero-1920.webp 1920w"
+            sizes="100vw"
+          />
+          {/* Static export cannot optimize Next Image at request time. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            {...{ fetchpriority: "high" }}
+            src="/assets/hero.jpg"
+            alt=""
+            width="1920"
+            height="1280"
+            loading="eager"
+            decoding="async"
+            className={styles.heroImage}
+          />
+        </picture>
         <div className={styles.imageOverlay} aria-hidden="true" />
       </div>
       <div className={styles.content}>
