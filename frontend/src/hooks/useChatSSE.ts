@@ -12,6 +12,7 @@ import { SEARCH_ERROR_COPY } from "@/data/mockData";
 import { API_BASE } from "@/lib/config";
 import type { JourneyState } from "@/lib/journey-state";
 import type { SSEResult } from "@/hooks/useSearchSSE";
+import type { SupportedLanguage } from "@evidenceeu/shared";
 
 export interface ChatHistoryTurn {
   readonly role: "user" | "assistant";
@@ -105,7 +106,7 @@ export interface ActionPlanEvent {
 interface ChatRequest {
   readonly message: string;
   readonly history: readonly ChatHistoryTurn[];
-  readonly language: "en" | "de" | "fr";
+  readonly language: SupportedLanguage;
   readonly journey_state?: JourneyState | null;
 }
 
@@ -128,7 +129,7 @@ interface ChatSSEState {
     message: string,
     history: readonly ChatHistoryTurn[],
     journeyState?: JourneyState | null,
-    language?: "en" | "de" | "fr"
+    language?: SupportedLanguage
   ) => boolean;
   readonly retry: () => void;
   readonly reset: () => void;
@@ -364,7 +365,7 @@ export function useChatSSE(
       message: string,
       history: readonly ChatHistoryTurn[],
       journeyState?: JourneyState | null,
-      language: "en" | "de" | "fr" = "en"
+      language: SupportedLanguage = "en"
     ): boolean => {
       if (activeRequestIdRef.current !== null) return false;
       const request: ChatRequest = {

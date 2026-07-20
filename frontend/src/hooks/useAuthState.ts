@@ -8,11 +8,10 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { API_BASE, MATRIX_AUTH_PREVIEW_ENABLED } from "@/lib/config";
+import { DEMO_EMAIL, DEMO_PASSWORD } from "@evidenceeu/shared";
 
 const AUTH_STORAGE_KEY = "evidenceeu_auth";
 const AUTH_RETURN_PATH_KEY = "evidenceeu_auth_return_path";
-const DEMO_EMAIL = "test@test.com";
-const DEMO_PASSWORD = "test123";
 
 interface AuthState {
   readonly isAuthenticated: boolean;

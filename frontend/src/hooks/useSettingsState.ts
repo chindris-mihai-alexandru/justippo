@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import type { SupportedLanguage } from "@evidenceeu/shared";
 
 const SETTINGS_KEY = "evidenceeu_settings";
 
 interface Settings {
   readonly theme: "light" | "dark" | "system";
-  readonly language: "en" | "de" | "fr";
+  readonly language: SupportedLanguage;
   readonly notifications: boolean;
   readonly name: string;
   readonly email: string;

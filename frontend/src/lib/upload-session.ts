@@ -3,9 +3,10 @@ import type {
   DocumentExplanation,
   UploadResponse,
 } from "@/lib/api-generated";
+import type { SupportedLanguage } from "@evidenceeu/shared";
 
-type SourceLanguage = "en" | "de" | "fr";
-type TargetLanguage = "en" | "de" | "fr";
+type SourceLanguage = SupportedLanguage;
+type TargetLanguage = SupportedLanguage;
 // prettier-ignore
 export type PdfProcessingMode =
   "none" | "pdf_reference_translation" | "document_understanding_translation";

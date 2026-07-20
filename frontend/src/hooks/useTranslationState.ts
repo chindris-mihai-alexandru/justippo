@@ -8,9 +8,10 @@ import {
 } from "@/lib/api-generated";
 import { isTranslationTruncated } from "@/lib/translation-truncation";
 import { TRANSLATION_ERROR_COPY } from "@/data/mockData";
+import type { SupportedLanguage } from "@evidenceeu/shared";
 
 type TranslationStatus = "empty" | "loading" | "success" | "error";
-type TargetLanguage = "en" | "de" | "fr";
+type TargetLanguage = SupportedLanguage;
 
 const VALID_LANGUAGES: readonly TargetLanguage[] = ["en", "de", "fr"];
 const TRANSLATION_TIMEOUT_MS = 30_000;

@@ -13,6 +13,7 @@ import {
   type SettingsGdprDomain,
   type SettingsSectionId,
 } from "@/data/mockData";
+import type { SupportedLanguage } from "@evidenceeu/shared";
 
 export type SettingsViewState = "loading" | "success" | "error" | "empty";
 
@@ -28,7 +29,7 @@ interface UseSettingsViewResult {
   readonly gdprDomains: readonly SettingsGdprDomain[];
   readonly languageOptions: typeof SETTINGS_LANGUAGE_OPTIONS;
   readonly theme: "light" | "dark" | "system";
-  readonly language: "en" | "de" | "fr";
+  readonly language: SupportedLanguage;
   readonly notifications: boolean;
   readonly reducedMotion: boolean;
   readonly name: string;
@@ -38,7 +39,7 @@ interface UseSettingsViewResult {
   readonly error: string | null;
   readonly setActiveSection: (section: SettingsSectionId) => void;
   readonly setTheme: (theme: "light" | "dark" | "system") => void;
-  readonly setLanguage: (language: "en" | "de" | "fr") => void;
+  readonly setLanguage: (language: SupportedLanguage) => void;
   readonly setNotifications: (enabled: boolean) => void;
   readonly setReducedMotion: (enabled: boolean) => void;
   readonly setName: (name: string) => void;
