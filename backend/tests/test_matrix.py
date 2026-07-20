@@ -207,7 +207,7 @@ class TestMatrixClientMocked:
         room_id = await client.create_secure_room(["@bob:matrix.org"])
 
         assert room_id == "!abc123:matrix.org"
-        mock_client.post.assert_called_once()
+        assert mock_client.post.await_count == 2
         await client.close()
 
     @patch("app.integrations.matrix.client.httpx.AsyncClient")

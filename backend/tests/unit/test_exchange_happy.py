@@ -179,6 +179,67 @@ class TestCreateRoomHappyPath:
             assert response.json()["detail"]["code"] == "matrix_room_creation_failed"
             assert "room creation failed" not in response.text
 
+    @pytest.mark.parametrize(
+        ("matrix_error", "status_code", "public_code"),
+        [
+            (
+                {"operation": "invite", "status_code": 403, "errcode": "M_FORBIDDEN"},
+                502,
+                "matrix_invitation_forbidden",
+            ),
+            (
+                {"operation": "invite", "status_code": 404, "errcode": "M_NOT_FOUND"},
+                502,
+                "matrix_participant_not_found",
+            ),
+            (
+                {"operation": "create_room", "status_code": 403, "errcode": "M_FORBIDDEN"},
+                403,
+                "matrix_room_forbidden",
+            ),
+            (
+                {
+                    "operation": "create_room",
+                    "status_code": 429,
+                    "errcode": "M_LIMIT_EXCEEDED",
+                    "retry_after_ms": 1000,
+                },
+                429,
+                "matrix_rate_limited",
+            ),
+            (
+                {"operation": "create_room", "status_code": 401, "errcode": "M_UNKNOWN_TOKEN"},
+                401,
+                "matrix_authentication_required",
+            ),
+        ],
+    )
+    def test_create_room_classifies_matrix_error(
+        self,
+        client_with_matrix: TestClient,
+        matrix_error: dict[str, object],
+        status_code: int,
+        public_code: str,
+    ) -> None:
+        """Room creation returns actionable errors without upstream details."""
+        from app.integrations.matrix.client import MatrixClientError
+
+        with patch("app.api.v1.endpoints.exchange.MatrixClient") as MockClient:
+            instance = MockClient.return_value
+            instance.create_secure_room = AsyncMock(
+                side_effect=MatrixClientError("private upstream detail", **matrix_error)
+            )
+            instance.close = AsyncMock()
+
+            response = client_with_matrix.post(
+                "/api/v1/exchange/rooms",
+                json={"participants": ["@alice:matrix.org"]},
+            )
+
+        assert response.status_code == status_code
+        assert response.json()["detail"]["code"] == public_code
+        assert "private upstream detail" not in response.text
+
     def test_create_room_generic_error(self, client_with_matrix: TestClient) -> None:
         """create_room returns 502 on generic Exception."""
         with patch("app.api.v1.endpoints.exchange.MatrixClient") as MockClient:
