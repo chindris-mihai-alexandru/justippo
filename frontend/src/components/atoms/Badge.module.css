@@ -30,6 +30,6 @@
 }
 
 .info {
-  background-color: var(--stitch-primary-fixed);
-  color: var(--stitch-primary);
+  background-color: var(--color-info-container);
+  color: var(--color-on-info-container);
 }

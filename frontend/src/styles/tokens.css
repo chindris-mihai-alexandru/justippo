@@ -14,6 +14,8 @@
   --color-primary: #005796;
   --color-on-primary: #ffffff;
   --color-primary-container: #1b5e9e;
+  --color-info-container: #d2e4ff;
+  --color-on-info-container: #005796;
   --color-error: #da2130;
   --color-warning: #8b4a0b;
   --color-success: #467a39;
@@ -187,6 +189,8 @@
   --color-primary: #a0caff;
   --color-on-primary: #003258;
   --color-primary-container: #1b5e9e;
+  --color-info-container: #1b5e9e;
+  --color-on-info-container: #e9f1ff;
   --color-error: #ffb4ab;
   --color-warning: #ffb77b;
   --color-success: #8ed07e;
