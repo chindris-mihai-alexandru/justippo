@@ -36,3 +36,4 @@ test-results-live/
 .browserstack/
 log/
 .next/
+.next/
