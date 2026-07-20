@@ -3,7 +3,7 @@
 import styles from "./SettingsView.module.css";
 import { SettingsLayout } from "./SettingsLayout";
 import { useSettingsView, type SettingsViewState } from "@/hooks/useSettingsView";
-import { Badge, Button, Skeleton } from "@/components/atoms";
+import { Badge, Button, Skeleton, Input } from "@/components/atoms";
 
 interface SettingsViewProps {
   readonly className?: string;
@@ -29,10 +29,45 @@ function SettingsPanel({ settings }: Readonly<{ settings: ReturnType<typeof useS
       <div className={styles.panel}>
         <h2 className={styles.panelTitle}>Profile & security</h2>
         <p className={styles.panelDescription}>
-          Manage interface language, theme, and notification preferences.
+          Manage your identity, interface language, theme, and notification preferences.
         </p>
 
         <div className={styles.form}>
+          <label className={styles.field} htmlFor="settings-name">
+            Full Name
+            <Input
+              id="settings-name"
+              type="text"
+              data-testid="settings-name"
+              value={settings.name}
+              onChange={(e) => settings.setName(e.target.value)}
+              placeholder="e.g. Jane Doe"
+            />
+          </label>
+
+          <label className={styles.field} htmlFor="settings-email">
+            Email Address
+            <Input
+              id="settings-email"
+              type="email"
+              data-testid="settings-email"
+              value={settings.email}
+              onChange={(e) => settings.setEmail(e.target.value)}
+              placeholder="e.g. jane@example.com"
+            />
+          </label>
+
+          <label className={styles.field} htmlFor="settings-jurisdiction">
+            Primary Jurisdiction
+            <Input
+              id="settings-jurisdiction"
+              type="text"
+              data-testid="settings-jurisdiction"
+              value={settings.jurisdiction}
+              onChange={(e) => settings.setJurisdiction(e.target.value)}
+              placeholder="e.g. Germany"
+            />
+          </label>
           <label className={styles.field} htmlFor="settings-language">
             Interface language
             <select
@@ -103,6 +138,27 @@ function SettingsPanel({ settings }: Readonly<{ settings: ReturnType<typeof useS
             </li>
           ))}
         </ul>
+
+        <h3 className={styles.panelSubtitle}>Data & privacy controls</h3>
+        <p className={styles.panelDescription}>
+          Manage your personal data in accordance with your GDPR rights.
+        </p>
+        <div className={styles.buttonGroup}>
+          <Button
+            variant="secondary"
+            onClick={settings.onExportData}
+            data-testid="settings-export-data"
+          >
+            Download my data
+          </Button>
+          <Button
+            variant="error"
+            onClick={settings.onDeleteAccount}
+            data-testid="settings-delete-account"
+          >
+            Delete account
+          </Button>
+        </div>
       </div>
     );
   }
