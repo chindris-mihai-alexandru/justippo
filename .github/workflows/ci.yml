@@ -99,36 +99,20 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      # Docker is required for the sidecar contract tests. On the self-hosted
-      # macOS ARM64 runner there is no Docker daemon by default, so skip
-      # cleanly (with a warning) instead of failing the job. The job is
-      # non-blocking (continue-on-error) and excluded from deploy's gates.
-      - name: Check Docker availability
-        id: docker
-        run: |
-          if docker info >/dev/null 2>&1; then
-            echo "available=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "available=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Docker daemon not available on this runner — skipping BabelDOC sidecar contract tests"
-          fi
-
-      - name: Pre-pull base image
-        if: steps.docker.outputs.available == 'true'
-        run: |
-          for i in 1 2 3; do
-            docker pull python:3.12-slim && break
-            echo "Pull attempt $i failed, retrying..."
-            sleep 10
-          done
-
-      - name: Build sidecar image
-        if: steps.docker.outputs.available == 'true'
-        run: docker compose --profile babeldoc build babeldoc
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v8.1.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: sidecars/babeldoc/requirements.txt
+          python-version: "3.12"
 
       - name: Run sidecar contract tests
-        if: steps.docker.outputs.available == 'true'
-        run: docker run --rm evidence-eu-babeldoc python -m unittest discover -s tests -v
+        working-directory: sidecars/babeldoc
+        run: >
+          uv run
+          --with fastapi==0.115.6
+          --with uvicorn==0.34.0
+          python -m unittest discover -s tests -v
 
   # ── PII Redactor Sidecar ─────────────────────────────────────────────────────
   pii_redactor_sidecar:

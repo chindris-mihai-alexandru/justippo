@@ -6,7 +6,6 @@
  * docs/mobile/mobile-compat.md for the adaptation plan.
  */
 
-
 import { useState, useEffect, useCallback } from "react";
 import { API_BASE, MATRIX_AUTH_PREVIEW_ENABLED } from "@/lib/config";
 
