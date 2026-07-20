@@ -23,7 +23,40 @@ logger = logging.getLogger(__name__)
 
 
 class MatrixClientError(Exception):
-    """Raised when a Matrix operation fails."""
+    """Raised when a Matrix operation fails, with sanitized diagnostics."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        operation: str = "unknown",
+        status_code: int | None = None,
+        errcode: str | None = None,
+        retry_after_ms: int | None = None,
+    ) -> None:
+        super().__init__(message)
+        self.operation = operation
+        self.status_code = status_code
+        self.errcode = errcode
+        self.retry_after_ms = retry_after_ms
+
+
+def _matrix_error(response: httpx.Response, *, operation: str, label: str) -> MatrixClientError:
+    """Build an error containing only Matrix's documented diagnostic fields."""
+    try:
+        data = response.json()
+    except ValueError:
+        data = {}
+    errcode = data.get("errcode") if isinstance(data.get("errcode"), str) else None
+    retry_after = data.get("retry_after_ms")
+    retry_after_ms = retry_after if isinstance(retry_after, int) else None
+    return MatrixClientError(
+        f"{label} ({response.status_code})",
+        operation=operation,
+        status_code=response.status_code,
+        errcode=errcode,
+        retry_after_ms=retry_after_ms,
+    )
 
 
 class MatrixClient:
@@ -77,10 +110,16 @@ class MatrixClient:
 
         body: dict[str, Any] = {
             "visibility": "private",
-            "invite": participants,
             "name": f"{settings.MATRIX_ROOM_PREFIX}-exchange",
             "preset": "trusted_private_chat",
             "is_direct": len(participants) == 1,
+            "initial_state": [
+                {
+                    "type": "m.room.encryption",
+                    "state_key": "",
+                    "content": {"algorithm": "m.megolm.v1.aes-sha2"},
+                }
+            ],
         }
 
         try:
@@ -91,20 +130,45 @@ class MatrixClient:
                     json=body,
                 )
         except httpx.HTTPError as exc:
-            raise MatrixClientError(f"Room creation transport error: {exc}") from exc
+            raise MatrixClientError(
+                f"Room creation transport error: {exc}",
+                operation="create_room",
+            ) from exc
 
         if response.status_code != 200:
-            raise MatrixClientError(
-                f"Room creation failed ({response.status_code}): {response.text[:200]}"
-            )
+            raise _matrix_error(response, operation="create_room", label="Room creation failed")
 
         data = response.json()
         room_id = data.get("room_id")
         if not room_id:
-            raise MatrixClientError(f"Room creation response missing room_id: {data}")
+            raise MatrixClientError(
+                "Room creation response missing room_id",
+                operation="create_room",
+                status_code=response.status_code,
+            )
 
         logger.info("Created room %s", room_id)
+        for participant in participants:
+            await self._invite_user(str(room_id), participant)
         return str(room_id)
+
+    async def _invite_user(self, room_id: str, participant: str) -> None:
+        """Invite one participant so federation failures are independently classified."""
+        try:
+            async with httpx.AsyncClient(timeout=30.0) as client:
+                response = await client.post(
+                    f"{self._base_url}/_matrix/client/v3/rooms/{room_id}/invite",
+                    headers=self._headers(),
+                    json={"user_id": participant},
+                )
+        except httpx.HTTPError as exc:
+            raise MatrixClientError(
+                f"Invitation transport error: {exc}",
+                operation="invite",
+            ) from exc
+
+        if response.status_code != 200:
+            raise _matrix_error(response, operation="invite", label="Invitation failed")
 
     async def send_document(
         self,

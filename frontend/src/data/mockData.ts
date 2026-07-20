@@ -428,6 +428,15 @@ export const EXCHANGE_ERROR_COPY = {
     "Secure document exchange is not available right now. You can return to the dashboard and try again later.",
   providerUnavailable:
     "The Matrix service could not create the room. Your entries are preserved so you can try again.",
+  roomForbidden:
+    "Your Matrix account is not permitted to create rooms. Contact your Matrix administrator.",
+  invitationForbidden:
+    "The participant's Matrix server rejected the invitation. Ask them to verify their account and invitation settings.",
+  participantNotFound:
+    "The Matrix participant could not be found. Check the complete Matrix ID and try again.",
+  invitationFailed:
+    "The room could not invite this participant. Check their Matrix ID or try again later.",
+  rateLimited: "Matrix is limiting room requests. Please wait before trying again.",
   roomNameRequired: "Enter a room name to continue.",
   participantRequired: "Enter a participant ID to continue.",
   participantInvalid: "Use a participant ID in the format @name:organisation.eu.",

@@ -204,6 +204,26 @@ describe("api-generated facade", () => {
       },
       "matrix_room_creation_failed",
     ],
+    [
+      502,
+      {
+        detail: {
+          code: "matrix_invitation_forbidden",
+          message: "The participant's Matrix server rejected the invitation.",
+        },
+      },
+      "matrix_invitation_forbidden",
+    ],
+    [
+      429,
+      {
+        detail: {
+          code: "matrix_rate_limited",
+          message: "Matrix is limiting room requests.",
+        },
+      },
+      "matrix_rate_limited",
+    ],
   ] as const)("createExchangeRoom maps HTTP %s to %s", async (status, error, expectedCode) => {
     mockCreateRoom.mockResolvedValue({
       data: undefined,

@@ -119,6 +119,21 @@ export function useExchangeView({
         ) {
           setError(EXCHANGE_ERROR_COPY.providerUnavailable);
           setErrorAction("retry");
+        } else if (exchangeError.code === "matrix_room_forbidden") {
+          setError(EXCHANGE_ERROR_COPY.roomForbidden);
+          setErrorAction("sign-in");
+        } else if (exchangeError.code === "matrix_invitation_forbidden") {
+          setError(EXCHANGE_ERROR_COPY.invitationForbidden);
+          setErrorAction("retry");
+        } else if (exchangeError.code === "matrix_participant_not_found") {
+          setError(EXCHANGE_ERROR_COPY.participantNotFound);
+          setErrorAction("retry");
+        } else if (exchangeError.code === "matrix_invitation_failed") {
+          setError(EXCHANGE_ERROR_COPY.invitationFailed);
+          setErrorAction("retry");
+        } else if (exchangeError.code === "matrix_rate_limited") {
+          setError(EXCHANGE_ERROR_COPY.rateLimited);
+          setErrorAction("retry");
         } else {
           setError(EXCHANGE_ERROR_COPY.unavailable);
           setErrorAction("retry");

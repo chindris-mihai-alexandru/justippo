@@ -13,6 +13,7 @@ GDPR NFR-04: file bytes are deleted immediately after sending.
 
 from __future__ import annotations
 
+import logging
 import re
 from typing import Annotated, Any
 
@@ -31,6 +32,7 @@ from app.models.audit import AuditAction
 from app.services.audit_service import AuditService
 
 router = APIRouter()
+logger = logging.getLogger(__name__)
 MatrixSession = Annotated[
     AuthenticatedMatrixSession,
     Depends(require_authenticated_matrix_session),
@@ -67,6 +69,56 @@ def _matrix_upstream_error(code: str, message: str) -> HTTPException:
     return HTTPException(
         status_code=status.HTTP_502_BAD_GATEWAY,
         detail={"code": code, "message": message},
+    )
+
+
+def _classified_room_error(exc: MatrixClientError) -> HTTPException:
+    """Map safe Matrix diagnostics to actionable public errors."""
+    logger.warning(
+        "Matrix exchange failed: operation=%s status=%s errcode=%s retry_after_ms=%s",
+        exc.operation,
+        exc.status_code,
+        exc.errcode,
+        exc.retry_after_ms,
+    )
+    if exc.errcode in {"M_UNKNOWN_TOKEN", "M_MISSING_TOKEN"}:
+        return HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail={
+                "code": "matrix_authentication_required",
+                "message": "Your Matrix session has expired. Sign in again.",
+            },
+        )
+    if exc.errcode == "M_LIMIT_EXCEEDED" or exc.status_code == 429:
+        return HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail={
+                "code": "matrix_rate_limited",
+                "message": "Matrix is limiting room requests. Please wait and try again.",
+            },
+        )
+    if exc.operation == "invite":
+        if exc.errcode == "M_NOT_FOUND":
+            code = "matrix_participant_not_found"
+            message = "The Matrix participant could not be found."
+        elif exc.errcode == "M_FORBIDDEN" or exc.status_code == 403:
+            code = "matrix_invitation_forbidden"
+            message = "The participant's Matrix server rejected the invitation."
+        else:
+            code = "matrix_invitation_failed"
+            message = "The room was created, but the participant could not be invited."
+        return _matrix_upstream_error(code, message)
+    if exc.errcode == "M_FORBIDDEN" or exc.status_code == 403:
+        return HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail={
+                "code": "matrix_room_forbidden",
+                "message": "Your Matrix account is not permitted to create rooms.",
+            },
+        )
+    return _matrix_upstream_error(
+        "matrix_room_creation_failed",
+        "The Matrix room could not be created.",
     )
 
 
@@ -175,10 +227,7 @@ async def create_room(
             metadata={"participant_count": len(request.participants)},
         )
     except MatrixClientError as exc:
-        raise _matrix_upstream_error(
-            "matrix_room_creation_failed",
-            "The Matrix room could not be created.",
-        ) from exc
+        raise _classified_room_error(exc) from exc
     except Exception as exc:
         raise _matrix_upstream_error(
             "matrix_upstream_error",

@@ -169,6 +169,11 @@ export type ExchangeApiErrorCode =
   | "matrix_authentication_required"
   | "matrix_exchange_disabled"
   | "matrix_room_creation_failed"
+  | "matrix_room_forbidden"
+  | "matrix_invitation_failed"
+  | "matrix_invitation_forbidden"
+  | "matrix_participant_not_found"
+  | "matrix_rate_limited"
   | "matrix_send_failed"
   | "matrix_events_failed"
   | "matrix_upstream_error"
@@ -341,8 +346,13 @@ export async function createExchangeRoom(
         : status === 403 && featureFlag === "ENABLE_MATRIX_EXCHANGE"
           ? "matrix_exchange_disabled"
           : upstreamCode === "matrix_room_creation_failed" ||
+              upstreamCode === "matrix_room_forbidden" ||
+              upstreamCode === "matrix_invitation_failed" ||
+              upstreamCode === "matrix_invitation_forbidden" ||
+              upstreamCode === "matrix_participant_not_found" ||
+              upstreamCode === "matrix_rate_limited" ||
               upstreamCode === "matrix_upstream_error"
-            ? upstreamCode
+            ? (upstreamCode as ExchangeApiErrorCode)
             : "unknown";
     const message =
       typeof detail === "object" && typeof detail.message === "string"

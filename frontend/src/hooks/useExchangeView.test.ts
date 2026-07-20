@@ -112,6 +112,11 @@ describe("useExchangeView", () => {
     ["matrix_authentication_required", "sign-in", "Sign in with Matrix", "session has expired"],
     ["matrix_exchange_disabled", "dashboard", "Go to dashboard", "not available right now"],
     ["matrix_room_creation_failed", "retry", "Try again", "could not create the room"],
+    ["matrix_room_forbidden", "sign-in", "Sign in with Matrix", "not permitted"],
+    ["matrix_invitation_forbidden", "retry", "Try again", "rejected the invitation"],
+    ["matrix_participant_not_found", "retry", "Try again", "could not be found"],
+    ["matrix_invitation_failed", "retry", "Try again", "could not invite"],
+    ["matrix_rate_limited", "retry", "Try again", "limiting room requests"],
   ] as const)("maps %s to an actionable recovery state", async (code, action, label, message) => {
     mockCreateExchangeRoom.mockRejectedValue({ code });
     const { result } = renderHook(() => useExchangeView());

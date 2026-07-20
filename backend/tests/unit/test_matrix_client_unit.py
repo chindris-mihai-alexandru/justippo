@@ -72,15 +72,60 @@ class TestCreateSecureRoom:
     @pytest.mark.asyncio
     async def test_success_returns_room_id(self, mock_settings) -> None:
         client = MatrixClient()
-        mock_resp = _mock_response(200, {"room_id": "!abc:matrix.org"})
+        room_resp = _mock_response(200, {"room_id": "!abc:matrix.org"})
+        invite_resp = _mock_response(200, {})
+
+        with patch("httpx.AsyncClient") as mock_ac:
+            mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
+            mock_ac.return_value.post = AsyncMock(side_effect=[room_resp, invite_resp])
+
+            room_id = await client.create_secure_room(["@alice:matrix.org"])
+
+        assert room_id == "!abc:matrix.org"
+        calls = mock_ac.return_value.post.await_args_list
+        assert calls[0].kwargs["json"].get("invite") is None
+        assert calls[0].kwargs["json"]["initial_state"][0]["type"] == "m.room.encryption"
+        assert calls[1].args[0].endswith("/rooms/!abc:matrix.org/invite")
+        assert calls[1].kwargs["json"] == {"user_id": "@alice:matrix.org"}
+
+    @pytest.mark.asyncio
+    async def test_invitation_failure_preserves_sanitized_diagnostics(self, mock_settings) -> None:
+        client = MatrixClient()
+        room_resp = _mock_response(200, {"room_id": "!abc:matrix.org"})
+        invite_resp = _mock_response(
+            403,
+            {"errcode": "M_FORBIDDEN", "error": "sensitive homeserver explanation"},
+        )
+
+        with patch("httpx.AsyncClient") as mock_ac:
+            mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
+            mock_ac.return_value.post = AsyncMock(side_effect=[room_resp, invite_resp])
+
+            with pytest.raises(MatrixClientError) as exc_info:
+                await client.create_secure_room(["@alice:matrix.org"])
+
+        assert exc_info.value.operation == "invite"
+        assert exc_info.value.status_code == 403
+        assert exc_info.value.errcode == "M_FORBIDDEN"
+        assert "sensitive" not in str(exc_info.value)
+
+    @pytest.mark.asyncio
+    async def test_rate_limit_preserves_retry_delay(self, mock_settings) -> None:
+        client = MatrixClient()
+        mock_resp = _mock_response(
+            429,
+            {"errcode": "M_LIMIT_EXCEEDED", "retry_after_ms": 1500},
+        )
 
         with patch("httpx.AsyncClient") as mock_ac:
             mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
             mock_ac.return_value.post = AsyncMock(return_value=mock_resp)
 
-            room_id = await client.create_secure_room(["@alice:matrix.org"])
+            with pytest.raises(MatrixClientError) as exc_info:
+                await client.create_secure_room(["@alice:matrix.org"])
 
-        assert room_id == "!abc:matrix.org"
+        assert exc_info.value.operation == "create_room"
+        assert exc_info.value.retry_after_ms == 1500
 
     @pytest.mark.asyncio
     async def test_failure_raises_matrix_client_error(self, mock_settings) -> None:
