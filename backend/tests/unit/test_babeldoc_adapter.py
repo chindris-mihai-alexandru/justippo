@@ -47,6 +47,8 @@ def mock_success_response() -> dict:
     """Mock sidecar success response payload."""
     return {
         "translated_b64": "dHJhbnNsYXRlZCBjb250ZW50",
+        "source_lang": "en",
+        "target_lang": "de",
         "detected_lang": "en",
         "processing_time_ms": 1234.5,
         "layout_preserved": True,
@@ -93,6 +95,8 @@ class TestBabelDocTranslateSuccess:
 
         assert isinstance(result, BabelDocResponse)
         assert result.translated_b64 == "dHJhbnNsYXRlZCBjb250ZW50"
+        assert result.source_lang == "en"
+        assert result.target_lang == "de"
         assert result.detected_lang == "en"
         assert result.processing_time_ms == 1234.5
         assert result.layout_preserved is True
@@ -105,6 +109,39 @@ class TestBabelDocTranslateSuccess:
         assert payload["source_lang"] == "en"
         assert payload["target_lang"] == "de"
         assert payload["preserve_layout"] is True
+
+    @pytest.mark.asyncio
+    async def test_translate_rejects_mismatched_response_language_pair(
+        self, sample_request: BabelDocRequest, mock_success_response: dict
+    ) -> None:
+        import httpx
+
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.json.return_value = {
+            **mock_success_response,
+            "target_lang": "fr",
+        }
+        mock_client = AsyncMock()
+        mock_client.post = AsyncMock(return_value=mock_resp)
+        mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+        mock_client.__aexit__ = AsyncMock(return_value=False)
+        mock_httpx = MagicMock()
+        mock_httpx.AsyncClient.return_value = mock_client
+        mock_httpx.TimeoutException = httpx.TimeoutException
+        mock_httpx.ConnectError = httpx.ConnectError
+
+        with (
+            patch.dict(
+                "os.environ",
+                {"BABELDOC_SIDECAR_URL": "http://localhost:8700", "BABELDOC_ENABLED": "true"},
+            ),
+            patch.dict("sys.modules", {"httpx": mock_httpx}),
+            pytest.raises(BabelDocSidecarError) as exc_info,
+        ):
+            await translate(sample_request)
+
+        assert exc_info.value.error.error_code == "INVALID_RESPONSE"
 
 
 class TestBabelDocRetryOn503:

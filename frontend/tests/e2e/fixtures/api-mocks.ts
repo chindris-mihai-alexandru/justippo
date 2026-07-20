@@ -242,9 +242,25 @@ export async function mockUploadSuccess(page: Page): Promise<void> {
     // and the "translating" element never appears.
     await new Promise((r) => setTimeout(r, 2_000));
     const requestPath = new URL(route.request().url()).pathname;
-    const responseBody = requestPath.endsWith("/api/v1/translate/pdf-reference")
-      ? PDF_REFERENCE_TRANSLATE_RESULT
-      : TRANSLATE_RESULT;
+    let responseBody: unknown = TRANSLATE_RESULT;
+    if (requestPath.endsWith("/api/v1/translate/pdf-reference")) {
+      const multipartBody = route.request().postData() ?? "";
+      const targetLanguage =
+        multipartBody.match(/name="target_language"\r?\n\r?\n(en|de|fr)/)?.[1] ?? "de";
+      responseBody = {
+        ...PDF_REFERENCE_TRANSLATE_RESULT,
+        request_id: `request-reference-${targetLanguage}`,
+        target_language: targetLanguage,
+        document_explanation: {
+          ...PDF_REFERENCE_TRANSLATE_RESULT.document_explanation,
+          language: targetLanguage,
+          explanation:
+            targetLanguage === "fr"
+              ? "Ce document contient des informations juridiques."
+              : PDF_REFERENCE_TRANSLATE_RESULT.document_explanation.explanation,
+        },
+      };
+    }
     return route.fulfill({
       status: 200,
       contentType: "application/json",

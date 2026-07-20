@@ -50,6 +50,8 @@ class BabelDocResponse:
     """Successful response from the BabelDOC sidecar."""
 
     translated_b64: str
+    source_lang: str
+    target_lang: str
     detected_lang: str
     processing_time_ms: float
     layout_preserved: bool
@@ -179,13 +181,32 @@ async def translate(request: BabelDocRequest) -> BabelDocResponse:
 
             if resp.status_code == 200:
                 data = resp.json()
+                response_source = data.get("source_lang")
+                response_target = data.get("target_lang")
+                warnings = list(data.get("warnings", []))
+                if response_source is None or response_target is None:
+                    # Keep rolling deployments compatible while making the
+                    # missing correlation metadata visible to the caller.
+                    response_source = request.source_lang
+                    response_target = request.target_lang
+                    warnings.append("SIDECAR_LANGUAGE_PAIR_UNVERIFIED")
+                if response_source != request.source_lang or response_target != request.target_lang:
+                    raise BabelDocSidecarError(
+                        BabelDocError(
+                            error_code="INVALID_RESPONSE",
+                            message="Sidecar returned a mismatched language pair",
+                            retryable=True,
+                        )
+                    )
                 return BabelDocResponse(
                     translated_b64=data["translated_b64"],
+                    source_lang=response_source,
+                    target_lang=response_target,
                     detected_lang=data.get("detected_lang", request.source_lang),
                     processing_time_ms=data.get("processing_time_ms", elapsed_ms),
                     layout_preserved=data.get("layout_preserved", True),
                     pages_processed=data.get("pages_processed", 0),
-                    warnings=data.get("warnings", []),
+                    warnings=warnings,
                 )
 
             # Parse error envelope

@@ -48,6 +48,8 @@ class TranslateContractTests(unittest.TestCase):
     def test_valid_request_returns_translated_reference_pdf(self) -> None:
         runtime_result = BabelDocRuntimeResult(
             translated_b64=encode(b"%PDF-1.7 translated"),
+            source_lang="en",
+            target_lang="de",
             detected_lang="en",
             processing_time_ms=1250.0,
             layout_preserved=True,
@@ -63,6 +65,8 @@ class TranslateContractTests(unittest.TestCase):
         payload = response_payload(response)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(payload["translated_b64"], runtime_result.translated_b64)
+        self.assertEqual(payload["source_lang"], "en")
+        self.assertEqual(payload["target_lang"], "de")
         self.assertTrue(payload["layout_preserved"])
         self.assertEqual(payload["pages_processed"], 2)
         runtime.assert_awaited_once()

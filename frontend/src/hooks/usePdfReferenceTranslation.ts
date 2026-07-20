@@ -45,6 +45,8 @@ const WARNING_COPY: Readonly<Record<string, string>> = {
   DOCUMENT_EXPLANATION_UNAVAILABLE:
     "The translated reference is ready, but document guidance is temporarily unavailable.",
   REFERENCE_COPY_ONLY: "This translated PDF is a reference copy, not an official replacement.",
+  SIDECAR_LANGUAGE_PAIR_UNVERIFIED:
+    "The translation service could not confirm its language-pair metadata.",
 };
 
 function errorCopy(error: unknown, aborted: boolean): string {
@@ -67,6 +69,8 @@ function errorCopy(error: unknown, aborted: boolean): string {
       return "PDF translation took too long. Please try again.";
     case "SERVICE_UNAVAILABLE":
       return "PDF reference translation is temporarily unavailable. Please try again later.";
+    case "TRANSLATION_QUALITY_FAILED":
+      return "The translated PDF did not pass readability and language checks. Please try again.";
     default:
       return PDF_REFERENCE_ERROR_COPY;
   }
@@ -173,6 +177,16 @@ export function usePdfReferenceTranslation(sourceFile: File | null): PdfReferenc
           undefined,
           controller.signal
         );
+        if (
+          response.source_language !== sourceLanguage.trim().toLowerCase() ||
+          response.target_language !== targetLanguage.trim().toLowerCase()
+        ) {
+          throw new PdfReferenceApiError(
+            "TRANSLATION_QUALITY_FAILED",
+            "Translation response language pair did not match the active request",
+            true
+          );
+        }
         if (mountedRef.current && requestIdRef.current === currentRequestId) {
           setResult(response);
           setStatus("success");

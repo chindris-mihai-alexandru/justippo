@@ -21,6 +21,7 @@ from app.models.document_explanation import DocumentExplanation, DocumentRequire
 from app.services.classification_service import DocumentClassification
 from app.services.pdf_reference_translation_service import (
     PDFReferenceTranslationError,
+    _contains_source_form_label_leakage,
     translate_pdf_reference,
 )
 
@@ -29,14 +30,35 @@ def _pdf() -> bytes:
     return b"%PDF-1.7\nsynthetic fixture\n%%EOF"
 
 
-def _analysis(page_count: int = 2) -> AzureDocumentAnalysis:
+def _analysis(
+    page_count: int = 2,
+    *,
+    content: str = "You must provide proof of residence.",
+    language: str | None = None,
+    word_height: float | None = None,
+) -> AzureDocumentAnalysis:
+    words = (
+        [
+            {
+                "content": f"word-{index}",
+                "polygon": [0.0, 0.0, 1.0, 0.0, 1.0, word_height, 0.0, word_height],
+            }
+            for index in range(5)
+        ]
+        if word_height is not None
+        else []
+    )
     return AzureDocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
-        content="You must provide proof of residence.",
-        pages=[{"pageNumber": page} for page in range(1, page_count + 1)],
-        paragraphs=[{"content": "You must provide proof of residence."}],
+        content=content,
+        pages=[
+            {"pageNumber": page, **({"words": words} if words else {})}
+            for page in range(1, page_count + 1)
+        ],
+        paragraphs=[{"content": content}],
         key_value_pairs=[{"key": {"content": "Proof of residence"}}],
+        languages=[{"locale": language, "confidence": 0.95}] if language else [],
     )
 
 
@@ -49,10 +71,12 @@ def _classification() -> DocumentClassification:
     )
 
 
-def _rendered() -> BabelDocResponse:
+def _rendered(*, source: str = "en", target: str = "de") -> BabelDocResponse:
     return BabelDocResponse(
         translated_b64=base64.b64encode(b"%PDF-1.7\ntranslated\n%%EOF").decode("ascii"),
-        detected_lang="en",
+        source_lang=source,
+        target_lang=target,
+        detected_lang=source,
         processing_time_ms=1250,
         layout_preserved=True,
         pages_processed=2,
@@ -99,13 +123,16 @@ async def test_composes_required_providers_and_grounded_explanation() -> None:
     assert result.pages_processed == 2
     assert result.warnings == ["REFERENCE_COPY_ONLY", "NO_VERIFIED_EU_LAW_SOURCE"]
 
-    analyze.assert_awaited_once_with(_pdf(), request_id="request-123")
+    assert analyze.await_count == 2
+    assert analyze.await_args_list[0].args == (_pdf(),)
+    assert analyze.await_args_list[0].kwargs == {"request_id": "request-123"}
     classify.assert_awaited_once_with(_analysis().content, "application/pdf")
     babel_request = render.await_args.args[0]
     assert base64.b64decode(babel_request.document_b64) == _pdf()
     assert babel_request.source_lang == "en"
     assert babel_request.target_lang == "de"
     assert babel_request.timeout_seconds == 300
+    assert babel_request.options == {"max_pages": 2}
     assert explain.await_args.kwargs["language"] == "de"
 
 
@@ -190,7 +217,7 @@ async def test_explanation_failure_preserves_reference_and_requirements() -> Non
         "fr",
         2,
         analyze=AsyncMock(return_value=_analysis()),
-        render=AsyncMock(return_value=_rendered()),
+        render=AsyncMock(return_value=_rendered(target="fr")),
         classify=AsyncMock(return_value=_classification()),
         explain=AsyncMock(side_effect=RuntimeError("private document content")),
     )
@@ -285,3 +312,104 @@ async def test_incomplete_azure_analysis_stops_before_rendering() -> None:
 
     assert exc_info.value.detail.code == "AZURE_ANALYSIS_FAILED"
     render.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_rejects_rendered_pdf_in_the_wrong_target_language() -> None:
+    analyze = AsyncMock(
+        side_effect=[
+            _analysis(language="en"),
+            _analysis(
+                content="Ce formulaire doit être traduit en français.",
+                language="fr",
+            ),
+        ]
+    )
+
+    with pytest.raises(PDFReferenceTranslationError) as exc_info:
+        await translate_pdf_reference(
+            _pdf(),
+            "en",
+            "de",
+            2,
+            analyze=analyze,
+            render=AsyncMock(return_value=_rendered()),
+            classify=AsyncMock(return_value=_classification()),
+            explain=AsyncMock(return_value=_explanation()),
+        )
+
+    assert exc_info.value.detail.code == "TRANSLATION_QUALITY_FAILED"
+    assert "target language" in exc_info.value.detail.message
+
+
+@pytest.mark.asyncio
+async def test_rejects_rendered_pdf_with_collapsed_text_size() -> None:
+    analyze = AsyncMock(
+        side_effect=[
+            _analysis(language="en", word_height=0.1),
+            _analysis(
+                content="Die Übersetzung enthält weiterhin lesbaren Text.",
+                language="de",
+                word_height=0.02,
+            ),
+        ]
+    )
+
+    with pytest.raises(PDFReferenceTranslationError) as exc_info:
+        await translate_pdf_reference(
+            _pdf(),
+            "en",
+            "de",
+            2,
+            analyze=analyze,
+            render=AsyncMock(return_value=_rendered()),
+            classify=AsyncMock(return_value=_classification()),
+            explain=AsyncMock(return_value=_explanation()),
+        )
+
+    assert exc_info.value.detail.code == "TRANSLATION_QUALITY_FAILED"
+    assert "not readable" in exc_info.value.detail.message
+
+
+@pytest.mark.asyncio
+async def test_rejects_rendered_pdf_with_untranslated_short_form_labels() -> None:
+    analyze = AsyncMock(
+        side_effect=[
+            _analysis(
+                content="Vorname Raphaella Karen Ja Nein Bis Ort Arbeitgeber Arbeitszeit",
+                language="de",
+            ),
+            _analysis(
+                content="First name Raphaella Karen Ja No Until Place Employer Working hours",
+                language="en",
+            ),
+        ]
+    )
+
+    with pytest.raises(PDFReferenceTranslationError) as exc_info:
+        await translate_pdf_reference(
+            _pdf(),
+            "de",
+            "en",
+            2,
+            analyze=analyze,
+            render=AsyncMock(return_value=_rendered(source="de", target="en")),
+            classify=AsyncMock(return_value=_classification()),
+            explain=AsyncMock(return_value=_explanation()),
+        )
+
+    assert exc_info.value.detail.code == "TRANSLATION_QUALITY_FAILED"
+    assert "administrative labels" in exc_info.value.detail.message
+
+
+def test_source_label_check_ignores_values_dates_and_separators() -> None:
+    source = (
+        "Vorname | Raphaella Karen | Arbeitgeber | SWISS KRONO Tec GmbH | "
+        "Ort | Berlin | Ab / Seit | 01.06.2026 | ---"
+    )
+    translated = (
+        "First name | Raphaella Karen | Employer | SWISS KRONO Tec GmbH | "
+        "Place | Berlin | From | 01.06.2026 | ---"
+    )
+
+    assert _contains_source_form_label_leakage(source, translated, "de") is False
