@@ -312,7 +312,9 @@ jobs:
         run: bun run lint
 
       - name: Format check (Prettier)
-        run: bunx prettier --check src
+        # Use the lockfile-installed binary. `bunx` may resolve a stale global
+        # executable cache on persistent self-hosted runners.
+        run: ../node_modules/.bin/prettier --check src
 
       - name: Type check (tsc)
         run: bun run typecheck
