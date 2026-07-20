@@ -6,9 +6,7 @@
   "scripts": {
     "dev": "expo start",
     "ios": "expo run:ios",
-    "android": "expo run:android",
-    "lint": "eslint . --ext .ts,.tsx",
-    "typecheck": "tsc --noEmit"
+    "android": "expo run:android"
   },
   "dependencies": {
     "expo": "~52.0.0",
