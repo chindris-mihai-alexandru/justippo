@@ -285,7 +285,7 @@ jobs:
         working-directory: .
 
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        run: bun install --frozen-lockfile --linker hoisted
         working-directory: .
 
       - name: Validate frontend architecture
