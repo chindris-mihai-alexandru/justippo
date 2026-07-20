@@ -45,6 +45,32 @@ test.describe("Upload → OCR → translation flow", () => {
     await expect(page.getByRole("region", { name: "PDF reference viewer" })).toBeVisible();
   });
 
+  test("retranslates the original PDF when target language changes on the result screen", async ({
+    page,
+  }) => {
+    await mockUploadSuccess(page);
+    const upload = new UploadPage(page);
+    await upload.goto();
+    await setValidFile(page, "passport.pdf");
+    await upload.langSelect.selectOption("de");
+    const consent = page.getByTestId("upload-gdpr-consent");
+    if (await consent.count()) await consent.check();
+    await upload.submitBtn.click();
+    await expect(upload.successHeading).toBeVisible({ timeout: 15_000 });
+    await upload.continueBtn.click();
+    await expect(page.getByRole("heading", { name: "Translated PDF reference" })).toBeVisible({
+      timeout: 15_000,
+    });
+
+    await page.getByLabel("Target language").selectOption("fr");
+
+    await expect(page.getByRole("heading", { name: "Translating EN → FR" })).toBeVisible();
+    await expect(page.getByText("Ce document contient des informations juridiques.")).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(page.getByText("EN → FR", { exact: true })).toBeVisible();
+  });
+
   test("chooses another PDF after a reference translation error", async ({ page }) => {
     await mockUploadSuccess(page);
     await page.route("**/api/v1/translate/pdf-reference", (route) =>

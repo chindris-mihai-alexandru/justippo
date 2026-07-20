@@ -368,6 +368,8 @@ async def translate(
         status_code=200,
         content={
             "translated_b64": result.translated_b64,
+            "source_lang": result.source_lang,
+            "target_lang": result.target_lang,
             "detected_lang": result.detected_lang,
             "processing_time_ms": result.processing_time_ms,
             "layout_preserved": result.layout_preserved,

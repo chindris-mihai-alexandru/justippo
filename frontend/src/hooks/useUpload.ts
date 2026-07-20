@@ -7,7 +7,6 @@
  * Tracked in: docs/mobile/mobile-compat.md
  */
 
-
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useOfflineMode } from "@/context/OfflineModeContext";
 import type { UploadResponse } from "@/lib/api-generated";

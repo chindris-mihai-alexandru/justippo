@@ -93,4 +93,64 @@ describe("usePdfReferenceTranslation", () => {
     expect(signals[0].aborted).toBe(true);
     expect(signals[1].aborted).toBe(false);
   });
+
+  it("replaces the translated artifact when the target changes on the same screen", async () => {
+    mockTranslate
+      .mockResolvedValueOnce({
+        ...PDF_REFERENCE_SAMPLE_RESULT,
+        request_id: "request-en",
+        target_language: "en",
+      })
+      .mockResolvedValueOnce({
+        ...PDF_REFERENCE_SAMPLE_RESULT,
+        request_id: "request-fr",
+        target_language: "fr",
+      });
+    let translatedUrlCount = 0;
+    vi.mocked(URL.createObjectURL).mockImplementation((value: Blob | MediaSource) => {
+      if (value === file) return "blob:source";
+      translatedUrlCount += 1;
+      return `blob:translated-${translatedUrlCount}`;
+    });
+    const { result } = renderHook(() => usePdfReferenceTranslation(file));
+
+    act(() => {
+      result.current.translate(file, "de", "en", 2);
+    });
+    await waitFor(() => expect(result.current.translatedPdfUrl).toBe("blob:translated-1"));
+
+    act(() => {
+      result.current.translate(file, "de", "fr", 2);
+    });
+    expect(result.current.status).toBe("loading");
+    expect(result.current.result).toBeNull();
+    await waitFor(() => expect(result.current.translatedPdfUrl).toBe("blob:translated-2"));
+
+    expect(result.current.result?.target_language).toBe("fr");
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:translated-1");
+    expect(mockTranslate).toHaveBeenLastCalledWith(
+      file,
+      "de",
+      "fr",
+      2,
+      undefined,
+      expect.any(AbortSignal)
+    );
+  });
+
+  it("rejects a response for a different target language", async () => {
+    mockTranslate.mockResolvedValue({
+      ...PDF_REFERENCE_SAMPLE_RESULT,
+      target_language: "en",
+    });
+    const { result } = renderHook(() => usePdfReferenceTranslation(file));
+
+    act(() => {
+      result.current.translate(file, "de", "fr", 2);
+    });
+    await waitFor(() => expect(result.current.status).toBe("error"));
+
+    expect(result.current.result).toBeNull();
+    expect(result.current.error).toContain("readability and language checks");
+  });
 });

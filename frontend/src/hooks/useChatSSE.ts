@@ -7,7 +7,6 @@
  * Tracked in: docs/mobile/mobile-compat.md
  */
 
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SEARCH_ERROR_COPY } from "@/data/mockData";
 import { API_BASE } from "@/lib/config";

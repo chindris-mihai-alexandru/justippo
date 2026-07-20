@@ -114,6 +114,8 @@ export function PdfReferenceResult({
             id="pdf-reference-target-language"
             value={targetLang}
             onChange={onLanguageChange}
+            disabled={viewState === "loading"}
+            aria-busy={viewState === "loading"}
             className="rounded-full border border-outline-variant bg-surface px-sm py-xs text-label-sm text-on-surface focus:border-primary focus:outline focus:outline-2 focus:outline-focus"
           >
             {languageOptions.map((language) => (
@@ -133,7 +135,7 @@ export function PdfReferenceResult({
         >
           <FileText className="mx-auto text-primary" size={32} aria-hidden="true" />
           <h2 className="mt-md text-headline-md text-on-surface">
-            Analysing and translating your PDF
+            Translating {sourceLang.toUpperCase()} → {targetLang.toUpperCase()}
           </h2>
           <p className="mt-sm text-body-md text-on-surface-variant">
             Structure analysis, reference rendering, and EU-law source checks can take several
@@ -249,6 +251,7 @@ export function PdfReferenceResult({
                 </div>
               </div>
               <iframe
+                key={result.request_id}
                 title={`Translated PDF reference: ${filename}`}
                 src={translatedPdfUrl}
                 className="h-[36rem] w-full"

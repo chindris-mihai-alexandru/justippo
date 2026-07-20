@@ -73,6 +73,23 @@ class RuntimeCommandTests(unittest.TestCase):
             self.assertIn("watermarked", command)
             self.assertIn(str(glossary), command)
 
+    def test_command_enables_compatibility_mode_for_form_pdfs(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            work_dir = Path(temp_dir)
+            command = _build_command(
+                input_pdf=work_dir / "input.pdf",
+                work_dir=work_dir,
+                glossary_path=None,
+                source_lang="de",
+                target_lang="fr",
+                timeout_options={},
+                runtime_config_path=work_dir / "babeldoc.toml",
+            )
+
+            self.assertIn("--enhance-compatibility", command)
+            min_text_length_index = command.index("--min-text-length") + 1
+            self.assertEqual(command[min_text_length_index], "2")
+
     def test_unknown_option_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             work_dir = Path(temp_dir)
@@ -90,7 +107,14 @@ class RuntimeCommandTests(unittest.TestCase):
     def test_qps_and_page_limits_are_enforced(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:
             work_dir = Path(temp_dir)
-            for options in ({"qps": 17}, {"max_pages": 21}, {"watermark": "false"}):
+            for options in (
+                {"qps": 17},
+                {"max_pages": 21},
+                {"watermark": "false"},
+                {"enhance_compatibility": "true"},
+                {"min_text_length": 0},
+                {"min_text_length": "two"},
+            ):
                 with self.subTest(options=options), self.assertRaises(BabelDocInvalidInputError):
                     _build_command(
                         input_pdf=work_dir / "input.pdf",

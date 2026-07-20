@@ -6,7 +6,6 @@
  * See docs/mobile/mobile-compat.md.
  */
 
-
 import { useCallback } from "react";
 import { getPostHog, getFlag as getPostHogFlag } from "@/lib/posthog";
 import { useGDPRConsent } from "@/context/GDPRConsentContext";

@@ -50,6 +50,8 @@ class BabelDocRuntimeResult:
     """Successful BabelDOC runtime output."""
 
     translated_b64: str
+    source_lang: str
+    target_lang: str
     detected_lang: str
     processing_time_ms: float
     layout_preserved: bool
@@ -66,9 +68,16 @@ class BabelDocRuntimeConfig:
     openai_model: str
 
 
-_ALLOWED_OPTIONS = {"qps", "max_pages", "watermark"}
+_ALLOWED_OPTIONS = {
+    "qps",
+    "max_pages",
+    "watermark",
+    "enhance_compatibility",
+    "min_text_length",
+}
 _MAX_QPS = 16
 _MAX_PAGES = 20
+_MAX_MIN_TEXT_LENGTH = 20
 
 
 def get_runtime_config() -> BabelDocRuntimeConfig:
@@ -151,6 +160,8 @@ async def run_babeldoc_translation(
     elapsed_ms = (time.perf_counter() - start) * 1000
     return BabelDocRuntimeResult(
         translated_b64=translated_b64,
+        source_lang=source_lang,
+        target_lang=target_lang,
         detected_lang=source_lang,
         processing_time_ms=elapsed_ms,
         layout_preserved=preserve_layout,
@@ -192,6 +203,20 @@ def _build_command(
         raise BabelDocInvalidInputError("options.watermark must be a boolean")
     watermark = watermark_value
 
+    enhance_compatibility = timeout_options.get("enhance_compatibility", True)
+    if not isinstance(enhance_compatibility, bool):
+        raise BabelDocInvalidInputError("options.enhance_compatibility must be a boolean")
+
+    min_text_length_value = timeout_options.get("min_text_length", 2)
+    try:
+        min_text_length = int(min_text_length_value)
+    except (TypeError, ValueError) as exc:
+        raise BabelDocInvalidInputError("options.min_text_length must be an integer") from exc
+    if min_text_length < 1 or min_text_length > _MAX_MIN_TEXT_LENGTH:
+        raise BabelDocInvalidInputError(
+            f"options.min_text_length must be between 1 and {_MAX_MIN_TEXT_LENGTH}"
+        )
+
     output_dir = work_dir / "output"
     output_dir.mkdir(mode=0o700, exist_ok=True)
 
@@ -211,10 +236,15 @@ def _build_command(
         str(output_dir),
         "--qps",
         str(qps),
+        "--min-text-length",
+        str(min_text_length),
         "--no-dual",
         "--watermark-output-mode",
         "watermarked" if watermark else "no_watermark",
     ]
+
+    if enhance_compatibility:
+        command.append("--enhance-compatibility")
 
     max_pages = timeout_options.get("max_pages")
     if max_pages is not None:

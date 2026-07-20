@@ -68,6 +68,8 @@ describe("PdfReferenceResult", () => {
       <PdfReferenceResult {...baseProps} viewState="loading" result={null} />
     );
     expect(screen.getByRole("status")).toBeDefined();
+    expect(screen.getByText("Translating DE → EN")).toBeDefined();
+    expect(screen.getByLabelText("Target language")).toBeDisabled();
 
     rerender(
       <PdfReferenceResult
