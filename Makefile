@@ -1,4 +1,4 @@
-.PHONY: dev dev-build test-backend test-frontend test-e2e eval-multilingual eval-multilingual-report eval-seed-and-lint lint format seed clean logs perf-locust perf-k6 perf-all deploy-production pre-deploy-check smoke-test create-release
+.PHONY: dev dev-build dev-mobile test-backend test-frontend test-e2e eval-multilingual eval-multilingual-report eval-seed-and-lint lint format seed clean logs perf-locust perf-k6 perf-all deploy-production pre-deploy-check smoke-test create-release
 
 # ── Local Development ─────────────────────────────────────────────────────────
 dev:
@@ -6,6 +6,9 @@ dev:
 
 dev-build:
 	docker compose up --build --watch
+
+dev-mobile:
+	cd apps/mobile && npx expo start --web
 
 # ── Testing ───────────────────────────────────────────────────────────────────
 test-backend:

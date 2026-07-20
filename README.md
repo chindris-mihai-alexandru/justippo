@@ -258,6 +258,25 @@ bun run dev
 bun run storybook
 ```
 
+#### 3. Mobile App Setup
+```bash
+cd apps/mobile
+
+# Install dependencies (from repo root for workspace resolution)
+bun install
+
+# Start Expo dev server (web mode)
+npx expo start --web
+
+# Start Expo dev server (iOS simulator — requires macOS + Xcode)
+npx expo start --ios
+
+# Start Expo dev server (Android emulator — requires Android Studio)
+npx expo start --android
+```
+
+The mobile app uses **Expo Router** (file-based routing), **NativeWind** (Tailwind CSS), and **Zustand** (state management). Shared types and utilities live in `packages/shared/` and are imported by both web and mobile apps.
+
 #### Bun/Node.js Dual-Runtime Strategy
 
 EvidenceEU uses **Bun for local development and CI/CD speed**, while **Cloudflare Pages production runtime is V8-based** (`workerd`, not Bun's JavaScriptCore). The build output (`next build`) is Node.js/V8-compatible regardless of which runtime runs the build command.
@@ -459,6 +478,27 @@ evidence-eu/
 │   │   └── middleware.ts             # Next.js middleware (routing, auth)
 │   ├── bunfig.toml                   # Bun config (install cache)
 │   └── .bun-version                  # Pins Bun 1.3.14
+├── apps/
+│   └── mobile/                       # Expo React Native mobile app (Issue #266)
+│       ├── app/                      # Expo Router file-based routing
+│       │   ├── (tabs)/               # 4 tab screens: Documents, Translate, Search, Settings
+│       │   └── _layout.tsx           # Root layout (SafeAreaProvider + StatusBar)
+│       ├── src/
+│       │   ├── stores/               # Zustand stores (Auth, GDPR, Documents, Connectivity)
+│       │   ├── hooks/                # Bridge hooks matching web signatures
+│       │   └── components/           # Mobile-specific components
+│       ├── global.css                # NativeWind Tailwind directives + design tokens
+│       ├── tailwind.config.js        # Tailwind config with EvidenceEU color palette
+│       └── app.config.ts             # Expo config (iOS/Android/Web)
+├── packages/
+│   └── shared/                       # Cross-platform shared package (@evidenceeu/shared)
+│       └── src/
+│           ├── types.ts              # SupportedLanguage, DocumentMetadata, etc.
+│           ├── language-codes.ts     # Language labels, target options (DRY: frontend re-exports)
+│           ├── anonymous-routes.ts   # Public/auth-aware route definitions (DRY: frontend re-exports)
+│           ├── diff.ts               # Block-level Myers diff engine (DRY: frontend re-exports)
+│           ├── auth.ts               # Demo credentials (DRY: used by both web + mobile)
+│           └── i18n-keys.ts          # Typed i18n key constants
 ├── sidecars/                         # External service sidecars
 │   └── babeldoc/                     # BabelDOC sidecar (AGPL-isolated, Docker)
 ├── experiments/
@@ -495,7 +535,7 @@ evidence-eu/
 │       ├── test-translation-accuracy.yml # Translation accuracy tests
 │       └── sync-*.yml                # Notion ↔ GitHub ↔ ClickUp sync workflows
 ├── bunfig.toml                       # Root Bun config (linker = hoisted)
-├── package.json                      # Root workspace (frontend + worker) + Turborepo scripts
+├── package.json                      # Root workspace (frontend + worker + apps/mobile + packages/shared) + Turborepo scripts
 ├── turbo.json                        # Turborepo task pipeline (build, test, lint, dev)
 ├── bun.lock                          # Bun workspace lockfile
 ├── docker-compose.yml                # Local dev: backend + frontend + chromadb + hindsight + propella
