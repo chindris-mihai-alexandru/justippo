@@ -53,6 +53,8 @@
   "translation.upload.browse": "Dateien durchsuchen",
   "translation.upload.translate_into": "Übersetzen nach",
   "translation.upload.submit": "Zur Analyse hochladen",
+  "translation.upload.consent": "Ich willige in die Verarbeitung dieses Dokuments für OCR und Übersetzung ein. Die Daten werden gemäß Artikel 6 Absatz 1 Buchstabe a DSGVO nur vorübergehend verarbeitet.",
+  "translation.upload.consent_required": "Vor dem Hochladen ist eine Einwilligung gemäß DSGVO erforderlich.",
   "translation.viewer.result_title": "Übersetzungsergebnis",
   "translation.viewer.result_view": "Ergebnisansicht",
   "translation.viewer.translation": "Übersetzung",

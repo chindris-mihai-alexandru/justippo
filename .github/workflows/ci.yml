@@ -277,8 +277,17 @@ jobs:
           # npm cache disabled — Bun handles all installs.
           # Node.js kept for Playwright (Bun unsupported by Playwright).
 
+      - name: Remove stale workspace dependencies
+        # Persistent self-hosted runners can retain incompatible root and nested
+        # dependency trees. A frozen install does not always prune those trees,
+        # causing duplicate @types/react packages and false tsc failures.
+        run: rm -rf node_modules frontend/node_modules
+        working-directory: .
+
       - name: Install dependencies
-        run: bun install --frozen-lockfile
+        # Keep each workspace's declared React runtime and types paired. A
+        # hoisted monorepo install can combine React 19 with ReactDOM 18.
+        run: bun install --frozen-lockfile --linker isolated
         working-directory: .
 
       - name: Validate frontend architecture
@@ -297,7 +306,9 @@ jobs:
         run: bun run lint
 
       - name: Format check (Prettier)
-        run: bunx prettier --check src
+        # Pin the formatter version and repository config so persistent
+        # self-hosted runners cannot reuse an incompatible global binary.
+        run: bunx prettier@3.8.4 --check src --config .prettierrc
 
       - name: Type check (tsc)
         run: bun run typecheck

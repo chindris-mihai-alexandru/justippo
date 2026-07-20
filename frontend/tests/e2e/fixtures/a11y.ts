@@ -19,8 +19,10 @@ function buildAxe(page: import("@playwright/test").Page, options: A11yScanOption
   return builder;
 }
 
+type AxeScanResults = Awaited<ReturnType<ReturnType<typeof buildAxe>["analyze"]>>;
+
 type AccessibilityFixture = {
-  scan: (options?: A11yScanOptions) => Promise<import("axe-core").AxeResults>;
+  scan: (options?: A11yScanOptions) => Promise<AxeScanResults>;
   assertNoViolations: (options?: A11yScanOptions) => Promise<void>;
 };
 

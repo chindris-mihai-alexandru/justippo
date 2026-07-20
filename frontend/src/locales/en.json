@@ -55,6 +55,8 @@
   "translation.upload.browse": "Browse files",
   "translation.upload.translate_into": "Translate into",
   "translation.upload.submit": "Upload for analysis",
+  "translation.upload.consent": "I consent to processing this document for OCR and translation. Data is handled ephemerally under GDPR Article 6(1)(a).",
+  "translation.upload.consent_required": "GDPR consent is required before uploading.",
 
   "translation.viewer.result_title": "Translation result",
   "translation.viewer.result_view": "Result view",

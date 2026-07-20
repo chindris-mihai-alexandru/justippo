@@ -7,7 +7,6 @@ import { useFileValidation } from "./useFileValidation";
 import { useUploadHistory } from "./useUploadHistory";
 import { useUpload } from "./useUpload";
 import {
-  UPLOAD_GDPR_CONSENT_LABEL,
   UPLOAD_ERROR_COPY,
   UPLOAD_LOW_QUALITY_WARNING,
   UPLOAD_PREVIEW_CHAR_LIMIT,
@@ -48,7 +47,6 @@ interface UseUploadViewResult {
   readonly file: File | null;
   readonly fileError: string | null;
   readonly gdprConsent: boolean;
-  readonly gdprConsentLabel: string;
   readonly consentError: string | null;
   readonly targetLang: string;
   readonly targetLanguageOptions: ReadonlyArray<Readonly<{ code: string; label: string }>>;
@@ -127,7 +125,7 @@ export function useUploadView({
   const drag = useDragAndDrop();
   const { fileError, validate } = useFileValidation();
   const { history, recordUpload } = useUploadHistory();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null!);
   const lastRecordedDocIdRef = useRef<string | null>(null);
 
   const [gdprConsent, setGdprConsent] = useState(false);
@@ -288,7 +286,6 @@ export function useUploadView({
     file: drag.file,
     fileError,
     gdprConsent,
-    gdprConsentLabel: UPLOAD_GDPR_CONSENT_LABEL,
     consentError,
     targetLang,
     targetLanguageOptions,
