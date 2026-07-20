@@ -111,6 +111,7 @@ jobs:
         run: >
           uv run
           --with fastapi==0.115.6
+          --with httpx==0.28.1
           --with uvicorn==0.34.0
           python -m unittest discover -s tests -v
 
