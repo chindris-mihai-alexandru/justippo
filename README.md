@@ -594,7 +594,7 @@ See the [Team](#team) section for the core contributors and their roles.
 
 ### AI coding tools
 
-Built alongside: [@adal-cli](https://github.com/adal-cli) · [@cursoragent](https://github.com/cursoragent) · [@OpenCode](https://github.com/opencode-agent) · [@claude](https://github.com/claude) · [@Copilot](https://github.com/apps/copilot-swe-agent) · [@google-labs-jules](https://github.com/apps/google-labs-jules) · [@google-antigravity](https://github.com/google-antigravity) · [@openai-codex](https://github.com/openai/codex) · [@posthog-eu](https://github.com/apps/posthog-eu)
+Built alongside: [@adal-cli](https://github.com/adal-cli) · [@cursoragent](https://github.com/cursoragent) · [@OpenCode](https://github.com/apps/opencode-agent) · [@claude](https://github.com/claude) · [@Copilot](https://github.com/apps/copilot-swe-agent) · [@google-labs-jules](https://github.com/apps/google-labs-jules) · [@google-antigravity](https://github.com/google-antigravity) · [@openai-codex](https://github.com/openai/codex) · [@posthog-eu](https://github.com/apps/posthog-eu)
 
 ---
 
