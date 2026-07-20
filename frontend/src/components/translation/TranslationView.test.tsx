@@ -1,6 +1,7 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { beforeEach, describe, it, expect } from "vitest";
 import { TranslationView } from "./TranslationView";
+import { renderWithI18n as render } from "@/test-utils";
 
 describe("TranslationView", () => {
   beforeEach(() => {

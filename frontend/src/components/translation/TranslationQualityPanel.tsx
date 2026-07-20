@@ -1,6 +1,7 @@
 import { CheckCircle2, CircleAlert } from "lucide-react";
 import type { TranslationQualityReport } from "@/lib/api-generated";
 import { Badge } from "@/components/atoms";
+import { useT } from "@/hooks/useT";
 
 interface TranslationQualityPanelProps {
   readonly report: TranslationQualityReport;
@@ -11,6 +12,8 @@ export function TranslationQualityPanel({
   report,
   glossaryTermsApplied,
 }: Readonly<TranslationQualityPanelProps>) {
+  const { t } = useT();
+
   return (
     <section
       className="mt-lg rounded-lg border border-outline-variant bg-surface-container-lowest p-md"
@@ -19,16 +22,19 @@ export function TranslationQualityPanel({
     >
       <div className="flex flex-wrap items-center justify-between gap-sm">
         <h2 id="translation-quality-heading" className="text-headline-md text-on-surface">
-          Translation quality checks
+          {t("translation.quality.title")}
         </h2>
         <Badge variant={report.status === "pass" ? "success" : "warning"}>
-          {report.status === "pass" ? "Checks passed" : "Review recommended"}
+          {report.status === "pass"
+            ? t("translation.quality.passed")
+            : t("translation.quality.review")}
         </Badge>
       </div>
       <p className="mt-xs text-body-sm text-on-surface-variant">
-        {report.translated_section_count} of {report.source_section_count} sections translated
+        {report.translated_section_count} {t("translation.quality.of")}{" "}
+        {report.source_section_count} {t("translation.quality.sections_translated")}
         {report.failed_section_count > 0
-          ? `; ${report.failed_section_count} could not be translated`
+          ? `; ${report.failed_section_count} ${t("translation.quality.failed")}`
           : ""}
         .
       </p>
@@ -50,18 +56,22 @@ export function TranslationQualityPanel({
         })}
       </ul>
       <p className="mt-md text-body-sm text-on-surface-variant">
-        Terminology review:{" "}
+        {t("translation.quality.terminology")}:{" "}
         {report.terminology_review_status === "applied"
-          ? `${glossaryTermsApplied} glossary ${
-              glossaryTermsApplied === 1 ? "correction" : "corrections"
-            } applied`
+          ? `${glossaryTermsApplied} ${t(
+              glossaryTermsApplied === 1
+                ? "translation.quality.correction"
+                : "translation.quality.corrections"
+            )} ${t("translation.quality.applied")}`
           : report.terminology_review_status === "checked_no_changes"
-            ? "Checked; no glossary corrections required"
+            ? t("translation.quality.no_changes")
             : glossaryTermsApplied > 0
-              ? `${glossaryTermsApplied} glossary ${
-                  glossaryTermsApplied === 1 ? "correction" : "corrections"
-                } applied; full terminology check unavailable`
-              : "Not automatically checked"}
+              ? `${glossaryTermsApplied} ${t(
+                  glossaryTermsApplied === 1
+                    ? "translation.quality.correction"
+                    : "translation.quality.corrections"
+                )} ${t("translation.quality.applied_partial")}`
+              : t("translation.quality.not_checked")}
       </p>
     </section>
   );

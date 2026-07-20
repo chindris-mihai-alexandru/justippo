@@ -1,7 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, it, expect } from "vitest";
 import { AuthProvider } from "@/context/AuthContext";
 import { BottomNav } from "./BottomNav";
+import { renderWithI18n as render } from "@/test-utils";
 
 function renderWithAuth() {
   return render(

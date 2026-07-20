@@ -20,12 +20,13 @@ interface TolgeeClientProviderProps {
 
 export function TolgeeClientProvider({ children }: Readonly<TolgeeClientProviderProps>) {
   const tolgee = useTolgeeClient();
+  const initialLanguage = tolgee.getLanguage() ?? tolgeeConfig.defaultLanguage;
 
   return (
     <TolgeeProvider
       tolgee={tolgee}
       fallback="Loading\u2026"
-      ssr={{ language: tolgeeConfig.defaultLanguage, staticData }}
+      ssr={{ language: initialLanguage, staticData }}
     >
       {children}
     </TolgeeProvider>

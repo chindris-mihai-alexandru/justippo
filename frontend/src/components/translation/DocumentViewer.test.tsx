@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, it, expect, vi } from "vitest";
 import { DocumentViewer } from "./DocumentViewer";
 import { TRANSLATION_SAMPLE_RESULT, TRANSLATION_SAMPLE_SOURCE_PAGES } from "@/data/mockData";
 import { TARGET_LANGUAGE_OPTIONS } from "@/lib/language-codes";
+import { renderWithI18n as render } from "@/test-utils";
 
 describe("DocumentViewer", () => {
   it("renders empty state with upload CTA", () => {

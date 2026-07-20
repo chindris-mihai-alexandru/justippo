@@ -1,7 +1,8 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider } from "@/context/AuthContext";
 import { Sidebar } from "./Sidebar";
+import { renderWithI18n as render } from "@/test-utils";
 
 function renderSidebar() {
   return render(

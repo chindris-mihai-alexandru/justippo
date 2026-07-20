@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { PDF_REFERENCE_SAMPLE_RESULT } from "@/data/mockData";
 import { TARGET_LANGUAGE_OPTIONS } from "@/lib/language-codes";
 import { PdfReferenceResult } from "../PdfReferenceResult";
+import { renderWithI18n as render } from "@/test-utils";
 
 const handlers = {
   onLanguageChange: vi.fn(),

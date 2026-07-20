@@ -10,6 +10,7 @@ import {
   type TranslationResultMode,
 } from "@/hooks/useTranslationView";
 import { useTranslationWorkflow } from "@/hooks/useTranslationWorkflow";
+import { useT } from "@/hooks/useT";
 import styles from "./TranslationView.module.css";
 
 interface TranslationViewProps {
@@ -87,11 +88,12 @@ function TranslationResultStep({
 
 function TranslationWorkflowStep({ className }: Readonly<Pick<TranslationViewProps, "className">>) {
   const workflow = useTranslationWorkflow();
+  const { t } = useT();
 
   if (workflow.stage === "checking") {
     return (
       <div className={`${styles.checking} ${className}`} role="status">
-        Preparing translation workflow…
+        {t("translation.workflow.preparing")}
       </div>
     );
   }
@@ -113,6 +115,8 @@ function TranslationWorkflowStep({ className }: Readonly<Pick<TranslationViewPro
 }
 
 export function TranslationView({ className = "", forcedState }: Readonly<TranslationViewProps>) {
+  const { t } = useT();
+
   if (forcedState) {
     return <TranslationResultStep className={className} forcedState={forcedState} />;
   }
@@ -121,7 +125,7 @@ export function TranslationView({ className = "", forcedState }: Readonly<Transl
     <Suspense
       fallback={
         <div className={`${styles.checking} ${className}`} role="status">
-          Preparing translation workflow…
+          {t("translation.workflow.preparing")}
         </div>
       }
     >

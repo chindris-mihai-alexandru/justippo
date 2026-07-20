@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, it, expect, vi } from "vitest";
 import { UploadView } from "./UploadView";
 import { UPLOAD_HISTORY } from "@/data/mockData";
+import { renderWithI18n as render } from "@/test-utils";
 
 const dragState = vi.hoisted(() => ({ file: null as File | null }));
 
