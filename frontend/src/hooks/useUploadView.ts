@@ -16,7 +16,7 @@ import {
   type UploadHistoryItem,
 } from "@/data/mockData";
 import type { UploadResponse } from "@/lib/api-generated";
-import { TARGET_LANGUAGE_OPTIONS } from "@/lib/language-codes";
+import { TARGET_LANGUAGE_OPTIONS, getDefaultTargetLanguage } from "@/lib/language-codes";
 import {
   averageConfidence,
   formatConfidencePercent,
@@ -132,7 +132,7 @@ export function useUploadView({
 
   const [gdprConsent, setGdprConsent] = useState(false);
   const [consentError, setConsentError] = useState<string | null>(null);
-  const [targetLang, setTargetLang] = useState("de");
+  const [targetLang, setTargetLang] = useState(getDefaultTargetLanguage);
 
   const applyFile = useCallback(
     (candidate: File) => {

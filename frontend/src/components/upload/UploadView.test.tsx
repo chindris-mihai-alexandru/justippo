@@ -68,7 +68,7 @@ describe("UploadView", () => {
 
     render(<UploadView context="translation" />);
 
-    expect(screen.getByTestId("translation-lang-select")).toHaveValue("de");
+    expect(screen.getByTestId("translation-lang-select")).toHaveValue("en");
     expect(screen.getByRole("button", { name: "Upload for analysis" })).toBeDefined();
   });
 

@@ -18,7 +18,7 @@ import type {
   TranslateResponse,
 } from "@/lib/api-generated";
 import { isTranslationTruncated } from "@/lib/translation-truncation";
-import { TARGET_LANGUAGE_OPTIONS } from "@/lib/language-codes";
+import { TARGET_LANGUAGE_OPTIONS, getDefaultTargetLanguage } from "@/lib/language-codes";
 import {
   readUploadSession,
   updateUploadSessionTargetLanguage,
@@ -130,7 +130,7 @@ export function useTranslationView({
   } = usePdfReferenceTranslation(referenceFile);
   const isClient = useIsClient();
   const router = useRouter();
-  const [targetLang, setTargetLang] = useState("de");
+  const [targetLang, setTargetLang] = useState(getDefaultTargetLanguage);
   const [resultMode, setResultMode] = useState<TranslationResultMode>(initialResultMode);
   const [documentData, setDocumentData] = useState<UploadSessionData>(EMPTY_DOCUMENT);
 
