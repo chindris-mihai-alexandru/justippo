@@ -277,6 +277,13 @@ jobs:
           # npm cache disabled — Bun handles all installs.
           # Node.js kept for Playwright (Bun unsupported by Playwright).
 
+      - name: Remove stale nested frontend dependencies
+        # The workspace install is hoisted at the repository root. Persistent
+        # self-hosted runners can retain a legacy frontend/node_modules tree,
+        # causing duplicate @types/react packages and false tsc failures.
+        run: rm -rf frontend/node_modules
+        working-directory: .
+
       - name: Install dependencies
         run: bun install --frozen-lockfile
         working-directory: .
