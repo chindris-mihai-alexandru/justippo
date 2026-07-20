@@ -95,6 +95,10 @@ jobs:
     permissions:
       contents: read
     continue-on-error: true
+    env:
+      # Self-hosted jobs run concurrently under the same macOS user. Keep this
+      # lightweight test environment out of the backend job's shared uv cache.
+      UV_CACHE_DIR: ${{ runner.temp }}/uv-cache-babeldoc
 
     steps:
       - uses: actions/checkout@v6
@@ -102,8 +106,7 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v8.1.0
         with:
-          enable-cache: true
-          cache-dependency-glob: sidecars/babeldoc/requirements.txt
+          enable-cache: false
           python-version: "3.12"
 
       - name: Run sidecar contract tests
