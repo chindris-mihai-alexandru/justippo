@@ -320,7 +320,13 @@ jobs:
         # Pin both the executable and configuration to the checkout. Persistent
         # self-hosted runners may otherwise inherit cached binaries or parent
         # editor configuration from outside the repository.
-        run: ../node_modules/.bin/prettier --check src --config .prettierrc
+        run: |
+          if ! ../node_modules/.bin/prettier --check src --config .prettierrc; then
+            ../node_modules/.bin/prettier --version
+            ../node_modules/.bin/prettier --write src --config .prettierrc >/dev/null
+            git diff --no-ext-diff -- src
+            exit 1
+          fi
 
       - name: Type check (tsc)
         run: bun run typecheck
