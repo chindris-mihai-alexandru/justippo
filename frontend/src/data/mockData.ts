@@ -422,6 +422,12 @@ export const EXCHANGE_PARTICIPANT_PLACEHOLDER = "@name:organisation.eu";
 
 export const EXCHANGE_ERROR_COPY = {
   unavailable: "Unable to create the exchange room. Check your connection and try again.",
+  authenticationRequired:
+    "Your Matrix session has expired or is unavailable. Sign in with Matrix to continue.",
+  exchangeDisabled:
+    "Secure document exchange is not available right now. You can return to the dashboard and try again later.",
+  providerUnavailable:
+    "The Matrix service could not create the room. Your entries are preserved so you can try again.",
   roomNameRequired: "Enter a room name to continue.",
   participantRequired: "Enter a participant ID to continue.",
   participantInvalid: "Use a participant ID in the format @name:organisation.eu.",

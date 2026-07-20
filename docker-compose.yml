@@ -11,6 +11,7 @@ services:
       - ./scripts:/repo/scripts:ro
       - ./docs:/docs:ro
       - ./backend/wrangler.toml:/repo/backend/wrangler.toml:ro
+      - ./worker/wrangler.toml:/repo/worker/wrangler.toml:ro
       - ./.github/workflows/ci.yml:/repo/.github/workflows/ci.yml:ro
     env_file:
       - ./backend/.env

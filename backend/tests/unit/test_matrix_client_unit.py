@@ -43,6 +43,17 @@ class TestMatrixClientInit:
         assert client._base_url == "https://matrix.test.org"
         assert client._token == "test-token"
 
+    def test_init_prefers_explicit_session_credentials(self, mock_settings) -> None:
+        client = MatrixClient(
+            access_token="user-token",
+            base_url="https://matrix.user.example/",
+            device_id="USERDEVICE",
+        )
+
+        assert client._base_url == "https://matrix.user.example"
+        assert client._token == "user-token"
+        assert client._device_id == "USERDEVICE"
+
     def test_headers_include_bearer_token(self, mock_settings) -> None:
         client = MatrixClient()
         headers = client._headers()

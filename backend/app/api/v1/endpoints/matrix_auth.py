@@ -12,6 +12,7 @@ import hashlib
 import logging
 import secrets
 import time
+from dataclasses import dataclass, field
 from typing import Any, Literal, cast
 from urllib.parse import urlencode
 
@@ -63,6 +64,16 @@ class MatrixSessionStatus(BaseModel):
     authenticated: bool
     user_id: str | None = None
     device_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class AuthenticatedMatrixSession:
+    """Server-only Matrix identity and credentials for authenticated operations."""
+
+    session_id: str
+    user_id: str
+    device_id: str
+    access_token: str = field(repr=False)
 
 
 def _require_enabled() -> None:
@@ -404,6 +415,37 @@ async def _refresh_session(request: Request, record: dict[str, Any]) -> dict[str
             ],
         )
     return record
+
+
+async def require_authenticated_matrix_session(request: Request) -> AuthenticatedMatrixSession:
+    """Resolve and refresh the current server-side Matrix OAuth session.
+
+    Matrix tokens remain inside the backend and are never serialized to the
+    browser. Exchange endpoints can use this as a FastAPI dependency.
+    """
+    if not settings.ENABLE_MATRIX_AUTH:
+        raise HTTPException(status_code=403, detail="Matrix authentication is disabled")
+
+    session_id = request.cookies.get(settings.MATRIX_OAUTH_COOKIE_NAME)
+    if not session_id:
+        raise HTTPException(status_code=401, detail="Matrix authentication required")
+
+    record = await _get_session(request, session_id)
+    if record is None:
+        raise HTTPException(status_code=401, detail="Matrix session is invalid or expired")
+
+    if int(record["expires_at"]) <= int(time.time()):
+        record = await _refresh_session(request, record)
+        if record is None:
+            await _delete_session(request, session_id)
+            raise HTTPException(status_code=401, detail="Matrix session is invalid or expired")
+
+    return AuthenticatedMatrixSession(
+        session_id=session_id,
+        user_id=str(record["matrix_user_id"]),
+        device_id=str(record["device_id"]),
+        access_token=str(record["access_token"]),
+    )
 
 
 def _set_session_cookie(response: Response, session_id: str) -> None:

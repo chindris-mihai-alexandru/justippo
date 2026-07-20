@@ -26,9 +26,22 @@ GDPR_HEADERS = {"X-GDPR-Consent": "test-consent-token"}
 @pytest.fixture
 def client() -> TestClient:
     """Test client with ENABLE_MATRIX_EXCHANGE=false (default)."""
+    from app.api.v1.endpoints.matrix_auth import (
+        AuthenticatedMatrixSession,
+        require_authenticated_matrix_session,
+    )
     from app.main import app
 
-    return TestClient(app, headers=GDPR_HEADERS)
+    app.dependency_overrides[require_authenticated_matrix_session] = lambda: (
+        AuthenticatedMatrixSession(
+            session_id="test-session",
+            user_id="@owner:matrix.test.org",
+            device_id="TESTDEVICE",
+            access_token="user-access-token",
+        )
+    )
+    yield TestClient(app, headers=GDPR_HEADERS)
+    app.dependency_overrides.pop(require_authenticated_matrix_session, None)
 
 
 @pytest.fixture
@@ -45,9 +58,22 @@ def client_with_matrix_enabled() -> TestClient:
         mock_settings.MATRIX_ACCESS_TOKEN = "test-token"
         mock_settings.MATRIX_DEVICE_ID = "TESTDEVICE"
 
+        from app.api.v1.endpoints.matrix_auth import (
+            AuthenticatedMatrixSession,
+            require_authenticated_matrix_session,
+        )
         from app.main import app
 
+        app.dependency_overrides[require_authenticated_matrix_session] = lambda: (
+            AuthenticatedMatrixSession(
+                session_id="test-session",
+                user_id="@owner:matrix.test.org",
+                device_id="TESTDEVICE",
+                access_token="user-access-token",
+            )
+        )
         yield TestClient(app)
+        app.dependency_overrides.pop(require_authenticated_matrix_session, None)
 
 
 # ─── Feature Flag 403 Tests ──────────────────────────────────────────────────

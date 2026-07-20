@@ -330,6 +330,86 @@ def test_expired_session_without_refresh_token_fails_closed(client: TestClient) 
     assert "expired" not in matrix_auth._oauth_sessions
 
 
+@pytest.mark.asyncio
+async def test_authenticated_session_dependency_returns_server_only_credentials() -> None:
+    matrix_auth._oauth_sessions["session-1"] = {
+        "session_id": "session-1",
+        "matrix_user_id": "@alice:matrix.example",
+        "device_id": "DEVICE1234",
+        "access_token": "matrix-access-secret",
+        "refresh_token": "matrix-refresh-secret",
+        "expires_at": int(time.time()) + 300,
+    }
+    request = Request(
+        {
+            "type": "http",
+            "headers": [
+                (
+                    b"cookie",
+                    f"{matrix_auth.settings.MATRIX_OAUTH_COOKIE_NAME}=session-1".encode(),
+                )
+            ],
+        }
+    )
+
+    session = await matrix_auth.require_authenticated_matrix_session(request)
+
+    assert session.user_id == "@alice:matrix.example"
+    assert session.device_id == "DEVICE1234"
+    assert session.access_token == "matrix-access-secret"
+    assert session.session_id == "session-1"
+    assert "matrix-access-secret" not in repr(session)
+
+
+@pytest.mark.asyncio
+async def test_authenticated_session_dependency_requires_cookie() -> None:
+    request = Request({"type": "http", "headers": []})
+
+    with pytest.raises(HTTPException) as raised:
+        await matrix_auth.require_authenticated_matrix_session(request)
+
+    assert raised.value.status_code == 401
+    assert raised.value.detail == "Matrix authentication required"
+
+
+@pytest.mark.asyncio
+async def test_authenticated_session_dependency_refreshes_expired_token() -> None:
+    matrix_auth._oauth_sessions["expired"] = {
+        "session_id": "expired",
+        "matrix_user_id": "@alice:matrix.example",
+        "device_id": "DEVICE1234",
+        "access_token": "old-access",
+        "refresh_token": "refresh-secret",
+        "expires_at": int(time.time()) - 1,
+    }
+    request = Request(
+        {
+            "type": "http",
+            "headers": [
+                (
+                    b"cookie",
+                    f"{matrix_auth.settings.MATRIX_OAUTH_COOKIE_NAME}=expired".encode(),
+                )
+            ],
+        }
+    )
+    refreshed = {
+        **matrix_auth._oauth_sessions["expired"],
+        "access_token": "new-access",
+        "expires_at": int(time.time()) + 300,
+    }
+
+    with patch.object(
+        matrix_auth,
+        "_refresh_session",
+        AsyncMock(return_value=refreshed),
+    ) as refresh:
+        session = await matrix_auth.require_authenticated_matrix_session(request)
+
+    refresh.assert_awaited_once()
+    assert session.access_token == "new-access"
+
+
 def test_logout_revokes_tokens_deletes_session_and_cookie(client: TestClient) -> None:
     matrix_auth._oauth_sessions["session-1"] = {
         "session_id": "session-1",

@@ -104,5 +104,51 @@ describe("useExchangeView", () => {
 
     expect(result.current.viewState).toBe("error");
     expect(result.current.error).toContain("Unable to create");
+    expect(result.current.errorAction).toBe("retry");
+    expect(result.current.errorActionLabel).toBe("Try again");
   });
+
+  it.each([
+    [
+      "matrix_authentication_required",
+      "sign-in",
+      "Sign in with Matrix",
+      "session has expired",
+    ],
+    [
+      "matrix_exchange_disabled",
+      "dashboard",
+      "Go to dashboard",
+      "not available right now",
+    ],
+    [
+      "matrix_room_creation_failed",
+      "retry",
+      "Try again",
+      "could not create the room",
+    ],
+  ] as const)(
+    "maps %s to an actionable recovery state",
+    async (code, action, label, message) => {
+      mockCreateExchangeRoom.mockRejectedValue({ code });
+      const { result } = renderHook(() => useExchangeView());
+      act(() => {
+        result.current.setRoomName("Permit review");
+        result.current.setParticipantId("@reviewer:evidence.eu");
+      });
+
+      await act(async () => {
+        result.current.onCreateRoom({
+          preventDefault: () => undefined,
+        } as FormEvent<HTMLFormElement>);
+      });
+
+      expect(result.current.viewState).toBe("error");
+      expect(result.current.error).toContain(message);
+      expect(result.current.errorAction).toBe(action);
+      expect(result.current.errorActionLabel).toBe(label);
+      expect(result.current.roomName).toBe("Permit review");
+      expect(result.current.participantId).toBe("@reviewer:evidence.eu");
+    }
+  );
 });
