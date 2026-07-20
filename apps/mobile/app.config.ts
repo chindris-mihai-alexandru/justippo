@@ -2,7 +2,8 @@ import { ExpoConfig } from "expo/config";
 
 const config: ExpoConfig = {
   name: "EvidenceEU",
-  slug: "evidenceeu",
+  slug: "evidence-eu",
+  owner: "mihai-chindris",
   version: "0.1.0",
   orientation: "portrait",
   scheme: "evidenceeu",
@@ -23,6 +24,11 @@ const config: ExpoConfig = {
     package: "eu.evidence.evidenceeu",
   },
   plugins: ["expo-router", "expo-secure-store"],
+  extra: {
+    eas: {
+      projectId: "5d43a3c5-eb32-417b-9337-7e328653d1d6",
+    },
+  },
 };
 
 export default config;

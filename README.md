@@ -25,6 +25,10 @@
 [![Turborepo](https://img.shields.io/badge/Turborepo-2.10-EF4444?logo=turborepo&logoColor=white)](https://turbo.build)
 [![Storybook](https://img.shields.io/badge/Storybook-8.6-FF4785?logo=storybook&logoColor=white)](https://www.chromatic.com/builds?appId=6a2c85ba9b73c9f8f94a64e0)
 
+**Mobile**
+
+[![Expo](https://img.shields.io/badge/Expo-React%20Native-000020?logo=expo&logoColor=white)](https://expo.dev/projects/5d43a3c5-eb32-417b-9337-7e328653d1d6)
+
 **Testing**
 
 [![Playwright](https://img.shields.io/badge/Playwright-E2E-45ba4b?logo=playwright&logoColor=white)](https://playwright.dev)
