@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * MOBILE_GAP: Matrix OAuth PKCE uses window.location for redirect.
+ * Mobile requires expo-auth-session. See ADR-019 and
+ * docs/mobile/mobile-compat.md for the adaptation plan.
+ */
+
 import { createContext, useContext } from "react";
 import { useAuthState } from "@/hooks/useAuthState";
 

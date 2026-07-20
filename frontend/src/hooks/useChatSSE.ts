@@ -1,5 +1,13 @@
 "use client";
 
+/**
+ * MOBILE_GAP: EventSource is not available in React Native.
+ * For mobile, use @microsoft/fetch-event-source or a similar
+ * fetch-based SSE polyfill. See apps/mobile/README.md for guidance.
+ * Tracked in: docs/mobile/mobile-compat.md
+ */
+
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { SEARCH_ERROR_COPY } from "@/data/mockData";
 import { API_BASE } from "@/lib/config";

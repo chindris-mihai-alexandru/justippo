@@ -1,5 +1,13 @@
 "use client";
 
+/**
+ * MOBILE_GAP: DOM File API is not available in React Native.
+ * For mobile, use expo-document-picker + expo-file-system.
+ * See apps/mobile/README.md for guidance.
+ * Tracked in: docs/mobile/mobile-compat.md
+ */
+
+
 import { useState, useRef, useCallback, useEffect } from "react";
 import { useOfflineMode } from "@/context/OfflineModeContext";
 import type { UploadResponse } from "@/lib/api-generated";

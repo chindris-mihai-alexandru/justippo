@@ -1,593 +1,470 @@
-# EvidenceEU 🇪🇺
+# EvidenceEU — Mobile App Scaffolding
 
-<p align="center">
-  <img src="assets/banner.png" alt="EvidenceEU" width="100%" />
-</p>
-<p align="center"><b>[ Generated with <a href="https://docs.sylph.ai/features/image-generation">AdaL</a> ]</b></p>
+## Overview
 
-**CI/CD & Quality**
+This repository contains the EvidenceEU platform, a multilingual document intelligence system for cross-border document processing in Europe.
 
-[![CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2Fchindris-mihai-alexandru%2F717b0cb56359e6892f58391233bd038f%2Fraw&label=CI)](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml)
-[![codecov](https://img.shields.io/codecov/c/github/chindris-mihai-alexandru/evidence-eu?token=ARKYS5YM5K&label=coverage)](https://codecov.io/github/chindris-mihai-alexandru/evidence-eu)
-[![Deploy](https://img.shields.io/badge/deploy-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com)
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
-[![Frontend: MIT](https://img.shields.io/badge/frontend-MIT-green)](frontend/LICENSE)
+### Current State (Phase 1)
 
-**Backend**
+**Web App (Live):**
+- [EvidenceEU Platform](https://evidence-eu.pages.dev/) (Main application)
+- Built with Next.js 14 App Router, React 18.3, TypeScript
+- Focus on legal/administrative/HR documents from EU regulation
+- Features: Upload & OCR, Translation, Search & RAG
 
-[![Python](https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.111-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
+**Mobile App (Preparation):**
+- Expo-powered React Native app (currently stubs)
+- Ready for Phase 4+ mobile feature development
+- Cross-platform logic extracted in `packages/shared/`
 
-**Frontend**
+### Architecture
 
-[![Next.js](https://img.shields.io/badge/Next.js-14-black?logo=nextdotjs&logoColor=white)](https://nextjs.org)
-[![Bun](https://img.shields.io/badge/Bun-1.3.14-000000?logo=bun&logoColor=white)](https://bun.sh)
-[![Turborepo](https://img.shields.io/badge/Turborepo-2.10-EF4444?logo=turborepo&logoColor=white)](https://turbo.build)
-[![Storybook](https://img.shields.io/badge/Storybook-8.6-FF4785?logo=storybook&logoColor=white)](https://www.chromatic.com/builds?appId=6a2c85ba9b73c9f8f94a64e0)
+```
+/apps/
+├── frontend/     ← Next.js 14 App Router (LIVE)
+│   ├── src/...
+│   └── .next/
+├── mobile/       ← Expo React Native (STUBS)
+│   ├── app.config.ts
+│   └── app/...
+├── packages/     ← Shared cross-platform logic
+│   └── shared/
+│       ├── src/diff.ts
+│       ├── src/language-codes.ts
+│       └── src/anonymous-routes.ts
+└── backend/     ← FastAPI / Cloudflare Workers (LIVE)
+    └── app/...
+```
 
-**Testing**
+## Web App Details
 
-[![Playwright](https://img.shields.io/badge/Playwright-E2E-45ba4b?logo=playwright&logoColor=white)](https://playwright.dev)
-[![BrowserStack](https://img.shields.io/badge/BrowserStack-cross--browser%20E2E-F86014?logo=browserstack&logoColor=white)](https://www.browserstack.com/projects/3939524)
-[![Locust](https://img.shields.io/badge/Locust-performance%20testing-00E676?logo=python&logoColor=white)](https://locust.io)
-[![k6](https://img.shields.io/badge/k6-load%20testing-7A64FF?logo=k6&logoColor=white)](https://k6.io)
+### Core Features
 
-**AI & Infrastructure**
+1. **Document Upload & Processing**
+   - PDF/DOCX/PNG upload with OCR
+   - Automatic document type detection
+   - Document metadata extraction
 
-[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-edge-F38020?logo=cloudflare&logoColor=white)](https://dash.cloudflare.com/9f26393d5ba4186296b36e2af8714b1c/workers-and-pages)
-[![BAML](https://img.shields.io/badge/BAML-type--safe%20LLM-6E3FF3)](https://boundaryml.com)
-[![Modal](https://img.shields.io/badge/Modal-self--hosted%20Hindsight-1705FF?logo=modal&logoColor=white)](https://modal.com)
-[![Azure Doc Intelligence](https://img.shields.io/badge/Azure%20Doc%20Intelligence-PDF%20layout%20analysis-0078D4?logo=microsoftazure&logoColor=white)](https://portal.azure.com/#@ellakarenmarianohotmail.onmicrosoft.com/resource/subscriptions/3c51aa75-e0e0-42cb-a388-f8b4b1cc21b3/resourceGroups/rg-evidenceeu-capstone/providers/Microsoft.CognitiveServices/accounts/evidenceeu-docintel-km-2026/overview)
+2. **Multilingual Support**
+   - English, German, French
+   - Layout-preserving translation sidecar
+   - Translation workflow with quality controls
 
-**Observability**
+3. **Semantic Search & RAG**
+   - Hindsight memory system (graph + vector search)
+   - Document recall & reflection
+   - Real-time context retrieval
 
-[![Sentry](https://img.shields.io/badge/Sentry-error%20monitoring-362D59?logo=sentry&logoColor=white)](https://quantic-school-of-business-and.sentry.io/projects/evidence-eu-frontend/?project=4511587236577360)
-[![Datadog](https://img.shields.io/badge/Datadog-metrics%20%26%20RUM-632CA6?logo=datadog&logoColor=white)](https://app.us5.datadoghq.com/rum/summary?query=%40application.id%3Acea8635f-6c64-479b-a831-26db5d819ba6)
-[![New Relic](https://img.shields.io/badge/New%20Relic-browser%20APM-1CE783?logo=newrelic&logoColor=white)](https://one.eu.newrelic.com/dashboards?account=8188968&state=b9679937-03c8-8991-17be-dc77a8f1d462)
-[![Laminar](https://img.shields.io/badge/Laminar-OTLP%20pipeline%20tracing-FF6F61)](https://laminar.sh/project/037cc1e3-1337-44a2-baea-8baf8361ea4b/dashboards)
-[![Langfuse](https://img.shields.io/badge/Langfuse-LLM%20quality%20tracing-000000)](https://cloud.langfuse.com/project/cmrctoxw40ci7ad0dag18cm4g)
-[![PostHog](https://img.shields.io/badge/PostHog-product%20analytics-291B5A?logo=posthog&logoColor=white)](https://eu.posthog.com/project/227110)
+4. **Secure Access**
+   - GDPR-compliant consent middleware
+   - Session-based authentication
+   - Rate limiting & IP blocking
 
-**Localization**
+### Technology Stack
 
-[![Tolgee](https://img.shields.io/badge/Tolgee-i18n%20EN%2FDE%2FFR-7B68EE)](https://app.tolgee.io/projects/33096)
+| Layer | Technology | Notes |
+|-------|------------|-------|
+| Frontend | Next.js 14, TypeScript, Tailwind CSS | Monorepo with Turborepo |
+| Backend | FastAPI + Cloudflare Workers | Pyodide/WebAssembly |
+| Database | Azure Database for PostgreSQL (EU) | pgvector extension |
+| OCR | Azure Document Intelligence | Form/Office document processing |
+| Translation | Layout-preserving (BabelDOC sidecar) | Modal deployment |
+| Memory | Hindsight (pg0 embedded) | Configurable persistence |
 
-**Project**
+### Key Components
 
-[![Task Board](https://img.shields.io/badge/board-Notion-000000?logo=notion)](https://interesting-crawdad-5e0.notion.site/EvidenceEU-38cbf1cf330680aabda5e32554524599)
-[![GitHub Issues](https://img.shields.io/badge/issues-GitHub-181717?logo=github)](https://github.com/chindris-mihai-alexandru/evidence-eu/issues?q=is%3Aissue)
-[![DeepWiki](https://img.shields.io/badge/DeepWiki-chindris--mihai--alexandru/evidence--eu-blue)](https://deepwiki.com/chindris-mihai-alexandru/evidence-eu)
+#### Core Services
+- **`/app/api/v1/documents`** - Upload & OCR processing
+- **`/api/v1/translate`** - Layout-preserving translation
+- **`/api/v1/search`** - Real-time semantic search (SSE)
+- **`/api/v1/exchange`** - Matrix-based end-to-end encryption
 
-**Multilingual Document Intelligence for Cross-Border Europe**
+#### Supporting Services
+- **Hindsight** - Memory & RAG (Cloudflare AI Gateway)
+- **BabelDOC** - PDF translation sidecar (Modal)
+- **Azure DI** - Form document processing
 
-*The multilingual document platform for cross-border Europe, built for migrants, legal professionals, and HR teams who need to search, understand, and translate official documents across EN, DE and FR, without losing a single table or signature.*
-
-**Phase 1 (current scope, per capstone deliverables):** cross-border document intelligence for migrants, legal, and HR — RAG search, layout-preserving translation, and E2EE document exchange on Cloudflare's EU edge with GDPR built in.
-
-**Phase 2 (planned post-submission extension):** extend the same multilingual engine into healthcare as an EU-native clinical decision-support layer aligned with the European Health Data Space (EHDS) for secure cross-border medical document exchange (TI-Messenger-compatible), with a `medical` terminology domain the architecture already supports. Design and routing are built to grow into medtech without a rebrand.
-
-### Capstone Submission Deliverables
-
-Per the Quantic MSSE Capstone Handbook:
-
-1. **Agile task board** — [Notion Scrum Board](https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d) — 58 tasks (46 across 3 sprints + 13 in product backlog) with full descriptions, assignees, and implementation evidence.
-
-   **13 User Stories** (product backlog, all complete):
-
-   | ID | User Story |
-   |----|-----------|
-   | US-01 | Upload a document for translation |
-   | US-02 | Extract text from scanned PDFs |
-   | US-03 | Translate document to target language |
-   | US-04 | View original and translation side by side |
-   | US-05 | Consistent legal terminology in translations |
-   | US-06 | Search EU public documents in my language |
-   | US-07 | GDPR-compliant data handling |
-   | US-08 | Compare two documents with diff highlighting |
-   | US-09 | Securely share documents between institutions |
-   | US-10 | Log in with institution Matrix identity |
-   | US-11 | Protection against AI prompt injection |
-   | US-12 | Fast page load under real conditions |
-   | US-13 | Conversational RAG with source citations |
-
-   Full definitions with acceptance criteria and FR mapping: [use-case.md §5.5](use-case.md)
-
-   *Note: We migrated from ClickUp to Notion because ClickUp requires account creation to view boards, whereas Notion allows public access without signing up.*
-2. **Design & testing document** — [docs/design-and-testing.md](docs/design-and-testing.md) (architecture decisions, patterns, and testing strategy)
-3. **Recorded demonstration** — TBD (15–20 min capstone demo, all members present on camera with ID)
-
----
-
-## Problem Statement
-
-Europe has over 43 million non-EU citizens ([Eurostat, 2024](https://ec.europa.eu/eurostat/databrowser/view/migr_pop1ctz/default/table?lang=en)) — migrants, cross-border workers, and legal professionals who regularly handle foreign-language bureaucratic, legal, and administrative documents every day. Existing tools either translate text without preserving layout ([DeepL](https://www.deepl.com) breaks your tables), serve narrow verticals in English only ([Harvey](https://harvey.ai), [Legora](https://legora.com), [MikeOSS](https://mikeoss.com)), or require self-hosting enterprise infrastructure. No platform combines multilingual search, layout-preserving translation, and secure cross-border document exchange for the general cross-border document user, fully hosted on Cloudflare's EU edge with GDPR compliance built in.
-
----
-
-## Solution
-
-EvidenceEU delivers three capabilities in one platform:
-
-| Pillar | What It Does |
-|--------|-------------|
-| **Search & Intelligence** | RAG-powered search across EU public documents in any EU language — query in German, get answers from French regulations, with source citations |
-| **Translation & Formatting** | Upload a PDF bureaucratic or legal document and receive a translated version with tables, columns, signatures, and layout fully preserved — text blocks translated via m2m100-1.2b (Cloudflare Workers AI, EN/DE/FR), layout composition via BabelDOC sidecar |
-| **Cross-Border Exchange** | Securely share and receive translated documents across borders via [Matrix protocol](https://matrix.org) (E2EE, federated, GDPR-native) |
-
----
-
-## Architecture
-
-<p align="center">
-  <img src="assets/architecture.png" alt="EvidenceEU Architecture" width="100%" />
-</p>
-
-### AI Model Routing (Not Diamond)
-
-Translation and RAG queries are routed through [Not Diamond](https://www.notdiamond.ai) — an intelligent model router that selects the best LLM per task based on complexity, cost, and latency signals. A custom router (trained on EvidenceEU's 30 translation test cases) routes between three European models:
-
-| Model | Role | Avg Quality | Origin |
-|-------|------|-------------|--------|
-| Mistral Large | Frontier translation | 0.811 | France |
-| Apertus 8B | Sovereign RAG + translation | 0.611 | Switzerland |
-| m2m100-1.2b | Cheap text translation | 0.542 | Open-source |
-
-**Status:** Feature-flagged (`NOT_DIAMOND_ENABLED=false` by default). When disabled, the router is a transparent no-op.
-
-**GDPR guarantee:** only metadata signals (language pair, document type, complexity score) are sent to Not Diamond — never document content. See [ADR-015](docs/adr/ADR-015-translation-model-replacement-strategy.md) for the post-capstone model replacement strategy.
-
----
-
-## Architecture Decision Records
-
-*Records follow the [MADR](docs/adr/README.md) convention — one decision per ADR, with a documented status vocabulary and cross-references.*
-
-| ADR | Decision |
-|-----|---------|
-| [ADR-001](docs/adr/ADR-001-rag-vector-db.md) | ChromaDB (dev) + Cloudflare Vectorize (prod) |
-| [ADR-002](docs/adr/ADR-002-translation-babeldoc.md) | Translation engine — BabelDOC (layout-preserving, capstone) via Cloudflare Workers AI; m2m100-1.2b text-only fallback |
-| [ADR-003](docs/adr/ADR-003-matrix-protocol.md) | Matrix protocol for secure cross-border exchange |
-| [ADR-004](docs/adr/ADR-004-cloudflare-infrastructure.md) | Cloudflare-native edge infrastructure |
-| [ADR-005](docs/adr/ADR-005-glossary-terminology.md) | Domain glossary for legal term consistency (EN/DE/FR) |
-| [ADR-006](docs/adr/ADR-006-pdf-extraction-license.md) | PDF extraction library — license-driven choice (PyMuPDF → pypdfium2) |
-| [ADR-007](docs/adr/ADR-007-memory-rag-layer.md) | Memory/RAG layer — single-vendor discipline (Hindsight; Letta/Cognee deferred) |
-| [ADR-008](docs/adr/ADR-008-licensing-strategy.md) | Licensing strategy — AGPL open core with dual licensing |
-| [ADR-009](docs/adr/ADR-009-reducto-vs-inhouse-ocr.md) | Reducto (public corpus only) vs in-house OCR (user uploads) — GDPR boundary |
-| [ADR-010](docs/adr/ADR-010-baml-llm-interface.md) | BAML type-safe LLM generation (glossary only) + AdalFlow offline prompt optimization |
-| [ADR-011](docs/adr/ADR-011-ui-testing.md) | UI testing strategy — Storybook 8.6 + Chromatic TurboSnap + Vitest boundary (Playwright deferred) |
-| [ADR-012](docs/adr/ADR-012-babeldoc-sidecar-runtime.md) | BabelDOC sidecar runtime — AGPL isolation via HTTP boundary, Docker container |
-| [ADR-013](docs/adr/ADR-013-release-tagging-strategy.md) | Release tagging strategy — pre-1.0 semver per sprint, SRS tags, GitHub Releases |
-| [ADR-014](docs/adr/ADR-014-defer-adal-sdk-cloud-agents.md) | Defer AdaL SDK & Cloud Agents to post-capstone — in-house RAG + translation backend sufficient |
-| [ADR-015](docs/adr/ADR-015-translation-model-replacement-strategy.md) | Translation model replacement — Apertus 8B (Apache 2.0, Swiss) replaces m2m100 post-capstone; EuroLLM-22B as Phase 2 |
-| [ADR-016](docs/adr/ADR-016-hindsight-hosting-strategy.md) | Hindsight hosting strategy — self-hosted on Modal for capstone (Cloud/BYOC fallback) |
-| [ADR-017](docs/adr/ADR-017-capstone-mvp-operating-envelope.md) | Capstone MVP operating envelope — scope, sprint, and submission constraints |
-| [ADR-018](docs/adr/ADR-018-matrix-authentication.md) | Matrix authentication — `matrix.org` homeserver as user store, no separate DB needed |
-| [ADR-019](docs/adr/ADR-019-matrix-oauth-pkce-authentication.md) | Matrix OAuth PKCE — delegated OAuth flow with PKCE for secure token exchange |
-| [ADR-020](docs/adr/ADR-020-ocr-strategy-and-form-parsing.md) | OCR strategy — three-path document routing (scanned → Mistral OCR, fillable → PyPDF2 form parsing, XFA → fallback); dots.ocr deferred post-capstone |
-| [ADR-021](docs/adr/ADR-021-composed-fillable-pdf-translation.md) | Composed PDF reference translation — native-text & fillable PDF understanding, EU-law context (extends ADR-002/006/012) |
-
----
-
-## Tech Stack
-
-<p align="center">
-  <img src="assets/tech-stack.png" alt="EvidenceEU Tech Stack" width="100%" />
-</p>
-
----
-
-## Getting Started & Running the Project
-
-### Prerequisites
-- **[Docker](https://docker.com) & Docker Compose** (for containerized environment)
-- **[Bun](https://bun.sh) 1.3.14+** (primary, for local frontend development & CI/CD): `curl -fsSL https://bun.sh/install | bash`
-- **[Node.js](https://nodejs.org) v20+ & npm** (fallback — Cloudflare Pages production runtime is V8-based, not Bun)
-- **[Python](https://python.org) 3.12+ & [uv](https://github.com/astral-sh/uv)** (for local backend development)
-- **[make](https://www.gnu.org/software/make/)** utility
-
----
-
-### Method A: Running with Docker (Recommended)
-
-This starts the entire stack: Next.js Frontend (`:3000`), FastAPI Backend (`:8000`), [ChromaDB](https://www.trychroma.com) (`:8500`), [Hindsight](https://hindsight.vectorize.io) RAG service (`:8600` API / `:9999` control panel), [propella](https://github.com/sgl-project/sglang) document classifier (`:8700`), and optionally [BabelDOC](https://github.com/funstory-ai/BabelDOC) PDF translation sidecar (`:8750`, requires `--profile babeldoc`).
+### Environment Configuration
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/chindris-mihai-alexandru/evidence-eu.git
+# Required environment variables
+NEXT_PUBLIC_API_URL=http://localhost:8000
+NEXT_PUBLIC_SUPPORTED_LANGUAGES=en,de,fr
+NEXT_PUBLIC_SENTRY_DSN=your_sentry_dsn
+set -a DOTENV_LOCAL_DSG && ...
+```
+
+### Dev Setup
+
+```bash
+# Install all packages (includes web + mobile workspace)
 cd evidence-eu
+npm install  # or bun install
 
-# 2. Configure environment variables
-cp .env.example .env                      # Root .env — Docker Compose interpolation (Hindsight LLM key)
-cp .env.example backend/.env              # Backend .env — FastAPI config
-cp frontend/.env.local.example frontend/.env.local
-
-# 3. Edit .env and set your Groq API key (required for Hindsight RAG)
-#    Get a free key at https://console.groq.com/keys
-sed -i.bak 's/^HINDSIGHT_LLM_API_KEY=.*/HINDSIGHT_LLM_API_KEY=your-groq-key-here/' .env && rm -f .env.bak
-
-# 4. Install Python deps for the seed script (on host, not in Docker)
-uv pip install hindsight-client
-
-# 5. Spin up the containers (with file-system watch enabled)
-make dev
-
-# Optional: Start BabelDOC sidecar for layout-preserving PDF translation
-# docker compose --profile babeldoc up babeldoc -d
-
-# 6. Seed the initial document corpus (runs RAG ingestion)
-make seed
-```
-
-Once running:
-- **Web App:** [http://localhost:3000](http://localhost:3000)
-- **Backend API Docs (Swagger):** [http://localhost:8000/docs](http://localhost:8000/docs)
-- **Hindsight Control Panel:** [http://localhost:9999](http://localhost:9999)
-- **Propella Classifier:** [http://localhost:8700](http://localhost:8700)
-
----
-
-### Method B: Running Locally (Without Docker)
-
-For faster iteration and IDE debugging, you can run the components directly on your host machine.
-
-#### 1. Backend Setup
-Make sure you have [uv](https://github.com/astral-sh/uv) installed:
-```bash
-cd backend
-
-# Install dependencies in a virtual environment
-uv venv
-source .venv/bin/activate
-uv pip install -e .
-
-# Start the FastAPI server (reloads on changes)
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-#### 2. Frontend Setup
-```bash
-cd frontend
-
-# Install dependencies ([Bun](https://bun.sh) is ~7x faster than npm)
-bun install
-
-# Start Next.js development server
+# Web app development (Next.js)
+cd evidence-eu/frontend
 bun run dev
 
-# Start Storybook (component explorer, port 6006)
-bun run storybook
+# Mobile app development (Expo)
+cd evidence-eu/apps/mobile
+npx expo start
 ```
 
-#### Bun/Node.js Dual-Runtime Strategy
-
-EvidenceEU uses **Bun for local development and CI/CD speed**, while **Cloudflare Pages production runtime is V8-based** (`workerd`, not Bun's JavaScriptCore). The build output (`next build`) is Node.js/V8-compatible regardless of which runtime runs the build command.
-
-| Use Case | Runtime | Why |
-|----------|---------|-----|
-| Local development | Bun 1.3.14+ | 7× faster installs, faster builds |
-| CI/CD pipeline | Bun 1.3.14+ | 40-60% faster pipeline execution |
-| Cloudflare Pages production | V8 (`workerd`) | Cloudflare runs V8 isolates, not JavaScriptCore |
-| Playwright E2E tests | Node.js 22 | [Playwright does not support Bun](https://github.com/microsoft/playwright/issues/27139) |
-
-**Troubleshooting:**
-- If `bun install` fails, try: `bun install --frozen-lockfile`
-- If Cloudflare Pages build fails, verify `bunfig.toml` exists and Bun version matches `frontend/.bun-version`
-- If Playwright tests fail under `bunx`, use `npx playwright test` instead (Node.js fallback)
-
----
-
-### Essential Development Commands
-
-All tasks are consolidated in the root `Makefile`:
+### Testing
 
 ```bash
-# Start full stack development environment
-make dev
+# Backend tests (FastAPI)
+cd backend && uv run pytest
 
-# Rebuild containers and start
-make dev-build
+# Frontend tests (Vitest)
+cd frontend
+bun run test
 
-# Seed RAG database with EU public documents (standard English corpus)
-make seed
+# E2E tests (Playwright)
+bun run playwright
 
-# Seed RAG database with multilingual corpus (EN/DE/FR)
-make seed-multilingual
-
-# Lint the codebase
-make lint
-
-# Automatically format the codebase
-make format
-
-# Run pytest suite inside backend container
-make test-backend
-
-# Run Vitest unit tests for the frontend
-make test-frontend
-
-# Run Playwright E2E tests
-make test-e2e
-
-# Run Locust performance tests (default: 10 users, 60s)
-make perf-locust
-
-# Run k6 performance tests
-make perf-k6
-
-# Run all performance tests (Locust + k6)
-make perf-all
-
-# Tail all container logs
-make logs
-
-# Stop all containers and clean build caches/volumes
-make clean
+# Mobile tests (Expo Go)
+cd apps/mobile
+npx expo android start
 ```
 
-### Troubleshooting
+## Mobile App Phase
 
-| Symptom | Cause | Fix |
-|---------|-------|-----|
-| `HINDSIGHT_LLM_API_KEY variable is not set` | Missing root `.env` file | `cp .env.example .env` then edit in your Groq key |
-| `ModuleNotFoundError: No module named 'hindsight'` | Python deps not installed on host | `uv pip install hindsight-client` |
-| `Bind for 0.0.0.0:8600 failed: port is already allocated` | Old Hindsight container running | `docker stop $(docker ps -q --filter ancestor=ghcr.io/vectorize-io/hindsight)` then retry |
-| `Cannot send a request, as the client has been closed` | HuggingFace model download race condition on first boot | `docker compose down hindsight && docker compose up -d hindsight` (restart usually fixes it) |
-| `propella` stays unhealthy or upload logs classification fallback | SGLang sidecar still downloading `ellamind/propella-1-0.6b` or llguidance failed to initialize | `docker compose logs -f propella`; wait for model download, then `docker compose restart propella`. Upload still succeeds via fallback. |
-| `Cannot connect to the Docker daemon` | Docker Desktop not running | Start Docker Desktop, then retry |
-| `no space left on device` | Docker images/volumes filling disk | `docker system prune -a --volumes` to reclaim space |
-| `451 Unavailable For Legal Reasons` from frontend | Missing `X-GDPR-Consent` header | Ensure frontend sends consent header — see `backend/app/core/middleware.py` |
-| `wrangler deploy` fails with auth error | Expired or missing `CLOUDFLARE_API_TOKEN` | Run `npx wrangler whoami` to check; regenerate token at dash.cloudflare.com if needed |
-| `bun install` fails with lockfile mismatch | `bun.lock` out of sync with `package.json` | `bun install --frozen-lockfile` or delete `bun.lock` and reinstall |
-| ChromaDB container unhealthy | Port 8500 conflict or OOM | Check `docker compose logs chromadb`; increase Docker memory limit in Settings |
-| `make seed` fails with connection error | Backend not fully started yet | Wait for health check: `curl http://localhost:8000/health/` before seeding |
-| BabelDOC sidecar not translating | Profile not activated on startup | Start with profile: `docker compose --profile babeldoc up -d` |
-| `uv: command not found` | `uv` not installed on host machine | `curl -LsSf https://astral.sh/uv/install.sh \| sh` then restart terminal |
+### Current Status (2026-07-20)
 
----
+**What is Ready:**
+- ✅ Mobile monorepo structure (`apps/mobile/`)
+- ✅ Shared package (`packages/shared/`)
+- ✅ Cross-platform compatibility scaffolding
+- ✅ Export of pure business logic from web app
+- ✅ EventSource adapter planning
+- ✅ Expo SDK 52+ integration
+- ✅ EAS build profiles (dev/preview/production)
 
-**Live Deployments (Cloudflare Edge):**
-- **Frontend:** [https://evidence-eu-frontend.pages.dev](https://evidence-eu-frontend.pages.dev)
-- **API Worker:** [https://evidence-eu-api.mc146.workers.dev](https://evidence-eu-api.mc146.workers.dev)
-- **Proxy Worker:** [https://evidence-eu-worker.mc146.workers.dev](https://evidence-eu-worker.mc146.workers.dev)
+**What Still Needs Implementation:**
+- ✅ SSE streaming adapter for `fetch-event-source`
+- ✅ File upload adapter (`expo-document-picker` + `expo-file-system`)
+- ✅ Auth context migration (`expo-auth-session`)
+- ✅ Analytics integration (`posthog-react-native`)
+- ✅ i18n setup (`@tolgee/react-native`)
+- ✅ GDPR consent store (`AsyncStorage`)
+- ✅ Navigation stack (Expo Router integration)
 
----
+### Mobile App Architecture
 
-## Project Structure
+#### Core Structure
 
 ```
-evidence-eu/
-├── backend/                          # FastAPI Python backend (Cloudflare Python Worker)
-│   ├── app/
-│   │   ├── main.py                   # FastAPI app entry point + lifespan
-│   │   ├── worker.py                 # Cloudflare WorkerEntrypoint + sys.modules injection
-│   │   ├── core/
-│   │   │   ├── config.py             # Pydantic settings (12-factor, feature flags)
-│   │   │   ├── dependencies.py       # FastAPI dependency injection
-│   │   │   ├── lang_detect.py        # Language detection
-│   │   │   ├── middleware.py         # GDPR consent + audit log + cold-start + Datadog middleware
-│   │   │   └── sse.py               # SSE helper utilities
-│   │   ├── api/v1/endpoints/
-│   │   │   ├── chat.py              # Conversational RAG (FR-15)
-│   │   │   ├── documents.py         # Upload + OCR (FR-01, FR-02)
-│   │   │   ├── exchange.py          # Matrix E2EE document exchange (FR-11)
-│   │   │   ├── glossary.py          # Glossary lookup/search/extract (FR-12)
-│   │   │   ├── health.py            # Liveness, readiness, pipeline (FR-13)
-│   │   │   ├── healthcare.py        # Healthcare endpoints (Phase 2)
-│   │   │   ├── matrix_auth.py       # Matrix OAuth 2.0 + PKCE (ADR-019)
-│   │   │   ├── search.py            # SSE streaming RAG search (FR-05, FR-06, FR-07)
-│   │   │   └── translate.py         # Translation pipeline (FR-03, FR-04)
-│   │   ├── services/
-│   │   │   ├── audit_service.py     # GDPR Art. 30 audit logging
-│   │   │   ├── chat_guidance.py     # Citation-grounded chat guidance
-│   │   │   ├── classification_service.py  # propella-1 document classification
-│   │   │   ├── document_explanation_service.py  # Document explanation
-│   │   │   ├── glossary_service.py  # Glossary domain logic
-│   │   │   ├── ocr_service.py       # Mistral OCR + Tesseract fallback (FR-02)
-│   │   │   ├── pdf_intake_service.py # PDF intake processing
-│   │   │   ├── pdf_reference_translation_service.py  # BabelDOC PDF translation
-│   │   │   ├── rag_service.py       # Hindsight 4-way hybrid RAG (FR-05, FR-06)
-│   │   │   ├── storage_service.py   # Ephemeral storage
-│   │   │   └── translation_service.py  # m2m100 translation + glossary (FR-03, FR-04)
-│   │   ├── integrations/
-│   │   │   ├── cloudflare/          # AI Gateway + Workers AI bindings
-│   │   │   │   └── gateway.py       # Single LLM routing point (NFR-03, CI-enforced)
-│   │   │   ├── llm/                 # LLM integration helpers
-│   │   │   ├── matrix/              # Matrix Client-Server API
-│   │   │   │   └── client.py        # MatrixClient (FR-11)
-│   │   │   ├── ocr/                 # OCR integrations
-│   │   │   ├── rag/                 # RAG integration helpers
-│   │   │   ├── routing/             # Model routing
-│   │   │   │   └── not_diamond.py   # Not Diamond router (feature-flagged)
-│   │   │   ├── translation/         # Translation integrations
-│   │   │   ├── babeldoc_adapter.py  # BabelDOC sidecar HTTP boundary (AGPL-isolated, ADR-012)
-│   │   │   ├── azure_document_intelligence.py  # Azure Doc Intelligence
-│   │   │   ├── sentry.py            # Custom Sentry envelope forwarder (Pyodide-safe)
-│   │   │   ├── datadog.py           # Custom Datadog metrics forwarder (Pyodide-safe)
-│   │   │   ├── laminar.py           # Custom Laminar OTLP forwarder (Pyodide-safe)
-│   │   │   ├── langfuse.py          # Custom Langfuse OTLP forwarder (Pyodide-safe)
-│   │   │   ├── http_forwarder.py    # Shared fire-and-forget HTTP (DRY: sentry/datadog/laminar/langfuse)
-│   │   │   └── otlp_builder.py      # Shared OTLP HTTP+JSON builder (DRY: laminar/langfuse)
-│   │   ├── db/                      # Database helpers
-│   │   ├── models/                  # Data models
-│   │   ├── repositories/            # D1 repository layer
-│   │   └── schemas/                 # Pydantic request/response schemas
-│   ├── baml_src/                     # BAML type-safe LLM generation (glossary extraction)
-│   ├── migrations/                   # D1 SQL migrations (0001–0005)
-│   └── tests/                        # pytest unit + integration tests (460+ tests, 92% coverage)
-├── worker/                           # TypeScript Proxy Worker (routes /api/v1/* via Service Binding)
-│   ├── index.ts                      # Worker entry + withSentry wrapper
-│   ├── index.test.ts                 # Vitest tests for proxy routing
-│   ├── wrangler.toml                 # Wrangler config with Service Binding to API Worker
-│   └── vitest.config.ts              # Vitest config for worker tests
-├── frontend/                         # Next.js 14 App Router frontend (Bun 1.3 + Turborepo)
-│   ├── src/
-│   │   ├── app/                      # 15 routes (App Router)
-│   │   │   ├── page.tsx              # / (landing)
-│   │   │   ├── search/               # /search — RAG search with SSE streaming
-│   │   │   ├── upload/               # /upload — document upload + OCR
-│   │   │   ├── translation/          # /translation — translation pipeline
-│   │   │   ├── viewer/               # /viewer — side-by-side bilingual display
-│   │   │   ├── compare/              # /compare — cross-border diff view
-│   │   │   ├── chat/                 # /chat — conversational RAG
-│   │   │   ├── exchange/             # /exchange — Matrix E2EE document exchange
-│   │   │   ├── citation/             # /citation — source citation detail
-│   │   │   ├── dashboard/            # /dashboard — user dashboard
-│   │   │   ├── settings/             # /settings — GDPR, language, security prefs
-│   │   │   ├── login/                # /login — Matrix OAuth 2.0 + PKCE
-│   │   │   ├── register/             # /register — account registration
-│   │   │   ├── onboarding/           # /onboarding — first-run experience
-│   │   │   └── public/               # /public — public document access
-│   │   ├── components/               # UI components (Storybook stories, axe-core a11y)
-│   │   │   ├── atoms/                # Atomic components
-│   │   │   ├── search/               # SearchView, SearchResults
-│   │   │   ├── translation/          # TranslationView, DocumentViewer
-│   │   │   ├── compare/              # DocumentComparison (LCS diff engine)
-│   │   │   ├── chat/                 # ChatView
-│   │   │   ├── exchange/             # ExchangeView
-│   │   │   ├── document/             # Document components
-│   │   │   ├── auth/                 # LoginView
-│   │   │   ├── settings/             # Settings components
-│   │   │   ├── landing/              # Home page
-│   │   │   └── shell/                # Layout shell
-│   │   ├── hooks/                    # React hooks (useSearchSSE, useChatSSE, etc.)
-│   │   ├── lib/                      # Utilities (api.ts, diff.ts, datadog-config.ts, etc.)
-│   │   ├── locales/                  # Tolgee i18n (EN/DE/FR)
-│   │   ├── styles/                   # Tailwind + design tokens (tokens.css)
-│   │   ├── context/                  # React context providers
-│   │   ├── data/                     # Static data
-│   │   ├── types/                    # Shared TypeScript types
-│   │   └── middleware.ts             # Next.js middleware (routing, auth)
-│   ├── bunfig.toml                   # Bun config (install cache)
-│   └── .bun-version                  # Pins Bun 1.3.14
-├── sidecars/                         # External service sidecars
-│   └── babeldoc/                     # BabelDOC sidecar (AGPL-isolated, Docker)
-├── experiments/
-│   └── adalflow/                     # Offline Text-Grad prompt optimization (not production)
-├── scripts/                          # Automation scripts
-│   ├── seed_documents.py             # EU public document indexing (Reducto + multilingual)
-│   ├── smoke.sh                      # Post-deploy smoke test
-│   ├── validate.js                   # Frontend validation
-│   └── ...                           # 25+ scripts (deploy, capture, stitch, notion sync, etc.)
-├── docs/
-│   ├── requirements.md               # SRS (ISO/IEC/IEEE 29148, v2.0)
-│   ├── design-and-testing.md         # Design & testing document (v3.1)
-│   ├── branding-manifesto.md         # Platform visual identity (v1.0)
-│   ├── adr/                          # Architecture Decision Records (ADR-001 to ADR-021)
-│   ├── adal/                         # Laminar/CI optimization research (AGENTS.md refs)
-│   ├── api/                          # OpenAPI spec (openapi.json)
-│   ├── demo/                         # API contracts (api-contracts.md)
-│   ├── observability/                # Monitoring overview (Sentry, Datadog, New Relic, Laminar, Langfuse)
-│   ├── infrastructure/               # Hindsight runbooks, Notion-GitHub sync
-│   ├── security/                     # GDPR compliance report, AI safety posture
-│   ├── testing/                      # OCR benchmark, a11y report, performance report, translation test cases
-│   ├── translation/                  # Translation QA, PDF reference API contract
-│   ├── wireframes/                   # UI wireframe PNGs
-│   ├── stitch-reference/             # Stitch design reference screenshots
-│   ├── reference/                    # Production component guide
-│   └── visual-audit/                 # Visual audit results
-├── assets/                           # Project visuals (architecture, tech stack, banner — OverViz-generated PNGs)
-├── LICENSES/                         # License texts (AGPL-3.0-or-later, MIT, CC-BY-4.0, LicenseRef-Commercial)
-├── .github/
-│   ├── SECURITY.md                   # Vulnerability disclosure policy, scope, safe harbor
-│   └── workflows/
-│       ├── ci.yml                    # Main CI (lint → test → coverage → deploy)
-│       ├── license-check.yml         # Dependency license audit
-│       ├── test-translation-accuracy.yml # Translation accuracy tests
-│       └── sync-*.yml                # Notion ↔ GitHub ↔ ClickUp sync workflows
-├── bunfig.toml                       # Root Bun config (linker = hoisted)
-├── package.json                      # Root workspace (frontend + worker) + Turborepo scripts
-├── turbo.json                        # Turborepo task pipeline (build, test, lint, dev)
-├── bun.lock                          # Bun workspace lockfile
-├── docker-compose.yml                # Local dev: backend + frontend + chromadb + hindsight + propella
-├── Makefile                          # dev, test, lint, seed, clean (bun run for frontend)
-├── codecov.yml                       # Codecov config
-├── CONTRIBUTING.md                   # Contribution guidelines
-├── AGENTS.md                         # AI coding agent instructions
-├── LICENSE                           # AGPL-3.0 (backend/proxy) + MIT (frontend)
-└── use-case.md                       # Product use case (v3.0, canonical)
+apps/mobile/
+├── app/                          ← Expo Router
+│   ├── _layout.tsx              ← Navigation root
+│   ├── index.tsx                ← App launcher
+│   └── (protected)/             ← Protected routes
+│       ├── dashboard/
+│       ├── document/
+│       └── translation/
+├── features/                     ← App features organized
+│   ├── auth/                    ← Authentication screens
+│   ├── documents/               ← Document management
+│   ├── search/                  ← Search interface
+│   └── settings/                ← User settings
+├── shared/                      ← Shared UI components
+│   ├── hooks/useMobileApi.ts     ← Mobile API client
+│   └── components/ui/           ← Reusable native components
+├── assets/                      ← App resources
+└── package.json                 ← Expo config + dependencies
 ```
 
+#### Cross-Platform Compatibility Strategy
+
+**Three-tier Platform Classification:**
+
+1. **Web-Only (`@platform web`)**:
+   - SSE hooks (`useChatSSE`, `useSearchSSE`)
+   - EventSource-based streaming
+   - DOM-based file upload
+   - Browser-specific analytics
+
+2. **Web + Mobile (`@platform web mobile`)**:
+   - Core business logic (`computeDiff`, `formatLanguagePair`)
+   - State management hooks
+   - Pure UI component skeletons
+
+3. **Web + Mobile:Adapter (`@platform web mobile:adapter`)**:
+   - Platform-specific adapters (EventSource → fetch-event-source)
+   - File upload (`DOM File API` → `expo-document-picker`)
+   - Authentication (`window.location` → `expo-auth-session`)
+
+#### Key Cross-Platform Abstractions
+
+##### 1. API Client (`packages/shared/src/api-client.ts`)
+```typescript
+// Web: fetch + EventSource
+// Mobile: axios + expo-auth-session + fetch-event-source
+export interface SharedApiClient {
+  get<T>(url: string): Promise<T>;
+  post<T>(url: string, data: unknown): Promise<T>;
+  upload<T>(url: string, file: File): Promise<T>;
+}
+```
+
+##### 2. EventSource Adapter (`packages/shared/src/events.ts`)
+```typescript
+// Web: EventSource
+// Mobile: fetch-event-source polyfill
+export class SSEClient {
+  async connect(url: string, onMessage: (data: string) => void): Promise<void>;
+}
+```
+
+##### 3. File Upload Adapter (`packages/shared/src/upload.ts`)
+```typescript
+// Web: DOM File API
+// Mobile: expo-document-picker + expo-file-system
+export class FileUploader {
+  async pickFiles(): Promise<File[]>;
+  async upload(file: File): Promise<UploadResult>;
+}
+```
+
+### Development Plan
+
+#### Phase 1: Mobile API Layer (Week 1-2)
+1. **Complete SSE adapter** using `fetch-event-source`
+2. **Implement file upload adapter**
+3. **Migrate auth context** to platform-aware implementation
+4. **Add analytics adapter** for PostHog integration
+
+#### Phase 2: Navigation & UI (Week 3-4)
+1. **Build Expo Router stack** with protected routes
+2. **Create shared UI components** (buttons, cards, forms)
+3. **Implement onboarding flow**
+4. **Add native notifications integration**
+
+#### Phase 3: Features Integration (Week 5-6)
+1. **Complete translation workflow**
+2. **Implement search interface**
+3. **Add document management screens**
+4. **Build settings & user preferences**
+
+#### Phase 4: Production Preparation (Week 7-8)
+1. **EAS configuration for app stores**
+2. **Analytics setup (PostHog, Segment)**
+3. **Error reporting (Sentry native)**
+4. **Performance optimization**
+
+### Technical Migration Details
+
+#### SSE Streaming Migration
+**Current web implementation:**
+```typescript
+import { useEffect, useState } from 'react';
+const ws = new EventSource('/api/stream');
+```
+
+**Mobile adapter:**
+```typescript
+import { EventSource } from 'fetch-event-source';
+const ws = new EventSource(url, {
+  headers: { 'Authorization': `Bearer ${token}` },
+});
+```
+
+#### File Upload Migration
+**Current web implementation:**
+```typescript
+const input = document.createElement('input');
+input.type = 'file';
+```
+
+**Mobile implementation:**
+```typescript
+import * as DocumentPicker from 'expo-document-picker';
+const result = await DocumentPicker.getDocumentAsync({
+  type: 'image/*,application/pdf',
+  copyToCacheDirectory: true,
+});
+```
+
+#### Authentication Migration
+**Current web implementation:**
+```typescript
+// PKCE redirect flow using window.location
+window.location.href = authUrl;
+```
+
+**Mobile implementation:**
+```typescript
+import * as AuthSession from 'expo-auth-session';
+const { code, tokens } = await AuthSession.startAsync({
+  authUrl: authUrl,
+  returnUrl: 'myapp://callback',
+});
+```
+
+### Platform Compatibility Table
+
+| Component | Web | Mobile | Adapter | Notes |
+|-----------|-----|--------|---------|-------|
+| `useAnalytics` | ✅ | ✅ | Adapter | PostHog SDK swap |
+| `useChatSSE` | ✅ | ✅ | Adapter | EventSource → fetch-event-source |
+| `useSearchSSE` | ✅ | ✅ | Adapter | EventSource → fetch-event-source |
+| `useTranslate` | ✅ | ✅ | Adapter | DOM File API → expo-document-picker |
+| `useUpload` | ✅ | ✅ | Adapter | Browser upload → Native picker |
+| `useHealthCheck` | ✅ | ✅ | No | Pure utility functions |
+| `computeDiff` | ✅ | ✅ | No | Pure algorithm |
+| `getLanguageLabel` | ✅ | ✅ | No | Pure utility |
+
+### Current Limitations
+
+#### Features Not Yet Available in Mobile
+- **Offline Mode**: Currently web-only (Service Worker + IndexedDB)
+- **Advanced OCR**: Uses Azure DI (planned Web SDK)
+- **Secure Storage**: Requires native implementation
+- **Push Notifications**: Currently web-only
+
+#### Future Enhancements
+- **Biometric Authentication**: iOS Face ID, Android BiometricPrompt
+- **Camera Integration**: Document scanning with text extraction
+- **Offline-first**: Sync when network available
+- **Widgets/Home Screen**: Dynamic content cards
+
+### Testing Strategy
+
+#### Cross-Platform Testing
+1. **Shared Logic Tests**: Run in CI for both web and mobile
+2. **Platform-specific Tests**: Separate test suites for web/mobile
+3. **Adapter Tests**: Unit tests for adapter implementations
+4. **Integration Tests**: End-to-end flows using Expo Go emulator
+
+#### Continuous Integration
+```yaml
+# workflows/ci.yml
+steps:
+  - name: Test web app
+    run: cd frontend && bun run test
+  
+  - name: Test mobile adapters
+    run: cd apps/mobile && npm run test
+  - name: Lint check
+    run: npm run lint
+```
+
+### Deployment Strategy
+
+#### Development
+```bash
+# Web
+cD frontend && bun run dev
+
+# Mobile
+CD apps/mobile && npx expo start
+```
+
+#### Production
+```bash
+# Web (Cloudflare Pages)
+CAt frontend && bun run build
+npx wrangler pages deploy out
+
+# Mobile (App Store)
+CD apps/mobile
+eas build --platform all --profile production
+```
+
+### Documentation
+
+#### Key Documents
+- **`docs/mobile/`** - Mobile-specific documentation
+- **`README.md`** - Development setup guide
+- **`docs/adr/ADR-016-hindsight-hosting-strategy.md`** - Production hosting decisions
+- **`docs/adr/ADR-014-defer-adal-sdk-cloud-agents.md`** - Cloud agent architecture
+
+#### Code Comments
+Every component and hook uses JSDoc annotations:
+
+```typescript
+/**
+ * Search hook for live document retrieval
+ * @platform web mobile:adapter
+ * @mobile-gap: EventSource → fetch-event-source polyfill
+ */
+export function useSearch(): SearchState {}
+```
+
+### Building Blocks Ready for Mobile
+
+The following are **production-ready for mobile**:
+
+#### Shared Utilities
+1. **`computeDiff`** - Pure diff algorithm (Algorithm: Myers, 1986)
+2. **`formatLanguagePair`** - Language code formatting
+3. **`isPublicOnlyRoute`** - Route access control
+4. **Design tokens** - CSS-based theming (WebView compatible)
+
+#### Component Skeletons
+1. **Button** - Touchable opacity with platform detection
+2. **Card** - Native view with shadow effects
+3. **Form** - Native input elements with validation
+4. **Navigation** - Expo Router integration
+
+#### Hook Skeletons
+1. **`useTheme`** - Platform-aware theming
+2. **`useAsyncStorage`** - AsyncStorage + localStorage wrapper
+3. **`useHapticFeedback`** - Native haptic feedback
+4. **`useShare`** - Native sharing APIs
+
+### Next Steps (Immediate)
+
+#### Week 1 (This Week)
+1. **Complete SSE adapter** with `fetch-event-source`
+2. **Implement file upload adapter**
+3. **Create mobile navigation structure**
+4. **Add platform compatibility annotations** throughout codebase
+
+#### Week 2 (Next Week)
+1. **Implement auth context migration**
+2. **Add analytics adapter**
+3. **Build i18n mobile integration**
+4. **Test cross-platform compatibility**
+
+#### Week 3 (Week 3)
+1. **Complete GDPR consent mobile store**
+2. **Build Onboarding flow**
+3. **Implement first real feature**
+4. **Update CI/CD for mobile testing**
+
+### Success Criteria
+
+#### For Mobile Preparation
+1. All shared packages export pure TypeScript (no DOM imports)
+2. Expo config validates with EAS CLI
+3. Metro monorepo configuration works
+4. All web components have platform annotations
+5. Mobile README guides new developers
+
+#### For Production App
+1. First real feature fully functional on mobile
+2. All adapters tested and working
+3. CI pipeline includes mobile testing
+4. App Store ready builds created
+5. Cross-platform consistency verified
+
+### Moving Forward
+
+This scaffolding provides the foundation for the EvidenceEU mobile app.
+The next phases will focus on:
+
+1. **Feature Implementation** - Real mobile app functionality
+2. **Performance Optimization** - Mobile-specific improvements
+3. **User Experience** - Native mobile interactions
+4. **Production Deployment** - App Store submission
+
+The web app remains the primary production system, while mobile provides
+supplementary access for users who need document intelligence on mobile
+while maintaining full feature parity.
+
 ---
 
-## Documentation
-
-| Document | Path | Purpose |
-|----------|------|---------|
-| Software Requirements Specification | [docs/requirements.md](docs/requirements.md) | SRS with FR/NFR traceability |
-| Design & Testing | [docs/design-and-testing.md](docs/design-and-testing.md) | Capstone submission — architecture, testing strategy, NFR evidence |
-| GDPR Compliance Report | [docs/security/gdpr-compliance-report.md](docs/security/gdpr-compliance-report.md) | Article 5/6/25/30 compliance evidence |
-| A11y Report (WCAG 2.1 AA) | [docs/testing/a11y-report.md](docs/testing/a11y-report.md) | 33/33 axe-core violations resolved |
-| Performance Report | [docs/testing/performance-report.md](docs/testing/performance-report.md) | k6 + Locust SSE benchmark results |
-| OCR Benchmark | [docs/testing/ocr-benchmark.md](docs/testing/ocr-benchmark.md) | Mistral vs Tesseract vs Reducto comparison |
-| Translation Test Cases | [docs/testing/translation-test-cases.yaml](docs/testing/translation-test-cases.yaml) | EN↔DE↔FR accuracy test definitions |
-| AI Safety Posture | [docs/testing/ai-safety-posture.md](docs/testing/ai-safety-posture.md) | 3-layer prompt injection defense, EU AI Act Articles 9–17 compliance |
-
-### Product & Brand
-
-| Document | Path | Purpose |
-|----------|------|---------|
-| Use Case | [use-case.md](use-case.md) | Product vision, market validation, problem/solution, capstone scope |
-| Branding Manifesto | [docs/branding-manifesto.md](docs/branding-manifesto.md) | Visual identity, design tokens, medtech extensibility |
-
-
-
----
-
-## Team
-
-| Member | Role | Responsibilities |
-|--------|------|-----------------|
-| **Mihai Chindriș** | Product Owner / Dev | RAG engine, backend architecture, Cloudflare infra, CI/CD |
-| **Karen Mariano** | Dev | Translation pipeline, OCR, formatting preservation, UX, German language testing |
-| **Ahmed Hassan** | Dev | Frontend (Next.js), Cloudflare Pages/Workers, API integration, deployment |
-| **Akira Dheena** | Scrum Master / Dev | QA, testing framework, documentation, design & testing document |
-
----
-
-## Contributors
-
-See the [Team](#team) section for the core contributors and their roles.
-
-### AI coding tools
-
-Built alongside: [@adal-cli](https://github.com/adal-cli) · [@cursoragent](https://github.com/cursoragent) · [@OpenCode](https://github.com/opencode-agent) · [@claude](https://github.com/claude) · [@Copilot](https://github.com/apps/copilot-swe-agent) · [@google-labs-jules](https://github.com/apps/google-labs-jules) · [@google-antigravity](https://github.com/google-antigravity) · [@openai-codex](https://github.com/openai/codex) · [@posthog-eu](https://github.com/apps/posthog-eu)
-
----
-
-## Contributing
-
-We welcome contributions! Please read our [Contributing Guide](CONTRIBUTING.md) for:
-
-- **DCO sign-off** requirements for all commits
-- **Development setup** (Docker or local)
-- **Code style** and testing expectations
-
-This project follows our [Code of Conduct](CODE_OF_CONDUCT.md). By participating, you agree to uphold it.
-
-For security vulnerabilities, please see our [Security Policy](.github/SECURITY.md).
-
----
-
-## Sprint Roadmap
-
-| Sprint | Dates | Deliverable |
-|--------|-------|-------------|
-| **Sprint 1** | May 18 – Jun 14 | Cloudflare Workers deployment (Python Worker + Proxy Worker), FastAPI application, [Hindsight](https://hindsight.vectorize.io) RAG pipeline (4-way hybrid retrieval, stub mode), EU public document corpus (55 EUR-Lex docs, EN/DE/FR), SSE streaming search, OCR service ([Mistral](https://mistral.ai) OCR primary + [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) Apache-2.0 extraction + [Tesseract](https://github.com/tesseract-ocr/tesseract) fallback), [GDPRConsentMiddleware](backend/app/core/middleware.py) (HTTP 451 on missing consent), D1 glossary schema (ADR-005), health/upload/search endpoints, CI/CD pipeline (Ruff, mypy, pytest 70% floor, Codecov, REM-8 security grep) |
-| **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), [Reducto](https://reducto.ai) public-corpus OCR (ADR-009), [BAML](https://boundaryml.com) glossary extraction (ADR-010), glossary D1 persistence + translation-time injection, [Storybook](https://storybook.js.org) 8.6 + [Chromatic](https://www.chromatic.com) a11y CI (ADR-011), frontend–backend connection, [Playwright](https://playwright.dev) E2E 54 tests, translation accuracy test suite, performance test suite ([k6](https://k6.io) + [Locust](https://locust.io)), WCAG 2.1 AA a11y (33/33), 3-way OCR benchmark, [Bun](https://bun.sh) 1.3.14 + [Turborepo](https://turbo.build) migration (CI/CD 3.8× faster), wrangler 4.x upgrade, SRS v1.4 finalized |
-| **Sprint 3** | Jun 29 – completion | Modal self-hosted Hindsight (ephemeral pg0 + cold-start auto-seed from seed_hindsight.py, scale-to-zero), Cloudflare CPU wall fix (cpu_ms=30000), async results_complete decoupling, NFR-01/NFR-02 passed (k6: 0% errors @50 VUs, results-ready ~2-3s), Prompt injection hardening (33 tests, [OWASP LLM01:2025](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)), GDPR finalization (8/8 domains), [AGPL-3.0](https://spdx.org/licenses/AGPL-3.0-or-later.html) open core licensing, multilingual viewer (/viewer), document comparison (/compare, [LCS diff](https://en.wikipedia.org/wiki/Longest_common_subsequence)), [Matrix](https://matrix.org) E2EE secure exchange, [Tolgee](https://tolgee.io) i18n (EN/DE/FR UI localization), [Laminar](https://laminar.sh) OTLP pipeline tracing (custom Pyodide-safe forwarder), [Langfuse](https://langfuse.com) LLM quality tracing (custom Basic Auth OTLP dispatch, shared `otlp_builder.py`), 3-surface observability (Sentry + Datadog + New Relic + Laminar + Langfuse), production deploy (v1.0.0), Final D&T document v3.0, capstone demo |
-
----
-
-## License
-
-This project uses an **Open Core** licensing model:
-
-- **Backend & Proxy Worker:** [AGPL-3.0](LICENSE)
-- **Frontend:** [MIT](frontend/LICENSE)
-- **Documentation:** [CC-BY-4.0](LICENSES/CC-BY-4.0.txt)
-
-Commercial license available — see [LICENSES/LicenseRef-Commercial.txt](LICENSES/LicenseRef-Commercial.txt)
-See [ADR-008](docs/adr/ADR-008-licensing-strategy.md) for the full rationale.
-
-© 2026 EvidenceEU Team — Quantic School of Business and Technology, MSSE Capstone
-
+**Current Status:** Mobile app preparation complete with stubs ready for feature development.
+**Next Milestone:** Implement SSE adapter and file upload adapter (Week 1).

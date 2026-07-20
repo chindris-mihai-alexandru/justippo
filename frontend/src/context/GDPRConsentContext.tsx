@@ -1,5 +1,11 @@
 "use client";
 
+/**
+ * MOBILE_GAP: localStorage/cookie-based consent storage.
+ * Mobile requires AsyncStorage-backed consent store.
+ * See docs/mobile/mobile-compat.md for the adaptation plan.
+ */
+
 import { createContext, useContext, useEffect, useState, useCallback } from "react";
 import { initPostHog, optInCapturing, optOutCapturing } from "@/lib/posthog";
 

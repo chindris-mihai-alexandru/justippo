@@ -39,6 +39,101 @@ the `_HindshiftHttpClient` abstraction, GDPR caveat, cost model) still holds.
 
 ---
 
+## Amendment (2026-07-20): post-capstone production backend = Azure Database for PostgreSQL
+
+The capstone uses embedded pg0 on Modal (amendment above). When EvidenceEU
+onboards real user documents (cross-border migrants' PII), pg0's ephemeral disk
+is no longer acceptable — persistent storage becomes a hard requirement under
+GDPR Art. 5(1)(e) (storage limitation + integrity).
+
+### Trigger to migrate
+
+The migration from pg0 to an external PostgreSQL is triggered by **any** of:
+
+1. Real user documents containing PII are ingested (no longer synthetic corpus)
+2. Cold-start re-seeding latency becomes unacceptable (>60s at scale)
+3. Corpus size grows beyond ~1M tokens (re-seeding cost exceeds external DB cost)
+4. GDPR audit requires documented EU-resident data storage
+
+### Chosen backend: Azure Database for PostgreSQL Flexible Server (Italy North)
+
+| Criterion | Azure DB for PostgreSQL | Supabase | Neon | Hindsight Cloud |
+|-----------|----------------------|----------|------|-----------------|
+| **Already in stack** | ✅ Azure for Students sub active | ❌ New account/billing | ❌ New account/billing | ❌ US HQ, GDPR issue |
+| **EU residency** | ✅ Italy North | ⚠️ EU (Frankfurt) | ⚠️ EU (Frankfurt) | ❌ US (CLOUD Act) |
+| **pgvector support** | ✅ Allowlisted extension | ✅ Built-in | ✅ Extension | N/A (managed) |
+| **Free tier** | ✅ Burstable B1ms ~$0/mo (student credits) | ✅ 500MB free | ✅ 0.5GB free | ⚠️ Credits expire |
+| **GDPR compliance** | ✅ EU residency, Microsoft DPA | ✅ SOC 2, EU | ✅ SOC 2, EU | ❌ Schrems II risk |
+| **Hindsight-tested** | ✅ Listed in docs | ✅ Listed in docs | ✅ Listed in docs | ✅ Native |
+
+**Why Azure wins:** (1) subscription already exists — no new signup, (2) Italy
+North matches Azure Document Intelligence's region, (3) zero incremental cost on
+student credits, (4) cleanest GDPR story (EU-resident, EU processor, no CLOUD
+Act exposure). Hindsight docs list Azure Database for PostgreSQL as a
+tested managed service.
+
+### Migration: one env var, zero code changes
+
+```python
+# modal_hindsight.py — add one env var to the Modal function
+HINDSIGHT_API_DATABASE_URL="postgresql://user:pass@hindsight-pg.postgres.database.azure.com:5432/hindsight"
+```
+
+When `HINDSIGHT_API_DATABASE_URL` is set, Hindsight skips embedded pg0 entirely
+and connects to the external PostgreSQL. No application code change, no
+`rag_service.py` change, no `_HindsightHttpClient` change. The `_HindsightHttpClient`
+abstraction (base URL + bearer) remains identical — only the storage backend
+behind Hindsight changes.
+
+### Architecture after migration
+
+```
+Modal Hindsight (scale-to-zero) → Azure DB for PostgreSQL (Italy North, always-on)
+                                        ↑ durable, survives scale-to-zero
+                                        ↑ no re-seeding needed
+                                        ↑ pgvector for HNSW vector search
+                                        ↑ BM25 via pg_textsearch (if needed)
+```
+
+### Azure DB for PostgreSQL setup (post-capstone)
+
+1. Create Flexible Server in Italy North region (Portal or CLI)
+2. Allow `vector` extension: `az postgres flexible-server parameter set --name azure.extensions --value "vector"`
+3. Hindsight auto-creates schema on first connection
+4. Seed corpus once (not per-cold-start)
+5. Set `HINDSIGHT_API_DATABASE_URL` as Modal secret
+6. Redeploy `modal_hindsight.py`
+
+### Cost at production scale
+
+- Burstable B1ms: ~$12/mo (or ~$0 on remaining student credits)
+- 32 GB storage included in free tier
+- Auto-backups: included
+- No per-token storage fee (unlike Hindsight Cloud at $0.25/M tokens/mo)
+
+### What changes vs. capstone
+
+| Aspect | Capstone (pg0) | Production (Azure DB) |
+|--------|---------------|----------------------|
+| Storage | Ephemeral disk on Modal | Always-on Azure DB |
+| Re-seeding | Every cold start (~30-60s) | One-time, then queryable |
+| Seed script | `seed_hindsight.py` (background thread) | Run once manually, then delete |
+| Data persistence | None (embraced, not fought) | Durable, GDPR-compliant |
+| Cost | $0 | ~$12/mo (or $0 on student credits) |
+| Cold start penalty | ~30-60s (re-seed) | ~2-5s (pg0 init skipped) |
+
+### Why this is NOT needed for the capstone
+
+The capstone corpus is 55 synthetic EUR-Lex documents (~500K tokens). Re-seeding
+takes ~30-60s on cold start. The idempotency guard (`_bank_has_data()`) prevents
+redundant work on warm restarts. The `_seed_after_ready()` background thread
+ensures the server is responsive immediately. **This is sufficient for the
+capstone demo.** The Azure DB migration is deferred to when real PII arrives.
+
+Everything else in this ADR still holds. Nothing in `rag_service.py` changes.
+
+---
+
 ## Context
 
 ADR-007 decided **which** memory/RAG vendor EvidenceEU uses (Hindsight). It did
@@ -245,4 +340,7 @@ Full procedure: `docs/infrastructure/hindsight-production-runbook.md`.
 - Hindsight Cloud billing docs — https://docs.hindsight.vectorize.io/billing
 - Issue #166 — production Hindsight latency and 50-user reliability
 - Hindsight (MIT, self-host) — https://github.com/vectorize-io/hindsight
+- Hindsight storage docs — https://hindsight.vectorize.io/developer/storage
 - Cloudflare Containers (GA, ephemeral disk) — https://developers.cloudflare.com/containers/
+- Azure Database for PostgreSQL Flexible Server — https://azure.microsoft.com/en-us/products/postgresql/
+- Azure DB for PostgreSQL pgvector extension — https://learn.microsoft.com/en-us/azure/postgresql/extensions/how-to-allow-extensions
