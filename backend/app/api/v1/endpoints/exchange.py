@@ -14,11 +14,15 @@ GDPR NFR-04: file bytes are deleted immediately after sending.
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
 from pydantic import BaseModel
 
+from app.api.v1.endpoints.matrix_auth import (
+    AuthenticatedMatrixSession,
+    require_authenticated_matrix_session,
+)
 from app.core.config import settings
 from app.core.dependencies import require_feature
 from app.integrations.matrix.client import MatrixClient, MatrixClientError
@@ -27,6 +31,10 @@ from app.models.audit import AuditAction
 from app.services.audit_service import AuditService
 
 router = APIRouter()
+MatrixSession = Annotated[
+    AuthenticatedMatrixSession,
+    Depends(require_authenticated_matrix_session),
+]
 
 # Matrix user ID format: @localpart:domain.tld
 # Spec (v1.11 §Appendices): localpart MUST contain only a-z, 0-9, ., _, =, -, /
@@ -54,12 +62,21 @@ def _validate_matrix_user_ids(participants: list[str]) -> None:
             )
 
 
+def _matrix_upstream_error(code: str, message: str) -> HTTPException:
+    """Return a stable public error without exposing Matrix response content."""
+    return HTTPException(
+        status_code=status.HTTP_502_BAD_GATEWAY,
+        detail={"code": code, "message": message},
+    )
+
+
 @router.post(
     "/send",
     dependencies=[Depends(require_feature("ENABLE_MATRIX_EXCHANGE"))],
 )
 async def send_document(
     request: Request,
+    matrix_session: MatrixSession,
     room_id: str = Form(...),
     file: UploadFile = File(...),  # noqa: B008
 ) -> dict[str, Any]:
@@ -79,7 +96,10 @@ async def send_document(
     if not doc_bytes:
         raise HTTPException(status_code=422, detail="Uploaded file is empty")
 
-    client = MatrixClient()
+    client = MatrixClient(
+        access_token=matrix_session.access_token,
+        device_id=matrix_session.device_id,
+    )
     audit = AuditService(d1=None, jurisdiction=settings.DATA_RESIDENCY_REGION)
     try:
         event_id = await client.send_document(
@@ -90,22 +110,22 @@ async def send_document(
         )
         # GDPR Article 30: log document access event
         await audit.log_event(
-            actor_id="@system:internal",
+            actor_id=matrix_session.user_id,
             action=AuditAction.DOCUMENT_SEND,
             resource_type="document",
             resource_id=event_id,
             metadata={"filename": filename, "mime_type": mime_type, "room_id": room_id},
         )
-    except MatrixClientError as e:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Matrix send failed: {e}",
-        ) from e
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Matrix upstream error: {type(e).__name__}",
-        ) from e
+    except MatrixClientError as exc:
+        raise _matrix_upstream_error(
+            "matrix_send_failed",
+            "The document could not be sent through Matrix.",
+        ) from exc
+    except Exception as exc:
+        raise _matrix_upstream_error(
+            "matrix_upstream_error",
+            "The Matrix service is temporarily unavailable.",
+        ) from exc
     finally:
         # GDPR NFR-04: delete file bytes reference immediately
         del doc_bytes
@@ -132,36 +152,38 @@ class RoomCreateRequest(BaseModel):
     "/rooms",
     dependencies=[Depends(require_feature("ENABLE_MATRIX_EXCHANGE"))],
 )
-async def create_room(request: RoomCreateRequest) -> dict[str, str]:
-    """Create a secure Matrix room and invite participants.
-
-    Validates all participant IDs as Matrix user IDs (@user:domain.tld).
-    Returns {"room_id": str}.
-    """
+async def create_room(
+    request: RoomCreateRequest,
+    matrix_session: MatrixSession,
+) -> dict[str, str]:
+    """Create a secure Matrix room as the authenticated Matrix user."""
     _validate_matrix_user_ids(request.participants)
 
-    client = MatrixClient()
+    client = MatrixClient(
+        access_token=matrix_session.access_token,
+        device_id=matrix_session.device_id,
+    )
     audit = AuditService(d1=None, jurisdiction=settings.DATA_RESIDENCY_REGION)
     try:
         room_id = await client.create_secure_room(request.participants)
         # GDPR Article 30: log room creation event
         await audit.log_event(
-            actor_id="@system:internal",
+            actor_id=matrix_session.user_id,
             action=AuditAction.ROOM_CREATE,
             resource_type="room",
             resource_id=room_id,
             metadata={"participant_count": len(request.participants)},
         )
-    except MatrixClientError as e:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Matrix room creation failed: {e}",
-        ) from e
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Matrix upstream error: {type(e).__name__}",
-        ) from e
+    except MatrixClientError as exc:
+        raise _matrix_upstream_error(
+            "matrix_room_creation_failed",
+            "The Matrix room could not be created.",
+        ) from exc
+    except Exception as exc:
+        raise _matrix_upstream_error(
+            "matrix_upstream_error",
+            "The Matrix service is temporarily unavailable.",
+        ) from exc
     finally:
         await client.close()
 
@@ -172,7 +194,11 @@ async def create_room(request: RoomCreateRequest) -> dict[str, str]:
     "/rooms/{room_id}/events",
     dependencies=[Depends(require_feature("ENABLE_MATRIX_EXCHANGE"))],
 )
-async def get_room_events(room_id: str, limit: int = 20) -> list[dict[str, Any]]:
+async def get_room_events(
+    room_id: str,
+    matrix_session: MatrixSession,
+    limit: int = 20,
+) -> list[dict[str, Any]]:
     """Retrieve recent events from a Matrix room.
 
     Strips any content.body fields containing raw document bytes.
@@ -180,28 +206,31 @@ async def get_room_events(room_id: str, limit: int = 20) -> list[dict[str, Any]]
     # Cap limit to prevent abuse
     limit = min(max(limit, 1), 100)
 
-    client = MatrixClient()
+    client = MatrixClient(
+        access_token=matrix_session.access_token,
+        device_id=matrix_session.device_id,
+    )
     audit = AuditService(d1=None, jurisdiction=settings.DATA_RESIDENCY_REGION)
     try:
         events = await client.get_room_events(room_id=room_id, limit=limit)
         # GDPR Article 30: log event retrieval for audit trail
         await audit.log_event(
-            actor_id="@system:internal",
+            actor_id=matrix_session.user_id,
             action=AuditAction.ROOM_EVENTS_READ,
             resource_type="room",
             resource_id=room_id,
             metadata={"event_count": len(events), "limit": limit},
         )
-    except MatrixClientError as e:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Matrix event retrieval failed: {e}",
-        ) from e
-    except Exception as e:
-        raise HTTPException(
-            status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"Matrix upstream error: {type(e).__name__}",
-        ) from e
+    except MatrixClientError as exc:
+        raise _matrix_upstream_error(
+            "matrix_events_failed",
+            "Matrix room activity could not be loaded.",
+        ) from exc
+    except Exception as exc:
+        raise _matrix_upstream_error(
+            "matrix_upstream_error",
+            "The Matrix service is temporarily unavailable.",
+        ) from exc
     finally:
         await client.close()
 

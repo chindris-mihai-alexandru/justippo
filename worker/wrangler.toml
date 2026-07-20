@@ -35,6 +35,7 @@ workers_dev = true
 
 [env.production.vars]
 APP_ENV = "production"
+ENABLE_MATRIX_EXCHANGE = "true"
 # FASTAPI_ORIGIN is set via: wrangler secret put FASTAPI_ORIGIN --env production
 # Typical value: https://evidence-eu-api.mc146.workers.dev
 

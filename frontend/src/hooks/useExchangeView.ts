@@ -9,9 +9,11 @@ import {
   EXCHANGE_SAMPLE_ROOM,
   type ExchangeParticipant,
 } from "@/data/mockData";
-import { createExchangeRoom } from "@/lib/api-generated";
+import { createExchangeRoom, type ExchangeApiError } from "@/lib/api-generated";
+import { API_BASE } from "@/lib/config";
 
 export type ExchangeViewState = "loading" | "success" | "error" | "empty";
+export type ExchangeErrorAction = "retry" | "sign-in" | "dashboard";
 
 interface ExchangeRoom {
   readonly id: string;
@@ -35,15 +37,18 @@ interface UseExchangeViewResult {
   readonly participantId: string;
   readonly participantPlaceholder: string;
   readonly error: string | null;
+  readonly errorAction: ExchangeErrorAction | null;
+  readonly errorActionLabel: string | null;
   readonly canCreateRoom: boolean;
   readonly setRoomName: (value: string) => void;
   readonly setParticipantId: (value: string) => void;
   readonly onCreateRoom: (event: FormEvent<HTMLFormElement>) => void;
   readonly onLeaveRoom: () => void;
-  readonly onRetry: () => void;
+  readonly onErrorAction: () => void;
 }
 
 const MATRIX_USER_ID_PATTERN = /^@[a-zA-Z0-9._=/-]+:[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+const AUTH_RETURN_PATH_KEY = "evidenceeu_auth_return_path";
 
 function buildRoom(name: string, participantId: string, roomId: string): ExchangeRoom {
   return {
@@ -65,6 +70,7 @@ export function useExchangeView({
   const [roomName, setRoomName] = useState("");
   const [participantId, setParticipantId] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [errorAction, setErrorAction] = useState<ExchangeErrorAction | null>(null);
   const { isOfflineMode } = useOfflineMode();
 
   const onCreateRoom = useCallback(
@@ -91,6 +97,7 @@ export function useExchangeView({
       }
 
       setError(null);
+      setErrorAction(null);
       setViewState("loading");
       try {
         const created = isOfflineMode
@@ -98,8 +105,24 @@ export function useExchangeView({
           : await createExchangeRoom([trimmedParticipant]);
         setRoom(buildRoom(trimmed, trimmedParticipant, created.room_id));
         setViewState("success");
-      } catch {
-        setError(EXCHANGE_ERROR_COPY.unavailable);
+      } catch (caught) {
+        const exchangeError = caught as Partial<ExchangeApiError>;
+        if (exchangeError.code === "matrix_authentication_required") {
+          setError(EXCHANGE_ERROR_COPY.authenticationRequired);
+          setErrorAction("sign-in");
+        } else if (exchangeError.code === "matrix_exchange_disabled") {
+          setError(EXCHANGE_ERROR_COPY.exchangeDisabled);
+          setErrorAction("dashboard");
+        } else if (
+          exchangeError.code === "matrix_room_creation_failed" ||
+          exchangeError.code === "matrix_upstream_error"
+        ) {
+          setError(EXCHANGE_ERROR_COPY.providerUnavailable);
+          setErrorAction("retry");
+        } else {
+          setError(EXCHANGE_ERROR_COPY.unavailable);
+          setErrorAction("retry");
+        }
         setViewState("error");
       }
     },
@@ -114,16 +137,31 @@ export function useExchangeView({
     setRoomName("");
     setParticipantId("");
     setError(null);
+    setErrorAction(null);
     setViewState("empty");
   }, [forcedState]);
 
-  const onRetry = useCallback(() => {
+  const onErrorAction = useCallback(() => {
     if (forcedState) {
       return;
     }
+    if (errorAction === "sign-in") {
+      try {
+        sessionStorage.setItem(AUTH_RETURN_PATH_KEY, "/exchange");
+      } catch {
+        // The backend post-login route remains available when storage is blocked.
+      }
+      window.location.assign(`${API_BASE}/api/v1/auth/matrix/login`);
+      return;
+    }
+    if (errorAction === "dashboard") {
+      window.location.assign("/dashboard");
+      return;
+    }
     setError(null);
+    setErrorAction(null);
     setViewState("empty");
-  }, [forcedState]);
+  }, [errorAction, forcedState]);
 
   return useMemo(() => {
     if (forcedState) {
@@ -135,12 +173,14 @@ export function useExchangeView({
         participantId: "",
         participantPlaceholder: EXCHANGE_PARTICIPANT_PLACEHOLDER,
         error: forcedState === "error" ? EXCHANGE_ERROR_COPY.unavailable : null,
+        errorAction: forcedState === "error" ? "retry" : null,
+        errorActionLabel: forcedState === "error" ? "Try again" : null,
         canCreateRoom: false,
         setRoomName,
         setParticipantId,
         onCreateRoom,
         onLeaveRoom,
-        onRetry,
+        onErrorAction,
       };
     }
 
@@ -152,13 +192,22 @@ export function useExchangeView({
       participantId,
       participantPlaceholder: EXCHANGE_PARTICIPANT_PLACEHOLDER,
       error,
+      errorAction,
+      errorActionLabel:
+        errorAction === "sign-in"
+          ? "Sign in with Matrix"
+          : errorAction === "dashboard"
+            ? "Go to dashboard"
+            : errorAction === "retry"
+              ? "Try again"
+              : null,
       canCreateRoom:
         viewState === "empty" && roomName.trim().length > 0 && participantId.trim().length > 0,
       setRoomName,
       setParticipantId,
       onCreateRoom,
       onLeaveRoom,
-      onRetry,
+      onErrorAction,
     };
   }, [
     forcedState,
@@ -167,9 +216,10 @@ export function useExchangeView({
     roomName,
     participantId,
     error,
+    errorAction,
     setRoomName,
     onCreateRoom,
     onLeaveRoom,
-    onRetry,
+    onErrorAction,
   ]);
 }

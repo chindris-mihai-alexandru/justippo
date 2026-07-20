@@ -182,4 +182,38 @@ describe("api-generated facade", () => {
       })
     );
   });
+
+  it.each([
+    [
+      401,
+      { detail: "Matrix authentication required" },
+      "matrix_authentication_required",
+    ],
+    [
+      403,
+      { detail: { detail: "feature not enabled", flag: "ENABLE_MATRIX_EXCHANGE" } },
+      "matrix_exchange_disabled",
+    ],
+    [
+      502,
+      {
+        detail: {
+          code: "matrix_room_creation_failed",
+          message: "The Matrix room could not be created.",
+        },
+      },
+      "matrix_room_creation_failed",
+    ],
+  ] as const)("createExchangeRoom maps HTTP %s to %s", async (status, error, expectedCode) => {
+    mockCreateRoom.mockResolvedValue({
+      data: undefined,
+      error,
+      response: { ok: false, status },
+    });
+
+    await expect(createExchangeRoom(["@reviewer:evidence.eu"])).rejects.toMatchObject({
+      status,
+      code: expectedCode,
+    });
+  });
 });

@@ -20,6 +20,7 @@ describe("ExchangeView", () => {
   it("renders error state", () => {
     render(<ExchangeView forcedState="error" />);
     expect(screen.getByTestId("exchange-error")).toBeDefined();
+    expect(screen.getByTestId("exchange-error-action").textContent).toBe("Try again");
   });
 
   it("renders loading state", () => {

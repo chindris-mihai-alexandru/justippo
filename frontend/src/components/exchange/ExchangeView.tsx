@@ -42,9 +42,15 @@ export function ExchangeView({ className = "", forcedState }: Readonly<ExchangeV
           <p className={styles.stateText} data-testid="exchange-error">
             {exchange.error}
           </p>
-          <Button variant="primary" onClick={exchange.onRetry}>
-            Try again
-          </Button>
+          {exchange.errorActionLabel && (
+            <Button
+              variant="primary"
+              onClick={exchange.onErrorAction}
+              data-testid="exchange-error-action"
+            >
+              {exchange.errorActionLabel}
+            </Button>
+          )}
         </div>
       </div>
     );

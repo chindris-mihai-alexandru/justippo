@@ -165,6 +165,27 @@ export interface CreateExchangeRoomResponse {
   readonly room_id: string;
 }
 
+export type ExchangeApiErrorCode =
+  | "matrix_authentication_required"
+  | "matrix_exchange_disabled"
+  | "matrix_room_creation_failed"
+  | "matrix_send_failed"
+  | "matrix_events_failed"
+  | "matrix_upstream_error"
+  | "unknown";
+
+export class ExchangeApiError extends Error {
+  readonly status: number;
+  readonly code: ExchangeApiErrorCode;
+
+  constructor(status: number, code: ExchangeApiErrorCode, message: string) {
+    super(message);
+    this.name = "ExchangeApiError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
 /** Static offline payload shape — not part of the OpenAPI spec */
 export interface DemoFallbackData {
   readonly fallbackMode: boolean;
@@ -296,7 +317,42 @@ export async function createExchangeRoom(
       "Content-Type": "application/json",
     },
   });
-  const data = assertOk(result, "Room creation failed");
+  if (result.error || !result.response.ok || result.data === undefined) {
+    const status = result.response.status;
+    const error = result.error as
+      | {
+          readonly detail?:
+            | string
+            | {
+                readonly code?: string;
+                readonly message?: string;
+                readonly flag?: string;
+              };
+        }
+      | undefined;
+    const detail = error?.detail;
+    const upstreamCode =
+      typeof detail === "object" && typeof detail.code === "string" ? detail.code : undefined;
+    const featureFlag =
+      typeof detail === "object" && typeof detail.flag === "string" ? detail.flag : undefined;
+    const code: ExchangeApiErrorCode =
+      status === 401
+        ? "matrix_authentication_required"
+        : status === 403 && featureFlag === "ENABLE_MATRIX_EXCHANGE"
+          ? "matrix_exchange_disabled"
+          : upstreamCode === "matrix_room_creation_failed" ||
+              upstreamCode === "matrix_upstream_error"
+            ? upstreamCode
+            : "unknown";
+    const message =
+      typeof detail === "object" && typeof detail.message === "string"
+        ? detail.message
+        : typeof detail === "string"
+          ? detail
+          : "Room creation failed";
+    throw new ExchangeApiError(status, code, message);
+  }
+  const data = result.data;
   if (typeof data.room_id !== "string" || !data.room_id) {
     throw new Error("Room creation failed: response did not include a room ID");
   }

@@ -27,14 +27,28 @@ GDPR_HEADERS = {"X-GDPR-Consent": "test-consent-token"}
 def client_with_matrix(monkeypatch: pytest.MonkeyPatch) -> TestClient:
     """Test client with ENABLE_MATRIX_EXCHANGE=true."""
     monkeypatch.setattr("app.core.config.settings.ENABLE_MATRIX_EXCHANGE", True)
+    monkeypatch.setattr("app.core.config.settings.ENABLE_MATRIX_AUTH", True)
     monkeypatch.setattr("app.core.config.settings.MATRIX_HOMESERVER_URL", "https://matrix.test.org")
     monkeypatch.setattr("app.core.config.settings.MATRIX_ACCESS_TOKEN", "test-token")
     monkeypatch.setattr("app.core.config.settings.MATRIX_DEVICE_ID", "TESTDEVICE")
     monkeypatch.setattr("app.core.config.settings.DATA_RESIDENCY_REGION", "EU")
 
+    from app.api.v1.endpoints.matrix_auth import (
+        AuthenticatedMatrixSession,
+        require_authenticated_matrix_session,
+    )
     from app.main import app
 
-    return TestClient(app, headers=GDPR_HEADERS)
+    app.dependency_overrides[require_authenticated_matrix_session] = lambda: (
+        AuthenticatedMatrixSession(
+            session_id="test-session",
+            user_id="@owner:matrix.test.org",
+            device_id="TESTDEVICE",
+            access_token="user-access-token",
+        )
+    )
+    yield TestClient(app, headers=GDPR_HEADERS)
+    app.dependency_overrides.pop(require_authenticated_matrix_session, None)
 
 
 # ─── send_document Happy Path ─────────────────────────────────────────────────
@@ -59,6 +73,10 @@ class TestSendDocumentHappyPath:
             assert body["event_id"] == "$event_ok"
             assert body["room_id"] == "!room:matrix.org"
             assert body["ephemeral"] is True
+            MockClient.assert_called_once_with(
+                access_token="user-access-token",
+                device_id="TESTDEVICE",
+            )
             instance.send_document.assert_called_once()
             instance.close.assert_called_once()
 
@@ -78,7 +96,8 @@ class TestSendDocumentHappyPath:
             )
 
             assert response.status_code == 502
-            assert "Matrix send failed" in response.json()["detail"]
+            assert response.json()["detail"]["code"] == "matrix_send_failed"
+            assert "upload failed" not in response.text
 
     def test_send_document_generic_error(self, client_with_matrix: TestClient) -> None:
         """send_document returns 502 on generic Exception (no internals leaked)."""
@@ -94,7 +113,8 @@ class TestSendDocumentHappyPath:
             )
 
             assert response.status_code == 502
-            assert "RuntimeError" in response.json()["detail"]
+            assert response.json()["detail"]["code"] == "matrix_upstream_error"
+            assert "something broke" not in response.text
 
 
 # ─── create_room Happy Path ──────────────────────────────────────────────────
@@ -120,6 +140,25 @@ class TestCreateRoomHappyPath:
             )
             instance.close.assert_called_once()
 
+    def test_create_room_requires_authenticated_matrix_session(
+        self,
+        client_with_matrix: TestClient,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """Room creation fails closed when the Matrix session cookie is missing."""
+        from app.api.v1.endpoints.matrix_auth import require_authenticated_matrix_session
+        from app.main import app
+
+        app.dependency_overrides.pop(require_authenticated_matrix_session, None)
+        with TestClient(app, headers=GDPR_HEADERS) as unauthenticated_client:
+            response = unauthenticated_client.post(
+                "/api/v1/exchange/rooms",
+                json={"participants": ["@alice:matrix.org"]},
+            )
+
+        assert response.status_code == 401
+        assert response.json()["detail"] == "Matrix authentication required"
+
     def test_create_room_matrix_error(self, client_with_matrix: TestClient) -> None:
         """create_room returns 502 on MatrixClientError."""
         from app.integrations.matrix.client import MatrixClientError
@@ -137,7 +176,8 @@ class TestCreateRoomHappyPath:
             )
 
             assert response.status_code == 502
-            assert "Matrix room creation failed" in response.json()["detail"]
+            assert response.json()["detail"]["code"] == "matrix_room_creation_failed"
+            assert "room creation failed" not in response.text
 
     def test_create_room_generic_error(self, client_with_matrix: TestClient) -> None:
         """create_room returns 502 on generic Exception."""
@@ -152,7 +192,8 @@ class TestCreateRoomHappyPath:
             )
 
             assert response.status_code == 502
-            assert "RuntimeError" in response.json()["detail"]
+            assert response.json()["detail"]["code"] == "matrix_upstream_error"
+            assert "unexpected" not in response.text
 
 
 # ─── get_room_events Happy Path ──────────────────────────────────────────────
@@ -219,7 +260,8 @@ class TestGetRoomEventsHappyPath:
             response = client_with_matrix.get("/api/v1/exchange/rooms/!room:matrix.org/events")
 
             assert response.status_code == 502
-            assert "Matrix event retrieval failed" in response.json()["detail"]
+            assert response.json()["detail"]["code"] == "matrix_events_failed"
+            assert "retrieval failed" not in response.text
 
     def test_get_events_generic_error(self, client_with_matrix: TestClient) -> None:
         """get_room_events returns 502 on generic Exception."""
@@ -231,4 +273,5 @@ class TestGetRoomEventsHappyPath:
             response = client_with_matrix.get("/api/v1/exchange/rooms/!room:matrix.org/events")
 
             assert response.status_code == 502
-            assert "RuntimeError" in response.json()["detail"]
+            assert response.json()["detail"]["code"] == "matrix_upstream_error"
+            assert "boom" not in response.text

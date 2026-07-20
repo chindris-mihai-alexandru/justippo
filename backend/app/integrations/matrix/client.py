@@ -34,10 +34,22 @@ class MatrixClient:
     Uses httpx (Pyodide-safe) instead of matrix-nio (requires socket/ssl/threading).
     """
 
-    def __init__(self) -> None:
-        self._base_url = settings.MATRIX_HOMESERVER_URL.rstrip("/")
-        self._token = settings.MATRIX_ACCESS_TOKEN
-        self._device_id = settings.MATRIX_DEVICE_ID
+    def __init__(
+        self,
+        *,
+        access_token: str | None = None,
+        base_url: str | None = None,
+        device_id: str | None = None,
+    ) -> None:
+        """Create a client with explicit credentials when acting for a user.
+
+        The settings fallback is retained temporarily for existing service-token
+        call sites. Exchange endpoints will move to the authenticated OAuth
+        session dependency in phase 2.
+        """
+        self._base_url = (base_url or settings.MATRIX_HOMESERVER_URL).rstrip("/")
+        self._token = access_token if access_token is not None else settings.MATRIX_ACCESS_TOKEN
+        self._device_id = device_id if device_id is not None else settings.MATRIX_DEVICE_ID
 
     def _headers(self) -> dict[str, str]:
         return {

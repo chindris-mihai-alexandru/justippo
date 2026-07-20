@@ -27,9 +27,22 @@ GDPR = {"X-GDPR-Consent": "test-token"}
 
 @pytest.fixture
 def client() -> TestClient:
+    from app.api.v1.endpoints.matrix_auth import (
+        AuthenticatedMatrixSession,
+        require_authenticated_matrix_session,
+    )
     from app.main import app
 
-    return TestClient(app, headers=GDPR)
+    app.dependency_overrides[require_authenticated_matrix_session] = lambda: (
+        AuthenticatedMatrixSession(
+            session_id="test-session",
+            user_id="@owner:matrix.test.org",
+            device_id="TESTDEVICE",
+            access_token="user-access-token",
+        )
+    )
+    yield TestClient(app, headers=GDPR)
+    app.dependency_overrides.pop(require_authenticated_matrix_session, None)
 
 
 # ---------------------------------------------------------------------------
@@ -236,7 +249,7 @@ class TestExchangeErrorPaths:
             )
 
         assert response.status_code == 502
-        assert "Matrix send failed" in response.json()["detail"]
+        assert response.json()["detail"]["code"] == "matrix_send_failed"
 
     def test_send_document_generic_error_returns_502(self, client: TestClient) -> None:
         with patch("app.api.v1.endpoints.exchange.MatrixClient") as MockClient:
@@ -251,7 +264,7 @@ class TestExchangeErrorPaths:
             )
 
         assert response.status_code == 502
-        assert "Matrix upstream error" in response.json()["detail"]
+        assert response.json()["detail"]["code"] == "matrix_upstream_error"
 
     def test_create_room_matrix_error_returns_502(self, client: TestClient) -> None:
         from app.integrations.matrix.client import MatrixClientError
@@ -269,7 +282,7 @@ class TestExchangeErrorPaths:
             )
 
         assert response.status_code == 502
-        assert "Matrix room creation failed" in response.json()["detail"]
+        assert response.json()["detail"]["code"] == "matrix_room_creation_failed"
 
     def test_create_room_generic_error_returns_502(self, client: TestClient) -> None:
         with patch("app.api.v1.endpoints.exchange.MatrixClient") as MockClient:
@@ -308,7 +321,7 @@ class TestExchangeErrorPaths:
             response = client.get("/api/v1/exchange/rooms/!room:matrix.org/events")
 
         assert response.status_code == 502
-        assert "Matrix event retrieval failed" in response.json()["detail"]
+        assert response.json()["detail"]["code"] == "matrix_events_failed"
 
     def test_get_events_generic_error_returns_502(self, client: TestClient) -> None:
         with patch("app.api.v1.endpoints.exchange.MatrixClient") as MockClient:
