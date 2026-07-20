@@ -9,7 +9,7 @@ interface UseScrollRevealResult {
 }
 
 export function useScrollReveal(): UseScrollRevealResult {
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLElement>(null!);
   const [isVisible, setIsVisible] = useState(false);
   const prefersReducedMotion = usePrefersReducedMotion();
 

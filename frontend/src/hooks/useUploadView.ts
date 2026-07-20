@@ -125,7 +125,7 @@ export function useUploadView({
   const drag = useDragAndDrop();
   const { fileError, validate } = useFileValidation();
   const { history, recordUpload } = useUploadHistory();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null!);
   const lastRecordedDocIdRef = useRef<string | null>(null);
 
   const [gdprConsent, setGdprConsent] = useState(false);
