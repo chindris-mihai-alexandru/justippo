@@ -12,6 +12,8 @@ Thank you for helping us keep EvidenceEU secure!
 
 **Please do not report security vulnerabilities through public GitHub issues, discussions, or pull requests.**
 
+**We do not accept AI-generated security reports.** We receive a large number of these and do not have the resources to review them all. Submitting one will result in the issue being closed without review.
+
 Instead, please send an email to **security@evidence-eu.dev** with:
 
 - The type of issue (e.g., prompt injection, data exfiltration, XSS, SSRF)
