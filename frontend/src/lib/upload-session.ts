@@ -6,6 +6,7 @@ import type {
 
 type SourceLanguage = "en" | "de" | "fr";
 type TargetLanguage = "en" | "de" | "fr";
+// prettier-ignore
 export type PdfProcessingMode =
   | "none"
   | "pdf_reference_translation"
