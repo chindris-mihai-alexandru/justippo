@@ -249,8 +249,7 @@ export async function translatePdfReference(
   });
   if (result.error || !result.response.ok || result.data === undefined) {
     const error = result.error as
-      | { detail?: { code?: string; message?: string; retryable?: boolean } }
-      | undefined;
+      { detail?: { code?: string; message?: string; retryable?: boolean } } | undefined;
     const detail = error?.detail;
     throw new PdfReferenceApiError(
       (detail?.code as PdfReferenceErrorCode | undefined) ?? "UNKNOWN",
