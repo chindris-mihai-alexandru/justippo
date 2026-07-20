@@ -27,9 +27,5 @@
     "@tolgee/core": "^7.1.1",
     "@tolgee/react": "^7.1.1",
     "@tolgee/web": "^7.1.1"
-  },
-  "overrides": {
-    "@types/react": "18.3.18",
-    "@types/react-dom": "18.3.5"
   }
 }
