@@ -299,11 +299,6 @@ jobs:
       - name: Validate frontend architecture
         run: node scripts/validate.js
 
-      - name: Restore tracked frontend source
-        # Dependency setup on persistent self-hosted runners can leave tracked
-        # source files modified by a previous job. Test the checked-out commit.
-        run: git restore --source=HEAD --worktree -- src
-
       - name: Cache Turborepo
         uses: actions/cache@v5
         with:
@@ -317,16 +312,9 @@ jobs:
         run: bun run lint
 
       - name: Format check (Prettier)
-        # Pin both the executable and configuration to the checkout. Persistent
-        # self-hosted runners may otherwise inherit cached binaries or parent
-        # editor configuration from outside the repository.
-        run: |
-          if ! ../node_modules/.bin/prettier --check src --config .prettierrc; then
-            ../node_modules/.bin/prettier --version
-            ../node_modules/.bin/prettier --write src --config .prettierrc >/dev/null
-            git diff --no-ext-diff -- src
-            exit 1
-          fi
+        # Pin the formatter version and repository config so persistent
+        # self-hosted runners cannot reuse an incompatible global binary.
+        run: bunx prettier@3.8.4 --check src --config .prettierrc
 
       - name: Type check (tsc)
         run: bun run typecheck
