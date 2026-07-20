@@ -7,7 +7,6 @@ const config: ExpoConfig = {
   orientation: "portrait",
   scheme: "evidenceeu",
   platforms: ["ios", "android"],
-  newArchEnabled: true,
   ios: {
     supportsTablet: true,
     bundleIdentifier: "eu.evidence.evidenceeu",

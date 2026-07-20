@@ -1,76 +1,120 @@
-"use client";
+import { useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  StyleSheet,
+  ActivityIndicator,
+  Alert,
+} from "react-native";
 
-import React, { useState } from "react";
-import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from "react-native";
-import { useAuth } from "@/hooks/useAuth";
-import { styles } from "@/components/common/styles";
+const COLORS = {
+  primary: "#005796",
+  text: "#1a1a2e",
+  textMuted: "#666",
+  border: "#ccc",
+  background: "#f5f5f5",
+  surface: "#fff",
+};
 
-/**
- * Login screen for EvidenceEU mobile app
- * @platform web mobile
- */
-export function LoginScreen() {
-  const { login, isLoading, error } = useAuth();
+interface LoginScreenProps {
+  onLogin?: (email: string, password: string) => Promise<void>;
+}
+
+export function LoginScreen({ onLogin }: Readonly<LoginScreenProps>) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleLogin = async () => {
-    if (!email || !password) return;
-
-    const success = await login(email, password);
-    if (!success) {
-      // Error is already displayed via hook
+    if (!email || !password) {
+      Alert.alert("Error", "Please enter email and password");
+      return;
+    }
+    setLoading(true);
+    try {
+      await onLogin?.(email, password);
+    } catch {
+      Alert.alert("Error", "Login failed");
+    } finally {
+      setLoading(false);
     }
   };
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>EvidenceEU</Text>
-      <Text style={styles.subtitle}>Cross-border document intelligence</Text>
-
-      <View style={styles.formContainer}>
-        <Text style={styles.label}>Email</Text>
-        <TextInput
-          style={styles.input}
-          value={email}
-          onChangeText={setEmail}
-          placeholder="Enter your email"
-          keyboardType="email-address"
-          autoCapitalize="none"
-        />
-
-        <Text style={styles.label}>Password</Text>
-        <TextInput
-          style={styles.input}
-          value={password}
-          onChangeText={setPassword}
-          placeholder="Enter your password"
-          secureTextEntry
-        />
-
-        {error && <Text style={styles.error}>{error}</Text>}
-
-        <TouchableOpacity
-          style={[styles.button, isLoading && styles.buttonDisabled]}
-          onPress={handleLogin}
-          disabled={isLoading}
-        >
-          {isLoading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.buttonText}>Sign In</Text>
-          )}
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>Secure. Cross-border. Intelligent.</Text>
-      </View>
+      <Text style={styles.subtitle}>Sign in to your account</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Email"
+        value={email}
+        onChangeText={setEmail}
+        autoCapitalize="none"
+        keyboardType="email-address"
+      />
+      <TextInput
+        style={styles.input}
+        placeholder="Password"
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+      />
+      <TouchableOpacity
+        style={styles.button}
+        onPress={handleLogin}
+        disabled={loading}
+      >
+        {loading ? (
+          <ActivityIndicator color="#fff" />
+        ) : (
+          <Text style={styles.buttonText}>Sign In</Text>
+        )}
+      </TouchableOpacity>
     </View>
   );
 }
-/**
- * @platform web mobile
- * Mobile-optimized login screen using Expo Router for navigation.
- * @mobile-gap: No browser authentication redirects - uses expo-auth-session for native OAuth.
- */
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    justifyContent: "center",
+    padding: 24,
+    backgroundColor: COLORS.background,
+  },
+  title: {
+    fontSize: 28,
+    fontWeight: "bold",
+    color: COLORS.primary,
+    textAlign: "center",
+    marginBottom: 8,
+  },
+  subtitle: {
+    fontSize: 16,
+    color: COLORS.textMuted,
+    textAlign: "center",
+    marginBottom: 32,
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 8,
+    padding: 14,
+    fontSize: 16,
+    marginBottom: 14,
+    backgroundColor: COLORS.surface,
+  },
+  button: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 8,
+    padding: 16,
+    alignItems: "center",
+    marginTop: 8,
+  },
+  buttonText: {
+    color: "#fff",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+});
