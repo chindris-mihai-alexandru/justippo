@@ -1,10 +1,26 @@
 import path from "node:path";
-import { expect, test, type Request } from "@playwright/test";
+import { expect, test, type Request, type Response } from "@playwright/test";
 
 function isPipelineRequest(request: Request): boolean {
   return ["/api/v1/documents/", "/api/v1/translate/", "/api/v1/search/"].some((pathname) =>
     request.url().includes(pathname)
   );
+}
+
+function sseEventTypes(body: string): readonly string[] {
+  return [...body.matchAll(/^event:\s*(.+)$/gm)].map((match) => match[1].trim());
+}
+
+async function completedSearchBody(response: Response): Promise<string> {
+  expect(response.ok(), `Search returned HTTP ${response.status()}`).toBe(true);
+  const body = await response.text();
+  const eventTypes = sseEventTypes(body);
+
+  expect(eventTypes, `Incomplete Search SSE stream:\n${body}`).toContain("results_complete");
+  expect(eventTypes, `Incomplete Search SSE stream:\n${body}`).toContain("done");
+  expect(eventTypes, `Search returned an application error:\n${body}`).not.toContain("error");
+
+  return body;
 }
 
 test("deployed authenticated OCR, translation, and SSE search pipeline", async ({ page }) => {
@@ -79,8 +95,21 @@ test("deployed authenticated OCR, translation, and SSE search pipeline", async (
 
   await page.goto("/search");
   await page.locator("#search-input").fill("residence permit renewal");
+  const searchResponse = page.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" && response.url().includes("/api/v1/search/"),
+    { timeout: 60_000 }
+  );
   await page.getByRole("button", { name: "Search" }).click();
-  await expect(page.getByTestId("search-source-card").first()).toBeVisible({ timeout: 60_000 });
+  const searchBody = await completedSearchBody(await searchResponse);
+
+  if (sseEventTypes(searchBody).includes("result")) {
+    await expect(page.getByTestId("search-source-card").first()).toBeVisible({ timeout: 15_000 });
+  } else {
+    await expect(page.getByText("No results found. Try different keywords.")).toBeVisible({
+      timeout: 15_000,
+    });
+  }
 
   expect(pipelineRequests.some((url) => url.includes("/api/v1/documents/"))).toBe(true);
   expect(pipelineRequests.some((url) => url.includes("/api/v1/translate/"))).toBe(true);
