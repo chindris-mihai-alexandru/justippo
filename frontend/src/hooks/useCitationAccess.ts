@@ -63,8 +63,8 @@ export function useCitationAccess(): CitationAccessState {
   const { isAuthenticated, isLoading } = useAuth();
 
   return useMemo(() => {
-    const sourceUrl = trustedCitationUrl(searchParams.get("source"));
-    const requestedTitle = searchParams.get("title")?.trim();
+    const sourceUrl = trustedCitationUrl(searchParams?.get("source") ?? null);
+    const requestedTitle = searchParams?.get("title")?.trim();
     const sourceTitle = requestedTitle?.slice(0, 200) || DEFAULT_CITATION_TITLE;
     const returnPath = sourceUrl ? buildCitationGatewayHref(sourceUrl, sourceTitle) : "/search";
     const encodedReturnPath = encodeURIComponent(returnPath);

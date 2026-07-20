@@ -25,10 +25,10 @@ export function useTranslationWorkflow(): TranslationWorkflowState {
   const [referenceFile, setReferenceFile] = useState<File | null>(null);
   const searchParams = useSearchParams();
   const router = useRouter();
-  const pathname = usePathname();
-  const requestedView = searchParams.get("view");
-  const requestedStart = searchParams.get("start");
-  const requestedDocumentId = searchParams.get("documentId");
+  const pathname = usePathname() ?? "/";
+  const requestedView = searchParams?.get("view") ?? null;
+  const requestedStart = searchParams?.get("start") ?? null;
+  const requestedDocumentId = searchParams?.get("documentId") ?? null;
   const isViewerRoute = pathname === "/viewer";
 
   useEffect(() => {

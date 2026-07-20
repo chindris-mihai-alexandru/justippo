@@ -29,7 +29,7 @@ export function useSearchView(): SearchViewState {
 
   useEffect(() => {
     if (isClient) {
-      const q = searchParams.get("q");
+      const q = searchParams?.get("q") ?? null;
       if (q) {
         setQuery(q);
         search(q);

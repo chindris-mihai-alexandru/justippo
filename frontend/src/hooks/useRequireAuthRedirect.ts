@@ -11,7 +11,7 @@ interface UseRequireAuthRedirectOptions {
 export function useRequireAuthRedirect({ enabled }: Readonly<UseRequireAuthRedirectOptions>): void {
   const { isAuthenticated, isLoading } = useAuth();
   const router = useRouter();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
 
   useEffect(() => {
     if (enabled && !isLoading && !isAuthenticated) {

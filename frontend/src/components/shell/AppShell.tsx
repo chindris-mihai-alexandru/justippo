@@ -13,7 +13,7 @@ interface AppShellProps {
 }
 
 export function AppShell({ children }: Readonly<AppShellProps>) {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
   const { isAuthenticated, isLoading } = useAuth();
   const { isOfflineMode } = useOfflineMode();
 

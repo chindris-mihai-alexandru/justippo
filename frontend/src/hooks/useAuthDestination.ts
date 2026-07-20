@@ -20,7 +20,7 @@ export function useAuthDestination(defaultDestination: string): AuthDestination 
   const searchParams = useSearchParams();
 
   return useMemo(() => {
-    const redirect = safeInternalRedirect(searchParams.get("redirect"));
+    const redirect = safeInternalRedirect(searchParams?.get("redirect") ?? null);
     const destination = redirect ?? defaultDestination;
     const suffix = redirect ? `?redirect=${encodeURIComponent(redirect)}` : "";
 
