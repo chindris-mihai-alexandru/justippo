@@ -101,13 +101,18 @@ jobs:
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v8.1.0
+        env:
+          # Self-hosted jobs run concurrently under the same macOS user. Keep
+          # this environment out of the backend job's shared uv cache.
+          UV_CACHE_DIR: ${{ runner.temp }}/uv-cache-babeldoc
         with:
-          enable-cache: true
-          cache-dependency-glob: sidecars/babeldoc/requirements.txt
+          enable-cache: false
           python-version: "3.12"
 
       - name: Run sidecar contract tests
         working-directory: sidecars/babeldoc
+        env:
+          UV_CACHE_DIR: ${{ runner.temp }}/uv-cache-babeldoc
         run: >
           uv run
           --with fastapi==0.115.6
