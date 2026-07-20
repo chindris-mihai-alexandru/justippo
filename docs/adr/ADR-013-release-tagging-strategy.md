@@ -35,7 +35,7 @@ EvidenceEU uses **pre-1.0 semantic versioning** during development:
 |-----|--------|------------|-------------|--------|
 | `v0.1.0` | Sprint 1 | May 14 – May 30 | Infra & RAG foundation | ✅ Complete |
 | `v0.2.0` | Sprint 2 | Jun 2 – Jun 29 | Translation & UI | ⚠️ In progress (5 issues remaining for Sprint 2) |
-| `v0.3.0` | Sprint 3 | Jun 25 – completion | Matrix, Polish & Demo | ✅ Complete |
+| `v0.3.0` | Sprint 3 | Jun 29 – Jul 22 | Matrix, Polish & Demo | ✅ Complete |
 | `v1.0.0` | Capstone | — | First production-ready release | ✅ Released (v1.0.0) |
 
 ### Incomplete Sprint Releases

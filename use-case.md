@@ -170,7 +170,7 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 | ------------ | --------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | **Sprint 1** | May 18 – Jun 14 | Cloudflare infrastructure, RAG pipeline, EU document corpus               | ✅ Working RAG search, OCR, SSE streaming, CI/CD                      |
 | **Sprint 2** | Jun 15 – Jun 28 | Translation pipeline, frontend, Storybook, performance testing, licensing | ✅ EN/DE/FR translation, Playwright E2E, AGPL open core, 92% coverage |
-| **Sprint 3** | Jun 29 – completion | Security hardening, GDPR, viewer/compare, Matrix, production deploy       | ✅ v1.0.0 released, all 8 GDPR domains, 33 security tests, demo ready |
+| **Sprint 3** | Jun 29 – Jul 22 | Security hardening, GDPR, viewer/compare, Matrix, production deploy       | ✅ v1.0.0 released, all 8 GDPR domains, 33 security tests, demo ready |
 
 ### Roles & Responsibilities
 
