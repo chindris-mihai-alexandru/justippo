@@ -9,11 +9,12 @@ set -e
 
 echo "pre-push: checking Bun version..."
 
-EXPECTED_BUN=$(cat .bun-version 2>/dev/null | tr -d '[:space:]')
+# Check against package.json packageManager field (standard monorepo pin)
+EXPECTED_BUN=$(node -e "try{const p=require('./package.json');const v=p.packageManager?.split('@')[1];if(v)console.log(v)}catch{}" 2>/dev/null)
 CURRENT_BUN=$(bun --version 2>/dev/null)
 
 if [ -z "$EXPECTED_BUN" ]; then
-  echo "pre-push: .bun-version not found, skipping version check"
+  echo "pre-push: no packageManager field found, skipping version check"
 elif [ "$CURRENT_BUN" != "$EXPECTED_BUN" ]; then
   echo "pre-push: Bun version mismatch — expected $EXPECTED_BUN, got $CURRENT_BUN"
   echo "pre-push: run 'curl -fsSL https://bun.sh/install | bash' to update"
