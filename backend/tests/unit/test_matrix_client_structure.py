@@ -136,9 +136,14 @@ def test_matrix_client_gdpr_compliance():
     doc = MatrixClient.send_document.__doc__
     assert "GDPR" in doc or "NEVER log" in doc or "doc_bytes" in doc
 
-    client = MatrixClient()
-    assert not hasattr(client, "_documents")
-    assert not hasattr(client, "_file_cache")
+    with patch("app.integrations.matrix.client.settings") as mock_settings:
+        mock_settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
+        mock_settings.MATRIX_ACCESS_TOKEN = "test-token"
+        mock_settings.MATRIX_DEVICE_ID = "DEV"
+
+        client = MatrixClient()
+        assert not hasattr(client, "_documents")
+        assert not hasattr(client, "_file_cache")
 
 
 def _mock_response(status: int, json_data: dict | None = None) -> MagicMock:
