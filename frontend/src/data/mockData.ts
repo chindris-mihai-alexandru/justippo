@@ -426,6 +426,10 @@ export const EXCHANGE_ERROR_COPY = {
     "Your Matrix session has expired or is unavailable. Sign in with Matrix to continue.",
   exchangeDisabled:
     "Secure document exchange is not available right now. You can return to the dashboard and try again later.",
+  configurationError:
+    "The Matrix service is not configured. Contact your administrator to enable document exchange.",
+  timeout:
+    "Matrix is taking too long to respond. This may be due to a slow connection. Please try again.",
   providerUnavailable:
     "The Matrix service could not create the room. Your entries are preserved so you can try again.",
   roomForbidden:

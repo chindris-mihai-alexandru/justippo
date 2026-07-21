@@ -177,6 +177,8 @@ export type ExchangeApiErrorCode =
   | "matrix_send_failed"
   | "matrix_events_failed"
   | "matrix_upstream_error"
+  | "matrix_configuration_error"
+  | "matrix_timeout"
   | "unknown";
 
 export class ExchangeApiError extends Error {
@@ -345,15 +347,19 @@ export async function createExchangeRoom(
         ? "matrix_authentication_required"
         : status === 403 && featureFlag === "ENABLE_MATRIX_EXCHANGE"
           ? "matrix_exchange_disabled"
-          : upstreamCode === "matrix_room_creation_failed" ||
-              upstreamCode === "matrix_room_forbidden" ||
-              upstreamCode === "matrix_invitation_failed" ||
-              upstreamCode === "matrix_invitation_forbidden" ||
-              upstreamCode === "matrix_participant_not_found" ||
-              upstreamCode === "matrix_rate_limited" ||
-              upstreamCode === "matrix_upstream_error"
-            ? (upstreamCode as ExchangeApiErrorCode)
-            : "unknown";
+          : status === 503 && upstreamCode === "matrix_configuration_error"
+            ? "matrix_configuration_error"
+            : status === 504 && upstreamCode === "matrix_timeout"
+              ? "matrix_timeout"
+              : upstreamCode === "matrix_room_creation_failed" ||
+                  upstreamCode === "matrix_room_forbidden" ||
+                  upstreamCode === "matrix_invitation_failed" ||
+                  upstreamCode === "matrix_invitation_forbidden" ||
+                  upstreamCode === "matrix_participant_not_found" ||
+                  upstreamCode === "matrix_rate_limited" ||
+                  upstreamCode === "matrix_upstream_error"
+                ? (upstreamCode as ExchangeApiErrorCode)
+                : "unknown";
     const message =
       typeof detail === "object" && typeof detail.message === "string"
         ? detail.message
@@ -426,7 +432,7 @@ export function searchStream(
 export async function checkHealth(headers?: Record<string, string>): Promise<LivenessStatus> {
   const result = await healthCheckApiV1HealthGet({
     headers: { ...headers },
-    signal: AbortSignal.timeout(10000),
+    signal: AbortSignal.timeout(15000), // 15s for cold starts (was 10s)
   });
   if (result.error || !result.response.ok) {
     throw new Error(`Health check failed (${result.response.status})`);

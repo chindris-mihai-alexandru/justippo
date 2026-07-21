@@ -26,7 +26,12 @@ from app.api.v1.endpoints.matrix_auth import (
 )
 from app.core.config import settings
 from app.core.dependencies import require_feature
-from app.integrations.matrix.client import MatrixClient, MatrixClientError
+from app.integrations.matrix.client import (
+    MatrixClient,
+    MatrixClientError,
+    MatrixConfigurationError,
+    MatrixTimeoutError,
+)
 from app.integrations.posthog import capture_event
 from app.models.audit import AuditAction
 from app.services.audit_service import AuditService
@@ -81,6 +86,24 @@ def _classified_room_error(exc: MatrixClientError) -> HTTPException:
         exc.errcode,
         exc.retry_after_ms,
     )
+    # Handle configuration errors (4.3s crash prevention)
+    if isinstance(exc, MatrixConfigurationError):
+        return HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "matrix_configuration_error",
+                "message": "Matrix service is not configured. Contact your administrator.",
+            },
+        )
+    # Handle timeout errors (11.8s crash prevention)
+    if isinstance(exc, MatrixTimeoutError):
+        return HTTPException(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            detail={
+                "code": "matrix_timeout",
+                "message": "Matrix service is taking too long. Please try again.",
+            },
+        )
     if exc.errcode in {"M_UNKNOWN_TOKEN", "M_MISSING_TOKEN"}:
         return HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,

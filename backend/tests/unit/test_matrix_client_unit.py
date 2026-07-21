@@ -311,3 +311,77 @@ class TestGetRoomEvents:
 
             with pytest.raises(MatrixClientError, match="transport error"):
                 await client.get_room_events("!room:matrix.org")
+
+
+class TestMatrixConfigurationError:
+    """Tests for placeholder token validation (4.3s crash prevention)."""
+
+    def test_empty_token_raises_configuration_error(self, mock_settings) -> None:
+        mock_settings.MATRIX_ACCESS_TOKEN = ""
+        with pytest.raises(MatrixClientError, match="placeholder"):
+            MatrixClient()
+
+    def test_placeholder_token_raises_configuration_error(self, mock_settings) -> None:
+        mock_settings.MATRIX_ACCESS_TOKEN = "your-matrix-token"
+        with pytest.raises(MatrixClientError, match="placeholder"):
+            MatrixClient()
+
+    def test_real_token_does_not_raise(self, mock_settings) -> None:
+        mock_settings.MATRIX_ACCESS_TOKEN = "syt_real_token_abc123"
+        client = MatrixClient()
+        assert client._token == "syt_real_token_abc123"
+
+    def test_explicit_token_bypasses_validation(self, mock_settings) -> None:
+        mock_settings.MATRIX_ACCESS_TOKEN = ""
+        client = MatrixClient(access_token="user-explicit-token")
+        assert client._token == "user-explicit-token"
+
+
+class TestMatrixTimeoutError:
+    """Tests for timeout error handling (11.8s crash prevention)."""
+
+    @pytest.mark.asyncio
+    async def test_create_room_timeout_raises_timeout_error(self, mock_settings) -> None:
+        from app.integrations.matrix.client import MatrixTimeoutError
+
+        client = MatrixClient()
+
+        with patch("httpx.AsyncClient") as mock_ac:
+            mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
+            mock_ac.return_value.post = AsyncMock(side_effect=httpx.TimeoutException("timed out"))
+
+            with pytest.raises(MatrixTimeoutError, match="timed out"):
+                await client.create_secure_room(["@user:test.org"])
+
+    @pytest.mark.asyncio
+    async def test_send_document_upload_timeout_raises_timeout_error(self, mock_settings) -> None:
+        from app.integrations.matrix.client import MatrixTimeoutError
+
+        client = MatrixClient()
+
+        with patch("httpx.AsyncClient") as mock_ac:
+            mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
+            mock_ac.return_value.post = AsyncMock(
+                side_effect=httpx.TimeoutException("upload timeout")
+            )
+
+            with pytest.raises(MatrixTimeoutError, match="Upload timed out"):
+                await client.send_document(
+                    "!room:matrix.org",
+                    b"test content",
+                    "test.pdf",
+                    "application/pdf",
+                )
+
+    @pytest.mark.asyncio
+    async def test_get_room_events_timeout_raises_timeout_error(self, mock_settings) -> None:
+        from app.integrations.matrix.client import MatrixTimeoutError
+
+        client = MatrixClient()
+
+        with patch("httpx.AsyncClient") as mock_ac:
+            mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
+            mock_ac.return_value.get = AsyncMock(side_effect=httpx.TimeoutException("timeout"))
+
+            with pytest.raises(MatrixTimeoutError, match="timed out"):
+                await client.get_room_events("!room:matrix.org")

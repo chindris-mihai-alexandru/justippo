@@ -113,6 +113,12 @@ export function useExchangeView({
         } else if (exchangeError.code === "matrix_exchange_disabled") {
           setError(EXCHANGE_ERROR_COPY.exchangeDisabled);
           setErrorAction("dashboard");
+        } else if (exchangeError.code === "matrix_configuration_error") {
+          setError(EXCHANGE_ERROR_COPY.configurationError);
+          setErrorAction("dashboard");
+        } else if (exchangeError.code === "matrix_timeout") {
+          setError(EXCHANGE_ERROR_COPY.timeout);
+          setErrorAction("retry");
         } else if (
           exchangeError.code === "matrix_room_creation_failed" ||
           exchangeError.code === "matrix_upstream_error"

@@ -43,6 +43,20 @@ class MatrixClientError(Exception):
         self.retry_after_ms = retry_after_ms
 
 
+class MatrixConfigurationError(MatrixClientError):
+    """Raised when Matrix client is misconfigured (missing/placeholder token)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message, operation="configuration")
+
+
+class MatrixTimeoutError(MatrixClientError):
+    """Raised when a Matrix operation times out (11.8s crash prevention)."""
+
+    def __init__(self, message: str, *, operation: str = "unknown") -> None:
+        super().__init__(message, operation=operation)
+
+
 def _matrix_error(response: httpx.Response, *, operation: str, label: str) -> MatrixClientError:
     """Build an error containing only Matrix's documented diagnostic fields."""
     try:
@@ -69,6 +83,17 @@ class MatrixClient:
     Uses httpx (Pyodide-safe) instead of matrix-nio (requires socket/ssl/threading).
     """
 
+    # Placeholder tokens that must never reach the Matrix API
+    _PLACEHOLDER_TOKENS = frozenset(
+        {
+            "",
+            "your-matrix-token",
+            "REPLACE_WITH_YOUR_TOKEN",
+            "YOUR_ACCESS_TOKEN",
+            "CHANGE_ME",
+        }
+    )
+
     def __init__(
         self,
         *,
@@ -81,10 +106,20 @@ class MatrixClient:
         The settings fallback is retained temporarily for existing service-token
         call sites. Exchange endpoints will move to the authenticated OAuth
         session dependency in phase 2.
+
+        Raises:
+            MatrixConfigurationError: If the access token is missing or is a placeholder.
         """
         self._base_url = (base_url or settings.MATRIX_HOMESERVER_URL).rstrip("/")
         self._token = access_token if access_token is not None else settings.MATRIX_ACCESS_TOKEN
         self._device_id = device_id if device_id is not None else settings.MATRIX_DEVICE_ID
+
+        # Fail fast on placeholder tokens (4.3s crash prevention)
+        if not self._token or self._token in self._PLACEHOLDER_TOKENS:
+            raise MatrixConfigurationError(
+                "Matrix access token is missing or is a placeholder. "
+                "Set MATRIX_ACCESS_TOKEN to a valid Element.io token."
+            )
 
     def _headers(self) -> dict[str, str]:
         return {
@@ -134,6 +169,11 @@ class MatrixClient:
                     headers=self._headers(),
                     json=body,
                 )
+        except httpx.TimeoutException as exc:
+            raise MatrixTimeoutError(
+                f"Room creation timed out: {exc}",
+                operation="create_room",
+            ) from exc
         except httpx.HTTPError as exc:
             raise MatrixClientError(
                 f"Room creation transport error: {exc}",
@@ -167,6 +207,11 @@ class MatrixClient:
                         for participant in participants
                     ]
                 )
+        except httpx.TimeoutException as exc:
+            raise MatrixTimeoutError(
+                f"Invitation timed out: {exc}",
+                operation="invite",
+            ) from exc
         except httpx.HTTPError as exc:
             raise MatrixClientError(
                 f"Invitation transport error: {exc}",
@@ -229,6 +274,11 @@ class MatrixClient:
                     params={"filename": filename},
                     content=doc_bytes,
                 )
+        except httpx.TimeoutException as exc:
+            raise MatrixTimeoutError(
+                f"Upload timed out: {exc}",
+                operation="send_document",
+            ) from exc
         except httpx.HTTPError as exc:
             raise MatrixClientError(
                 f"Upload transport error: {exc}",
@@ -267,6 +317,11 @@ class MatrixClient:
                     headers=self._headers(),
                     json=message_content,
                 )
+        except httpx.TimeoutException as exc:
+            raise MatrixTimeoutError(
+                f"Send timed out: {exc}",
+                operation="send_document",
+            ) from exc
         except httpx.HTTPError as exc:
             raise MatrixClientError(
                 f"Send transport error: {exc}",
@@ -312,6 +367,11 @@ class MatrixClient:
                     headers=self._headers(),
                     params={"dir": "b", "limit": str(limit)},
                 )
+        except httpx.TimeoutException as exc:
+            raise MatrixTimeoutError(
+                f"Event retrieval timed out: {exc}",
+                operation="get_room_events",
+            ) from exc
         except httpx.HTTPError as exc:
             raise MatrixClientError(
                 f"Event retrieval transport error: {exc}",
