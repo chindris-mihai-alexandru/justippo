@@ -1,4 +1,4 @@
-.PHONY: dev dev-build dev-mobile test-backend test-frontend test-e2e eval-multilingual eval-multilingual-report eval-seed-and-lint lint format seed clean logs perf-locust perf-k6 perf-all deploy-production pre-deploy-check smoke-test create-release
+.PHONY: dev dev-build dev-mobile test-backend test-frontend test-e2e eval-multilingual eval-multilingual-report eval-seed-and-lint lint format seed seed-cluster seed-entities seed-graph clean logs perf-locust perf-k6 perf-all deploy-production pre-deploy-check smoke-test create-release install-offline
 
 # ── Local Development ─────────────────────────────────────────────────────────
 dev:
@@ -36,6 +36,20 @@ seed:
 
 seed-multilingual:
 	HINDSIGHT_API_URL=http://localhost:8600 python3 scripts/seed_documents.py --multilingual
+
+seed-cluster:
+	python3 scripts/cluster_corpus.py
+
+seed-entities:
+	python3 scripts/extract_entities.py
+
+seed-graph:
+	python3 scripts/build_graph_view.py
+
+seed-all: seed seed-cluster seed-entities seed-graph
+
+install-offline:
+	pip install -r requirements-offline.txt
 
 # ── Performance Tests ──────────────────────────────────────────────────────────
 PERF_USERS ?= 10
