@@ -612,13 +612,14 @@ class TestApertusAnswerGeneration:
             mock_settings.SSE_CHUNK_DELAY_MS = 0
             frames = await _collect(_sse_generator(q="permit", top_k=5, rag=rag, request=request))
 
-        # 1 result + results_complete + 2 chunks + 1 done = 5 frames
-        assert len(frames) == 5
+        # 1 result + results_complete + 2 chunks + 1 grounding_verdict + 1 done = 6 frames
+        assert len(frames) == 6
         assert frames[0].startswith("event: result\n")
         assert frames[1].startswith("event: results_complete\n")
         assert frames[2].startswith("event: answer_chunk\n")
         assert frames[3].startswith("event: answer_chunk\n")
-        assert frames[4] == "event: done\ndata: [DONE]\n\n"
+        assert frames[4].startswith("event: grounding_verdict\n")
+        assert frames[5] == "event: done\ndata: [DONE]\n\n"
 
         # Verify build_rag_prompt was used (prompt passed to generate)
         mock_gen.assert_called_once()
