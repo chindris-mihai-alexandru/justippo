@@ -33,8 +33,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-# ── TTY detection — strip ANSI colours when output is not a terminal ──────────
-_IS_TTY: bool = sys.stdout.isatty()
+from scripts._colors import RESET, GREEN, RED, BOLD, DIM, CYAN, YELLOW, hr as _hr
 
 # ── Dependency guard ──────────────────────────────────────────────────────────
 _MISSING: list[str] = []
@@ -227,23 +226,6 @@ VALIDATION_QUERIES: list[dict[str, Any]] = [
         "expect_celex": "31998L0059",
     },
 ]
-
-# ── Colours — stripped when not writing to a TTY (e.g. CI log pipes) ──────────
-if _IS_TTY:
-    RESET  = "\033[0m"
-    GREEN  = "\033[92m"
-    RED    = "\033[91m"
-    BOLD   = "\033[1m"
-    DIM    = "\033[2m"
-    CYAN   = "\033[96m"
-    YELLOW = "\033[93m"
-else:
-    RESET = GREEN = RED = BOLD = DIM = CYAN = YELLOW = ""
-
-
-def _hr() -> None:
-    print("-" * 72)
-
 
 # ── EUR-Lex fetch with exponential backoff ────────────────────────────────────
 

@@ -54,6 +54,7 @@ class GraphAugmentedRAGService(HindsightRAGService):
         tokens = [t.strip() for t in query_lower.split() if len(t.strip()) >= 4]
         if not tokens:
             return []
+        all_doc_ids: set[str] = set()
         for token in tokens[:5]:
             result = await self._d1.query(
                 "SELECT DISTINCT e.id, e.name, e.entity_type, de.doc_id "
@@ -62,22 +63,24 @@ class GraphAugmentedRAGService(HindsightRAGService):
                 "WHERE LOWER(e.name) LIKE ?",
                 params=[f"%{token}%"],
             )
-            if result and len(result) > 0:
-                doc_ids = list({r["doc_id"] for r in result})
-                placeholders = ", ".join("?" for _ in doc_ids)
-                docs = await self._d1.query(
-                    f"SELECT id, filename as title FROM documents WHERE id IN ({placeholders})",
-                    params=doc_ids,
-                )
-                if docs:
-                    return [
-                        {
-                            "document_id": d["id"],
-                            "text": "",
-                            "source_title": d.get("title", d["id"]),
-                            "source_url": "",
-                            "source_language": "en",
-                        }
-                        for d in docs
-                    ]
-        return []
+            if result:
+                all_doc_ids.update(r["doc_id"] for r in result)
+        if not all_doc_ids:
+            return []
+        placeholders = ", ".join("?" for _ in all_doc_ids)
+        docs = await self._d1.query(
+            f"SELECT id, filename as title FROM documents WHERE id IN ({placeholders})",
+            params=list(all_doc_ids),
+        )
+        if not docs:
+            return []
+        return [
+            {
+                "document_id": d["id"],
+                "text": "",
+                "source_title": d.get("title", d["id"]),
+                "source_url": "",
+                "source_language": "en",
+            }
+            for d in docs
+        ]
