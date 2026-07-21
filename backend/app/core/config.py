@@ -140,6 +140,8 @@ class Settings(BaseSettings):
     TRANSLATION_PROVIDER: str = "cf_workers_ai"  # cf_workers_ai | babeldoc_sidecar
     CF_WORKERS_AI_API_TOKEN: str = ""  # Set via Cloudflare Worker secret or .env
     CF_WORKERS_AI_TRANSLATION_MODEL: str = "@cf/meta/m2m100-1.2b"
+    # BabelDOC sidecar URL (local Docker or Cloudflare Tunnel)
+    BABELDOC_URL: str = "http://localhost:8750"
 
     # ── Not Diamond Model Routing (Sprint 3, opt-in) ─────────────────────────
     # Layered on top of the CF AI Gateway + BAML: picks the best LLM per task

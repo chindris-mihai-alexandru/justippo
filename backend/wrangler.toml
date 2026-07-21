@@ -25,12 +25,14 @@ MATRIX_OAUTH_CALLBACK_URL = "https://evidence-eu-worker.mc146.workers.dev/api/v1
 MATRIX_OAUTH_POST_LOGIN_URL = "https://evidence-eu-frontend.pages.dev/dashboard"
 ENABLE_MATRIX_AUTH = "true"
 ENABLE_MATRIX_EXCHANGE = "true"
-HINDSIGHT_API_URL = "https://chindris-mihai-alexandru--evidence-eu-hindsight-run-hindsight.modal.run"
+HINDSIGHT_URL = "https://hindsight.evidenceeu.eu.mihai.codes"
+BABELDOC_URL = "https://babeldoc.evidenceeu.eu.mihai.codes"
 AZURE_DOCUMENT_INTELLIGENCE_ENABLED = "true"
 AZURE_DOCUMENT_INTELLIGENCE_TIER = "F0"
 AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT = "https://evidenceeu-docintel-km-2026.cognitiveservices.azure.com"
-# BabelDOC EU sidecar deployed on Modal (issue #239).
-# /ready verified, warm-up translation succeeded, secrets configured.
+# BabelDOC EU sidecar deployed locally via Docker (migrated from Modal).
+# MIGRATION: Services now run locally with Cloudflare Tunnel exposure.
+# Tunnel URLs: hindsight.evidenceeu.eu.mihai.codes, babeldoc.evidenceeu.eu.mihai.codes
 BABELDOC_ENABLED = "true"
 EUROSTAT_API_URL = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/migr_pop1ctz"
 # APP_SECRET_KEY is injected as a wrangler secret (not a plain var) via CI.

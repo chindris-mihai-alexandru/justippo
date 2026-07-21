@@ -92,11 +92,11 @@ _RETRYABLE_STATUS_CODES = {503, 504}
 
 
 def _get_sidecar_url() -> str:
-    """Read BABELDOC_SIDECAR_URL from environment."""
-    url = os.environ.get("BABELDOC_SIDECAR_URL", "").strip()
+    """Read BABELDOC_URL from environment (or BABELDOC_SIDECAR_URL for backward compatibility)."""
+    url = os.environ.get("BABELDOC_URL", os.environ.get("BABELDOC_SIDECAR_URL", "")).strip()
     if not url:
         raise RuntimeError(
-            "BabelDOC sidecar not configured — set BABELDOC_SIDECAR_URL env var. "
+            "BabelDOC sidecar not configured — set BABELDOC_URL env var (or BABELDOC_SIDECAR_URL for backward compatibility). "
             "See ADR-012 for deployment requirements."
         )
     return url.rstrip("/")
@@ -124,7 +124,7 @@ def is_babeldoc_ready() -> bool:
     deployment gate still requires the hosted sidecar readiness test before the
     feature flag is enabled.
     """
-    return _is_enabled() and bool(os.environ.get("BABELDOC_SIDECAR_URL", "").strip())
+    return _is_enabled() and bool(os.environ.get("BABELDOC_URL", os.environ.get("BABELDOC_SIDECAR_URL", "")).strip())
 
 
 # ---------------------------------------------------------------------------
@@ -137,7 +137,7 @@ async def translate(request: BabelDocRequest) -> BabelDocResponse:
 
     Implements exponential backoff retry on 503/504 (sidecar cold start or
     overload). Raises NotImplementedError if BABELDOC_ENABLED=false.
-    Raises RuntimeError if BABELDOC_SIDECAR_URL is not set.
+    Raises RuntimeError if BABELDOC_URL (or BABELDOC_SIDECAR_URL for backward compatibility) is not set.
     Raises BabelDocSidecarError on non-retryable errors.
 
     Args:
@@ -150,7 +150,7 @@ async def translate(request: BabelDocRequest) -> BabelDocResponse:
     if not _is_enabled():
         raise NotImplementedError(
             "BabelDOC translation is disabled (BABELDOC_ENABLED=false). "
-            "Enable it and configure BABELDOC_SIDECAR_URL to use layout-preserving translation."
+            "Enable it and configure BABELDOC_URL to use layout-preserving translation."
         )
 
     sidecar_url = _get_sidecar_url()
