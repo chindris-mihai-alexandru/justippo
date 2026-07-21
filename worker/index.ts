@@ -1,3 +1,4 @@
+// MIGRATION: Modal stopped 2026-07-21. Services moving to local + CF Tunnel.
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
  * EvidenceEU — Cloudflare Worker Entry Point
