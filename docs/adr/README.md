@@ -52,3 +52,4 @@ architectural and engineering decisions.
 | [ADR-019](ADR-019-matrix-oauth-pkce-authentication.md) | Matrix OAuth 2.0 + PKCE | Proposed | Delegated OAuth flow with PKCE (supersedes ADR-018) |
 | [ADR-020](ADR-020-ocr-strategy-and-form-parsing.md) | OCR Strategy & Fillable PDF Parsing | Accepted | Three-path routing (scanned → Mistral OCR, fillable → pypdf, XFA → fallback); dots.ocr deferred |
 | [ADR-021](ADR-021-composed-fillable-pdf-translation.md) | Composed PDF Reference Translation | Accepted | Native-text & fillable PDF understanding + EU-law context (extends ADR-002/006/012) |
+| [ADR-022](ADR-022-knowledgebase-integration.md) | KnowledgeBase Integration | Accepted | Offline clustering (HDBSCAN+BERTopic), NER (spaCy EN/DE/FR), Sigma.js graph, graph-augmented RAG; all pipelines offline — no NFR-01 impact (extends ADR-007 Memory/RAG) |
