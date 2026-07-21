@@ -1,0 +1,21 @@
+version: "3.8"
+services:
+  hindsight:
+    image: ghcr.io/vectorize-io/hindsight:latest
+    container_name: hindsight-evidenceeu
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8600:8888"
+    volumes:
+      - ~/.hindsight-data:/home/hindsight/.pg0
+    environment:
+      - HINDSIGHT_API_WORKER_ID=evidenceeu-local
+      - HINDSIGHT_API_LLM_PROVIDER=mistral
+      - MISTRAL_API_KEY=${MISTRAL_API_KEY}
+      - HINDSIGHT_API_PORT=8888
+    # Limit resources to avoid swamping the laptop:
+    deploy:
+      resources:
+        limits:
+          memory: 3G
+          cpus: "2.0"
