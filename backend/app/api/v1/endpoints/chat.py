@@ -516,7 +516,7 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
                         0
                     ]
                     payload = _json.loads(data_line[6:])
-                    answer_parts.append(payload.get("text", ""))
+                    answer_parts.append(str(payload.get("text", "")))
                 except (IndexError, _json.JSONDecodeError):
                     pass
             yield frame

@@ -123,7 +123,7 @@ class MemoryRepository:
     async def get_session(self, session_id: str) -> SessionRecord | None:
         if self._db is None:
             return None
-        row = await self._db.fetch_one("SELECT * FROM chat_sessions WHERE id = ?", [session_id])
+        row = await self._db.fetch_one("SELECT * FROM chat_sessions WHERE id = ?", [session_id])  # type: ignore[union-attr]
         if not row:
             return None
         return self._row_to_session(row)
@@ -131,7 +131,7 @@ class MemoryRepository:
     async def list_active_sessions(self, limit: int = 10) -> list[SessionRecord]:
         if self._db is None:
             return []
-        rows = await self._db.fetch_all(
+        rows = await self._db.fetch_all(  # type: ignore[union-attr]
             "SELECT * FROM chat_sessions WHERE is_active = 1 ORDER BY updated_at DESC LIMIT ?",
             [limit],
         )
@@ -161,7 +161,7 @@ class MemoryRepository:
         params.append(session_id)
         return await self._db.execute(
             f"UPDATE chat_sessions SET {', '.join(fields)} WHERE id = ?", params
-        )
+        )  # type: ignore[return-value]
 
     async def close_session(self, session_id: str) -> bool:
         if self._db is None:
@@ -170,7 +170,7 @@ class MemoryRepository:
         return await self._db.execute(
             "UPDATE chat_sessions SET is_active = 0, updated_at = ? WHERE id = ?",
             [now, session_id],
-        )
+        )  # type: ignore[return-value]
 
     # ── Messages ─────────────────────────────────────────────────────────────
 
@@ -223,7 +223,7 @@ class MemoryRepository:
     async def get_session_messages(self, session_id: str, limit: int = 50) -> list[MessageRecord]:
         if self._db is None:
             return []
-        rows = await self._db.fetch_all(
+        rows = await self._db.fetch_all(  # type: ignore[union-attr]
             "SELECT * FROM session_messages WHERE session_id = ? ORDER BY created_at ASC LIMIT ?",
             [session_id, limit],
         )
@@ -303,13 +303,13 @@ class MemoryRepository:
         return await self._db.execute(
             f"UPDATE user_investigations SET {', '.join(fields)} WHERE id = ?",
             params,
-        )
+        )  # type: ignore[return-value]
 
     async def search_investigations(self, topic: str, limit: int = 5) -> list[InvestigationRecord]:
         if self._db is None:
             return []
         needle = f"%{topic.strip().lower()}%"
-        rows = await self._db.fetch_all(
+        rows = await self._db.fetch_all(  # type: ignore[union-attr]
             "SELECT * FROM user_investigations WHERE LOWER(topic) LIKE ? ORDER BY updated_at DESC LIMIT ?",
             [needle, limit],
         )
