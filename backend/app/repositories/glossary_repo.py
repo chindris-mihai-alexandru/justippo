@@ -92,7 +92,7 @@ class GlossaryRepo:
             )
             return []
 
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(timezone.utc).isoformat()  # noqa: UP017
         inserted: list[dict[str, Any]] = []
         tasks = []
         records = []
