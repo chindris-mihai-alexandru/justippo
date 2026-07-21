@@ -293,15 +293,18 @@ class DatadogMetricsMiddleware(BaseHTTPMiddleware):
             status = 500
             raise
         finally:
-            duration_ms = (_time.perf_counter() - start) * 1000
-            series = build_metric_series(
-                route=request.url.path,
-                method=request.method,
-                status=status,
-                duration_ms=duration_ms,
-                env=settings.APP_ENV,
-            )
-            await ship_metrics(series)
+            try:
+                duration_ms = (_time.perf_counter() - start) * 1000
+                series = build_metric_series(
+                    route=request.url.path,
+                    method=request.method,
+                    status=status,
+                    duration_ms=duration_ms,
+                    env=settings.APP_ENV,
+                )
+                await ship_metrics(series)
+            except Exception:  # noqa: BLE001
+                pass  # Metrics must never mask the response
 
         return response
 

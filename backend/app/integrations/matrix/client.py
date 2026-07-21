@@ -13,6 +13,7 @@ Security:
 from __future__ import annotations
 
 import logging
+import secrets
 from typing import Any
 
 import httpx
@@ -139,6 +140,12 @@ class MatrixClient:
             raise _matrix_error(response, operation="create_room", label="Room creation failed")
 
         data = response.json()
+        if not isinstance(data, dict):
+            raise MatrixClientError(
+                "Room creation response is not a JSON object",
+                operation="create_room",
+                status_code=response.status_code,
+            )
         room_id = data.get("room_id")
         if not room_id:
             raise MatrixClientError(
@@ -214,16 +221,23 @@ class MatrixClient:
                     content=doc_bytes,
                 )
         except httpx.HTTPError as exc:
-            raise MatrixClientError(f"Upload transport error: {exc}") from exc
+            raise MatrixClientError(
+                f"Upload transport error: {exc}",
+                operation="send_document",
+            ) from exc
 
         if upload_response.status_code != 200:
             raise MatrixClientError(
-                f"Upload failed ({upload_response.status_code}): {upload_response.text[:200]}"
+                f"Upload failed ({upload_response.status_code}): {upload_response.text[:200]}",
+                operation="send_document",
             )
 
         content_uri = upload_response.json().get("content_uri")
         if not content_uri:
-            raise MatrixClientError("Upload response missing content_uri")
+            raise MatrixClientError(
+                "Upload response missing content_uri",
+                operation="send_document",
+            )
 
         # Step 2: Send file event to room
         message_content: dict[str, Any] = {
@@ -236,8 +250,6 @@ class MatrixClient:
             },
         }
 
-        import secrets
-
         txn_id = secrets.token_urlsafe(16)
         try:
             async with httpx.AsyncClient(timeout=30.0) as client:
@@ -247,16 +259,23 @@ class MatrixClient:
                     json=message_content,
                 )
         except httpx.HTTPError as exc:
-            raise MatrixClientError(f"Send transport error: {exc}") from exc
+            raise MatrixClientError(
+                f"Send transport error: {exc}",
+                operation="send_document",
+            ) from exc
 
         if send_response.status_code != 200:
             raise MatrixClientError(
-                f"Send failed ({send_response.status_code}): {send_response.text[:200]}"
+                f"Send failed ({send_response.status_code}): {send_response.text[:200]}",
+                operation="send_document",
             )
 
         event_id = send_response.json().get("event_id")
         if not event_id:
-            raise MatrixClientError("Send response missing event_id")
+            raise MatrixClientError(
+                "Send response missing event_id",
+                operation="send_document",
+            )
 
         logger.info("Document sent: event_id=%s", event_id)
         return str(event_id)
@@ -285,11 +304,15 @@ class MatrixClient:
                     params={"dir": "b", "limit": str(limit)},
                 )
         except httpx.HTTPError as exc:
-            raise MatrixClientError(f"Event retrieval transport error: {exc}") from exc
+            raise MatrixClientError(
+                f"Event retrieval transport error: {exc}",
+                operation="get_room_events",
+            ) from exc
 
         if response.status_code != 200:
             raise MatrixClientError(
-                f"Event retrieval failed ({response.status_code}): {response.text[:200]}"
+                f"Event retrieval failed ({response.status_code}): {response.text[:200]}",
+                operation="get_room_events",
             )
 
         data = response.json()

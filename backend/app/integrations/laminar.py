@@ -249,21 +249,24 @@ def observe(
                 status_code = 2
                 raise
             finally:
-                end_ns = time.time_ns()
-                span = _build_span(
-                    name=span_name,
-                    kind=SPAN_KIND_INTERNAL,
-                    start_ns=start_ns,
-                    end_ns=end_ns,
-                    attributes=attributes,
-                    trace_id=trace_id,
-                    span_id=span_id,
-                    parent_span_id=parent_span_id,
-                    status_code=status_code,
-                )
-                await _send_spans([span])
-                _current_trace_id.reset(trace_token)
-                _current_span_id.reset(span_token)
+                try:
+                    end_ns = time.time_ns()
+                    span = _build_span(
+                        name=span_name,
+                        kind=SPAN_KIND_INTERNAL,
+                        start_ns=start_ns,
+                        end_ns=end_ns,
+                        attributes=attributes,
+                        trace_id=trace_id,
+                        span_id=span_id,
+                        parent_span_id=parent_span_id,
+                        status_code=status_code,
+                    )
+                    await _send_spans([span])
+                    _current_trace_id.reset(trace_token)
+                    _current_span_id.reset(span_token)
+                except Exception:  # noqa: BLE001
+                    pass  # Monitoring must never mask the response
 
         return wrapper
 
@@ -308,24 +311,27 @@ class LaminarMiddleware:
         try:
             await self.app(scope, receive, send_wrapper)
         finally:
-            end_ns = time.time_ns()
-            http_status = status_holder["status"]
-            span_attrs = {
-                "http.method": method,
-                "http.route": path,
-                "http.status_code": http_status,
-            }
-            span_status = 1 if http_status < 500 else 2
-            span = _build_span(
-                name=method + " " + path,
-                kind=SPAN_KIND_SERVER,
-                start_ns=start_ns,
-                end_ns=end_ns,
-                attributes=span_attrs,
-                trace_id=trace_id,
-                span_id=span_id,
-                status_code=span_status,
-            )
-            await _send_spans([span])
-            _current_trace_id.reset(trace_token)
-            _current_span_id.reset(span_token)
+            try:
+                end_ns = time.time_ns()
+                http_status = status_holder["status"]
+                span_attrs = {
+                    "http.method": method,
+                    "http.route": path,
+                    "http.status_code": http_status,
+                }
+                span_status = 1 if http_status < 500 else 2
+                span = _build_span(
+                    name=method + " " + path,
+                    kind=SPAN_KIND_SERVER,
+                    start_ns=start_ns,
+                    end_ns=end_ns,
+                    attributes=span_attrs,
+                    trace_id=trace_id,
+                    span_id=span_id,
+                    status_code=span_status,
+                )
+                await _send_spans([span])
+                _current_trace_id.reset(trace_token)
+                _current_span_id.reset(span_token)
+            except Exception:  # noqa: BLE001
+                pass  # Monitoring must never mask the response

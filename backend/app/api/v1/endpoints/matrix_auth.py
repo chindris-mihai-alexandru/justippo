@@ -422,6 +422,9 @@ async def require_authenticated_matrix_session(request: Request) -> Authenticate
 
     Matrix tokens remain inside the backend and are never serialized to the
     browser. Exchange endpoints can use this as a FastAPI dependency.
+
+    Catches any unexpected exception (D1 result parsing, Pyodide JS proxy
+    quirks) and converts it to a safe 401 instead of letting it escape as 500.
     """
     if not settings.ENABLE_MATRIX_AUTH:
         raise HTTPException(status_code=403, detail="Matrix authentication is disabled")
@@ -430,22 +433,45 @@ async def require_authenticated_matrix_session(request: Request) -> Authenticate
     if not session_id:
         raise HTTPException(status_code=401, detail="Matrix authentication required")
 
-    record = await _get_session(request, session_id)
+    try:
+        record = await _get_session(request, session_id)
+    except Exception:  # noqa: BLE001
+        logger.warning("D1 session lookup failed unexpectedly", exc_info=True)
+        raise HTTPException(status_code=401, detail="Matrix session lookup failed") from None
+
     if record is None:
         raise HTTPException(status_code=401, detail="Matrix session is invalid or expired")
 
-    if int(record["expires_at"]) <= int(time.time()):
-        record = await _refresh_session(request, record)
+    try:
+        expires_at = int(record["expires_at"])
+    except (KeyError, TypeError, ValueError):
+        logger.warning("D1 session record missing or corrupt expires_at field")
+        raise HTTPException(
+            status_code=401, detail="Matrix session is invalid or expired"
+        ) from None
+
+    if expires_at <= int(time.time()):
+        try:
+            record = await _refresh_session(request, record)
+        except Exception:  # noqa: BLE001
+            logger.warning("Matrix session refresh failed unexpectedly", exc_info=True)
+            record = None
         if record is None:
             await _delete_session(request, session_id)
             raise HTTPException(status_code=401, detail="Matrix session is invalid or expired")
 
-    return AuthenticatedMatrixSession(
-        session_id=session_id,
-        user_id=str(record["matrix_user_id"]),
-        device_id=str(record["device_id"]),
-        access_token=str(record["access_token"]),
-    )
+    try:
+        return AuthenticatedMatrixSession(
+            session_id=session_id,
+            user_id=str(record["matrix_user_id"]),
+            device_id=str(record["device_id"]),
+            access_token=str(record["access_token"]),
+        )
+    except Exception:  # noqa: BLE001
+        logger.warning("D1 session record missing or has unexpected structure")
+        raise HTTPException(
+            status_code=401, detail="Matrix session is invalid or expired"
+        ) from None
 
 
 def _set_session_cookie(response: Response, session_id: str) -> None:
@@ -592,19 +618,32 @@ async def session_status(request: Request) -> MatrixSessionStatus:
     session_id = request.cookies.get(settings.MATRIX_OAUTH_COOKIE_NAME)
     if not session_id:
         return MatrixSessionStatus(authenticated=False)
-    record = await _get_session(request, session_id)
+    try:
+        record = await _get_session(request, session_id)
+    except Exception:  # noqa: BLE001
+        return MatrixSessionStatus(authenticated=False)
     if record is None:
         return MatrixSessionStatus(authenticated=False)
-    if int(record["expires_at"]) <= int(time.time()):
-        record = await _refresh_session(request, record)
+    try:
+        expires_at = int(record["expires_at"])
+    except (KeyError, TypeError, ValueError):
+        return MatrixSessionStatus(authenticated=False)
+    if expires_at <= int(time.time()):
+        try:
+            record = await _refresh_session(request, record)
+        except Exception:  # noqa: BLE001
+            record = None
         if record is None:
             await _delete_session(request, session_id)
             return MatrixSessionStatus(authenticated=False)
-    return MatrixSessionStatus(
-        authenticated=True,
-        user_id=str(record["matrix_user_id"]),
-        device_id=str(record["device_id"]),
-    )
+    try:
+        return MatrixSessionStatus(
+            authenticated=True,
+            user_id=str(record["matrix_user_id"]),
+            device_id=str(record["device_id"]),
+        )
+    except (KeyError, TypeError):
+        return MatrixSessionStatus(authenticated=False)
 
 
 @router.post("/logout")
