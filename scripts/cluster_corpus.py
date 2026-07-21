@@ -34,14 +34,14 @@ EMBEDDING_MODEL: str = "@cf/google/embeddinggemma-300m"
 EMBEDDING_DIM: int = 768
 DRY_RUN: bool = os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes")
 
-UMAP_N_NEIGHBORS = 5
+UMAP_N_NEIGHBORS = 15
 UMAP_MIN_DIST = 0.0
-UMAP_COMPONENTS = 10
+UMAP_COMPONENTS = 50
 
 CLUSTER_MIN_SIZE = 2
 CLUSTER_MIN_SAMPLES = 1
 
-TOPIC_AREAS: list[str] = [
+BROAD_TOPIC_NAMES: list[str] = [
     "freedom_of_movement",
     "professional_qualifications",
     "employment_rights",
@@ -49,8 +49,6 @@ TOPIC_AREAS: list[str] = [
     "equal_treatment",
     "cross_border_services",
 ]
-
-TOPIC_AREA_MAP: dict[str, int] = {t: i for i, t in enumerate(TOPIC_AREAS)}
 
 
 def _hr() -> None:
@@ -128,8 +126,23 @@ def build_umap(emb_norm: np.ndarray) -> np.ndarray:
     return proj
 
 
+class _IdentityDR:
+    """Pass-through dimensionality reduction for BERTopic.
+
+    KB pattern: Bypass BERTopic's internal UMAP so HDBSCAN runs on the
+    intermediate projection we supply — not on a second UMAP pass that
+    would distort the embedding space.
+    """
+
+    def fit_transform(self, X, y=None):
+        return X
+
+    def transform(self, X):
+        return X
+
+
 def run_clustering(
-    emb_10d: np.ndarray,
+    emb_50d: np.ndarray,
     texts: list[str],
     doc_ids: list[str],
 ) -> dict[str, Any]:
@@ -149,40 +162,60 @@ def run_clustering(
         core_dist_n_jobs=-1,
     )
 
-    vectorizer_model = CountVectorizer(stop_words="english", min_df=1)
+    vectorizer_model = CountVectorizer(stop_words="english", min_df=2)
 
     topic_model = BERTopic(
+        umap_model=_IdentityDR(),
         hdbscan_model=hdbscan_model,
         vectorizer_model=vectorizer_model,
         calculate_probabilities=False,
         verbose=False,
     )
 
-    topics_fine, _ = topic_model.fit_transform(texts, embeddings=emb_10d)
+    topics_fine, _ = topic_model.fit_transform(texts, embeddings=emb_50d)
     n_fine = len({t for t in topics_fine if t >= 0})
     n_noise = sum(1 for t in topics_fine if t == -1)
     print(f"  Fine: {n_fine} clusters, {n_noise} noise  [{time.monotonic() - t0:.1f}s]")
 
     fine_topics = _extract_topic_records(topic_model)
-    broad_labels = _assign_broad_labels(texts, doc_ids)
 
     if n_fine >= 2:
         fine_ids = sorted({int(lbl) for lbl in topics_fine if lbl >= 0})
         centroids = np.stack(
-            [emb_10d[np.array(topics_fine) == fid].mean(axis=0) for fid in fine_ids]
+            [emb_50d[np.array(topics_fine) == fid].mean(axis=0) for fid in fine_ids]
         )
         Z = linkage(centroids, method="ward", metric="euclidean")
+
         n_mid_target = min(int(n_fine * 0.4), max(1, n_fine - 1))
-        cut = fcluster(Z, t=n_mid_target, criterion="maxclust")
-        fine_to_mid: dict[int, int] = {fid: int(cut[i]) - 1 for i, fid in enumerate(fine_ids)}
+        cut_mid = fcluster(Z, t=n_mid_target, criterion="maxclust")
+        fine_to_mid: dict[int, int] = {fid: int(cut_mid[i]) - 1 for i, fid in enumerate(fine_ids)}
+
+        n_broad_target = min(6, n_mid_target)
+        cut_broad = fcluster(Z, t=n_broad_target, criterion="maxclust")
+        fine_to_broad: dict[int, int] = {fid: int(cut_broad[i]) - 1 for i, fid in enumerate(fine_ids)}
+
         topics_mid = [fine_to_mid.get(int(t), -1) for t in topics_fine]
+        topics_broad = [fine_to_broad.get(int(t), -1) for t in topics_fine]
+
         topic_model.update_topics(
             texts, topics=topics_mid, vectorizer_model=topic_model.vectorizer_model
         )
         mid_topics = _extract_topic_records(topic_model)
+
+        topic_model.update_topics(
+            texts, topics=topics_broad, vectorizer_model=topic_model.vectorizer_model
+        )
+        broad_topics = _extract_topic_records(topic_model)
+
+        if n_noise > 0:
+            topics_fine = topic_model.reduce_outliers(
+                texts, topics_fine, strategy="embeddings", embeddings=emb_50d
+            )
     else:
         topics_mid = list(topics_fine)
+        topics_broad = list(topics_fine)
         mid_topics = dict(fine_topics)
+        broad_topics = dict(fine_topics)
 
     result: dict[str, Any] = {
         "fine_labels": {},
@@ -190,12 +223,13 @@ def run_clustering(
         "broad_labels": {},
         "fine_topics": {str(k): v for k, v in fine_topics.items()},
         "mid_topics": {str(k): v for k, v in mid_topics.items()},
+        "broad_topics": {str(k): v for k, v in broad_topics.items()},
     }
 
     for i, doc_id in enumerate(doc_ids):
         result["fine_labels"][doc_id] = int(topics_fine[i])
         result["mid_labels"][doc_id] = int(topics_mid[i])
-        result["broad_labels"][doc_id] = broad_labels.get(doc_id, -1)
+        result["broad_labels"][doc_id] = int(topics_broad[i])
 
     return result
 
@@ -215,86 +249,13 @@ def _extract_topic_records(topic_model) -> dict[int, dict]:
     return recs
 
 
-def _assign_broad_labels(texts: list[str], doc_ids: list[str]) -> dict[str, int]:
-    broad: dict[str, int] = {}
-    keywords: dict[str, list[str]] = {
-        "freedom_of_movement": [
-            "free movement",
-            "residence",
-            "citizens",
-            "border",
-            "schengen",
-            "visa",
-            "freizügigkeit",
-            "libre circulation",
-            "aufenthalt",
-            "séjour",
-        ],
-        "professional_qualifications": [
-            "professional qualification",
-            "diploma",
-            "recognition",
-            "regulated profession",
-            "berufsqualifikation",
-            "qualification professionnelle",
-        ],
-        "employment_rights": [
-            "working time",
-            "worker",
-            "employment",
-            "redundancy",
-            "collective",
-            "arbeitnehmer",
-            "travailleur",
-            "arbeitszeit",
-            "temps de travail",
-        ],
-        "social_security": [
-            "social security",
-            "social protection",
-            "pension",
-            "health insurance",
-            "sozialversicherung",
-            "sécurité sociale",
-            "coordination",
-        ],
-        "equal_treatment": [
-            "equal treatment",
-            "discrimination",
-            "equality",
-            "non-discrimination",
-            "gleichbehandlung",
-            "égalité de traitement",
-        ],
-        "cross_border_services": [
-            "cross-border",
-            "digital",
-            "service",
-            "procurement",
-            "data protection",
-            "grenzüberschreitend",
-            "transfrontière",
-            "marché unique",
-        ],
-    }
 
-    for doc_id, text in zip(doc_ids, texts, strict=False):
-        text_lower = text.lower()
-        scores: dict[str, int] = {}
-        for area, kws in keywords.items():
-            scores[area] = sum(1 for kw in kws if kw.lower() in text_lower)
-        if any(v > 0 for v in scores.values()):
-            best = max(scores, key=scores.get)
-            broad[doc_id] = TOPIC_AREA_MAP[best]
-        else:
-            broad[doc_id] = -1
-
-    return broad
 
 
 def write_to_d1(http: httpx.Client, result: dict[str, Any], doc_ids: list[str]) -> None:
     fine_topics = result["fine_topics"]
     mid_topics = result["mid_topics"]
+    broad_topics = result.get("broad_topics", {})
 
     for doc_id in doc_ids:
         fine_id = result["fine_labels"].get(doc_id, -1)
@@ -303,7 +264,8 @@ def write_to_d1(http: httpx.Client, result: dict[str, Any], doc_ids: list[str]) 
 
         fine_label = fine_topics.get(str(fine_id), {}).get("name", f"cluster_{fine_id}")
         mid_label = mid_topics.get(str(mid_id), {}).get("name", f"cluster_{mid_id}")
-        broad_label = TOPIC_AREAS[broad_id] if broad_id >= 0 else "unassigned"
+        broad_name = broad_topics.get(str(broad_id), {}).get("name", "")
+        broad_label = BROAD_TOPIC_NAMES[broad_id] if 0 <= broad_id < len(BROAD_TOPIC_NAMES) else broad_name or f"cluster_{broad_id}"
 
         fine_terms = json.dumps(fine_topics.get(str(fine_id), {}).get("top_words", []))
         mid_terms = json.dumps(mid_topics.get(str(mid_id), {}).get("top_words", []))
@@ -357,9 +319,9 @@ def run() -> int:
             return 1
 
         emb_norm = normalize(embeddings, norm="l2").astype(np.float32)
-        emb_10d = build_umap(emb_norm)
+        emb_50d = build_umap(emb_norm)
 
-        result = run_clustering(emb_10d, texts, doc_ids)
+        result = run_clustering(emb_50d, texts, doc_ids)
 
         if not DRY_RUN:
             print("\n  Writing to D1 ...")
@@ -369,7 +331,8 @@ def run() -> int:
     n_fine = len({v for v in result["fine_labels"].values() if v >= 0})
     n_mid = len({v for v in result["mid_labels"].values() if v >= 0})
     n_broad = len({v for v in result["broad_labels"].values() if v >= 0})
-    print(f"  Fine  clusters: {n_fine}")
+    n_noise = sum(1 for v in result["fine_labels"].values() if v == -1)
+    print(f"  Fine  clusters: {n_fine}  ({(n_noise)} noise)")
     print(f"  Mid   clusters: {n_mid}")
     print(f"  Broad clusters: {n_broad}")
     print(f"\n{GREEN}Done{RESET}")

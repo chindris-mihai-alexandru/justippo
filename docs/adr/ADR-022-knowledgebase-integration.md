@@ -22,15 +22,15 @@ Separately, the [Linus](https://github.com/dbrowneup/Linus) project demonstrates
 |-----------|--------|---------|-----------|-----------|
 | PyMuPDF extraction | KB `extract.py` | ❌ Skip | — | AGPL-3.0-or-later hard stop (ADR-006). EvidenceEU already uses pypdfium2 + OCR. |
 | SPECTER2 embedding | KB `vectorize.py` | ⚠️ Adapt | `@cf/google/embeddinggemma-300m` on CF Workers AI | SPECTER2 requires PyTorch (non-functional in Pyodide). EmbeddingGemma is multilingual, 308M params, native on CF edge. Swap model ID, keep KB's embedding-chunking architecture. |
-| HDBSCAN+BERTopic clustering | KB `cluster.py` | ✅ Integrate | Offline Python script (`scripts/cluster_corpus.py`) | Runs on host, uses BGE-base/EmbeddingGemma via httpx to CF Workers AI. Replaces SPECTER2 with edge-compatible model. BERTopic's c-TF-IDF topic representation is preserved. |
+| HDBSCAN+BERTopic clustering | KB `cluster.py` | ✅ Integrate | Offline Python script (`scripts/cluster_corpus.py`) | Runs on host, uses EmbeddingGemma via httpx to CF Workers AI. Replaces SPECTER2 with edge-compatible model. **Inherits KB's `_IdentityDR` pattern** (bypass BERTopic's internal UMAP) so HDBSCAN runs on the 50-d intermediate projection, not a doubly-distorted space. c-TF-IDF topic representation preserved. |
 | REBEL knowledge graph | KB `knowledge_graph.py` | ❌ Defer | — | Requires PyTorch GPU (~1.5 GB). Post-capstone as Modal sidecar. |
-| spaCy NER (legal) | KB pattern • KB `graph.py` • KB `metadata.py` | ✅ Integrate | `scripts/extract_entities.py` using spaCy multilingual pipeline | Legal NER on public EUR-Lex corpus only (GDPR safe). Three-language parallel pipeline (en/de/fr). Extracted entities feed D1 `entities`/`document_entities` tables. |
-| Sigma.js/3D viewer | KB `visualize.py` | ✅ Integrate | Static HTML served from `/static/graph/` | Near-zero effort. KB generates HTML; EvidenceEU adapts CDN version string and document URL format. |
-| Ward dendrogram | KB `cluster.py` (three-level hierarchy) | ✅ Integrate | Offline script same as clustering | KB's fine/mid/broad hierarchy maps to `c_taxonomy_embedding_id + 1, 2, 3`. EvidenceEU's 6 topic areas become the `broad` level. |
-| Hindsight memory RAG | EvidenceEU existing | ✅ Extend | Graph-augmented retrieval in `rag_service.py` | Add entity-based reranking before LLM call. Linus DEC-0059 grounding gate pattern ensures citations from graph context. |
-| Linus DEC-0059 grounding gate | Linus `0059-grounding-gate-output-surface.md` | ⚠️ Adapt pattern | Inject after retrieval, before LLM | EvidenceEU's existing `format_sources` is a simpler version. Add citation-enforcement gate that refuses to generate if no source supports the claim. |
-| Linus DEC-0060 loud healthz | Linus `0060-loud-health-degradation.md` | ⚠️ Adapt pattern | Add `degraded` to `GET /api/v1/health/` response | None of EvidenceEU's dependencies have degraded states yet, but NER pipeline result staleness can be one. |
-| Linus DEC-0061 network policy | Linus `0061-network-policy-framework.md` | ✅ Integrate concept | Document-only; post-capstone code change | Per-tool egress policy aligns with GDPR consent scope. Documented in ADR as future work. |
+| spaCy NER (legal) | KB pattern (NER) + custom regex | ✅ Integrate | `scripts/extract_entities.py` using spaCy multilingual pipeline | Legal NER on public EUR-Lex corpus only (GDPR safe). Three-language parallel pipeline (en/de/fr). Adds regex-based legal entity extraction (EU regulations/directives) — not in KB's SciSpacy scientific NER. Extracted entities feed D1 `entities`/`document_entities` tables. |
+| Sigma.js viewer | KB `visualize.py` | ✅ Integrate | Static HTML served from `frontend/public/graph/index.html` | **UMAP-2D positioned** (not random), **vendor JS cached locally** (not CDN-only), click-to-pin panel with metadata, legend filter. No 3D-force-graph view (KB has both 2D Sigma.js + 3D Three.js; 3D deferred). |
+| Ward dendrogram | KB `cluster.py` (three-level hierarchy) | ✅ Integrate | Offline script same as clustering | KB's fine→mid→broad hierarchy via Ward linkage on cluster centroids in 50-d UMAP space. **Broad level now comes from second dendrogram cut** (not keyword heuristics as in v1). |
+| Hindsight memory RAG | EvidenceEU existing | ✅ Extend | `graph_rag_service.py` with entity-aware context expansion | Subclass of `HindsightRAGService` that detects entity mentions in user query, fetches related documents via entity graph, and injects as additional context. Simplified version of Linus DEC-0059 — no hard citation gate (`error`-severity refusal), only additive context expansion. Full grounding gate deferred. |
+| Linus DEC-0059 grounding gate | Linus `0059-grounding-gate-output-surface.md` | ⚠️ Adapted (simplified) | Entity-mention expansion in `graph_rag_service.py` | EvidenceEU's version is additive only (appends related docs) — not a hard gate that refuses ungrounded claims. Full DEC-0059 citation-grounding + confidence-calibration deferred to post-capstone. |
+| Linus DEC-0060 loud healthz | Linus `0060-loud-health-degradation.md` | 📝 Documented only | — | Pattern acknowledged but not implemented. None of EvidenceEU's dependencies have degraded states yet. Future: NER staleness as `degraded` signal in `/health`. |
+| Linus DEC-0061 network policy | Linus `0061-network-policy-framework.md` | 📝 Documented only | — | Per-tool egress policy aligns with GDPR consent scope. Post-capstone code change. |
 | Linus five-layer memory pillar | Linus `ARCHITECTURE.md` | ✅ Map to existing | D1=session+episodic, KV=intra-step, Vectorize=semantic | EvidenceEU already has all three stores. No code change needed — the mapping is architectural alignment. |
 
 ## DRY Audit
@@ -38,11 +38,16 @@ Separately, the [Linus](https://github.com/dbrowneup/Linus) project demonstrates
 | Pattern in KB | Pattern in EvidenceEU | Duplicate? | Action |
 |---------------|----------------------|------------|--------|
 | `extract.py` → PyMuPDF | `services/document_processor.py` → pypdfium2 | ❌ No (different libs, different licenses) | Nothing |
-| `vectorize.py` → SPECTER2 | None yet | ⚠️ Will add | New script uses EmbeddingGemma via httpx; no KB code copied |
-| `cluster.py` → HDBSCAN+BERTopic | None | ⚠️ Will add | New script; c-TF-IDF from BERTopic library, not KB code |
-| `visualize.py` → Sigma.js CDN | `frontend/public/` could serve | ⚠️ Will add | Template string differs; no KB HTML copied |
+| `vectorize.py` → SPECTER2 | `cluster_corpus.py` → EmbeddingGemma via httpx | ⚠️ Same architecture, different model | EmbeddingGemma is bilingual, CF edge-native; no KB code copied |
+| `cluster.py` → `_IdentityDR` + HDBSCAN on 50-d UMAP | `cluster_corpus.py` matches KB pattern | ✅ Same architectural pattern | No KB code copied — both use BERTopic/HDBSCAN from library |
+| `cluster.py` → Ward dendrogram hierarchy | `cluster_corpus.py` matches KB pattern | ✅ Same algorithm | `scipy.cluster.hierarchy.linkage` is standard; no KB code copied |
+| `visualize.py` → Sigma.js + vendor JS cache | `build_graph_view.py` matches KB pattern | ⚠️ Same approach, different implementation | KB caches JS in `data/outputs/graph/vendor/`; EvidenceEU caches in `frontend/public/graph/vendor/`. Both inline JS into self-contained HTML. No KB HTML copied. |
+| `visualize.py` → UMAP-2D positioned nodes | `build_graph_view.py` now uses UMAP-2D | ✅ Same approach | KB uses `umap_2d.npy`; EvidenceEU computes UMAP at build time. |
+| `graph.py` → auto-threshold tuning | `build_graph_view.py` has auto-threshold | ⚠️ Same concept, simpler | KB does binary search on batches; EvidenceEU does full pairwise scan |
+| `graph.py` → Louvain communities | Not implemented in EvidenceEU | ❌ Not done | Post-capstone addition |
+| `knowledge_graph.py` → REBEL | Deferred | ❌ Deferred | Post-capstone Modal sidecar |
 | `metadata.py` → PDF metadata extraction | `services/document_processor.py` does same | ✅ Both do same thing | EvidenceEU's implementation is separate; keep both |
-| `graph.py` → citation graph | None | ⚠️ Will add | New Sigma.js rendering; structure inspired but no code copied |
+| Linus `rigor.py` → citation grounding gate | `graph_rag_service.py` → entity expansion only | ❌ Simplified | EvidenceEU's version is additive only; no hard refusal gate |
 
 **No KB source file is copied into EvidenceEU.** Every adaptation is a fresh implementation that follows KB's architectural pattern but uses EvidenceEU's dependencies (httpx, CF Workers AI, D1, spaCy).
 
@@ -84,23 +89,27 @@ Run `scripts/extract_entities.py` as part of `make seed`:
 
 REBEL triple extraction is deferred to post-capstone.
 
-### Viewer: Sigma.js static graph
+### Viewer: Sigma.js static graph (UMAP-positioned)
 
 Generate `frontend/public/graph/index.html` via `scripts/build_graph_view.py`:
 
-1. Read cluster assignments + document similarity matrix from D1
-2. Write a self-contained `.html` with Sigma.js CDN
-3. Force-directed layout: documents as nodes (coloured by cluster, sized by centrality)
-4. Edges for cosine similarity > 0.7
+1. Embed documents via EmbeddingGemma → CF Workers AI (same embedding used by clustering)
+2. Compute 2D UMAP projection for spatial positioning (matching KB's `umap_2d.npy` approach)
+3. Read cluster assignments + document similarity matrix from D1
+4. Auto-tune similarity threshold via binary search to hit target mean degree (~7 edges/node)
+5. Write a self-contained `.html` with **vendor JS cached locally** (graphology + Sigma.js downloaded once, inlined — no CDN dependency, works offline after first build)
+6. `x`/`y` coordinates from UMAP-2D so document proximity reflects semantic similarity (not random)
+7. Click-to-pin panel with metadata, legend filter by broad topic
 
-### Graph-augmented RAG
+### Graph-augmented RAG (simplified)
 
-Extend `rag_service.py` to:
+`graph_rag_service.py` extends `HindsightRAGService` (subclass pattern following Linus's tool-registry approach):
 
-1. Detect entity mentions in user query (via simple regex from D1 entity list)
-2. Fetch related documents from D1 entity graph
+1. Detect entity mentions in user query (via D1 `entities` table LIKE match)
+2. Fetch related documents from D1 entity graph (`document_entities` join)
 3. Inject as additional context before the LLM call
-4. Enforce citations: only allow claims that are grounded in at least one source document (Linus DEC-0059 grounding gate pattern)
+
+**Simplification vs Linus DEC-0059 grounding gate:** EvidenceEU's version is **additive only** — it appends related documents to the RAG context. It does NOT implement Linus's hard citation gate (`error`-severity refusal of ungrounded claims), KB-derived entity lookup (`KBEntityLookup`), cross-run confidence calibration, or the `check_grounding(claim, papers, entities, prior_runs)` surface. These are documented in ADR-022 as future work. The current implementation trades rigor gate for simplicity — appropriate for the capstone demonstration where the LLM prompt already enforces citation format.
 
 ### Cluster Explorer dashboard widget
 
@@ -139,7 +148,19 @@ All offline dependencies are listed in `requirements-offline.txt` (new file). Th
 
 ## Future work (post-capstone)
 
+### KnowledgeBase patterns
 - REBEL triple extraction as Modal sidecar
 - Dynamic user-upload clustering (GDPR boundary — requires differential privacy)
 - Real-time NER on uploaded documents
 - Dynamic cluster re-computation on corpus change
+- Louvain community detection for graph nodes
+- 3D-force-graph view (KB's `export_3d_html`)
+
+### Linus patterns
+- **DEC-0059 full grounding gate** — hard citation-enforcement that refuses ungrounded claims (`error`-severity), `KBEntityLookup` backed by knowledge graph, cross-run confidence calibration via `check_grounding(claim, papers, entities, prior_runs)` surface
+- **DEC-0060 loud degradation healthz** — `effective_state ∈ {"live", "degraded", "down"}` + `degradations[]` with per-component severity and remediation
+- **DEC-0061 per-tool network policy** — egress audit logging per tool, GDPR consent boundary enforcement
+
+### Reference implementations
+- [KnowledgeBase](https://github.com/dbrowneup/KnowledgeBase) — `papers_analysis/cluster.py` (`_IdentityDR` pattern), `papers_analysis/graph.py` (auto-threshold, Louvain), `papers_analysis/visualize.py` (Sigma.js + 3D-force-graph, vendor JS caching)
+- [Linus](https://github.com/dbrowneup/Linus) — `docs/adr/0059-grounding-gate-output-surface.md`, `docs/adr/0060-loud-degradation-healthz-extension.md`, `docs/adr/0061-network-policy-framework.md`
