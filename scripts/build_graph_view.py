@@ -512,6 +512,10 @@ def run() -> int:
                 texts.append(text)
                 doc_ids.append(doc_id)
 
+        if not texts:
+            print(f"  {RED}ERROR: No documents with text content found. Aborting.{RESET}")
+            return 1
+
         print(f"  Embedding {len(texts)} documents via {EMBEDDING_MODEL} ...")
         t0 = time.monotonic()
         embeddings = embed_documents(http, texts)
