@@ -103,6 +103,8 @@ FastAPI Application       (GDPRConsentMiddleware → routers → services → AI
   └──→ BabelDOC Sidecar        (HTTP boundary, AGPL-isolated, ADR-012)
 ```
 
+The offline document intelligence pipeline (document clustering, named entity extraction, graph visualization, and graph-augmented RAG) follows the architectural pattern established by [Dan Browne's KnowledgeBase project](https://github.com/dbrowneup/KnowledgeBase), adapted for Cloudflare edge constraints and GDPR-safe public corpus processing. See [ADR-022](adr/ADR-022-knowledgebase-integration.md) for the full component-by-component decision table.
+
 ### 3.2 Key Design Principles
 
 | Principle               | Implementation                                       | ADR     |
@@ -114,6 +116,7 @@ FastAPI Application       (GDPRConsentMiddleware → routers → services → AI
 | Open-core licensing     | AGPL-3.0 backend/worker, MIT frontend                | ADR-008 |
 | Type-safe LLM           | BAML for structured LLM generation                   | ADR-010 |
 | HTTP boundary isolation | BabelDOC AGPL via sidecar, not import                | ADR-012 |
+| Offline document intelligence | Clustering, NER, graph visualization, graph-augmented RAG — all offline pipelines | ADR-022 |
 
 ### 3.3 Deployed Endpoints
 
@@ -199,6 +202,7 @@ All Architecture Decision Records are maintained in `docs/adr/` and follow the N
 | ADR-019 | Matrix OAuth 2.0 + PKCE          | Proposed    | Discovery-driven OAuth with backend-managed session        |
 | ADR-020 | OCR Strategy & Fillable PDF Parsing | Accepted | Three-path routing (scanned → Mistral OCR, fillable → pypdf, XFA → fallback) |
 | ADR-021 | Composed PDF Reference Translation | Accepted | Native-text & fillable PDF understanding + EU-law context (extends ADR-002/006/012) |
+| ADR-022 | KnowledgeBase Integration | Accepted | Offline clustering (HDBSCAN+BERTopic), NER (spaCy EN/DE/FR), Sigma.js graph, graph-augmented RAG; KB/Linus architectural pattern for offline document intelligence pipelines (extends ADR-007) |
 
 ---
 
@@ -561,7 +565,7 @@ SPDX headers on 67+ source files. DCO sign-off required for contributors. Commer
 | Prompt Optimization                 | [`docs/testing/prompt-optimization.md`](testing/prompt-optimization.md)                                                  |
 | Monitoring Overview                 | [`docs/observability/monitoring-overview.md`](observability/monitoring-overview.md)                                      |
 | API Contracts                       | [`docs/demo/api-contracts.md`](demo/api-contracts.md)                                                                    |
-| ADRs (001–021)                      | [`docs/adr/`](adr/)                                                                                                      |
+| ADRs (001–022)                      | [`docs/adr/`](adr/)                                                                                                      |
 | CI/CD Pipeline                      | [`.github/workflows/ci.yml`](https://github.com/chindris-mihai-alexandru/evidence-eu/blob/main/.github/workflows/ci.yml) |
 
 ---
