@@ -776,6 +776,7 @@ jobs:
           printf '%s' "${MATRIX_ACCESS_TOKEN:-}"  | wrangler secret put MATRIX_ACCESS_TOKEN  --name evidence-eu-api &
           printf '%s' "${MATRIX_DEVICE_ID:-}"     | wrangler secret put MATRIX_DEVICE_ID     --name evidence-eu-api &
           printf '%s' "${MATRIX_CLIENT_ID:-}"     | wrangler secret put MATRIX_CLIENT_ID     --name evidence-eu-api &
+          printf '%s' "${MATRIX_CLIENT_SECRET:-}" | wrangler secret put MATRIX_CLIENT_SECRET --name evidence-eu-api &
           printf '%s' 'true' | wrangler secret put ENABLE_MATRIX_AUTH --name evidence-eu-api &
           printf '%s' "$FASTAPI_ORIGIN"       | wrangler secret put FASTAPI_ORIGIN       --name evidence-eu-worker &
           printf '%s' "$SENTRY_DSN_BACKEND" | wrangler secret put SENTRY_DSN --name evidence-eu-api &
@@ -810,6 +811,7 @@ jobs:
           MATRIX_ACCESS_TOKEN: ${{ secrets.MATRIX_ACCESS_TOKEN || '' }}
           MATRIX_DEVICE_ID: ${{ secrets.MATRIX_DEVICE_ID || '' }}
           MATRIX_CLIENT_ID: ${{ secrets.MATRIX_CLIENT_ID || '' }}
+          MATRIX_CLIENT_SECRET: ${{ secrets.MATRIX_CLIENT_SECRET || '' }}
           FASTAPI_ORIGIN: ${{ secrets.FASTAPI_ORIGIN }}
           SENTRY_DSN_BACKEND: ${{ secrets.SENTRY_DSN_BACKEND || '' }}
           SENTRY_DSN_WORKER: ${{ secrets.SENTRY_DSN_WORKER || '' }}
