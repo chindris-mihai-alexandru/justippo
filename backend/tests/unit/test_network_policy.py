@@ -1,12 +1,8 @@
 from __future__ import annotations
 
 import hashlib
-from unittest.mock import MagicMock
-
-import pytest
 
 from app.core.network_policy import NetworkPolicy, get_policy, network_policy, record_egress
-
 
 # ── Decorator ──────────────────────────────────────────────────────────────
 
@@ -157,7 +153,7 @@ def test_record_egress_appends_url_hash_to_policy() -> None:
     expected_hash = hashlib.sha256(url.encode()).hexdigest()[:16]
     assert result == expected_hash
 
-    policy = getattr(audited_tool, "_network_policy")
+    policy = audited_tool._network_policy
     assert result in policy.egress_urls
 
 
@@ -169,7 +165,7 @@ def test_record_egress_does_not_append_when_audit_disabled() -> None:
     result = record_egress(silent_tool, "https://api.example.com/data")
 
     assert result is not None
-    policy = getattr(silent_tool, "_network_policy")
+    policy = silent_tool._network_policy
     assert len(policy.egress_urls) == 0
 
 
@@ -202,7 +198,7 @@ def test_network_policy_called_on_non_async_function() -> None:
         return x * 2
 
     assert sync_func(21) == 42
-    policy = getattr(sync_func, "_network_policy")
+    policy = sync_func._network_policy
     assert policy.allow_egress is True
 
 
@@ -212,7 +208,7 @@ def test_network_policy_called_on_async_function() -> None:
         return x * 2
 
     # Can't await here in sync test, just verify metadata
-    policy = getattr(async_func, "_network_policy")
+    policy = async_func._network_policy
     assert policy.tool_name == "async_func"
     assert policy.allow_egress is True
 

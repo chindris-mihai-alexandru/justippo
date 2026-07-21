@@ -1,14 +1,11 @@
 from __future__ import annotations
 
-import pytest
-
 from app.services.chat_guidance import (
     GroundingConfig,
     build_grounding_verdict,
     enforce_citation_grounding,
     extract_known_doc_ids,
 )
-
 
 # ── extract_known_doc_ids (DRY helper) ─────────────────────────────────────
 
