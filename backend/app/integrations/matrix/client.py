@@ -114,8 +114,9 @@ class MatrixClient:
         self._token = access_token if access_token is not None else settings.MATRIX_ACCESS_TOKEN
         self._device_id = device_id if device_id is not None else settings.MATRIX_DEVICE_ID
 
-        # Fail fast on placeholder tokens (4.3s crash prevention)
-        if not self._token or self._token in self._PLACEHOLDER_TOKENS:
+        # Fail fast on placeholder/missing tokens (4.3s crash prevention)
+        normalized_token = self._token.strip()
+        if not normalized_token or normalized_token in self._PLACEHOLDER_TOKENS:
             raise MatrixConfigurationError(
                 "Matrix access token is missing or is a placeholder. "
                 "Set MATRIX_ACCESS_TOKEN to a valid Element.io token."
