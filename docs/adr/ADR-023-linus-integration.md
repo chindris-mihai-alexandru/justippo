@@ -232,9 +232,9 @@ This is a partial resolution of DEC-0041 (deterministic replay). Full threading-
 
 | Item | Files | Status |
 |------|-------|--------|
-| **Grounding gate** (`enforce_citation_grounding`) | `chat_guidance.py`, `search.py` | ✅ 18 tests, DRY refactored |
+| **Grounding gate** (`enforce_citation_grounding`) | `chat_guidance.py`, `search.py` | ✅ 19 tests, DRY refactored |
 | **DRY refactoring** (`extract_known_doc_ids`, `build_grounding_verdict`) | `chat_guidance.py` | ✅ Inline set-comp in `search.py` replaced with single call |
-| **Cross-session memory** (D1 0009-0011) | `memory_repository.py`, migrations | ✅ 40 tests, **100% coverage** |
+| **Cross-session memory** (D1 0009-0011) | `memory_repository.py`, migrations | ✅ 36 tests, **100% coverage** |
 | **Loud healthz** (`effective_state` + `degradations[]`) | `health.py` | ✅ Restructured for `/ready` and `/pipeline` |
 | **Per-tool network policy** (`@network_policy()` decorator) | `network_policy.py`, `middleware.py` | ✅ 19 tests, **100% coverage** |
 | **LLM trace recorder** (DEC-0041 partial) | `trace_recorder.py`, `config.py`, `hash_utils.py` | ✅ 22 tests, feature-flagged (`ENABLE_LLM_TRACING`, default `false`), 97% coverage |
@@ -255,11 +255,11 @@ Full deterministic replay (threading-based checkpointing) is blocked by Pyodide 
 
 | Module | Tests | Coverage |
 |--------|-------|----------|
-| `memory_repository.py` | 40 | **100%** |
+| `memory_repository.py` | 36 | **100%** |
 | `network_policy.py` | 19 | **100%** |
-| `chat_guidance.py` | 18 | 87% (new code 100%; remaining 8 lines are pre-existing guidance logic) |
+| `chat_guidance.py` | 19 | 87% (new code 100%; remaining 8 lines are pre-existing guidance logic) |
 | `trace_recorder.py` | 22 | 97% (edge cases in `_percentile`) |
-| **Total new tests** | **99** | |
+| **Total new tests** | **96** | |
 
 ### E2E Fix Detail
 
