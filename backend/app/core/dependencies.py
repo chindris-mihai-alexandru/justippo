@@ -27,7 +27,7 @@ def require_feature(flag: str) -> Any:
     if the flag is falsy on the settings object.
     """
 
-    def _dependency() -> None:
+    async def _dependency() -> None:
         value = getattr(settings, flag, False)
         if not value:
             raise HTTPException(

@@ -29,7 +29,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
 
@@ -92,7 +92,7 @@ class GlossaryRepo:
             )
             return []
 
-        now = datetime.now(UTC).isoformat()
+        now = datetime.now(timezone.utc).isoformat()  # noqa: UP017
         inserted: list[dict[str, Any]] = []
         tasks = []
         records = []
