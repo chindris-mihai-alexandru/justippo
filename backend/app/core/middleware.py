@@ -9,7 +9,7 @@ Responsibilities:
 """
 
 import re
-from datetime import UTC
+from datetime import timezone
 
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
 from starlette.requests import Request
@@ -177,7 +177,7 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
         nonce = request.headers.get("x-request-id", str(time.monotonic_ns()))
         request_id_hash = hashlib.sha256(nonce.encode()).hexdigest()[:8]
 
-        timestamp = datetime.now(UTC).isoformat()
+        timestamp = datetime.now(timezone.utc).isoformat()
 
         # Write to D1 — gracefully skip when binding unavailable (dev/CI)
         db = D1Client.from_scope(request.scope)

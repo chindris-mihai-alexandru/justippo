@@ -1,11 +1,11 @@
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from sqlmodel import Field, SQLModel
 
 
 def _utcnow() -> str:
     """Return current UTC timestamp as ISO-8601 string (D1-compatible)."""
-    return datetime.now(UTC).isoformat()
+    return datetime.now(timezone.utc).isoformat()
 
 
 class DocumentRecord(SQLModel, table=True):
