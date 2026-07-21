@@ -1,0 +1,41 @@
+version: "3.8"
+services:
+  # Hindsight RAG service (from Prompt 3)
+  hindsight:
+    image: ghcr.io/vectorize-io/hindsight:latest
+    container_name: hindsight-evidenceeu
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8600:8888"
+    volumes:
+      - ~/.hindsight-data:/home/hindsight/.pg0
+    environment:
+      - HINDSIGHT_API_WORKER_ID=evidenceeu-local
+      - HINDSIGHT_API_LLM_PROVIDER=mistral
+      - MISTRAL_API_KEY=${MISTRAL_API_KEY}
+      - HINDSIGHT_API_PORT=8888
+    deploy:
+      resources:
+        limits:
+          memory: 3G
+          cpus: "2.0"
+
+  # BabelDOC translation service
+  babeldoc:
+    build:
+      context: ../../sidecars/babeldoc
+      dockerfile: Dockerfile
+    container_name: babeldoc-evidenceeu
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8750:8750"
+    environment:
+      - BABELDOC_OPENAI_BASE_URL=https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/v1
+      - BABELDOC_OPENAI_API_KEY=${CLOUDFLARE_AI_GATEWAY_TOKEN}
+      - BABELDOC_OPENAI_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast
+      - BABELDOC_AUTH_TOKEN=${BABELDOC_AUTH_TOKEN}
+    deploy:
+      resources:
+        limits:
+          memory: 7G
+          cpus: "2.0"

@@ -1,0 +1,15 @@
+# Local Services - Git Ignore
+
+# Environment files
+.env
+.env.local
+.env*.local
+
+# Docker
+*.log
+docker-compose.override.yml
+
+# Local build artifacts
+*.pyc
+__pycache__/
+.DS_Store
