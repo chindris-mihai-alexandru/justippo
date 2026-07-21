@@ -237,7 +237,7 @@ This is a partial resolution of DEC-0041 (deterministic replay). Full threading-
 | **Cross-session memory** (D1 0009-0011) | `memory_repository.py`, migrations | ✅ 40 tests, **100% coverage** |
 | **Loud healthz** (`effective_state` + `degradations[]`) | `health.py` | ✅ Restructured for `/ready` and `/pipeline` |
 | **Per-tool network policy** (`@network_policy()` decorator) | `network_policy.py`, `middleware.py` | ✅ 19 tests, **100% coverage** |
-| **LLM trace recorder** (DEC-0041 partial) | `trace_recorder.py`, `config.py` | ✅ 20 tests, feature-flagged (`ENABLE_LLM_TRACING`, default `false`) |
+| **LLM trace recorder** (DEC-0041 partial) | `trace_recorder.py`, `config.py`, `hash_utils.py` | ✅ 22 tests, feature-flagged (`ENABLE_LLM_TRACING`, default `false`), 97% coverage |
 | **E2E SSE fix** (route interception) | `pipeline.live.spec.ts` | ✅ Fixes Playwright `response.text()` on SSE stream |
 | **CI** | `ci.yml`, `lint.yml` | ✅ All 4 cycles green (test assertion → lint → mypy → format) |
 
@@ -249,7 +249,7 @@ Full deterministic replay (threading-based checkpointing) is blocked by Pyodide 
 - **GDPR-safe**: no document content stored — hashes only + 200-char response preview
 - **Feature-flagged**: `ENABLE_LLM_TRACING` (default `false`) — zero overhead when disabled
 - **Async API**: `record()`, `search()`, `stats()` — suitable for instrumentation of any gateway call
-- **Coverage**: 95% (uncovered lines are `_percentile()` edge cases for empty/single-value arrays)
+- **Coverage**: 97% (remaining uncovered line is `_percentile()` guard for empty list — never reached because `stats()` guards against it)
 
 ### Test Coverage
 
@@ -258,25 +258,41 @@ Full deterministic replay (threading-based checkpointing) is blocked by Pyodide 
 | `memory_repository.py` | 40 | **100%** |
 | `network_policy.py` | 19 | **100%** |
 | `chat_guidance.py` | 18 | 87% (new code 100%; remaining 8 lines are pre-existing guidance logic) |
-| `trace_recorder.py` | 20 | 95% (edge cases in `_percentile`) |
-| **Total new tests** | **97** | |
+| `trace_recorder.py` | 22 | 97% (edge cases in `_percentile`) |
+| **Total new tests** | **99** | |
 
 ### E2E Fix Detail
 
 The Post-deploy live E2E test (`pipeline.live.spec.ts`) failed with `Protocol error (Network.getResponseBody): No data found for resource with given identifier`. Root cause: Playwright's `response.text()` relies on CDP `Network.getResponseBody`, which does not buffer streamed SSE bodies.
 
-**Fix**: Replace `waitForResponse` + `response.text()` with `page.route()` interception:
+**Fix**: Replace `waitForResponse` + `response.text()` with `page.route()` interception and a 30s timeout:
 
 ```typescript
+function withTimeout<T>(promise: Promise<T>, label: string, ms: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error(`${label} timed out after ${ms}ms`)),
+        ms,
+      );
+      timer.unref?.();
+    }),
+  ]);
+}
+
 await page.route("**/api/v1/search/**", async (route) => {
   const response = await route.fetch();
   const body = await response.text();
   searchBodyPromiseResolve(body);
   await route.fulfill({ response, body });
 });
+
+// ...
+const searchBody = await withTimeout(searchBodyPromise, "SSE body", 30_000);
 ```
 
-`route.fetch()` reads the full stream (including the terminal `done` event) before the browser can discard it. The body is then passed to `route.fulfill()` so the browser renders normally.
+`route.fetch()` reads the full stream (including the terminal `done` event) before the browser can discard it. The body is then passed to `route.fulfill()` so the browser renders normally. The `withTimeout` wrapper prevents the test from hanging indefinitely if the SSE stream never completes (e.g., backend crash mid-stream).
 
 ### CI Cycles
 
