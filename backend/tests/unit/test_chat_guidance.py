@@ -1,0 +1,198 @@
+from __future__ import annotations
+
+import pytest
+
+from app.services.chat_guidance import (
+    GroundingConfig,
+    build_grounding_verdict,
+    enforce_citation_grounding,
+    extract_known_doc_ids,
+)
+
+
+# ── extract_known_doc_ids (DRY helper) ─────────────────────────────────────
+
+
+def test_extract_known_doc_ids_from_document_id_field() -> None:
+    results = [{"document_id": "doc-1", "id": "ignored", "text": "foo"}]
+    ids = extract_known_doc_ids(results)
+    assert ids == {"doc-1"}
+
+
+def test_extract_known_doc_ids_falls_back_to_id_field() -> None:
+    results = [{"id": "doc-2", "text": "bar"}]
+    ids = extract_known_doc_ids(results)
+    assert ids == {"doc-2"}
+
+
+def test_extract_known_doc_ids_prefers_document_id() -> None:
+    results = [{"document_id": "doc-1", "id": "doc-2"}]
+    ids = extract_known_doc_ids(results)
+    assert ids == {"doc-1"}
+
+
+def test_extract_known_doc_ids_skips_results_without_ids() -> None:
+    results: list[dict] = [{"text": "no id here"}, {}, {"id": "doc-1"}]
+    ids = extract_known_doc_ids(results)
+    assert ids == {"doc-1"}
+
+
+def test_extract_known_doc_ids_empty_input() -> None:
+    assert extract_known_doc_ids([]) == set()
+
+
+# ── build_grounding_verdict (integration helper) ───────────────────────────
+
+
+def test_build_grounding_verdict_disabled_returns_pass() -> None:
+    config = GroundingConfig(enabled=False)
+    result = build_grounding_verdict(
+        "Some claim here.",
+        [{"id": "doc-1"}],
+        config=config,
+    )
+    assert result["verdict"] == "pass"
+    assert result["claims"] == []
+
+
+def test_build_grounding_verdict_enabled_extracts_ids_and_validates() -> None:
+    config = GroundingConfig(enabled=True)
+    result = build_grounding_verdict(
+        "See doc-1 for residence permit rules. Some other fact.",
+        [{"id": "doc-1"}],
+        config=config,
+    )
+    assert result["total_claims"] == 2
+    assert result["claims"][0]["grounded"] is True
+    assert result["claims"][0]["matched_doc_ids"] == ["doc-1"]
+    assert result["claims"][1]["grounded"] is False
+
+
+def test_build_grounding_verdict_passes_entity_mentions() -> None:
+    config = GroundingConfig(enabled=True)
+    result = build_grounding_verdict(
+        "Germany requires a work permit.",
+        [{"id": "doc-1"}],
+        config=config,
+        entity_mentions={"Germany"},
+    )
+    assert result["total_claims"] == 1
+    assert result["claims"][0]["matched_entities"] == ["Germany"]
+    # Also matched by doc-1 mention in text? No — claim text doesn't contain "doc-1"
+    assert result["claims"][0]["matched_doc_ids"] == []
+
+
+# ── enforce_citation_grounding ─────────────────────────────────────────────
+
+
+def test_enforce_citation_grounding_disabled_returns_pass() -> None:
+    result = enforce_citation_grounding(
+        "Any text here",
+        known_doc_ids={"1", "2"},
+        config=GroundingConfig(enabled=False),
+    )
+    assert result == {"verdict": "pass", "claims": [], "ungrounded_count": 0, "total_claims": 0}
+
+
+def test_enforce_citation_grounding_empty_text_returns_pass() -> None:
+    result = enforce_citation_grounding("", known_doc_ids={"1"}, config=GroundingConfig(enabled=True))
+    assert result["verdict"] == "pass"
+    assert result["total_claims"] == 0
+
+
+def test_enforce_citation_grounding_all_grounded() -> None:
+    result = enforce_citation_grounding(
+        "Doc-1 residence permit is needed. The document ID is doc-1.",
+        known_doc_ids={"doc-1"},
+        config=GroundingConfig(enabled=True),
+    )
+    assert result["verdict"] == "pass"
+    assert result["total_claims"] == 2
+    assert result["ungrounded_count"] == 0
+    assert result["claims"][0]["grounded"] is True
+    assert result["claims"][1]["grounded"] is True
+
+
+def test_enforce_citation_grounding_partial_grounding() -> None:
+    result = enforce_citation_grounding(
+        "Doc-1 is mentioned here. But this fact has no source. And this one neither.",
+        known_doc_ids={"doc-1"},
+        config=GroundingConfig(enabled=True),
+    )
+    assert result["verdict"] == "partial"
+    assert result["total_claims"] == 3
+    assert result["ungrounded_count"] == 2
+
+
+def test_enforce_citation_grounding_none_grounded() -> None:
+    result = enforce_citation_grounding(
+        "No sources match this output at all.",
+        known_doc_ids={"doc-1"},
+        config=GroundingConfig(enabled=True),
+    )
+    assert result["verdict"] == "fail"
+    assert result["total_claims"] == 1
+    assert result["ungrounded_count"] == 1
+
+
+def test_enforce_citation_grounding_handles_no_known_ids() -> None:
+    result = enforce_citation_grounding(
+        "Some claim here.",
+        known_doc_ids=None,
+        config=GroundingConfig(enabled=True),
+    )
+    assert result["total_claims"] == 1
+    assert result["claims"][0]["grounded"] is False
+
+
+def test_enforce_citation_grounding_handles_no_entity_mentions() -> None:
+    result = enforce_citation_grounding(
+        "Germany requires a permit.",
+        known_doc_ids={"doc-1"},
+        entity_mentions=None,
+        config=GroundingConfig(enabled=True),
+    )
+    assert result["total_claims"] == 1
+    # No entities provided, but doc-1 is not in the text
+    assert result["claims"][0]["grounded"] is False
+
+
+def test_enforce_citation_grounding_matches_by_entity() -> None:
+    result = enforce_citation_grounding(
+        "Germany requires a work permit.",
+        entity_mentions={"Germany"},
+        config=GroundingConfig(enabled=True),
+    )
+    assert result["total_claims"] == 1
+    assert result["claims"][0]["grounded"] is True
+    assert result["claims"][0]["matched_entities"] == ["Germany"]
+
+
+def test_enforce_citation_grounding_default_config_when_none() -> None:
+    """When config is None, grounding is disabled by default."""
+    result = enforce_citation_grounding("Some claim.", known_doc_ids={"doc-1"})
+    assert result["verdict"] == "pass"
+    assert result["total_claims"] == 0
+
+
+def test_enforce_citation_grounding_case_insensitive_doc_match() -> None:
+    result = enforce_citation_grounding(
+        "See DOC-1 for details.",
+        known_doc_ids={"doc-1"},
+        config=GroundingConfig(enabled=True),
+    )
+    assert result["claims"][0]["grounded"] is True
+
+
+def test_enforce_citation_grounding_multi_sentence_claim() -> None:
+    result = enforce_citation_grounding(
+        "First sentence references doc-1. Second sentence has no source. "
+        "Third sentence also references doc-1.",
+        known_doc_ids={"doc-1"},
+        config=GroundingConfig(enabled=True),
+    )
+    assert result["total_claims"] == 3
+    assert result["claims"][0]["grounded"] is True
+    assert result["claims"][1]["grounded"] is False
+    assert result["claims"][2]["grounded"] is True
+    assert result["verdict"] == "partial"

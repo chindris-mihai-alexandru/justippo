@@ -40,6 +40,29 @@ class GroundingConfig:
 _CLAIM_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 
 
+def extract_known_doc_ids(results: list[dict]) -> set[str]:
+    return {
+        str(r.get("document_id") or r.get("id", ""))
+        for r in results
+        if r.get("document_id") or r.get("id")
+    }
+
+
+def build_grounding_verdict(
+    full_answer: str,
+    results: list[dict],
+    config: GroundingConfig,
+    entity_mentions: set[str] | None = None,
+) -> GroundingVerdict:
+    known_ids = extract_known_doc_ids(results)
+    return enforce_citation_grounding(
+        full_answer,
+        known_doc_ids=known_ids,
+        entity_mentions=entity_mentions,
+        config=config,
+    )
+
+
 def enforce_citation_grounding(
     claim_text: str,
     known_doc_ids: set[str] | None = None,

@@ -43,7 +43,7 @@ from app.repositories.glossary_repo import GlossaryRepo
 from app.services.chat_guidance import (
     GroundingConfig,
     build_empty_result_guidance,
-    enforce_citation_grounding,
+    build_grounding_verdict,
 )
 from app.services.rag_service import (
     PLACEHOLDER_DISCLAIMER,
@@ -229,15 +229,9 @@ async def _sse_events(
                     # Grounding gate (Linus DEC-0059 adaptation): validate
                     # each claim against known document IDs and entity mentions.
                     # Emits grounding_verdict SSE event; soft refusal only.
-                    known_ids = {
-                        str(r.get("document_id") or r.get("id", ""))
-                        for r in results
-                        if r.get("document_id") or r.get("id")
-                    }
-                    grounding_verdict = enforce_citation_grounding(
+                    grounding_verdict = build_grounding_verdict(
                         full_answer,
-                        known_doc_ids=known_ids,
-                        entity_mentions=None,
+                        results,
                         config=GroundingConfig(
                             enabled=settings.GROUNDING_GATE_ENABLED,
                             soft_refusal=True,
