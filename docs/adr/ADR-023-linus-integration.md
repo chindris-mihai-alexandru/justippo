@@ -56,7 +56,7 @@ These are the architectural kernels (not code) that transfer to EvidenceEU:
 | **FastMCP tool registry (DEC-0045)** | Cannot run in Pyodide. Docker/local FastAPI MCP server via `FastMCP.from_fastapi()` | ⚠️ Docker-only |
 | **Safety bypass protocol** | EvidenceEU has no need — no file system or dangerous system access | ❌ N/A |
 | **Persona system (CLAUDE.md)** | EvidenceEU uses per-component prompting in `chat_guidance.py` + `rag_service.py` | ⚠️ Conceptual alignment only |
-| **HyDE retrieval (query expansion)** | Already in `rag_service.py` via `build_contextual_retrieval_query()` | ❌ Already done |
+| **HyDE retrieval (query expansion)** | Already in `chat.py` via `build_contextual_retrieval_query()` at `app/api/v1/endpoints/chat.py:103` | ❌ Already done |
 | **Per-tool egress audit** | Extends AuditLogMiddleware with egress URL hashes | ✅ Adapted |
 | **Workflow failure visualization** | No equivalent in capstone scope | ❌ Deferred |
 

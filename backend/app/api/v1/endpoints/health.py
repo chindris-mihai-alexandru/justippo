@@ -60,36 +60,29 @@ class PipelineStatus(BaseModel):
 
 
 def _compute_effective_state(
-    statuses: list[str],
+    statuses: dict[str, str],
 ) -> tuple[str, list[DegradationReport]]:
-    """Derive effective_state and degradations from component statuses.
+    """Derive effective_state and degradations from named component statuses.
 
-    Linus DEC-0060: effective_state must be one of live | degraded | down.
-    Any unavailable component → down. Any degraded → degraded.
-    All healthy → live.
+    Linus DEC-0060: effective_state ∈ {live, degraded, down}.
+    Any unavailable → down. Any degraded → degraded. All healthy → live.
     """
     degradations: list[DegradationReport] = []
-    if any(s == "unavailable" for s in statuses):
-        for i, s in enumerate(statuses):
-            if s == "unavailable":
-                degradations.append(
-                    DegradationReport(
-                        component=f"component_{i}",
-                        severity="critical",
-                        message="Component unavailable",
-                    )
+    for name, s in statuses.items():
+        if s == "unavailable":
+            degradations.append(
+                DegradationReport(
+                    component=name, severity="critical", message=f"{name} unavailable"
                 )
+            )
+    if degradations:
         return "down", degradations
-    if any(s == "degraded" for s in statuses):
-        for i, s in enumerate(statuses):
-            if s == "degraded":
-                degradations.append(
-                    DegradationReport(
-                        component=f"component_{i}",
-                        severity="warning",
-                        message="Component degraded",
-                    )
-                )
+    for name, s in statuses.items():
+        if s == "degraded":
+            degradations.append(
+                DegradationReport(component=name, severity="warning", message=f"{name} degraded")
+            )
+    if degradations:
         return "degraded", degradations
     return "live", []
 
@@ -116,7 +109,7 @@ async def readiness_check() -> HealthStatus:
         "llm_gateway": "ok",
         "database": "ok",
     }
-    state, degs = _compute_effective_state(list(deps.values()))
+    state, degs = _compute_effective_state(deps)
     return HealthStatus(
         status="ok",
         effective_state=state,
@@ -189,15 +182,16 @@ async def pipeline_status() -> PipelineStatus:
     )
 
     # Overall status + effective_state (Linus DEC-0060)
-    statuses = [c.status for c in components.values()]
-    if all(s == "healthy" for s in statuses):
+    component_states = {name: c.status for name, c in components.items()}
+    all_states = list(component_states.values())
+    if all(s == "healthy" for s in all_states):
         overall = "healthy"
-    elif any(s == "unavailable" for s in statuses):
+    elif any(s == "unavailable" for s in all_states):
         overall = "unhealthy"
     else:
         overall = "degraded"
 
-    effective_state, degradations = _compute_effective_state(statuses)
+    effective_state, degradations = _compute_effective_state(component_states)
 
     return PipelineStatus(
         status=overall,

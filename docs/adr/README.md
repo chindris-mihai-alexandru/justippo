@@ -53,3 +53,4 @@ architectural and engineering decisions.
 | [ADR-020](ADR-020-ocr-strategy-and-form-parsing.md) | OCR Strategy & Fillable PDF Parsing | Accepted | Three-path routing (scanned → Mistral OCR, fillable → pypdf, XFA → fallback); dots.ocr deferred |
 | [ADR-021](ADR-021-composed-fillable-pdf-translation.md) | Composed PDF Reference Translation | Accepted | Native-text & fillable PDF understanding + EU-law context (extends ADR-002/006/012) |
 | [ADR-022](ADR-022-knowledgebase-integration.md) | KnowledgeBase Integration | Accepted | Offline clustering (HDBSCAN+BERTopic), NER (spaCy EN/DE/FR), Sigma.js graph, graph-augmented RAG; all pipelines offline — no NFR-01 impact (extends ADR-007 Memory/RAG) |
+| [ADR-023](ADR-023-linus-integration.md) | Linus Integration Strategy | Accepted | Grounding gate (DEC-0059), loud healthz (DEC-0060), network policy (DEC-0061), cross-session memory (DEC-0028); feature-flagged, Pyodide-safe (extends ADR-022, ADR-007) |

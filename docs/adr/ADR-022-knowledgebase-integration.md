@@ -29,7 +29,7 @@ Separately, the [Linus](https://github.com/dbrowneup/Linus) project demonstrates
 | Ward dendrogram | KB `cluster.py` (three-level hierarchy) | ✅ Integrate | Offline script same as clustering | KB's fine→mid→broad hierarchy via Ward linkage on cluster centroids in 50-d UMAP space. **Broad level now comes from second dendrogram cut** (not keyword heuristics as in v1). |
 | Hindsight memory RAG | EvidenceEU existing | ✅ Extend | `graph_rag_service.py` with entity-aware context expansion | Subclass of `HindsightRAGService` that detects entity mentions in user query, fetches related documents via entity graph, and injects as additional context. Simplified version of Linus DEC-0059 — no hard citation gate (`error`-severity refusal), only additive context expansion. Full grounding gate deferred. |
 | Linus DEC-0059 grounding gate | Linus `0059-grounding-gate-output-surface.md` | ⚠️ Adapted (simplified) | Entity-mention expansion in `graph_rag_service.py` | EvidenceEU's version is additive only (appends related docs) — not a hard gate that refuses ungrounded claims. Full DEC-0059 citation-grounding + confidence-calibration deferred to post-capstone. |
-| Linus DEC-0060 loud healthz | Linus `0060-loud-health-degradation.md` | 📝 Documented only | — | Pattern acknowledged but not implemented. None of EvidenceEU's dependencies have degraded states yet. Future: NER staleness as `degraded` signal in `/health`. |
+| Linus DEC-0060 loud healthz | Linus `0060-loud-degradation-healthz-extension.md` | 📝 Documented only | — | Pattern acknowledged but not implemented. None of EvidenceEU's dependencies have degraded states yet. Future: NER staleness as `degraded` signal in `/health`. |
 | Linus DEC-0061 network policy | Linus `0061-network-policy-framework.md` | 📝 Documented only | — | Per-tool egress policy aligns with GDPR consent scope. Post-capstone code change. |
 | Linus five-layer memory pillar | Linus `ARCHITECTURE.md` | ✅ Map to existing | D1=session+episodic, KV=intra-step, Vectorize=semantic | EvidenceEU already has all three stores. No code change needed — the mapping is architectural alignment. |
 
@@ -160,6 +160,8 @@ All offline dependencies are listed in `requirements-offline.txt` (new file). Th
 - **DEC-0059 full grounding gate** — hard citation-enforcement that refuses ungrounded claims (`error`-severity), `KBEntityLookup` backed by knowledge graph, cross-run confidence calibration via `check_grounding(claim, papers, entities, prior_runs)` surface
 - **DEC-0060 loud degradation healthz** — `effective_state ∈ {"live", "degraded", "down"}` + `degradations[]` with per-component severity and remediation
 - **DEC-0061 per-tool network policy** — egress audit logging per tool, GDPR consent boundary enforcement
+
+> **Updated per ADR-023:** These three patterns are now implemented (not just "documented"). See [ADR-023](ADR-023-linus-integration.md) for implementation details.
 
 ### Reference implementations
 - [KnowledgeBase](https://github.com/dbrowneup/KnowledgeBase) — `papers_analysis/cluster.py` (`_IdentityDR` pattern), `papers_analysis/graph.py` (auto-threshold, Louvain), `papers_analysis/visualize.py` (Sigma.js + 3D-force-graph, vendor JS caching)
