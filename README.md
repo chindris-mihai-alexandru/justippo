@@ -170,6 +170,7 @@ Translation and RAG queries are routed through [Not Diamond](https://www.notdiam
 | [ADR-019](docs/adr/ADR-019-matrix-oauth-pkce-authentication.md) | Matrix OAuth PKCE — delegated OAuth flow with PKCE for secure token exchange |
 | [ADR-020](docs/adr/ADR-020-ocr-strategy-and-form-parsing.md) | OCR strategy — three-path document routing (scanned → Mistral OCR, fillable → PyPDF2 form parsing, XFA → fallback); dots.ocr deferred post-capstone |
 | [ADR-021](docs/adr/ADR-021-composed-fillable-pdf-translation.md) | Composed PDF reference translation — native-text & fillable PDF understanding, EU-law context (extends ADR-002/006/012) |
+| [ADR-022](docs/adr/ADR-022-knowledgebase-integration.md) | KnowledgeBase integration — offline clustering (HDBSCAN+BERTopic), NER (spaCy EN/DE/FR), Sigma.js graph, graph-augmented RAG; all pipelines offline — no NFR-01 impact (extends ADR-007 Memory/RAG) |
 
 ---
 
@@ -436,7 +437,7 @@ evidence-eu/
 │   │   ├── repositories/            # D1 repository layer
 │   │   └── schemas/                 # Pydantic request/response schemas
 │   ├── baml_src/                     # BAML type-safe LLM generation (glossary extraction)
-│   ├── migrations/                   # D1 SQL migrations (0001–0005)
+│   ├── migrations/                   # D1 SQL migrations (0001–0008)
 │   └── tests/                        # pytest unit + integration tests (460+ tests, 92% coverage)
 ├── worker/                           # TypeScript Proxy Worker (routes /api/v1/* via Service Binding)
 │   ├── index.ts                      # Worker entry + withSentry wrapper
@@ -517,7 +518,7 @@ evidence-eu/
 │   ├── requirements.md               # SRS (ISO/IEC/IEEE 29148, v2.0)
 │   ├── design-and-testing.md         # Design & testing document (v3.1)
 │   ├── branding-manifesto.md         # Platform visual identity (v1.0)
-│   ├── adr/                          # Architecture Decision Records (ADR-001 to ADR-021)
+│   ├── adr/                          # Architecture Decision Records (ADR-001 to ADR-022)
 │   ├── adal/                         # Laminar/CI optimization research (AGENTS.md refs)
 │   ├── api/                          # OpenAPI spec (openapi.json)
 │   ├── demo/                         # API contracts (api-contracts.md)
