@@ -92,7 +92,9 @@ def test_enforce_citation_grounding_disabled_returns_pass() -> None:
 
 
 def test_enforce_citation_grounding_empty_text_returns_pass() -> None:
-    result = enforce_citation_grounding("", known_doc_ids={"1"}, config=GroundingConfig(enabled=True))
+    result = enforce_citation_grounding(
+        "", known_doc_ids={"1"}, config=GroundingConfig(enabled=True)
+    )
     assert result["verdict"] == "pass"
     assert result["total_claims"] == 0
 
