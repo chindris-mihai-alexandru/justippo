@@ -393,9 +393,7 @@ class TestMatrixHealthCheck:
     @pytest.mark.asyncio
     async def test_health_check_success(self, mock_settings) -> None:
         client = MatrixClient()
-        mock_resp = _mock_response(200, {
-            "unstable_features": {"org.matrix.msc3504": "v1.0"}
-        })
+        mock_resp = _mock_response(200, {"unstable_features": {"org.matrix.msc3504": "v1.0"}})
 
         with patch("httpx.AsyncClient") as mock_ac:
             mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
@@ -414,7 +412,9 @@ class TestMatrixHealthCheck:
 
         with patch("httpx.AsyncClient") as mock_ac:
             mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
-            mock_ac.return_value.get = AsyncMock(side_effect=httpx.TimeoutException("health timeout"))
+            mock_ac.return_value.get = AsyncMock(
+                side_effect=httpx.TimeoutException("health timeout")
+            )
 
             with pytest.raises(MatrixTimeoutError, match="Health check timed out"):
                 await client.check_health()
@@ -440,18 +440,19 @@ class TestMatrixRetryPattern:
         client = MatrixClient()
         # Test that room creation retries on 503 errors
         # Mock only the room creation call, not the invite calls
-        
+
         with patch("httpx.AsyncClient") as mock_ac:
             mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
-            
+
             # First two room creation attempts fail with 503, third succeeds
             room_attempts = 0
+
             async def mock_post(*args, **kwargs):
                 nonlocal room_attempts
-                url = args[0] if args else kwargs.get('url', '')
-                
+                url = args[0] if args else kwargs.get("url", "")
+
                 # Only mock room creation calls, not invite calls
-                if '/createRoom' in url:
+                if "/createRoom" in url:
                     room_attempts += 1
                     if room_attempts <= 2:
                         # First two attempts fail
@@ -464,9 +465,9 @@ class TestMatrixRetryPattern:
                 else:
                     # For invite calls, return success
                     return _mock_response(200, {})
-            
+
             mock_ac.return_value.post = mock_post
-            
+
             room_id = await client.create_secure_room(["@user:test.org"])
             assert room_id == "!retry:matrix.org"
             # Should have attempted room creation 3 times (2 retries + 1 success)
