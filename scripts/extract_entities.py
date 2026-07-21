@@ -41,7 +41,11 @@ def _load_spacy_pipeline(lang: str) -> Any:
         "fr": "fr_core_news_lg",
     }
     model_name = models.get(lang, "en_core_web_lg")
-    return spacy.load(model_name)
+    try:
+        return spacy.load(model_name)
+    except OSError:
+        print(f"  {YELLOW}WARN{RESET} spaCy model '{model_name}' not found, falling back to en_core_web_lg")
+        return spacy.load("en_core_web_lg")
 
 
 def extract_entities_from_text(nlp: Any, text: str, lang: str) -> list[dict[str, Any]]:

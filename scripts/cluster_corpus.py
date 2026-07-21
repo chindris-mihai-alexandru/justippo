@@ -302,6 +302,10 @@ def run() -> int:
             return 1
 
         emb_norm = normalize(embeddings, norm="l2").astype(np.float32)
+        if np.any(np.isnan(emb_norm)):
+            print(f"  {RED}ERROR: All embeddings produced zero vectors (CF AI Gateway may be down). Aborting.{RESET}")
+            return 1
+
         emb_50d = build_umap(emb_norm)
 
         result = run_clustering(emb_50d, texts, doc_ids)

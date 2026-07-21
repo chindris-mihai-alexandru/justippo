@@ -21,6 +21,7 @@ from scripts._shared import (
     CF_AI_GATEWAY_URL,
     D1_API_URL,
     GREEN,
+    RED,
     RESET,
     YELLOW,
     fetch_documents,
@@ -47,6 +48,8 @@ _ENTITY_COLOUR = "#fbbf24"
 
 EMBEDDING_MODEL: str = "@cf/google/embeddinggemma-300m"
 EMBEDDING_DIM: int = 768
+
+HYBRID_ALPHA: float = 0.7
 
 
 def _cluster_colour(cluster_id: int) -> str:
@@ -122,6 +125,48 @@ def cosine_similarity(a: list[float], b: list[float]) -> float:
     return dot / (na * nb)
 
 
+def _compute_term_signatures(
+    texts: list[str],
+    max_features: int = 500,
+    top_k: int = 20,
+) -> list[set[str]]:
+    from sklearn.feature_extraction.text import CountVectorizer
+
+    vec = CountVectorizer(
+        stop_words="english",
+        max_features=max_features,
+        min_df=2,
+        max_df=0.85,
+    )
+    mat = vec.fit_transform(texts)
+    feature_names = vec.get_feature_names_out()
+    signatures: list[set[str]] = []
+    for i in range(mat.shape[0]):
+        row = mat[i].toarray().flatten()
+        top_indices = row.argsort()[::-1][:top_k]
+        signatures.append({feature_names[idx] for idx in top_indices if row[idx] > 0})
+    return signatures
+
+
+def _jaccard_similarity(a: set[str], b: set[str]) -> float:
+    union = len(a | b)
+    if union == 0:
+        return 0.0
+    return len(a & b) / union
+
+
+def _hybrid_similarity(
+    emb_i: np.ndarray,
+    emb_j: np.ndarray,
+    terms_i: set[str],
+    terms_j: set[str],
+    alpha: float = HYBRID_ALPHA,
+) -> float:
+    cos_sim = float(np.dot(emb_i, emb_j))
+    jac_sim = _jaccard_similarity(terms_i, terms_j)
+    return alpha * cos_sim + (1.0 - alpha) * jac_sim
+
+
 def _auto_tune_threshold(
     emb_norm: np.ndarray,
     target_degree: float = TARGET_DEGREE,
@@ -151,6 +196,7 @@ def build_graph(
     emb_norm: np.ndarray,
     doc_ids: list[str],
     threshold: float,
+    term_sigs: list[set[str]] | None = None,
 ) -> nx.Graph:
     G = nx.Graph()
     for did in doc_ids:
@@ -160,7 +206,10 @@ def build_graph(
     t0 = time.monotonic()
     for i in range(len(doc_ids)):
         for j in range(i + 1, len(doc_ids)):
-            sim = float(np.dot(emb_norm[i], emb_norm[j]))
+            if term_sigs:
+                sim = _hybrid_similarity(emb_norm[i], emb_norm[j], term_sigs[i], term_sigs[j])
+            else:
+                sim = float(np.dot(emb_norm[i], emb_norm[j]))
             if sim >= threshold:
                 G.add_edge(doc_ids[i], doc_ids[j], weight=round(sim, 4))
                 edge_count += 1
@@ -470,6 +519,9 @@ def run() -> int:
 
         emb_arr = np.array(embeddings, dtype=np.float32)
         emb_norm = normalize(emb_arr, norm="l2").astype(np.float32)
+        if np.any(np.isnan(emb_norm)):
+            print(f"  {RED}ERROR: All embeddings produced zero vectors (CF AI Gateway may be down). Aborting.{RESET}")
+            return 1
 
         print("\n-- UMAP 2D positioning --")
         umap_2d = compute_umap_2d(emb_norm)
@@ -477,8 +529,10 @@ def run() -> int:
         threshold = SIMILARITY_THRESHOLD
         if threshold <= 0.0:
             threshold = _auto_tune_threshold(emb_norm)
+        print(f"\n-- Computing term signatures for hybrid similarity (alpha={HYBRID_ALPHA}) --")
+        term_sigs = _compute_term_signatures(texts)
         print(f"\n-- Building similarity graph (threshold={threshold:.4f}) --")
-        G = build_graph(emb_norm, doc_ids, threshold)
+        G = build_graph(emb_norm, doc_ids, threshold, term_sigs=term_sigs)
 
         labels: dict[str, dict[str, Any]] = {}
         try:
