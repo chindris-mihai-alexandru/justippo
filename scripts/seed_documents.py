@@ -59,9 +59,6 @@ if _MISSING:
     )
 
 import httpx
-from bs4 import BeautifulSoup
-from langchain_text_splitters import RecursiveCharacterTextSplitter
-from tqdm import tqdm
 
 # ── Config ────────────────────────────────────────────────────────────────────
 HINDSIGHT_URL: str = os.getenv("HINDSIGHT_API_URL", "http://localhost:8600")
@@ -298,10 +295,9 @@ def _reducto_available() -> bool:
 
 
 def _fetch_with_reducto(client: httpx.Client, celex: str) -> tuple[bytes, str | None] | None:
-    from reducto import Reducto  # type: ignore[import]
-    import io
-
     try:
+        from reducto import Reducto  # type: ignore[import]
+        import io
         url = EURLEX_HTML.format(celex=celex)
         resp = client.get(url, timeout=30)
         if resp.status_code != 200:
@@ -370,6 +366,8 @@ def _extract_text(html: bytes, charset: str | None = None) -> str:
             especially important for DE/FR pages with umlauts and accented chars.
             Falls back to UTF-8 with replacement if charset is absent/unknown.
     """
+    from bs4 import BeautifulSoup
+
     if charset:
         try:
             text_str = html.decode(charset, errors="replace")
@@ -590,6 +588,9 @@ async def run() -> int:
             print(f"  {DIM}  (already exists or: {exc}){RESET}")
 
         # 2: Splitter
+        from langchain_text_splitters import RecursiveCharacterTextSplitter
+        from tqdm import tqdm
+
         splitter = RecursiveCharacterTextSplitter(
             chunk_size=CHUNK_SIZE_CHARS,
             chunk_overlap=CHUNK_OVERLAP_CHARS,
@@ -967,6 +968,8 @@ async def _ingest_language(lang: str, hs: Any, splitter: Any) -> tuple[int, int,
 
     Returns (indexed_count, skipped_count, failed_celex_list).
     """
+    from tqdm import tqdm
+
     label = _LANG_LABEL[lang]
     indexed_count = 0
     skipped_count = 0
@@ -1298,6 +1301,8 @@ async def run_multilingual() -> int:
             print(f"  {GREEN}OK{RESET}  Bank '{BANK_ID}' ready")
         except Exception as exc:
             print(f"  {DIM}  (already exists or: {exc}){RESET}")
+
+        from langchain_text_splitters import RecursiveCharacterTextSplitter
 
         splitter = RecursiveCharacterTextSplitter(
             chunk_size=CHUNK_SIZE_CHARS,

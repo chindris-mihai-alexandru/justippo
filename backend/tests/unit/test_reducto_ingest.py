@@ -32,6 +32,27 @@ _REDUCTO_PARSE_RESULT.result.chunks = [
     MagicMock(content="# Article 2\n\nResidence rights."),
 ]
 
+_FAKE_TQDM_MOD = MagicMock(tqdm=MagicMock(side_effect=lambda x, **kw: x))
+
+
+def _make_soup_mock(*args, **kwargs):
+    """Return a BS4 soup mock that behaves enough for _fetch_with_reducto.
+
+    Anchor elements support a["href"] subscripting and .get("data-download").
+    """
+    soup = MagicMock()
+    anchor = MagicMock()
+    attrs: dict[str, str] = {"href": "/pdf/32004L0038.pdf", "data-download": "PDF"}
+    anchor.__getitem__ = MagicMock(side_effect=lambda key: attrs.get(key, ""))
+    anchor.get = MagicMock(return_value=attrs.get("data-download"))
+    soup.find_all = MagicMock(return_value=[anchor])
+    soup.find = MagicMock(return_value=None)
+    return soup
+
+
+_FAKE_BS4_MOD = MagicMock(BeautifulSoup=MagicMock(side_effect=_make_soup_mock))
+_FAKE_LTS_MOD = MagicMock(RecursiveCharacterTextSplitter=MagicMock(return_value=MagicMock()))
+
 
 def _make_httpx_response(
     status_code: int,
@@ -82,7 +103,9 @@ class TestReductoAvailability:
 
 class TestFetchWithReducto:
     def test_returns_none_when_html_fetch_fails(self) -> None:
+        fake_redacto_mod = MagicMock(Reducto=MagicMock())
         with (
+            patch.dict("sys.modules", {"reducto": fake_redacto_mod}),
             patch("scripts.seed_documents.ENABLE_REDUCTO", True),
             patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"),
             patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://api.reducto.ai"),
@@ -144,7 +167,10 @@ class TestFetchWithReducto:
         fake_redacto_class = MagicMock(return_value=fake_client_instance)
 
         with (
-            patch.dict(sys.modules, {"reducto": MagicMock(Reducto=fake_redacto_class)}),
+            patch.dict(
+                "sys.modules",
+                {"reducto": MagicMock(Reducto=fake_redacto_class), "bs4": _FAKE_BS4_MOD},
+            ),
             patch("scripts.seed_documents.ENABLE_REDUCTO", True),
             patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"),
             patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://api.reducto.ai"),
@@ -187,7 +213,10 @@ class TestFetchWithReducto:
         fake_redacto_class = MagicMock(return_value=fake_client_instance)
 
         with (
-            patch.dict(sys.modules, {"reducto": MagicMock(Reducto=fake_redacto_class)}),
+            patch.dict(
+                "sys.modules",
+                {"reducto": MagicMock(Reducto=fake_redacto_class), "bs4": _FAKE_BS4_MOD},
+            ),
             patch("scripts.seed_documents.ENABLE_REDUCTO", True),
             patch("scripts.seed_documents.REDUCTO_API_KEY", "test-key"),
             patch("scripts.seed_documents.REDUCTO_BASE_URL", "https://eu.api.reducto.ai"),
@@ -291,7 +320,9 @@ class TestReductoVsBeautifulSoupRouting:
         )
         p_hs_cls = patch("scripts.seed_documents._CloudSeeder", return_value=mock_hs)
         p_http = patch("scripts.seed_documents.httpx.Client")
-        p_tqdm = patch("scripts.seed_documents.tqdm", side_effect=lambda x, **kw: x)
+        p_tqdm = patch.dict(
+            "sys.modules", {"tqdm": _FAKE_TQDM_MOD, "langchain_text_splitters": _FAKE_LTS_MOD}
+        )
         p_url = patch("scripts.seed_documents.HINDSIGHT_URL", "http://localhost:8600")
         p_sleep = patch("asyncio.sleep", AsyncMock())
 
@@ -331,7 +362,9 @@ class TestReductoVsBeautifulSoupRouting:
         p_extract = patch("scripts.seed_documents._extract_text", return_value="Regulation text")
         p_hs_cls = patch("scripts.seed_documents._CloudSeeder", return_value=mock_hs)
         p_http = patch("scripts.seed_documents.httpx.Client")
-        p_tqdm = patch("scripts.seed_documents.tqdm", side_effect=lambda x, **kw: x)
+        p_tqdm = patch.dict(
+            "sys.modules", {"tqdm": _FAKE_TQDM_MOD, "langchain_text_splitters": _FAKE_LTS_MOD}
+        )
         p_url = patch("scripts.seed_documents.HINDSIGHT_URL", "http://localhost:8600")
         p_sleep = patch("asyncio.sleep", AsyncMock())
 
@@ -372,7 +405,9 @@ class TestReductoVsBeautifulSoupRouting:
         p_extract = patch("scripts.seed_documents._extract_text", return_value="BS4 extracted text")
         p_hs_cls = patch("scripts.seed_documents._CloudSeeder", return_value=mock_hs)
         p_http = patch("scripts.seed_documents.httpx.Client")
-        p_tqdm = patch("scripts.seed_documents.tqdm", side_effect=lambda x, **kw: x)
+        p_tqdm = patch.dict(
+            "sys.modules", {"tqdm": _FAKE_TQDM_MOD, "langchain_text_splitters": _FAKE_LTS_MOD}
+        )
         p_url = patch("scripts.seed_documents.HINDSIGHT_URL", "http://localhost:8600")
         p_sleep = patch("asyncio.sleep", AsyncMock())
 
@@ -416,7 +451,9 @@ class TestReductoVsBeautifulSoupRouting:
         p_extract = patch("scripts.seed_documents._extract_text")
         p_hs_cls = patch("scripts.seed_documents._CloudSeeder", return_value=mock_hs)
         p_http = patch("scripts.seed_documents.httpx.Client")
-        p_tqdm = patch("scripts.seed_documents.tqdm", side_effect=lambda x, **kw: x)
+        p_tqdm = patch.dict(
+            "sys.modules", {"tqdm": _FAKE_TQDM_MOD, "langchain_text_splitters": _FAKE_LTS_MOD}
+        )
         p_url = patch("scripts.seed_documents.HINDSIGHT_URL", "http://localhost:8600")
         p_sleep = patch("asyncio.sleep", AsyncMock())
 
@@ -462,7 +499,9 @@ class TestReductoMultilingualPath:
         p_extract = patch("scripts.seed_documents._extract_text", return_value="Reglement texte")
         p_hs_cls = patch("scripts.seed_documents._CloudSeeder", return_value=mock_hs)
         p_http = patch("scripts.seed_documents.httpx.Client")
-        p_tqdm = patch("scripts.seed_documents.tqdm", side_effect=lambda x, **kw: x)
+        p_tqdm = patch.dict(
+            "sys.modules", {"tqdm": _FAKE_TQDM_MOD, "langchain_text_splitters": _FAKE_LTS_MOD}
+        )
         p_url = patch("scripts.seed_documents.HINDSIGHT_URL", "http://localhost:8600")
         p_sleep = patch("asyncio.sleep", AsyncMock())
 
