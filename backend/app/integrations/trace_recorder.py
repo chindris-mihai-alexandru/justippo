@@ -1,10 +1,10 @@
-import hashlib
 import time
 import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
 from app.core.config import settings
+from app.core.hash_utils import sha256_digest
 
 
 @dataclass
@@ -59,8 +59,8 @@ class TraceRecorder:
 
         trace = LLMTrace(
             model=model,
-            prompt_hash=_sha256(prompt),
-            response_hash=_sha256(response) if response is not None else None,
+            prompt_hash=sha256_digest(prompt),
+            response_hash=sha256_digest(response) if response is not None else None,
             response_preview=(response[:200] + "...")
             if response and len(response) > 200
             else response,
@@ -114,10 +114,6 @@ def get_recorder() -> TraceRecorder:
     if _recorder is None:
         _recorder = TraceRecorder()
     return _recorder
-
-
-def _sha256(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def _percentile(sorted_values: list[float], percentile: float) -> float:

@@ -1,6 +1,7 @@
 import pytest
 
 from app.core.config import settings
+from app.core.hash_utils import sha256_digest
 from app.integrations.trace_recorder import TraceRecorder, get_recorder
 
 
@@ -54,8 +55,8 @@ async def test_record_creates_trace_with_hash_and_preview(recorder, sample_promp
     )
     assert trace is not None
     assert trace.model == "test-model"
-    assert trace.prompt_hash == _sha256(sample_prompt)
-    assert trace.response_hash == _sha256(sample_response)
+    assert trace.prompt_hash == sha256_digest(sample_prompt)
+    assert trace.response_hash == sha256_digest(sample_response)
     assert trace.response_preview is not None
     assert len(trace.response_preview) == len(sample_response)
     assert trace.latency_ms == 150.0
@@ -76,7 +77,7 @@ async def test_record_with_empty_response(recorder):
     trace = await recorder.record(model="m", prompt="p", response="")
     assert trace is not None
     assert trace.response_preview == ""
-    assert trace.response_hash == _sha256("")
+    assert trace.response_hash == sha256_digest("")
 
 
 async def test_record_no_response(recorder):
@@ -97,8 +98,8 @@ async def test_record_eviction(recorder_evict):
     for i in range(5):
         await recorder_evict.record(model="m", prompt=str(i))
     assert len(recorder_evict._traces) == 3
-    assert recorder_evict._traces[0].prompt_hash == _sha256("2")
-    assert recorder_evict._traces[-1].prompt_hash == _sha256("4")
+    assert recorder_evict._traces[0].prompt_hash == sha256_digest("2")
+    assert recorder_evict._traces[-1].prompt_hash == sha256_digest("4")
 
 
 async def test_record_disabled(recorder_disabled):
@@ -148,7 +149,7 @@ async def test_search_filter_model(recorder):
 async def test_search_filter_prompt_hash(recorder):
     await recorder.record(model="a", prompt="hello")
     await recorder.record(model="b", prompt="world")
-    h = _sha256("hello")
+    h = sha256_digest("hello")
     results = await recorder.search(prompt_hash=h)
     assert len(results) == 1
     assert results[0].prompt_hash == h
@@ -162,7 +163,7 @@ async def test_search_limit(recorder):
 
 
 async def test_search_model_and_hash(recorder):
-    h = _sha256("x")
+    h = sha256_digest("x")
     await recorder.record(model="a", prompt="x")
     await recorder.record(model="b", prompt="x")
     await recorder.record(model="a", prompt="y")
@@ -217,7 +218,26 @@ async def test_get_recorder_singleton():
     assert r1 is r2
 
 
-def _sha256(text: str) -> str:
-    import hashlib
+async def test_get_recorder_creates_when_none(monkeypatch):
+    from app.integrations.trace_recorder import TraceRecorder
 
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+    monkeypatch.setattr(settings, "ENABLE_LLM_TRACING", True)
+    import app.integrations.trace_recorder as tr
+
+    tr._recorder = None
+    r = tr.get_recorder()
+    assert r is not None
+    assert isinstance(r, TraceRecorder)
+
+
+async def test_stats_with_latency_edge_cases(monkeypatch):
+    monkeypatch.setattr(settings, "ENABLE_LLM_TRACING", True)
+    r = TraceRecorder()
+    s = await r.stats()
+    assert s == {"count": 0}
+
+    await r.record(model="m", prompt="x", latency_ms=500.0)
+    s = await r.stats()
+    assert s["count"] == 1
+    assert s["avg_latency_ms"] == 500.0
+    assert s["p95_latency_ms"] == 500.0

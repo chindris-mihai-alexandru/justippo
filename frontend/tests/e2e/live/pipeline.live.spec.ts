@@ -1,6 +1,19 @@
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 
+function withTimeout<T>(promise: Promise<T>, label: string, ms: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<never>((_, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error(`${label} timed out after ${ms}ms`)),
+        ms,
+      );
+      timer.unref?.();
+    }),
+  ]);
+}
+
 function isPipelineRequest(url: string): boolean {
   return ["/api/v1/documents/", "/api/v1/translate/", "/api/v1/search/"].some((pathname) =>
     url.includes(pathname)
@@ -101,7 +114,7 @@ test("deployed authenticated OCR, translation, and SSE search pipeline", async (
   await page.goto("/search");
   await page.locator("#search-input").fill("residence permit renewal");
   await page.getByRole("button", { name: "Search" }).click();
-  const searchBody = await searchBodyPromise;
+  const searchBody = await withTimeout(searchBodyPromise, "SSE body", 30_000);
 
   const eventTypes = sseEventTypes(searchBody);
   expect(eventTypes).toContain("results_complete");
