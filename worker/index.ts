@@ -13,12 +13,23 @@
 
 import * as Sentry from "@sentry/cloudflare";
 
-const CORS_HEADERS: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-GDPR-Consent, X-Request-ID",
-  "Access-Control-Max-Age": "86400",
-};
+const ALLOWED_ORIGINS = [
+  "https://evidence-eu-frontend.pages.dev",
+  "http://localhost:3000",
+];
+
+function corsHeaders(request: Request): Record<string, string> {
+  const origin = request.headers.get("Origin") ?? "";
+  const allowed = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0];
+  return {
+    "Access-Control-Allow-Origin": allowed,
+    "Access-Control-Allow-Credentials": "true",
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers":
+      "Content-Type, Authorization, X-GDPR-Consent, X-Request-ID",
+    "Access-Control-Max-Age": "86400",
+  };
+}
 
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
 
@@ -72,7 +83,7 @@ export default Sentry.withSentry(
       // Must return before any feature-flag gates so preflight always succeeds.
       // See GitHub issue #275.
       if (request.method === "OPTIONS") {
-        return new Response(null, { status: 204, headers: CORS_HEADERS });
+        return new Response(null, { status: 204, headers: corsHeaders(request) });
       }
 
       // Edge-level feature flag short-circuit for Matrix exchange routes.
@@ -87,7 +98,7 @@ export default Sentry.withSentry(
             }),
             {
               status: 403,
-              headers: { "Content-Type": "application/json", ...CORS_HEADERS },
+              headers: { "Content-Type": "application/json", ...corsHeaders(request) },
             },
           );
         }
@@ -99,7 +110,7 @@ export default Sentry.withSentry(
           JSON.stringify({ error: "FASTAPI_ORIGIN not configured" }),
           {
             status: 503,
-            headers: { "Content-Type": "application/json", ...CORS_HEADERS },
+            headers: { "Content-Type": "application/json", ...corsHeaders(request) },
           },
         );
       }
@@ -190,7 +201,7 @@ export default Sentry.withSentry(
             headers: {
               "Content-Type": "application/json",
               "X-Request-ID": requestId,
-              ...CORS_HEADERS,
+              ...corsHeaders(request),
             },
           },
         );
