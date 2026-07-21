@@ -13,6 +13,13 @@
 
 import * as Sentry from "@sentry/cloudflare";
 
+const CORS_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization, X-GDPR-Consent, X-Request-ID",
+  "Access-Control-Max-Age": "86400",
+};
+
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9._-]{1,128}$/;
 
 function requestIdFor(request: Request): string {
@@ -61,8 +68,16 @@ export default Sentry.withSentry(
         return new Response("Not Found", { status: 404 });
       }
 
+      // Handle CORS preflight (OPTIONS) for all /api/v1/* routes.
+      // Must return before any feature-flag gates so preflight always succeeds.
+      // See GitHub issue #275.
+      if (request.method === "OPTIONS") {
+        return new Response(null, { status: 204, headers: CORS_HEADERS });
+      }
+
       // Edge-level feature flag short-circuit for Matrix exchange routes.
       // Does not forward to FastAPI at all when ENABLE_MATRIX_EXCHANGE is not "true".
+      // Non-OPTIONS requests get a 403 with CORS headers so the browser can read the error.
       if (url.pathname.startsWith("/api/v1/exchange/")) {
         if (env.ENABLE_MATRIX_EXCHANGE !== "true") {
           return new Response(
@@ -70,7 +85,10 @@ export default Sentry.withSentry(
               detail: "feature not enabled",
               flag: "ENABLE_MATRIX_EXCHANGE",
             }),
-            { status: 403, headers: { "Content-Type": "application/json" } },
+            {
+              status: 403,
+              headers: { "Content-Type": "application/json", ...CORS_HEADERS },
+            },
           );
         }
       }
@@ -79,7 +97,10 @@ export default Sentry.withSentry(
       if (!env.FASTAPI_ORIGIN) {
         return new Response(
           JSON.stringify({ error: "FASTAPI_ORIGIN not configured" }),
-          { status: 503, headers: { "Content-Type": "application/json" } },
+          {
+            status: 503,
+            headers: { "Content-Type": "application/json", ...CORS_HEADERS },
+          },
         );
       }
 
@@ -169,6 +190,7 @@ export default Sentry.withSentry(
             headers: {
               "Content-Type": "application/json",
               "X-Request-ID": requestId,
+              ...CORS_HEADERS,
             },
           },
         );

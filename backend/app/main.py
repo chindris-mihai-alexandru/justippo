@@ -114,17 +114,13 @@ app = FastAPI(
 )
 
 # ── Middleware ────────────────────────────────────────────────────────────────
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=settings.ALLOWED_ORIGINS,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# NOTE: In Starlette/FastAPI, add_middleware() wraps earlier middleware.
+# The LAST add_middleware() call is OUTERMOST (runs first on inbound, last on outbound).
+# CORSMiddleware MUST be outermost so every response — including error responses from
+# inner middleware — receives proper CORS headers. See GitHub issue #275.
 
 # GDPR Article 7 — consent gate (Sprint 1). Returns 451 for non-exempt routes
 # lacking an X-GDPR-Consent header. See docs/security/gdpr-compliance-report.md.
-
 app.add_middleware(GDPRConsentMiddleware)
 
 # GDPR Article 30 — structured audit log for document/translation operations.
@@ -149,8 +145,6 @@ app.add_middleware(DatadogMetricsMiddleware)
 app.add_middleware(DemoWarmupMiddleware)
 
 # ADD: Laminar middleware — creates a root SERVER span per request (no-op unless LMNR_ENABLED=true)
-# Registered LAST → outermost in the ASGI stack → runs after GDPRConsentMiddleware
-# and AuditLogMiddleware, so spans are only created for consent-gated requests.
 from app.integrations.laminar import LaminarMiddleware  # noqa: E402
 
 app.add_middleware(LaminarMiddleware)
@@ -159,6 +153,17 @@ app.add_middleware(LaminarMiddleware)
 # PostHog middleware — wraps each request in a PostHog context to correlate backend
 # events with frontend user sessions via X-POSTHOG-DISTINCT-ID / X-POSTHOG-SESSION-ID headers.
 app.add_middleware(PostHogMiddleware)
+
+# CORS middleware — MUST be last add_middleware() call (outermost in the ASGI stack).
+# This guarantees CORS headers are added to every response, including error responses
+# from SentryMiddleware re-raises, GDPR 451s, and feature-flag 403s. (issue #275)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.ALLOWED_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # ── Routers ───────────────────────────────────────────────────────────────────
 app.include_router(api_v1_router, prefix="/api/v1")
