@@ -3,33 +3,24 @@
 from __future__ import annotations
 
 import hashlib
-import os
 import sys
 import time
 from typing import Any
 
 import httpx
 
-_IS_TTY: bool = sys.stdout.isatty()
-
-if _IS_TTY:
-    RESET = "\033[0m"
-    GREEN = "\033[92m"
-    RED = "\033[91m"
-    BOLD = "\033[1m"
-    DIM = "\033[2m"
-    CYAN = "\033[96m"
-    YELLOW = "\033[93m"
-else:
-    RESET = GREEN = RED = BOLD = DIM = CYAN = YELLOW = ""
-
-
-def _hr() -> None:
-    print("-" * 72)
-
-
-D1_API_URL: str = os.getenv("D1_API_URL", "http://localhost:8787")
-DRY_RUN: bool = os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes")
+from scripts._shared import (
+    BOLD,
+    D1_API_URL,
+    DRY_RUN,
+    GREEN,
+    RESET,
+    YELLOW,
+    fetch_documents,
+)
+from scripts._shared import (
+    hr as _hr,
+)
 
 LEGAL_ENTITY_PATTERNS: list[tuple[str, str]] = [
     (r"\b(Commission\s+(Implementing\s+)?Regulation\s+\(?EU\)?\s+No\s+\d+/\d{4})\b", "LAW"),
@@ -95,12 +86,6 @@ def extract_entities_from_text(nlp: Any, text: str, lang: str) -> list[dict[str,
 def entity_id(name: str, entity_type: str) -> str:
     raw = f"{name}:{entity_type}"
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
-
-
-def fetch_documents(http: httpx.Client) -> list[dict[str, Any]]:
-    resp = http.get(f"{D1_API_URL}/api/v1/documents/", timeout=30)
-    resp.raise_for_status()
-    return resp.json().get("documents", resp.json())
 
 
 def write_entities_to_d1(

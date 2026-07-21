@@ -16,25 +16,19 @@ import networkx as nx
 import numpy as np
 from sklearn.preprocessing import normalize
 
-_IS_TTY: bool = sys.stdout.isatty()
-
-if _IS_TTY:
-    RESET = "\033[0m"
-    GREEN = "\033[92m"
-    RED = "\033[91m"
-    BOLD = "\033[1m"
-    DIM = "\033[2m"
-    CYAN = "\033[96m"
-    YELLOW = "\033[93m"
-else:
-    RESET = GREEN = RED = BOLD = DIM = CYAN = YELLOW = ""
-
-D1_API_URL: str = os.getenv("D1_API_URL", "http://localhost:8787")
-CF_AI_GATEWAY_URL: str = os.getenv(
-    "CF_AI_GATEWAY_URL",
-    "https://gateway.ai.cloudflare.com/v1/9f26393d5ba4186296b36e2af8714b1c/evidence-eu-gateway",
+from scripts._shared import (
+    BOLD,
+    CF_AI_GATEWAY_URL,
+    D1_API_URL,
+    GREEN,
+    RESET,
+    YELLOW,
+    fetch_documents,
 )
-DRY_RUN: bool = os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes")
+from scripts._shared import (
+    hr as _hr,
+)
+
 SIMILARITY_THRESHOLD: float = float(os.getenv("SIM_THRESHOLD", "0.0"))
 TARGET_DEGREE: float = 7.0
 OUTPUT_DIR = Path(__file__).parent.parent / "frontend" / "public" / "graph"
@@ -75,16 +69,6 @@ def _fetch_vendor_js(cache_dir: Path) -> tuple[str, str]:
         return dest.read_text(encoding="utf-8")
 
     return _get(_GRAPHOLOGY_CDN, "graphology.min.js"), _get(_SIGMA_CDN, "sigma.min.js")
-
-
-def _hr() -> None:
-    print("-" * 72)
-
-
-def fetch_documents(http: httpx.Client) -> list[dict[str, Any]]:
-    resp = http.get(f"{D1_API_URL}/api/v1/documents/", timeout=30)
-    resp.raise_for_status()
-    return resp.json().get("documents", resp.json())
 
 
 def fetch_clusters(http: httpx.Client) -> dict[str, dict[str, Any]]:

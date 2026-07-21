@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 import sys
 import time
 from typing import Any
@@ -12,27 +11,23 @@ import httpx
 import numpy as np
 from sklearn.preprocessing import normalize
 
-_IS_TTY: bool = sys.stdout.isatty()
-
-if _IS_TTY:
-    RESET = "\033[0m"
-    GREEN = "\033[92m"
-    RED = "\033[91m"
-    BOLD = "\033[1m"
-    DIM = "\033[2m"
-    CYAN = "\033[96m"
-    YELLOW = "\033[93m"
-else:
-    RESET = GREEN = RED = BOLD = DIM = CYAN = YELLOW = ""
-
-D1_API_URL: str = os.getenv("D1_API_URL", "http://localhost:8787")
-CF_AI_GATEWAY_URL: str = os.getenv(
-    "CF_AI_GATEWAY_URL",
-    "https://gateway.ai.cloudflare.com/v1/9f26393d5ba4186296b36e2af8714b1c/evidence-eu-gateway",
+from scripts._shared import (
+    BOLD,
+    CF_AI_GATEWAY_URL,
+    D1_API_URL,
+    DRY_RUN,
+    GREEN,
+    RED,
+    RESET,
+    YELLOW,
+    fetch_documents,
 )
+from scripts._shared import (
+    hr as _hr,
+)
+
 EMBEDDING_MODEL: str = "@cf/google/embeddinggemma-300m"
 EMBEDDING_DIM: int = 768
-DRY_RUN: bool = os.getenv("DRY_RUN", "").lower() in ("1", "true", "yes")
 
 UMAP_N_NEIGHBORS = 15
 UMAP_MIN_DIST = 0.0
@@ -49,18 +44,6 @@ BROAD_TOPIC_NAMES: list[str] = [
     "equal_treatment",
     "cross_border_services",
 ]
-
-
-def _hr() -> None:
-    print("-" * 72)
-
-
-def fetch_documents(http: httpx.Client) -> list[dict[str, Any]]:
-    resp = http.get(f"{D1_API_URL}/api/v1/documents/", timeout=30)
-    resp.raise_for_status()
-    docs = resp.json().get("documents", resp.json())
-    print(f"  Fetched {len(docs)} documents from D1")
-    return docs
 
 
 def embed_documents(
