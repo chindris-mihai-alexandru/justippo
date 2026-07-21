@@ -180,6 +180,18 @@ New decorator `@network_policy(allow_egress=True, audit_egress=True)` in `app/co
 
 Extends `AuditLogMiddleware` to capture egress URL hashes when `audit_egress=True`.
 
+### 6. LLM Trace Recorder (immediate, DEC-0041 partial)
+
+New module `app/integrations/trace_recorder.py`:
+
+- In-memory ring buffer of LLM call metadata (model, prompt hash, response hash, latency, token count, error)
+- GDPR-safe: no document content stored — SHA-256 hashes only + 200-char response preview
+- Feature-flagged by `ENABLE_LLM_TRACING` (default false) — zero overhead when disabled
+- Async API: `record()`, `search()`, `stats()`
+- Singleton via `get_recorder()`
+
+This is a partial resolution of DEC-0041 (deterministic replay). Full threading-based checkpointing remains blocked by Pyodide.
+
 ---
 
 ## Implications
@@ -199,9 +211,10 @@ Extends `AuditLogMiddleware` to capture egress URL hashes when `audit_egress=Tru
 
 ### Neutral
 
-- All new code is feature-flagged off by default (SESSION_MEMORY_ENABLED, GROUNDING_GATE_ENABLED)
+- All new code is feature-flagged off by default (SESSION_MEMORY_ENABLED, GROUNDING_GATE_ENABLED, ENABLE_LLM_TRACING)
 - FastMCP profile is opt-in via `docker compose --profile mcp up`
 - Grounding gate is soft refusal only — product can decide to hard-refuse later
+- Trace recorder is metadata-only — no document content stored, GDPR-safe by design
 
 ---
 
@@ -210,6 +223,74 @@ Extends `AuditLogMiddleware` to capture egress URL hashes when `audit_egress=Tru
 - No new Python dependencies (all new code uses existing imports: D1Client, asyncio, uuid, datetime, dataclasses, httpx)
 - FastMCP requires `fastmcp` pip package (Docker/local only — NOT added to `pyproject.toml`)
 - FastMCP listed in `requirements-mcp.txt` (host-only, never in Worker)
+
+---
+
+## Implementation Summary (2026-07-21)
+
+### Completed
+
+| Item | Files | Status |
+|------|-------|--------|
+| **Grounding gate** (`enforce_citation_grounding`) | `chat_guidance.py`, `search.py` | ✅ 18 tests, DRY refactored |
+| **DRY refactoring** (`extract_known_doc_ids`, `build_grounding_verdict`) | `chat_guidance.py` | ✅ Inline set-comp in `search.py` replaced with single call |
+| **Cross-session memory** (D1 0009-0011) | `memory_repository.py`, migrations | ✅ 40 tests, **100% coverage** |
+| **Loud healthz** (`effective_state` + `degradations[]`) | `health.py` | ✅ Restructured for `/ready` and `/pipeline` |
+| **Per-tool network policy** (`@network_policy()` decorator) | `network_policy.py`, `middleware.py` | ✅ 19 tests, **100% coverage** |
+| **LLM trace recorder** (DEC-0041 partial) | `trace_recorder.py`, `config.py` | ✅ 20 tests, feature-flagged (`ENABLE_LLM_TRACING`, default `false`) |
+| **E2E SSE fix** (route interception) | `pipeline.live.spec.ts` | ✅ Fixes Playwright `response.text()` on SSE stream |
+| **CI** | `ci.yml`, `lint.yml` | ✅ All 4 cycles green (test assertion → lint → mypy → format) |
+
+### Trace Recorder (DEC-0041 Partial)
+
+Full deterministic replay (threading-based checkpointing) is blocked by Pyodide — see Section A. As a partial resolution, `backend/app/integrations/trace_recorder.py` provides:
+
+- **In-memory ring buffer** of LLM call metadata (model, prompt hash, response hash, latency, token count, error)
+- **GDPR-safe**: no document content stored — hashes only + 200-char response preview
+- **Feature-flagged**: `ENABLE_LLM_TRACING` (default `false`) — zero overhead when disabled
+- **Async API**: `record()`, `search()`, `stats()` — suitable for instrumentation of any gateway call
+- **Coverage**: 95% (uncovered lines are `_percentile()` edge cases for empty/single-value arrays)
+
+### Test Coverage
+
+| Module | Tests | Coverage |
+|--------|-------|----------|
+| `memory_repository.py` | 40 | **100%** |
+| `network_policy.py` | 19 | **100%** |
+| `chat_guidance.py` | 18 | 87% (new code 100%; remaining 8 lines are pre-existing guidance logic) |
+| `trace_recorder.py` | 20 | 95% (edge cases in `_percentile`) |
+| **Total new tests** | **97** | |
+
+### E2E Fix Detail
+
+The Post-deploy live E2E test (`pipeline.live.spec.ts`) failed with `Protocol error (Network.getResponseBody): No data found for resource with given identifier`. Root cause: Playwright's `response.text()` relies on CDP `Network.getResponseBody`, which does not buffer streamed SSE bodies.
+
+**Fix**: Replace `waitForResponse` + `response.text()` with `page.route()` interception:
+
+```typescript
+await page.route("**/api/v1/search/**", async (route) => {
+  const response = await route.fetch();
+  const body = await response.text();
+  searchBodyPromiseResolve(body);
+  await route.fulfill({ response, body });
+});
+```
+
+`route.fetch()` reads the full stream (including the terminal `done` event) before the browser can discard it. The body is then passed to `route.fulfill()` so the browser renders normally.
+
+### CI Cycles
+
+| Cycle | Commit | Change |
+|-------|--------|--------|
+| 1 | `d16047f` | Fix test assertion for `grounding_verdict` |
+| 2 | `05fa6ab` | Add comprehensive tests (memory, policy, guidance) |
+| 3 | `ac4347e` + `d66371d` | Fix ruff lint/format |
+| 4 | `5132b2b` | Fix mypy type-args |
+
+### Blocked Items
+
+- **Deterministic replay (DEC-0041)** — threading-based checkpointing blocked by Pyodide. Trace recorder provides metadata-only partial resolution.
+- **FastMCP (DEC-0062)** — `FastMCP.from_fastapi()` not viable in Pyodide (requires persistent MCP server). Docker/local only; deferred to post-capstone.
 
 ---
 

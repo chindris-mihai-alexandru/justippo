@@ -208,6 +208,11 @@ class Settings(BaseSettings):
     # Cross-session memory pillar: D1-backed session/message/investigation tables.
     # Default False — no data persisted until explicitly enabled.
     SESSION_MEMORY_ENABLED: bool = False
+    # LLM trace recorder (DEC-0041 partial): in-memory ring buffer of LLM call
+    # metadata (model, prompt hash, latency, token count, error). No document
+    # content stored — GDPR-safe by design. Use for debugging, latency audits,
+    # and prompt reproducibility. Default False — no overhead until enabled.
+    ENABLE_LLM_TRACING: bool = False
 
     # ── PostHog ───────────────────────────────────────────────────────────
     POSTHOG_PROJECT_TOKEN: str = ""  # If unset, PostHog is a no-op (graceful degradation)

@@ -1,9 +1,9 @@
 import path from "node:path";
-import { expect, test, type Request, type Response } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
-function isPipelineRequest(request: Request): boolean {
+function isPipelineRequest(url: string): boolean {
   return ["/api/v1/documents/", "/api/v1/translate/", "/api/v1/search/"].some((pathname) =>
-    request.url().includes(pathname)
+    url.includes(pathname)
   );
 }
 
@@ -11,20 +11,12 @@ function sseEventTypes(body: string): readonly string[] {
   return [...body.matchAll(/^event:\s*(.+)$/gm)].map((match) => match[1].trim());
 }
 
-async function completedSearchBody(response: Response): Promise<string> {
-  expect(response.ok(), `Search returned HTTP ${response.status()}`).toBe(true);
-  const body = await response.text();
-  const eventTypes = sseEventTypes(body);
-
-  expect(eventTypes, `Incomplete Search SSE stream:\n${body}`).toContain("results_complete");
-  expect(eventTypes, `Incomplete Search SSE stream:\n${body}`).toContain("done");
-  expect(eventTypes, `Search returned an application error:\n${body}`).not.toContain("error");
-
-  return body;
-}
-
 test("deployed authenticated OCR, translation, and SSE search pipeline", async ({ page }) => {
   const pipelineRequests: string[] = [];
+  let searchBodyPromiseResolve: (body: string) => void;
+  const searchBodyPromise = new Promise<string>((resolve) => {
+    searchBodyPromiseResolve = resolve;
+  });
 
   // The live pipeline suite verifies product APIs, not the external Matrix
   // authorization provider. Stub only EvidenceEU's opaque session-status
@@ -41,8 +33,21 @@ test("deployed authenticated OCR, translation, and SSE search pipeline", async (
     });
   });
 
+  // Intercept SSE search responses via route.fetch() — the CDP
+  // Network.getResponseBody protocol does not buffer streamed SSE bodies,
+  // so page.waitForResponse + response.text() would raise
+  // "No data found for resource with given identifier".
+  // route.fetch() reads the full stream (including the terminal `done` event)
+  // before the browser can discard it.
+  await page.route("**/api/v1/search/**", async (route) => {
+    const response = await route.fetch();
+    const body = await response.text();
+    searchBodyPromiseResolve(body);
+    await route.fulfill({ response, body });
+  });
+
   page.on("request", (request) => {
-    if (isPipelineRequest(request)) {
+    if (isPipelineRequest(request.url())) {
       pipelineRequests.push(request.url());
     }
   });
@@ -95,15 +100,15 @@ test("deployed authenticated OCR, translation, and SSE search pipeline", async (
 
   await page.goto("/search");
   await page.locator("#search-input").fill("residence permit renewal");
-  const searchResponse = page.waitForResponse(
-    (response) =>
-      response.request().method() === "GET" && response.url().includes("/api/v1/search/"),
-    { timeout: 60_000 }
-  );
   await page.getByRole("button", { name: "Search" }).click();
-  const searchBody = await completedSearchBody(await searchResponse);
+  const searchBody = await searchBodyPromise;
 
-  if (sseEventTypes(searchBody).includes("result")) {
+  const eventTypes = sseEventTypes(searchBody);
+  expect(eventTypes).toContain("results_complete");
+  expect(eventTypes).toContain("done");
+  expect(eventTypes).not.toContain("error");
+
+  if (eventTypes.includes("result")) {
     await expect(page.getByTestId("search-source-card").first()).toBeVisible({ timeout: 15_000 });
   } else {
     await expect(page.getByText("No results found. Try different keywords.")).toBeVisible({
