@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from typing import Literal, NotRequired, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 
 # ── Grounding gate (Linus DEC-0059 adaptation) ────────────────────────────────
 
@@ -40,7 +40,7 @@ class GroundingConfig:
 _CLAIM_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 
 
-def extract_known_doc_ids(results: list[dict]) -> set[str]:
+def extract_known_doc_ids(results: list[dict[str, Any]]) -> set[str]:
     return {
         str(r.get("document_id") or r.get("id", ""))
         for r in results
@@ -50,7 +50,7 @@ def extract_known_doc_ids(results: list[dict]) -> set[str]:
 
 def build_grounding_verdict(
     full_answer: str,
-    results: list[dict],
+    results: list[dict[str, Any]],
     config: GroundingConfig,
     entity_mentions: set[str] | None = None,
 ) -> GroundingVerdict:
