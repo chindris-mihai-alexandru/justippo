@@ -12,9 +12,9 @@
 
 EvidenceEU's capstone deliverable includes 55 EUR-Lex seed documents across 6 topic areas, but the product has no topic-level navigation, no document clustering, no entity extraction, and no knowledge graph. Users (especially Karen's cross-border migrant persona) have no way to explore *what* documents exist or *how* they relate to each other — only keyword search and translation.
 
-The [KnowledgeBase](https://github.com/browndp3/papers_analysis) project (Dan Browne, [`papers_analysis/`](https://github.com/browndp3/papers_analysis)) demonstrates a complete research paper analysis pipeline: PDF extraction, metadata enrichment, SPECTER2 embedding, HDBSCAN+BERTopic clustering, REBEL knowledge graph construction, Ward dendrogram hierarchy, and Sigma.js/3D-force-graph visualisation. EvidenceEU can inherit the *architecture* without copying the *code* (AGPL licensing, PyTorch dependency, and CF edge constraints prevent direct porting).
+The [KnowledgeBase](https://github.com/dbrowneup/KnowledgeBase) project (Dan Browne, [`papers_analysis/`](https://github.com/dbrowneup/KnowledgeBase)) demonstrates a complete research paper analysis pipeline: PDF extraction, metadata enrichment, SPECTER2 embedding, HDBSCAN+BERTopic clustering, REBEL knowledge graph construction, Ward dendrogram hierarchy, and Sigma.js/3D-force-graph visualisation. EvidenceEU can inherit the *architecture* without copying the *code* (AGPL licensing, PyTorch dependency, and CF edge constraints prevent direct porting).
 
-Separately, the [Linus](https://github.com/browndp3/linus) project demonstrates architectural patterns that apply directly to EvidenceEU's next iteration: DEC-0059 (grounding gate for citation enforcement), DEC-0060 (loud degradation healthz), and DEC-0061 (per-tool network policy).
+Separately, the [Linus](https://github.com/dbrowneup/Linus) project demonstrates architectural patterns that apply directly to EvidenceEU's next iteration: DEC-0059 (grounding gate for citation enforcement), DEC-0060 (loud degradation healthz), and DEC-0061 (per-tool network policy).
 
 ## Component Decision Table
 
