@@ -282,7 +282,7 @@ async def check_matrix_health() -> dict[str, Any]:
             "matrix": health_data,
             "timestamp": int(asyncio.get_event_loop().time() * 1000),
         }
-    except MatrixConfigurationError as exc:
+    except MatrixConfigurationError:
         logger.warning("Matrix health check failed: configuration error", exc_info=True)
         return {
             "status": "degraded",
@@ -292,7 +292,7 @@ async def check_matrix_health() -> dict[str, Any]:
             },
             "timestamp": int(asyncio.get_event_loop().time() * 1000),
         }
-    except MatrixTimeoutError as exc:
+    except MatrixTimeoutError:
         logger.warning("Matrix health check failed: timeout", exc_info=True)
         return {
             "status": "degraded",

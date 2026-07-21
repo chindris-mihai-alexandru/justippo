@@ -15,16 +15,10 @@ from __future__ import annotations
 import asyncio
 import logging
 import secrets
+from collections.abc import Awaitable, Callable
 from typing import Any
 
 import httpx
-from tenacity import (
-    retry,
-    stop_after_attempt,
-    wait_exponential,
-    retry_if_exception_type,
-    RetryError,
-)
 
 from app.core.config import settings
 
@@ -180,7 +174,6 @@ class MatrixClient:
             MatrixTimeoutError: If operation times out during retry
         """
         # Manual retry loop for better control over retry conditions
-        last_exception = None
         attempt = 0
 
         while attempt < self._RETRY_CONFIG["attempts"]:
