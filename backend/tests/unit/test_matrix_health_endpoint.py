@@ -90,8 +90,9 @@ def test_matrix_health_endpoint_configuration_error_via_mock(client):
         response = client.get("/api/v1/exchange/health")
         assert response.status_code == 200
         data = response.json()
-        # Note: This test mocks MatrixClient to throw Exception, which should return
-        # "unhealthy" status. However, if the mock doesn't work (CI environment), it
-        # falls back to testing the real MatrixConfigurationError behavior.
+        # Note: This test mocks MatrixClient to throw Exception, but the mock
+        # doesn't prevent the real MatrixConfigurationError from being raised
+        # during client construction (no token). This returns "degraded" status,
+        # which is the correct behavior for configuration errors.
         assert data["status"] == "degraded"
         assert data["matrix"]["error"] == "configuration_error"
