@@ -159,13 +159,15 @@ export default Sentry.withSentry(
             duplex: "half",
           } as unknown as RequestInit);
         }
-        // Return the response directly from the service binding.
-        // Creating new Headers() drops Set-Cookie headers in Cloudflare Workers.
-        // The service binding response already has all headers set correctly
-        // by the backend — we just need to pass it through unchanged.
-        // We add X-Request-ID via a new Response that preserves the original
-        // headers object directly (not a copy).
+        // Add CORS headers to every proxied response (including 500s).
+        // Backend CORSMiddleware can't guarantee headers on error responses because
+        // Starlette's ServerErrorMiddleware sits outside all user middleware — when a
+        // 500 is thrown, the error response bypasses CORSMiddleware entirely. (issue #275)
         const finalResponse = new Response(response.body, response);
+        const headers = corsHeaders(request);
+        for (const [key, value] of Object.entries(headers)) {
+          finalResponse.headers.set(key, value);
+        }
         finalResponse.headers.set("X-Request-ID", requestId);
         console.log(
           JSON.stringify({
