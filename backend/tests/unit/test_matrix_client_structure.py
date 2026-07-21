@@ -252,7 +252,9 @@ async def test_create_room_error():
             mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
             mock_ac.return_value.post = AsyncMock(return_value=mock_resp)
 
-            with pytest.raises(MatrixClientError, match="Operation create_room failed after 3 attempts: HTTP 500"):
+            with pytest.raises(
+                MatrixClientError, match="Operation create_room failed after 3 attempts: HTTP 500"
+            ):
                 await client.create_secure_room(["@alice:matrix.org"])
 
 
