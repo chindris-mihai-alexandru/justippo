@@ -12,6 +12,7 @@ Security:
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import secrets
 from typing import Any
@@ -98,6 +99,9 @@ class MatrixClient:
     async def create_secure_room(self, participants: list[str]) -> str:
         """Create an invite-only Matrix room and invite participants.
 
+        Uses a single httpx client for all calls and parallelises invites
+        to avoid O(N) sequential latency.
+
         Args:
             participants: List of Matrix user IDs (@user:domain.tld) to invite.
 
@@ -124,7 +128,7 @@ class MatrixClient:
         }
 
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with httpx.AsyncClient(timeout=10.0) as client:
                 response = await client.post(
                     f"{self._base_url}/_matrix/client/v3/createRoom",
                     headers=self._headers(),
@@ -154,25 +158,30 @@ class MatrixClient:
                 status_code=response.status_code,
             )
 
-        logger.info("Created room %s", room_id)
-        for participant in participants:
-            await self._invite_user(str(room_id), participant)
-        return str(room_id)
-
-    async def _invite_user(self, room_id: str, participant: str) -> None:
-        """Invite one participant so federation failures are independently classified."""
+        logger.info("Created room %s, inviting %d participant(s)", room_id, len(participants))
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
-                response = await client.post(
-                    f"{self._base_url}/_matrix/client/v3/rooms/{room_id}/invite",
-                    headers=self._headers(),
-                    json={"user_id": participant},
+            async with httpx.AsyncClient(timeout=8.0) as client:
+                await asyncio.gather(
+                    *[
+                        self._invite_user(client, str(room_id), participant)
+                        for participant in participants
+                    ]
                 )
         except httpx.HTTPError as exc:
             raise MatrixClientError(
                 f"Invitation transport error: {exc}",
                 operation="invite",
             ) from exc
+
+        return str(room_id)
+
+    async def _invite_user(self, client: httpx.AsyncClient, room_id: str, participant: str) -> None:
+        """Invite one participant so federation failures are independently classified."""
+        response = await client.post(
+            f"{self._base_url}/_matrix/client/v3/rooms/{room_id}/invite",
+            headers=self._headers(),
+            json={"user_id": participant},
+        )
 
         if response.status_code != 200:
             raise _matrix_error(response, operation="invite", label="Invitation failed")
@@ -210,7 +219,7 @@ class MatrixClient:
 
         # Step 1: Upload file to Matrix content repository
         try:
-            async with httpx.AsyncClient(timeout=60.0) as client:
+            async with httpx.AsyncClient(timeout=15.0) as client:
                 upload_response = await client.post(
                     f"{self._base_url}/_matrix/media/v3/upload",
                     headers={
@@ -252,7 +261,7 @@ class MatrixClient:
 
         txn_id = secrets.token_urlsafe(16)
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with httpx.AsyncClient(timeout=10.0) as client:
                 send_response = await client.put(
                     f"{self._base_url}/_matrix/client/v3/rooms/{room_id}/send/m.room.message/{txn_id}",
                     headers=self._headers(),
@@ -297,7 +306,7 @@ class MatrixClient:
             MatrixClientError: If the messages request fails.
         """
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with httpx.AsyncClient(timeout=10.0) as client:
                 response = await client.get(
                     f"{self._base_url}/_matrix/client/v3/rooms/{room_id}/messages",
                     headers=self._headers(),

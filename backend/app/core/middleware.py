@@ -67,6 +67,9 @@ _CONSENT_EXEMPT_PREFIXES: tuple[str, ...] = (
     # OAuth redirects and callbacks cannot attach the application consent
     # header. Matrix obtains its own explicit authorization at the provider.
     "/api/v1/auth/matrix",
+    # Exchange endpoints use Matrix OAuth cookies, not the GDPR consent header.
+    # Matrix obtains its own explicit authorization at the identity provider.
+    "/api/v1/exchange",
 )
 
 
@@ -282,18 +285,22 @@ class DatadogMetricsMiddleware(BaseHTTPMiddleware):
         import time as _time
 
         from app.core.config import settings  # noqa: PLC0415
-        from app.integrations.datadog import build_metric_series, ship_metrics  # noqa: PLC0415
 
         start = _time.perf_counter()
+        status = 500
 
         try:
             response = await call_next(request)
             status = response.status_code
         except Exception:
-            status = 500
             raise
         finally:
             try:
+                from app.integrations.datadog import (  # noqa: PLC0415
+                    build_metric_series,
+                    ship_metrics,
+                )
+
                 duration_ms = (_time.perf_counter() - start) * 1000
                 series = build_metric_series(
                     route=request.url.path,

@@ -426,7 +426,7 @@ export function searchStream(
 export async function checkHealth(headers?: Record<string, string>): Promise<LivenessStatus> {
   const result = await healthCheckApiV1HealthGet({
     headers: { ...headers },
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(10000),
   });
   if (result.error || !result.response.ok) {
     throw new Error(`Health check failed (${result.response.status})`);
@@ -439,7 +439,7 @@ export async function checkReadiness(
 ): Promise<ReadinessHealthStatus> {
   const result = await readinessCheckApiV1HealthReadyGet({
     headers: { ...headers },
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(10000),
   });
   if (result.error || !result.response.ok) {
     throw new Error(`Readiness check failed (${result.response.status})`);
@@ -450,7 +450,7 @@ export async function checkReadiness(
 export async function checkPipeline(headers?: Record<string, string>): Promise<PipelineStatus> {
   const result = await pipelineStatusApiV1HealthPipelineGet({
     headers: { ...headers },
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(10000),
   });
   return assertOk(result, "Pipeline check failed");
 }
