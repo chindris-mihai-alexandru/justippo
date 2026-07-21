@@ -12,6 +12,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator
 
 from app.api.v1.endpoints.search import _request_id, _sse_generator, _sse_response
+from app.core.config import settings
 from app.core.sse import sse_frame
 from app.db.d1_client import D1Client
 from app.models.journey_classifier import JourneyClassification
@@ -26,6 +27,7 @@ from app.models.journey_events import (
     ProgressSummary,
 )
 from app.repositories.glossary_repo import GlossaryRepo
+from app.repositories.memory_repository import MemoryRepository
 from app.services.journey_classifier import JourneyClassifierService
 from app.services.journey_content import get_authority_info, get_step_documents
 from app.services.journey_playbook import JourneyPlaybookService
@@ -161,6 +163,25 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
         },
         session_id=getattr(request.state, "posthog_session_id", None),
     )
+
+    # ── Cross-session memory (Linus five-layer pillar, DEC-0028) ──────────
+    # Feature-flagged by SESSION_MEMORY_ENABLED. Creates/opens D1-backed
+    # session, appends user message, stores investigation metadata.
+    memory_repo: MemoryRepository | None = None
+    session_id: str | None = None
+    if settings.SESSION_MEMORY_ENABLED:
+        memory_repo = MemoryRepository(D1Client.from_scope(request.scope))
+        session_record = await memory_repo.create_session(
+            language=body.language,
+            journey_type=None,
+        )
+        if session_record is not None:
+            session_id = session_record.id
+            await memory_repo.append_message(
+                session_id=session_id,
+                role="user",
+                content_summary=body.message[:500],
+            )
 
     # ── Journey classification (first turn only) ────────────────────────────
     is_first_turn = body.journey_state is None or body.journey_state.journey_type is None
@@ -473,6 +494,7 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
             }
             yield sse_frame("journey_state_update", nojourney_payload)
 
+        answer_parts: list[str] = []
         async for frame in _sse_generator(
             q=body.message,
             retrieval_q=retrieval_query,
@@ -485,6 +507,29 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
             emit_model=True,
             request_id=request_id,
         ):
+            # Collect answer chunks for memory summary
+            if frame.startswith("event: answer_chunk"):
+                import json as _json  # noqa: PLC0415
+
+                try:
+                    data_line = [line for line in frame.splitlines() if line.startswith("data: ")][
+                        0
+                    ]
+                    payload = _json.loads(data_line[6:])
+                    answer_parts.append(payload.get("text", ""))
+                except (IndexError, _json.JSONDecodeError):
+                    pass
             yield frame
+
+        # Persist assistant message to session memory after stream ends
+        if memory_repo is not None and session_id is not None and answer_parts:
+            full_answer = "".join(answer_parts)
+            await memory_repo.append_message(
+                session_id=session_id,
+                role="assistant",
+                content_summary=full_answer[:500],
+                has_citations=True,
+                grounding_verdict=None,
+            )
 
     return _sse_response(_wrapped_generator(), request_id)

@@ -201,6 +201,14 @@ class Settings(BaseSettings):
     ENABLE_HEALTHCARE_PHASE2: bool = False  # Phase 2 — never true in capstone
     ENABLE_FHIR_PARSING: bool = False  # Phase 2
 
+    # ── Linus Integration (ADR-023) ─────────────────────────────────────────
+    # Grounding gate (DEC-0059): claim-level citation validation.
+    # Default False — opt-in until full integration testing completes.
+    GROUNDING_GATE_ENABLED: bool = False
+    # Cross-session memory pillar: D1-backed session/message/investigation tables.
+    # Default False — no data persisted until explicitly enabled.
+    SESSION_MEMORY_ENABLED: bool = False
+
     # ── PostHog ───────────────────────────────────────────────────────────
     POSTHOG_PROJECT_TOKEN: str = ""  # If unset, PostHog is a no-op (graceful degradation)
     POSTHOG_HOST: str = "https://eu.i.posthog.com"

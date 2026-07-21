@@ -1,9 +1,122 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Deterministic, verified next-step guidance for empty chat retrievals."""
+"""Deterministic, verified next-step guidance for empty chat retrievals.
+
+Linus DEC-0059 adaptation: enforce_citation_grounding() provides claim-level
+citation validation against known D1 documents. Soft refusal via guidance
+fallback (not hard error) — product can escalate to hard refusal later.
+"""
 
 from __future__ import annotations
 
+import re
+from dataclasses import dataclass
 from typing import Literal, NotRequired, TypedDict
+
+# ── Grounding gate (Linus DEC-0059 adaptation) ────────────────────────────────
+
+
+class GroundedClaim(TypedDict):
+    claim: str
+    grounded: bool
+    matched_doc_ids: list[str]
+    matched_entities: list[str]
+    reason: str
+
+
+class GroundingVerdict(TypedDict):
+    verdict: Literal["pass", "partial", "fail"]
+    claims: list[GroundedClaim]
+    ungrounded_count: int
+    total_claims: int
+
+
+@dataclass
+class GroundingConfig:
+    enabled: bool = False
+    min_confidence: float = 0.5
+    soft_refusal: bool = True
+
+
+_CLAIM_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
+
+
+def enforce_citation_grounding(
+    claim_text: str,
+    known_doc_ids: set[str] | None = None,
+    entity_mentions: set[str] | None = None,
+    config: GroundingConfig | None = None,
+) -> GroundingVerdict:
+    """Split output into claims and validate each against known sources.
+
+    Linus DEC-0059 adaptation: soft refusal only (returns guidance fallback
+    signal, never a hard error). Cross-run confidence calibration deferred.
+
+    Args:
+        claim_text: The LLM-generated answer text to validate.
+        known_doc_ids: Document IDs returned by the RAG query.
+        entity_mentions: Entity names detected in the user query.
+        config: Grounding configuration (feature-flagged by default).
+
+    Returns:
+        GroundingVerdict with per-claim grounding status and overall verdict.
+    """
+    cfg = config or GroundingConfig()
+    if not cfg.enabled or not claim_text:
+        return {
+            "verdict": "pass",
+            "claims": [],
+            "ungrounded_count": 0,
+            "total_claims": 0,
+        }
+
+    known_ids = known_doc_ids or set()
+    entities = entity_mentions or set()
+    sentences = [s.strip() for s in _CLAIM_SPLIT_RE.split(claim_text) if s.strip()]
+    claims: list[GroundedClaim] = []
+    ungrounded = 0
+
+    for sentence in sentences:
+        lowered = sentence.lower()
+        matched_docs = [d for d in known_ids if d.lower() in lowered]
+        matched_ents = [e for e in entities if e.lower() in lowered]
+        if matched_docs or matched_ents:
+            claims.append(
+                {
+                    "claim": sentence,
+                    "grounded": True,
+                    "matched_doc_ids": matched_docs,
+                    "matched_entities": matched_ents,
+                    "reason": "supported_by_sources",
+                }
+            )
+        else:
+            ungrounded += 1
+            claims.append(
+                {
+                    "claim": sentence,
+                    "grounded": False,
+                    "matched_doc_ids": [],
+                    "matched_entities": [],
+                    "reason": "no_matching_source",
+                }
+            )
+
+    if ungrounded == 0:
+        verdict: Literal["pass", "partial", "fail"] = "pass"
+    elif ungrounded < len(sentences):
+        verdict = "partial"
+    else:
+        verdict = "fail"
+
+    return {
+        "verdict": verdict,
+        "claims": claims,
+        "ungrounded_count": ungrounded,
+        "total_claims": len(sentences),
+    }
+
+
+# ── Existing guidance types (unchanged) ───────────────────────────────────────
 
 
 class GuidanceOption(TypedDict):

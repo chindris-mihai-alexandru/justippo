@@ -625,7 +625,12 @@ _CHAT_GUIDANCE_INSTRUCTION = (
     "(such as bare %, blank numbers, or empty ranges like 'from X% to Y%'). Either "
     "include the exact figure stated in the retrieved context or explicitly say the "
     "specific value is not available in your sources. Never claim that a form has been "
-    "completed, filed, approved, or legally validated."
+    "completed, filed, approved, or legally validated. "
+    "CITATION REQUIREMENT: Every factual claim you make must cite a specific source "
+    "by title or document ID, as provided in the [SOURCE N: ...] markers. "
+    "If you cannot support a claim with a cited source, say you are unsure "
+    "rather than inventing a reference. Explicitly state when a specific value "
+    "is not available in your sources."
 )
 
 _EXPLANATION_GUIDANCE_INSTRUCTION = (
