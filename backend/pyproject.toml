@@ -23,6 +23,7 @@ dependencies = [
     "sqlmodel",
     "aiosqlite",
     "posthog>=3.0.0",
+    "tenacity>=8.2.0",
 ]
 
 [project.optional-dependencies]
@@ -84,6 +85,7 @@ dev = [
     "types-passlib",
     "types-python-jose",
     "fpdf2>=2.8.0",
+    "tenacity>=8.2.0",
 ]
 
 [dependency-groups]

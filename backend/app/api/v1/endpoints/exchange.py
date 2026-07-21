@@ -13,6 +13,7 @@ GDPR NFR-04: file bytes are deleted immediately after sending.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from typing import Annotated, Any
@@ -260,6 +261,60 @@ async def create_room(
         await client.close()
 
     return {"room_id": room_id}
+
+
+@router.get(
+    "/health",
+    dependencies=[Depends(require_feature("ENABLE_MATRIX_EXCHANGE"))],
+)
+async def check_matrix_health() -> dict[str, Any]:
+    """Check Matrix homeserver health and connectivity.
+
+    Returns:
+        Health status including server version and connectivity metrics.
+    """
+    try:
+        # Create client with minimal configuration for health check
+        client = MatrixClient()
+        health_data = await client.check_health()
+        return {
+            "status": "healthy",
+            "matrix": health_data,
+            "timestamp": int(asyncio.get_event_loop().time() * 1000),
+        }
+    except MatrixConfigurationError as exc:
+        logger.warning("Matrix health check failed: configuration error", exc_info=True)
+        return {
+            "status": "degraded",
+            "matrix": {
+                "error": "configuration_error",
+                "message": "Matrix service is not configured",
+            },
+            "timestamp": int(asyncio.get_event_loop().time() * 1000),
+        }
+    except MatrixTimeoutError as exc:
+        logger.warning("Matrix health check failed: timeout", exc_info=True)
+        return {
+            "status": "degraded",
+            "matrix": {
+                "error": "timeout",
+                "message": "Matrix service is not responding",
+            },
+            "timestamp": int(asyncio.get_event_loop().time() * 1000),
+        }
+    except Exception as exc:
+        logger.error("Matrix health check failed: unexpected error", exc_info=True)
+        return {
+            "status": "unhealthy",
+            "matrix": {
+                "error": "unknown",
+                "message": f"Matrix health check failed: {exc}",
+            },
+            "timestamp": int(asyncio.get_event_loop().time() * 1000),
+        }
+    finally:
+        if "client" in locals():
+            await client.close()
 
 
 @router.get(

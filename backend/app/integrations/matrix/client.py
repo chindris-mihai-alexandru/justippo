@@ -18,6 +18,13 @@ import secrets
 from typing import Any
 
 import httpx
+from tenacity import (
+    retry,
+    stop_after_attempt,
+    wait_exponential,
+    retry_if_exception_type,
+    RetryError,
+)
 
 from app.core.config import settings
 
@@ -94,6 +101,21 @@ class MatrixClient:
         }
     )
 
+    # Timeout configuration in seconds
+    _TIMEOUT_CONFIG = {
+        "connect": 5.0,
+        "read": 8.0,
+        "write": 8.0,
+        "pool": 5.0,
+    }
+
+    # Circuit breaker configuration
+    _RETRY_CONFIG = {
+        "attempts": 3,
+        "exponential_base": 2,
+        "exponential_max": 4.0,
+    }
+
     def __init__(
         self,
         *,
@@ -122,6 +144,12 @@ class MatrixClient:
                 "Set MATRIX_ACCESS_TOKEN to a valid Element.io token."
             )
 
+        # Validate homeserver URL format
+        if not self._base_url.startswith("https://"):
+            raise MatrixConfigurationError(
+                f"Matrix homeserver URL must use HTTPS, got: {self._base_url}"
+            )
+
     def _headers(self) -> dict[str, str]:
         return {
             "Authorization": f"Bearer {self._token}",
@@ -131,6 +159,169 @@ class MatrixClient:
     async def close(self) -> None:
         """No-op — httpx clients are created per-request, no persistent state."""
         pass
+
+    async def _with_retry(
+        self,
+        operation_func: Callable[[], Awaitable[httpx.Response]],
+        *,
+        operation_name: str,
+    ) -> httpx.Response:
+        """Execute an HTTP operation with exponential backoff retry.
+
+        Args:
+            operation: Async callable that returns httpx.Response
+            operation_name: Name of operation for error reporting
+
+        Returns:
+            httpx.Response from successful attempt
+
+        Raises:
+            MatrixClientError: If all retry attempts fail
+            MatrixTimeoutError: If operation times out during retry
+        """
+        # Manual retry loop for better control over retry conditions
+        last_exception = None
+        attempt = 0
+
+        while attempt < self._RETRY_CONFIG["attempts"]:
+            attempt += 1
+            try:
+                response = await operation_func()
+                # Retry on 5xx server errors and 429 rate limits
+                if response.status_code >= 500 or response.status_code == 429:
+                    if attempt < self._RETRY_CONFIG["attempts"]:
+                        # Exponential backoff
+                        delay = min(
+                            self._RETRY_CONFIG["exponential_max"] * (2 ** (attempt - 1)),
+                            self._RETRY_CONFIG["exponential_max"],
+                        )
+                        logger.debug(
+                            "Matrix operation %s failed with status %d, retrying in %.2fs (attempt %d/%d)",
+                            operation_name,
+                            response.status_code,
+                            delay,
+                            attempt,
+                            self._RETRY_CONFIG["attempts"],
+                        )
+                        await asyncio.sleep(delay)
+                        continue
+                    else:
+                        # Last attempt failed - preserve Matrix diagnostics
+                        try:
+                            data = response.json()
+                            errcode = (
+                                data.get("errcode")
+                                if isinstance(data.get("errcode"), str)
+                                else None
+                            )
+                            retry_after = data.get("retry_after_ms")
+                            retry_after_ms = retry_after if isinstance(retry_after, int) else None
+                        except ValueError:
+                            errcode = None
+                            retry_after_ms = None
+
+                        raise MatrixClientError(
+                            f"Operation {operation_name} failed after {attempt} attempts: HTTP {response.status_code}",
+                            operation=operation_name,
+                            status_code=response.status_code,
+                            errcode=errcode,
+                            retry_after_ms=retry_after_ms,
+                        )
+                # Success - return the response
+                return response
+            except httpx.TimeoutException as exc:
+                if attempt < self._RETRY_CONFIG["attempts"]:
+                    # Exponential backoff for timeouts too
+                    delay = min(
+                        self._RETRY_CONFIG["exponential_max"] * (2 ** (attempt - 1)),
+                        self._RETRY_CONFIG["exponential_max"],
+                    )
+                    logger.debug(
+                        "Matrix operation %s timed out, retrying in %.2fs (attempt %d/%d)",
+                        operation_name,
+                        delay,
+                        attempt,
+                        self._RETRY_CONFIG["attempts"],
+                    )
+                    await asyncio.sleep(delay)
+                    continue
+                else:
+                    # Last attempt timed out
+                    raise MatrixTimeoutError(
+                        f"Operation {operation_name} timed out after {attempt} attempts",
+                        operation=operation_name,
+                    ) from exc
+            except httpx.HTTPError as exc:
+                if attempt < self._RETRY_CONFIG["attempts"]:
+                    # Exponential backoff for transport errors
+                    delay = min(
+                        self._RETRY_CONFIG["exponential_max"] * (2 ** (attempt - 1)),
+                        self._RETRY_CONFIG["exponential_max"],
+                    )
+                    logger.debug(
+                        "Matrix operation %s transport error, retrying in %.2fs (attempt %d/%d)",
+                        operation_name,
+                        delay,
+                        attempt,
+                        self._RETRY_CONFIG["attempts"],
+                    )
+                    await asyncio.sleep(delay)
+                    continue
+                else:
+                    # Last attempt failed with transport error
+                    raise MatrixClientError(
+                        f"Operation {operation_name} transport error after {attempt} attempts: {exc}",
+                        operation=operation_name,
+                    ) from exc
+
+        # This should never be reached
+        raise MatrixClientError(
+            f"Operation {operation_name} failed after {self._RETRY_CONFIG['attempts']} attempts",
+            operation=operation_name,
+        )
+
+    async def check_health(self) -> dict[str, Any]:
+        """Check Matrix homeserver health and connectivity.
+
+        Returns:
+            Dict with health status, server version, and connectivity metrics.
+
+        Raises:
+            MatrixClientError: If health check fails.
+            MatrixTimeoutError: If health check times out.
+        """
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                response = await client.get(
+                    f"{self._base_url}/_matrix/client/versions",
+                    headers=self._headers(),
+                )
+        except httpx.TimeoutException as exc:
+            raise MatrixTimeoutError(
+                f"Health check timed out: {exc}",
+                operation="health_check",
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise MatrixClientError(
+                f"Health check transport error: {exc}",
+                operation="health_check",
+            ) from exc
+
+        if response.status_code != 200:
+            raise MatrixClientError(
+                f"Health check failed ({response.status_code})",
+                operation="health_check",
+            )
+
+        data = response.json()
+        return {
+            "status": "healthy",
+            "server_version": data.get("unstable_features", {}).get(
+                "org.matrix.msc3504", "unknown"
+            ),
+            "connectivity": "ok",
+            "timestamp": int(asyncio.get_event_loop().time() * 1000),
+        }
 
     async def create_secure_room(self, participants: list[str]) -> str:
         """Create an invite-only Matrix room and invite participants.
@@ -164,11 +355,14 @@ class MatrixClient:
         }
 
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.post(
-                    f"{self._base_url}/_matrix/client/v3/createRoom",
-                    headers=self._headers(),
-                    json=body,
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                response = await self._with_retry(
+                    lambda: client.post(
+                        f"{self._base_url}/_matrix/client/v3/createRoom",
+                        headers=self._headers(),
+                        json=body,
+                    ),
+                    operation_name="create_room",
                 )
         except httpx.TimeoutException as exc:
             raise MatrixTimeoutError(
@@ -266,14 +460,17 @@ class MatrixClient:
         # Step 1: Upload file to Matrix content repository
         try:
             async with httpx.AsyncClient(timeout=15.0) as client:
-                upload_response = await client.post(
-                    f"{self._base_url}/_matrix/media/v3/upload",
-                    headers={
-                        "Authorization": f"Bearer {self._token}",
-                        "Content-Type": mime_type,
-                    },
-                    params={"filename": filename},
-                    content=doc_bytes,
+                upload_response = await self._with_retry(
+                    lambda: client.post(
+                        f"{self._base_url}/_matrix/media/v3/upload",
+                        headers={
+                            "Authorization": f"Bearer {self._token}",
+                            "Content-Type": mime_type,
+                        },
+                        params={"filename": filename},
+                        content=doc_bytes,
+                    ),
+                    operation_name="upload",
                 )
         except httpx.TimeoutException as exc:
             raise MatrixTimeoutError(
@@ -312,11 +509,14 @@ class MatrixClient:
 
         txn_id = secrets.token_urlsafe(16)
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                send_response = await client.put(
-                    f"{self._base_url}/_matrix/client/v3/rooms/{room_id}/send/m.room.message/{txn_id}",
-                    headers=self._headers(),
-                    json=message_content,
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                send_response = await self._with_retry(
+                    lambda: client.put(
+                        f"{self._base_url}/_matrix/client/v3/rooms/{room_id}/send/m.room.message/{txn_id}",
+                        headers=self._headers(),
+                        json=message_content,
+                    ),
+                    operation_name="send",
                 )
         except httpx.TimeoutException as exc:
             raise MatrixTimeoutError(
@@ -362,11 +562,14 @@ class MatrixClient:
             MatrixClientError: If the messages request fails.
         """
         try:
-            async with httpx.AsyncClient(timeout=10.0) as client:
-                response = await client.get(
-                    f"{self._base_url}/_matrix/client/v3/rooms/{room_id}/messages",
-                    headers=self._headers(),
-                    params={"dir": "b", "limit": str(limit)},
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                response = await self._with_retry(
+                    lambda: client.get(
+                        f"{self._base_url}/_matrix/client/v3/rooms/{room_id}/messages",
+                        headers=self._headers(),
+                        params={"dir": "b", "limit": str(limit)},
+                    ),
+                    operation_name="get_room_events",
                 )
         except httpx.TimeoutException as exc:
             raise MatrixTimeoutError(

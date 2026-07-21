@@ -365,7 +365,7 @@ class TestMatrixTimeoutError:
                 side_effect=httpx.TimeoutException("upload timeout")
             )
 
-            with pytest.raises(MatrixTimeoutError, match="Upload timed out"):
+            with pytest.raises(MatrixTimeoutError, match="timed out"):
                 await client.send_document(
                     "!room:matrix.org",
                     b"test content",
@@ -385,3 +385,106 @@ class TestMatrixTimeoutError:
 
             with pytest.raises(MatrixTimeoutError, match="timed out"):
                 await client.get_room_events("!room:matrix.org")
+
+
+class TestMatrixHealthCheck:
+    """Tests for Matrix health check endpoint."""
+
+    @pytest.mark.asyncio
+    async def test_health_check_success(self, mock_settings) -> None:
+        client = MatrixClient()
+        mock_resp = _mock_response(200, {
+            "unstable_features": {"org.matrix.msc3504": "v1.0"}
+        })
+
+        with patch("httpx.AsyncClient") as mock_ac:
+            mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
+            mock_ac.return_value.get = AsyncMock(return_value=mock_resp)
+
+            health = await client.check_health()
+            assert health["status"] == "healthy"
+            assert health["server_version"] == "v1.0"
+            assert health["connectivity"] == "ok"
+
+    @pytest.mark.asyncio
+    async def test_health_check_timeout(self, mock_settings) -> None:
+        from app.integrations.matrix.client import MatrixTimeoutError
+
+        client = MatrixClient()
+
+        with patch("httpx.AsyncClient") as mock_ac:
+            mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
+            mock_ac.return_value.get = AsyncMock(side_effect=httpx.TimeoutException("health timeout"))
+
+            with pytest.raises(MatrixTimeoutError, match="Health check timed out"):
+                await client.check_health()
+
+    @pytest.mark.asyncio
+    async def test_health_check_failure(self, mock_settings) -> None:
+        client = MatrixClient()
+        mock_resp = _mock_response(503, {"error": "service unavailable"})
+
+        with patch("httpx.AsyncClient") as mock_ac:
+            mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
+            mock_ac.return_value.get = AsyncMock(return_value=mock_resp)
+
+            with pytest.raises(MatrixClientError, match="Health check failed"):
+                await client.check_health()
+
+
+class TestMatrixRetryPattern:
+    """Tests for exponential backoff retry pattern."""
+
+    @pytest.mark.asyncio
+    async def test_create_room_retries_on_transient_errors(self, mock_settings) -> None:
+        client = MatrixClient()
+        # Test that room creation retries on 503 errors
+        # Mock only the room creation call, not the invite calls
+        
+        with patch("httpx.AsyncClient") as mock_ac:
+            mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
+            
+            # First two room creation attempts fail with 503, third succeeds
+            room_attempts = 0
+            async def mock_post(*args, **kwargs):
+                nonlocal room_attempts
+                url = args[0] if args else kwargs.get('url', '')
+                
+                # Only mock room creation calls, not invite calls
+                if '/createRoom' in url:
+                    room_attempts += 1
+                    if room_attempts <= 2:
+                        # First two attempts fail
+                        resp = _mock_response(503, {"error": "temporarily unavailable"})
+                        return resp
+                    else:
+                        # Third attempt succeeds
+                        resp = _mock_response(200, {"room_id": "!retry:matrix.org"})
+                        return resp
+                else:
+                    # For invite calls, return success
+                    return _mock_response(200, {})
+            
+            mock_ac.return_value.post = mock_post
+            
+            room_id = await client.create_secure_room(["@user:test.org"])
+            assert room_id == "!retry:matrix.org"
+            # Should have attempted room creation 3 times (2 retries + 1 success)
+            assert room_attempts == 3
+
+    @pytest.mark.asyncio
+    async def test_retry_exhausted_raises_error(self, mock_settings) -> None:
+        client = MatrixClient()
+        # All three attempts fail
+        responses = [
+            _mock_response(503, {"error": "temporarily unavailable"}),
+            _mock_response(503, {"error": "temporarily unavailable"}),
+            _mock_response(503, {"error": "temporarily unavailable"}),
+        ]
+
+        with patch("httpx.AsyncClient") as mock_ac:
+            mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
+            mock_ac.return_value.post = AsyncMock(side_effect=responses)
+
+            with pytest.raises(MatrixClientError, match="failed after 3 attempts"):
+                await client.create_secure_room(["@user:test.org"])
