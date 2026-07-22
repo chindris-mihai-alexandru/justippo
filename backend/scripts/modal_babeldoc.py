@@ -1,5 +1,10 @@
 """Deploy BabelDOC sidecar on Modal (EU region).
 
+.. deprecated::
+    Modal deployment was superseded on 2026-07-21 by local Docker + Cloudflare
+    Tunnel (deploy/local/docker-compose.yml). This script is retained as a
+    historical reference. See ADR-016 for the migration rationale.
+
 Usage:
     modal deploy backend/scripts/modal_babeldoc.py
 

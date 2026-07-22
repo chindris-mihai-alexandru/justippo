@@ -2,8 +2,8 @@
 
 **Audience:** Infrastructure owner, cloud platform team  
 **Purpose:** Deploy and wire the BabelDOC sidecar for production PDF reference translation  
-**Last updated:** 2026-07-17  
-**Status:** Deployed (Modal eu-west, 2026-07-19)
+**Last updated:** 2026-07-22  
+**Status:** Deployed (local Docker + Cloudflare Tunnel, 2026-07-21)
 
 ---
 
@@ -125,21 +125,18 @@ If successful, stop the container: `Ctrl+C`
 
 ### 5. Deploy to Production Host
 
-Production runs on **Modal** (eu-west / Dublin) — see `backend/scripts/modal_babeldoc.py`.
+Production runs on **local Docker** via Cloudflare Tunnel — see `deploy/local/docker-compose.yml`.
 
 ```bash
-# Create Modal secret (one-time)
-modal secret create babeldoc-config \
-  BABELDOC_OPENAI_BASE_URL=https://api.cloudflare.com/client/v4/accounts/{ACCOUNT_ID}/ai/v1 \
-  BABELDOC_OPENAI_API_KEY={CLOUDFLARE_AI_GATEWAY_TOKEN} \
-  BABELDOC_OPENAI_MODEL=@cf/meta/llama-3.3-70b-instruct-fp8-fast \
-  BABELDOC_AUTH_TOKEN={GENERATE_RANDOM_SECRET_TOKEN}
+# Build and start
+cd deploy/local
+docker compose up -d babeldoc
 
-# Deploy
-modal deploy backend/scripts/modal_babeldoc.py
+# Verify health
+curl http://localhost:8750/health
 
-# Warm up and validate
-AUTH_TOKEN={token} ./scripts/warmup-babeldoc-sidecar.sh <modal-url>
+# External access via Cloudflare Tunnel
+curl https://babeldoc.evidenceeu.eu.mihai.codes/health
 ```
 
 For local Docker testing (development only):
@@ -167,10 +164,11 @@ Expected response (200 OK):
 {"status": "ok", "version": "1.0"}
 ```
 
-If health check fails, check Modal logs:
+If health check fails, check Docker logs:
 
 ```bash
-modal logs --app evidence-eu-babeldoc-run-babeldoc
+cd deploy/local
+docker compose logs --follow babeldoc
 ```
 
 Common issues:
@@ -316,10 +314,11 @@ Enable debug logging in the sidecar:
 BABELDOC_LOG_LEVEL=DEBUG
 ```
 
-Logs are available via Modal:
+Logs are available via Docker:
 
 ```bash
-modal logs --app evidence-eu-babeldoc-run-babeldoc --tail 100
+cd deploy/local
+docker compose logs --tail 100 babeldoc
 ```
 
 Key log messages:
@@ -340,7 +339,7 @@ The backend gracefully handles sidecar unavailability:
 
 **To restore:**
 1. Check sidecar logs for errors
-2. Redeploy if needed: `modal deploy backend/scripts/modal_babeldoc.py`
+2. Redeploy if needed: `cd deploy/local && docker compose up -d babeldoc`
 3. Verify health: `curl https://{SIDECAR_HOST}/health`
 4. Re-test with a small PDF
 
@@ -389,6 +388,6 @@ docker run \
 - `docs/adr/ADR-012-babeldoc-sidecar-runtime.md` (architecture)
 - `sidecars/babeldoc/README.md` (local testing)
 - `backend/app/integrations/babeldoc_adapter.py` (API contract — source of truth)
-- `backend/scripts/modal_babeldoc.py` (Modal deploy script — production path)
+- `deploy/local/docker-compose.yml` (local Docker + CF Tunnel — production path)
 - `scripts/warmup-babeldoc-sidecar.sh` (post-deploy warm-up)
 - `scripts/validate-babeldoc-sidecar.sh` (pre-deploy validation)

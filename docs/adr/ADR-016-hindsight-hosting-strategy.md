@@ -1,47 +1,46 @@
 # ADR-016: Hindsight Hosting Strategy — Managed Cloud (reversible to BYOC / EU self-host)
 
 **Date:** 2026-07-12
-**Status:** Accepted (superseded for capstone prod by the Modal self-host amendment below)
+**Status:** Accepted (capstone prod = local Docker + Cloudflare Tunnel; see 2026-07-21 amendment below)
 **Decider:** Mihai Chindriș (PO/Dev)
 **Extends:** ADR-007 (Hindsight as the single RAG/memory layer), ADR-001 (RAG vector store), ADR-004 (Cloudflare infrastructure)
 **Context source:** Hosting research, July 2026.
 
 ---
 
-## Amendment (2026-07-18): capstone production host = Modal self-host
+## Amendment (2026-07-21): capstone production host = local Docker + Cloudflare Tunnel
 
-The original decision chose **Hindsight Cloud (managed SaaS)**. During Sprint 3
-the production host was changed to **self-hosted Hindsight on [Modal](https://modal.com)**
-(`backend/scripts/modal_hindsight.py` deploys `ghcr.io/vectorize-io/hindsight:latest`
-as a `modal.web_server` on a single container, `max_containers=1`). This is the
-value that actually ships in `backend/wrangler.toml` → `HINDSIGHT_API_URL`.
+The Modal self-host (2026-07-18 amendment) was itself superseded during Sprint 3.
+Modal costs were burning credits ($11.84 remaining), HF Spaces Docker was
+no longer free ($9/mo minimum), and the capstone demo requires a reliable
+always-on host. The solution: **local Docker containers exposed via
+[Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/)**.
 
-Why Modal self-host won for the capstone (superseding the Cloud choice):
-
-- **$0 and no signup dependency.** Cloud's free credits are gated behind an
-  account/signup; Modal self-host runs the same image with no per-token billing.
-- **Ephemeral pg0 is fine here.** ADR-016 flagged "CF Containers on `pg0` = ephemeral
-  disk wipes the corpus" as a blocker — *but* Modal's `pg0` ephemerality is
-  **embraced, not fought**: `modal_hindsight.py` runs a background seed thread that
-  re-ingests the canonical EU-regulation corpus (`backend/scripts/seed_hindsight.py`)
-  on every cold start, then waits for consolidation to finish. The seeded corpus is
-  small and synthetic, so re-seeding is cheap and fully automatic. No persistent
-  volume is needed (which also sidesteps gVisor's blocked `chown`/`chmod` on volume
-  mounts — see the deployment script's history).
+- **$0 ongoing cost.** Docker runs on the local machine; Cloudflare Tunnel is
+  free forever. Only variable cost is the Mistral API (already paying).
+- **GDPR stronger than cloud.** Data never leaves the local machine (EU region).
+- **Persistent storage.** Unlike Modal's ephemeral pg0, local Docker uses
+  `~/.hindsight-data` for durable PostgreSQL storage — no re-seeding needed.
+- **Stable HTTPS URLs.** Cloudflare Tunnel provides auto-reconnecting HTTPS
+  endpoints (`hindsight.evidenceeu.eu.mihai.codes`,
+  `babeldoc.evidenceeu.eu.mihai.codes`) reachable from the deployed Worker.
 - **Single-vendor + DRY preserved.** `rag_service.py`'s `_HindsightHttpClient`
-  still talks to one base URL + optional bearer; only the URL/secret changed.
-  The Cloud → self-host move is still a config swap, not a code change.
+  still talks to one base URL + optional bearer; only the URL changed.
+
+**Deployment:** `deploy/local/docker-compose.yml` runs both Hindsight and
+BabelDOC. Config at `~/.cloudflared/config-evidenceeu.yml`. Seed script:
+`scripts/seed-hindsight-if-needed.sh` (EUR-Lex corpus, 9 chunks).
 
 Cloud (managed SaaS) remains the **documented fallback / post-capstone path** for
 EU data residency (BYOC/on-prem) when real PII documents arrive — the API contract
 is unchanged. Everything else in this ADR (why not CF Workers/Containers on `pg0`,
-the `_HindshiftHttpClient` abstraction, GDPR caveat, cost model) still holds.
+the `_HindsightHttpClient` abstraction, GDPR caveat, cost model) still holds.
 
 ---
 
 ## Amendment (2026-07-20): post-capstone production backend = Azure Database for PostgreSQL
 
-The capstone uses embedded pg0 on Modal (amendment above). When EvidenceEU
+The capstone uses local Docker with persistent storage (2026-07-21 amendment above). When EvidenceEU
 onboards real user documents (cross-border migrants' PII), pg0's ephemeral disk
 is no longer acceptable — persistent storage becomes a hard requirement under
 GDPR Art. 5(1)(e) (storage limitation + integrity).
@@ -75,7 +74,7 @@ tested managed service.
 ### Migration: one env var, zero code changes
 
 ```python
-# modal_hindsight.py — add one env var to the Modal function
+# docker-compose.yml — add one env var to the Hindsight service
 HINDSIGHT_API_DATABASE_URL="postgresql://user:pass@hindsight-pg.postgres.database.azure.com:5432/hindsight"
 ```
 
@@ -88,7 +87,7 @@ behind Hindsight changes.
 ### Architecture after migration
 
 ```
-Modal Hindsight (scale-to-zero) → Azure DB for PostgreSQL (Italy North, always-on)
+Local Hindsight (Docker) → Azure DB for PostgreSQL (Italy North, always-on)
                                         ↑ durable, survives scale-to-zero
                                         ↑ no re-seeding needed
                                         ↑ pgvector for HNSW vector search
@@ -101,8 +100,8 @@ Modal Hindsight (scale-to-zero) → Azure DB for PostgreSQL (Italy North, always
 2. Allow `vector` extension: `az postgres flexible-server parameter set --name azure.extensions --value "vector"`
 3. Hindsight auto-creates schema on first connection
 4. Seed corpus once (not per-cold-start)
-5. Set `HINDSIGHT_API_DATABASE_URL` as Modal secret
-6. Redeploy `modal_hindsight.py`
+5. Set `HINDSIGHT_API_DATABASE_URL` in `deploy/local/.env`
+6. Redeploy: `cd deploy/local && docker compose up -d hindsight`
 
 ### Cost at production scale
 
@@ -115,7 +114,7 @@ Modal Hindsight (scale-to-zero) → Azure DB for PostgreSQL (Italy North, always
 
 | Aspect | Capstone (pg0) | Production (Azure DB) |
 |--------|---------------|----------------------|
-| Storage | Ephemeral disk on Modal | Always-on Azure DB |
+| Storage | Persistent local Docker volume | Always-on Azure DB |
 | Re-seeding | Every cold start (~30-60s) | One-time, then queryable |
 | Seed script | `seed_hindsight.py` (background thread) | Run once manually, then delete |
 | Data persistence | None (embraced, not fought) | Durable, GDPR-compliant |

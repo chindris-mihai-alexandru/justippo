@@ -2,22 +2,21 @@
 
 Status: **production wiring complete.** The RAG pipeline
 (`backend/app/services/rag_service.py`) is implemented and the deployed API
-Worker points `HINDSIGHT_API_URL` at the self-hosted Modal Hindsight instance
-(`backend/wrangler.toml`), so live `GET /api/v1/search/` returns grounded RAG
-results. This runbook documents the **as-built** production host.
+Worker points `HINDSIGHT_API_URL` at the local Hindsight instance exposed via
+Cloudflare Tunnel (`backend/wrangler.toml`), so live `GET /api/v1/search/`
+returns grounded RAG results. This runbook documents the **as-built**
+production host.
 
-**Hosting decision (as-built):** Hindsight runs **self-hosted on
-[Modal](https://modal.com)** — see the 2026-07-18 amendment in
-[ADR-016](../adr/ADR-016-hindsight-hosting-strategy.md). The deployment
-(`backend/scripts/modal_hindsight.py`) runs the `ghcr.io/vectorize-io/hindsight:latest`
-image as a `modal.web_server` (single container, `max_containers=1`) with
-embedded `pg0` PostgreSQL. Because `pg0` is **ephemeral** (data lost on cold
-start / scale-to-zero), a background seed thread re-ingests the canonical
-EU-regulation corpus (`backend/scripts/seed_hindsight.py`) on every cold start
-and waits for consolidation to finish before the bank is considered ready. No
-persistent volume is used. Hindsight **cannot** run inside Cloudflare Workers
-(Pyodide) — it is a ~9 GB stateful image (torch, embedded Postgres, disk,
-threading), the same constraint class as `sentry-sdk`/BabelDOC.
+**Hosting decision (as-built):** Hindsight runs **self-hosted on local Docker
+via [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/)** —
+see the 2026-07-21 amendment in [ADR-016](../adr/ADR-016-hindsight-hosting-strategy.md).
+The deployment (`deploy/local/docker-compose.yml`) runs the
+`ghcr.io/vectorize-io/hindsight:latest` image with persistent local storage
+at `~/.hindsight-data`. Cloudflare Tunnel exposes stable HTTPS endpoints
+(`hindsight.evidenceeu.eu.mihai.codes`) reachable from the deployed Worker.
+Hindsight **cannot** run inside Cloudflare Workers (Pyodide) — it is a ~9 GB
+stateful image (torch, embedded Postgres, disk, threading), the same constraint
+class as `sentry-sdk`/BabelDOC.
 
 ---
 
@@ -25,9 +24,9 @@ threading), the same constraint class as `sentry-sdk`/BabelDOC.
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| Live `/api/v1/search/` returns no sources / empty answer | Worker `HINDSIGHT_API_URL` = `http://localhost:8600` (unreachable from edge) | Point it at a publicly reachable Hindsight instance (steps below) |
-| `httpx.ConnectError` / timeout in Worker logs on search | No Hindsight instance reachable from Cloudflare | Deploy/host Hindsight, set the URL var |
-| Search works locally (Docker) but not in prod | `localhost:8600` resolves to the Docker service locally, nothing in prod | Same fix — prod needs a hosted URL |
+| Live `/api/v1/search/` returns no sources / empty answer | Worker `HINDSIGHT_API_URL` not pointing at tunnel URL, or tunnel not running | Verify `HINDSIGHT_API_URL` in `wrangler.toml` points to tunnel hostname; run `cloudflared tunnel run evidenceeu` |
+| `httpx.ConnectError` / timeout in Worker logs on search | Cloudflare Tunnel not running or DNS not routed | Run `cloudflared tunnel run evidenceeu`; check DNS with `cloudflared tunnel route dns evidenceeu hindsight.evidenceeu.eu.mihai.codes` |
+| Search works locally but not in prod | Tunnel URL mismatch between `wrangler.toml` and actual tunnel config | Verify both use the same hostname |
 
 ---
 
@@ -61,26 +60,24 @@ Related settings (same resolution path):
 
 ### 1. Provision a reachable Hindsight instance
 
-**As-built (capstone prod): self-hosted on Modal** — `backend/scripts/modal_hindsight.py`
-deploys the `ghcr.io/vectorize-io/hindsight:latest` image and is invoked with
-`modal deploy backend/scripts/modal_hindsight.py`. It reads
-`HINDSIGHT_API_URL` from `backend/wrangler.toml` and the bearer token from the
-`hindsight-auth` Modal secret (`HINDSIGHT_API_TENANT_API_KEY`). The corpus is
-auto-seeded on cold start from `backend/scripts/seed_hindsight.py`; no manual
-ingestion is required.
+**As-built (capstone prod): local Docker + Cloudflare Tunnel** —
+`deploy/local/docker-compose.yml` runs `ghcr.io/vectorize-io/hindsight:latest`
+with persistent storage at `~/.hindsight-data`. Cloudflare Tunnel config at
+`~/.cloudflared/config-evidenceeu.yml` exposes `hindsight.evidenceeu.eu.mihai.codes`.
+The corpus is seeded once via `scripts/seed-hindsight-if-needed.sh` (EUR-Lex,
+9 chunks) and persists across restarts.
 
-> **Secret hygiene:** the tenant key is a **Modal secret** (`hindsight-auth`),
-> never a tracked file or `wrangler.toml` var. The `HINDSIGHT_ACCESS_KEY`
-> (backend Worker secret) is the bearer token the Cloudflare Worker sends to
-> the Modal instance.
+> **Secret hygiene:** the Mistral API key is in `deploy/local/.env` (not
+> committed). The `HINDSIGHT_ACCESS_KEY` (backend Worker secret) is the
+> bearer token the Cloudflare Worker sends to the local instance.
 
 **Documented fallback (post-capstone / EU data residency): Hindsight Cloud
 (managed SaaS).** Sign up at `ui.hindsight.vectorize.io/signup`, copy the API
 base URL + API key (Account → API Keys); free starting credits cover a small
 corpus. Alternative hosts if EU residency or high Retain volume rules out Cloud
 (see ADR-016): full image + persistent volume on Fly.io (Frankfurt) / Render / a
-VPS, or Cloudflare Containers **with an external EU Postgres** (never `pg0` —
-ephemeral disk). Any host must expose the `/v1/recall` and `/v1/memories`
+VPS, or Cloudflare Containers **with an external EU Postgres**. Any host must
+expose the `/v1/recall` and `/v1/memories`
 endpoints the client calls (see `_HindsightHttpClient` in `rag_service.py`).
 
 Confirm it answers:
@@ -118,17 +115,9 @@ to end (ADR-016):
 - Read by settings — `HINDSIGHT_ACCESS_KEY` field in `backend/app/core/config.py`
   (empty = no auth header; consumed in `rag_service.py`).
 
-So on the next push to `main`, the key reaches the live Worker automatically. To
-push it out-of-band (requires a valid `CLOUDFLARE_API_TOKEN`):
-
-```bash
-cd backend && printf '%s' "$HINDSIGHT_ACCESS_KEY" | \
-  uv run --group workers pywrangler secret put HINDSIGHT_ACCESS_KEY
-```
-
-> If the key is ever exposed in plaintext, **rotate it** in the Hindsight
-> dashboard (Account → API Keys), then update the GitHub secret:
-> `gh secret set HINDSIGHT_ACCESS_KEY`.
+The Worker URL (`HINDSIGHT_API_URL`) points to the Cloudflare Tunnel hostname:
+`https://hindsight.evidenceeu.eu.mihai.codes`. The local Docker instance runs
+on `127.0.0.1:8600` (mapped to container port 8888).
 
 ### 3. Seed the corpus (for the demo)
 
@@ -151,23 +140,18 @@ Expect `event: result` frames with real source excerpts followed by
 
 ---
 
-## Cost (Hindsight Cloud)
+## Cost
 
-No perpetual free tier — pay-as-you-go with **free starting credits** (1 credit
-= $1); `HTTP 402` when the balance hits $0. Rates effective 2026-07-06:
+| Item | Cost |
+|------|------|
+| Cloudflare Tunnel | $0 (free forever) |
+| Hindsight Docker on local machine | $0 (electricity only) |
+| Mistral API (LLM for Hindsight) | Already paying |
+| **Total new spend** | **$0** |
 
-| Operation | Unit | Rate | Notes |
-|-----------|------|------|-------|
-| Retain (ingest) | per M input tokens | $10.00 | The cost driver — LLM extraction on ingest |
-| Recall (query) | per M output tokens | $0.75 | Per search — negligible |
-| Reflect | per call | $0.05 | Not on the core search path |
-| Iris (enhanced extract) | per M output tokens | $7.50 | **Opt-in** — use Standard extraction to avoid |
-| Storage | per M tokens / mo | $0.25 | First 30 days free; never deleted |
-
-**Capstone usage ≈ $0** — a small synthetic corpus (~500K tokens retained ≈ ~$5,
-one-time) plus near-free recalls fits inside the free starting credits. Use
-**Standard** (not Iris) extraction. Long-run cost scales with Retain volume; that
-is the trigger to revisit self-host / BYOC or negotiate startup credits.
+Long-run: if real PII documents arrive, migrate to Azure DB for PostgreSQL
+(Italy North) for GDPR-compliant persistent storage — see ADR-016 §Amendment
+(2026-07-20).
 
 ## GDPR
 

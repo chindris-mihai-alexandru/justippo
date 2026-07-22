@@ -929,7 +929,7 @@ The following items are explicitly excluded from the capstone MVP:
 **Phase 2 (post-capstone) candidates:**
 - 24-language support
 - BabelDOC layout-preserving translation (sidecar already isolated)
-- Modal self-hosted Hindsight (ephemeral pg0 + cold-start auto-seed from seed_hindsight.py)
+- Local Docker self-hosted Hindsight (persistent storage + Cloudflare Tunnel)
 - Apertus 8B model replacement for m2m100 (ADR-015)
 
 ---
@@ -978,4 +978,4 @@ The EvidenceEU backend runs inside Cloudflare Python Workers (Pyodide/WebAssembl
 | 1.5-draft | 2026-07-14 | Karen Mariano | Proposed NFR-11 Capstone MVP operating envelope |
 | 1.6 | 2026-07-16 | Mihai Chindriș | User Story column in traceability matrix, sprint assignment fixes (FR-07, FR-13, NFR-06, NFR-01/02) |
 | **2.0** | **2026-07-17** | **Mihai Chindriș** | **IEEE 29148 restructure: new §1 Introduction (purpose, scope, glossary, references), §2 Overall Description (product perspective, user characteristics, constraints, assumptions/dependencies), §3 reordered by feature, §4 External Interface Requirements (UI, API, external services, internal), §5 NFRs reorganized by ISO 25010 category, §6 Stakeholder Requirements with full traceability, §7 Verification & Validation, §8 Risk Analysis (unified register), Appendix A (Pyodide constraints moved), Appendix B (Document Approval), Appendix C (Revision History). All content from v1.6 preserved; no requirements added or removed.** |
-| **2.1** | **2026-07-18** | **Mihai Chindriș** | **ADR-017 accepted: NFR-01/NFR-02 verified (Modal self-host + async decoupling resolves Hindsight Cloud 429 and CPU wall); NFR-11 Capstone MVP acceptance envelope added; requirements.md §7.3 verification table updated; design-and-testing.md §5.5 updated with NFR-11 thresholds and MVP envelope.** |
+| **2.1** | **2026-07-18** | **Mihai Chindriș** | **ADR-017 accepted: NFR-01/NFR-02 verified (local Docker self-host + async decoupling resolves Hindsight Cloud 429 and CPU wall); NFR-11 Capstone MVP acceptance envelope added; requirements.md §7.3 verification table updated; design-and-testing.md §5.5 updated with NFR-11 thresholds and MVP envelope.** |

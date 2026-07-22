@@ -319,7 +319,7 @@ Dual-tool approach (DRY: shared `queries.json` fixture):
 single-user live-RAG acceptance run of 15 English, German, and French fixtures with 0
 user-visible failures, 0.00% errors, and user-perceived `results_complete` at ~2–3s. The k6
 live run (2026-07-16) confirmed all NFR-11 thresholds are met after self-hosting Hindsight on
-Modal and applying the async result decoupling (`results_complete` sentinel). NFR-01 (p95 ≤5s)
+local Docker (Cloudflare Tunnel) and applying the async result decoupling (`results_complete` sentinel). NFR-01 (p95 ≤5s)
 and NFR-02 (<1% errors at 50 VUs) are production targets that also pass under the current
 MVP envelope.
 

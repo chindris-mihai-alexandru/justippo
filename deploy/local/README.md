@@ -1,6 +1,6 @@
 # Local Services Docker Compose
 
-This directory contains the Docker Compose configuration for running both Hindsight and BabelDOC locally, replacing the Modal deployments.
+This directory contains the Docker Compose configuration for running both Hindsight and BabelDOC locally, exposed via Cloudflare Tunnel for external access.
 
 ## 🚀 Quick Start
 

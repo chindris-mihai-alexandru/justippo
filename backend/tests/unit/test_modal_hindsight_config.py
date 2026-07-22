@@ -1,4 +1,10 @@
-"""Regression guard for the stateful Modal Hindsight deployment."""
+"""Regression guard for the stateful Modal Hindsight deployment.
+
+.. deprecated::
+    Modal deployment was superseded on 2026-07-21 by local Docker + Cloudflare
+    Tunnel. This test validates the historical Modal config (max_containers=1)
+    and is retained as a regression guard for the archived script.
+"""
 
 from __future__ import annotations
 

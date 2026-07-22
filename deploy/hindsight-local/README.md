@@ -1,6 +1,6 @@
 # Hindsight Local Docker Setup
 
-This directory contains the Docker Compose configuration for running Hindsight locally, replacing the Modal deployment.
+This directory contains the Docker Compose configuration for running Hindsight locally, exposed via Cloudflare Tunnel for external access.
 
 ## 🚀 Quick Start
 
