@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { useOfflineMode } from "@/context/OfflineModeContext";
 import {
   EXCHANGE_ERROR_COPY,
@@ -49,8 +49,6 @@ interface UseExchangeViewResult {
 
 const MATRIX_USER_ID_PATTERN = /^@[a-zA-Z0-9._=/-]+:[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const AUTH_RETURN_PATH_KEY = "evidenceeu_auth_return_path";
-const MAX_AUTO_RETRY_MS = 30_000;
-const MIN_RETRY_AFTER_MS = 1_000;
 
 function buildRoom(name: string, participantId: string, roomId: string): ExchangeRoom {
   return {
@@ -73,77 +71,7 @@ export function useExchangeView({
   const [participantId, setParticipantId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [errorAction, setErrorAction] = useState<ExchangeErrorAction | null>(null);
-  const [retryCountdown, setRetryCountdown] = useState<number | null>(null);
-  const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pendingRetry = useRef<{ roomName: string; participantId: string } | null>(null);
   const { isOfflineMode } = useOfflineMode();
-
-  useEffect(() => {
-    if (retryCountdown !== null && retryCountdown <= 0) {
-      setRetryCountdown(null);
-      const pending = pendingRetry.current;
-      if (pending) {
-        pendingRetry.current = null;
-        const roomName = pending.roomName;
-        const participantId = pending.participantId;
-        setError("Retrying…");
-        setErrorAction(null);
-        setViewState("loading");
-        const doRetry = async () => {
-          try {
-            const created = isOfflineMode
-              ? { room_id: EXCHANGE_SAMPLE_ROOM.id }
-              : await createExchangeRoom([participantId]);
-            setRoom(buildRoom(roomName, participantId, created.room_id));
-            setViewState("success");
-          } catch (caught) {
-            const retryError = caught as Partial<ExchangeApiError>;
-            if (retryError.code === "matrix_rate_limited") {
-              setError(EXCHANGE_ERROR_COPY.rateLimited);
-            } else {
-              setError(EXCHANGE_ERROR_COPY.unavailable);
-            }
-            setErrorAction("retry");
-            setViewState("error");
-          }
-        };
-        doRetry();
-      }
-    }
-    return () => {
-      if (retryRef.current !== null) {
-        clearTimeout(retryRef.current);
-        retryRef.current = null;
-      }
-    };
-  }, [retryCountdown, isOfflineMode]);
-
-  const startRetryCountdown = useCallback(
-    (retryAfterMs: number, savedRoomName: string, savedParticipantId: string) => {
-      pendingRetry.current = { roomName: savedRoomName, participantId: savedParticipantId };
-      const remainingSec = Math.ceil(retryAfterMs / 1000);
-      setRetryCountdown(remainingSec);
-      const updateMessage = (sec: number) => {
-        setError(`Matrix is limiting room requests. Auto-retrying in ${sec}s…`);
-      };
-      updateMessage(remainingSec);
-      let count = remainingSec;
-      const interval = setInterval(() => {
-        count -= 1;
-        setRetryCountdown(count);
-        if (count > 0) {
-          updateMessage(count);
-        } else {
-          clearInterval(interval);
-        }
-      }, 1000);
-      retryRef.current = setTimeout(() => {
-        clearInterval(interval);
-        setRetryCountdown(0);
-      }, retryAfterMs);
-    },
-    []
-  );
 
   const onCreateRoom = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
@@ -182,32 +110,8 @@ export function useExchangeView({
       } catch (caught) {
         const exchangeError = caught as Partial<ExchangeApiError>;
         if (exchangeError.code === "matrix_rate_limited") {
-          const retryMs = exchangeError.retryAfterMs;
-          if (
-            typeof retryMs === "number" &&
-            Number.isFinite(retryMs) &&
-            retryMs > 0 &&
-            retryMs <= MAX_AUTO_RETRY_MS
-          ) {
-            startRetryCountdown(
-              Math.max(retryMs, MIN_RETRY_AFTER_MS),
-              savedRoomName,
-              savedParticipant
-            );
-          } else if (
-            typeof retryMs === "number" &&
-            Number.isFinite(retryMs) &&
-            retryMs > MAX_AUTO_RETRY_MS
-          ) {
-            const minutes = Math.ceil(retryMs / 60_000);
-            setError(
-              `Matrix rate limit is active. Please wait about ${minutes}m before trying again.`
-            );
-            setErrorAction("retry");
-          } else {
-            setError(EXCHANGE_ERROR_COPY.rateLimited);
-            setErrorAction("retry");
-          }
+          setError(EXCHANGE_ERROR_COPY.rateLimited);
+          setErrorAction("retry");
           setViewState("error");
         } else if (exchangeError.code === "matrix_authentication_required") {
           setError(EXCHANGE_ERROR_COPY.authenticationRequired);
@@ -246,19 +150,13 @@ export function useExchangeView({
         setViewState("error");
       }
     },
-    [forcedState, roomName, participantId, isOfflineMode, startRetryCountdown]
+    [forcedState, roomName, participantId, isOfflineMode]
   );
 
   const onLeaveRoom = useCallback(() => {
     if (forcedState) {
       return;
     }
-    if (retryRef.current !== null) {
-      clearTimeout(retryRef.current);
-      retryRef.current = null;
-    }
-    pendingRetry.current = null;
-    setRetryCountdown(null);
     setRoom(null);
     setRoomName("");
     setParticipantId("");
@@ -271,12 +169,6 @@ export function useExchangeView({
     if (forcedState) {
       return;
     }
-    if (retryRef.current !== null) {
-      clearTimeout(retryRef.current);
-      retryRef.current = null;
-    }
-    pendingRetry.current = null;
-    setRetryCountdown(null);
     if (errorAction === "sign-in") {
       try {
         sessionStorage.setItem(AUTH_RETURN_PATH_KEY, "/exchange");
