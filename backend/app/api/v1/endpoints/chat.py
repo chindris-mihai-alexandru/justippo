@@ -574,7 +574,7 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
         # Pre-compute guidance — if a marker matches, we use curated answer
         # and skip RAG/LLM. No journey events emitted per user request.
         guidance_msg = build_empty_result_guidance(body.message)
-        guidance_matched = guidance_msg["reason"] != "no_verified_source"
+        guidance_matched = guidance_msg["reason"] not in ("no_verified_source", "followup_answer")
 
         # If guidance matched, use curated answer — skip RAG + LLM entirely
         if guidance_matched:
