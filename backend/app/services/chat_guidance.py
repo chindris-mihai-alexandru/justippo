@@ -275,23 +275,16 @@ def _is_followup_answer(query: str) -> bool:
 
 def build_empty_result_guidance(query: str) -> ChatGuidance:
     """Return safe next steps without asking a model to invent facts or URLs."""
-    # Skip guidance for follow-up answers (e.g., "I am an EU citizen...", "I have a job offer...")
-    # These are specific queries that should go to RAG/LLM, not trigger generic guidance again.
-    if _is_followup_answer(query):
-        return {
-            "reason": "followup_answer",
-            "message": "",
-            "question": "",
-            "options": [],
-            "references": [],
-        }
-
     query = query.strip()[:1_800]
     normalized = query.casefold()
 
-    # ── SPECIFIC GUIDANCE FOR OPTION SELECTIONS (checked BEFORE generic markers) ──
-    # These handle clicks on guidance options to provide SPECIFIC advice, not generic overview.
-    # Checked BEFORE generic markers to prevent loops when user clicks an option.
+    # ── SPECIFIC GUIDANCE FOR OPTION SELECTIONS (checked FIRST) ──
+    # Exact strings emitted by guidance option clicks. These MUST be checked before
+    # the generic follow-up detector below: the non-EU option strings
+    # ("...and already have a job offer in Germany") read as personal status answers
+    # to _is_followup_answer and would otherwise fall through to RAG instead of
+    # showing the curated answer. This ordering is what makes the two-tier
+    # guidance loop-safe — clicking an option always returns SPECIFIC advice.
     if "i am an eu, eea, or swiss citizen and want to work in germany" in normalized:
         return _germany_eu_citizen_guidance()
     if "i am a non-eu citizen and already have a job offer in germany" in normalized:
@@ -306,6 +299,18 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
         return _spain_non_eu_job_offer_guidance()
     if "i am a non-eu citizen and do not yet have a job offer in spain" in normalized:
         return _spain_non_eu_no_job_guidance()
+
+    # Skip guidance for genuine follow-up answers (e.g., "I am an EU citizen...",
+    # "I have a job offer..."). These are specific queries that should go to
+    # RAG/LLM, not trigger generic guidance again.
+    if _is_followup_answer(query):
+        return {
+            "reason": "followup_answer",
+            "message": "",
+            "question": "",
+            "options": [],
+            "references": [],
+        }
 
     # ── GERMANY SPECIFIC OPTION FOLLOW-UPS ────────────────────────────────────────
     # Germany EU citizen follow-ups
@@ -682,7 +687,7 @@ def _germany_non_eu_job_offer_guidance() -> ChatGuidance:
         "message": (
             "With a concrete job offer from a German employer, you need a residence title "
             "for employment. The main paths are: (1) EU Blue Card — for university graduates "
-            "with a job offer meeting the salary threshold (€45,300 in 2024, €41,041.80 for "
+            "with a job offer meeting the salary threshold (€48,300 in 2025, €43,759.80 for "
             "shortage occupations like IT, engineering, healthcare); (2) Skilled worker "
             "residence permit (§18b AufenthG) — for qualified professionals with recognized "
             "qualifications; (3) ICT Card — for intra-corporate transfers. Your employer "
@@ -721,7 +726,7 @@ def _germany_non_eu_no_job_guidance() -> ChatGuidance:
         "reason": "national_law",
         "message": (
             "Without a job offer, options include: (1) Job-seeker visa (§20 AufenthG) — if you "
-            "have a recognized university degree and sufficient funds (~€1,027/month in 2024) "
+            "have a recognized university degree and sufficient funds (~€992/month) "
             "to support yourself for up to 6 months while searching for work; (2) Vocational "
             "training permit — if you have a recognized vocational qualification and a training "
             "contract; (3) Self-employment residence permit (§21 AufenthG) — if your business "
@@ -897,7 +902,7 @@ def _germany_blue_card_guidance() -> ChatGuidance:
             "The EU Blue Card Germany (§18g AufenthG) is for university graduates with a "
             "qualifying job offer. Requirements (2024): "
             "(1) Recognized university degree (German or foreign, comparable to German degree); "
-            "(2) Job offer with gross annual salary ≥€45,300 (or €41,041.80 for shortage "
+            "(2) Job offer with gross annual salary ≥€48,300 (or €43,759.80 for shortage "
             "occupations: IT, engineering, math, science, doctors, nurses); "
             "(3) Employment matches qualification. "
             "Benefits: Fast-track permanent residence after 21 months (B1 German) or "
@@ -1029,7 +1034,7 @@ def _germany_jobseeker_visa_guidance() -> ChatGuidance:
             "The German job-seeker visa (§20 AufenthG) allows university graduates to enter "
             "Germany for up to 6 months to search for employment. Requirements: "
             "(1) Recognized university degree (German or foreign equivalent); "
-            "(2) Sufficient funds: ~€1,027/month (2024) × 6 months = ~€6,162 total, "
+            "(2) Sufficient funds: ~€992/month × 6 months = ~€5,952 total, "
             "blocked account (Sperrkonto) or declaration of commitment (Verpflichtungserklärung); "
             "(3) Health insurance valid in Germany; "
             "(4) Clean criminal record. "
@@ -1080,7 +1085,7 @@ def _germany_opportunity_card_guidance() -> ChatGuidance:
             "3 for partial), German language (3 for B2, 2 for B1, 1 for A2), "
             "English (1 for C1), age (2 if ≤35, 1 if ≤40), work experience (3 for 5+ yrs, "
             "2 for 2+ yrs), previous stay in Germany (1 for 6+ months); "
-            "(3) Sufficient funds: ~€1,027/month (blocked account or part-time work up to "
+            "(3) Sufficient funds: ~€992/month (blocked account or part-time work up to "
             "20 hrs/week allowed). "
             "Benefits: 1-year residence permit to search for work or start business; "
             "can work part-time (20 hrs/week) or do 2-week trial jobs; "
@@ -1172,7 +1177,7 @@ def _germany_vocational_training_guidance() -> ChatGuidance:
             "(1) Signed training contract with a German company; "
             "(2) Training occupation is state-recognized (350+ occupations); "
             "(3) Sufficient German language (usually B1/B2 depending on occupation); "
-            "(4) Sufficient funds for livelihood (~€1,027/month 2024) or training allowance "
+            "(4) Sufficient funds for livelihood (~€992/month) or training allowance "
             "(Ausbildungsvergütung typically €800–€1,200/month); "
             "(5) Health insurance; (6) Clean criminal record. "
             "Benefits: Work permit included (training + up to 20 hrs/week other work); "
@@ -1258,7 +1263,7 @@ def _spain_non_eu_job_offer_guidance() -> ChatGuidance:
             "(labour market test), waived for shortage occupations on the national "
             "catalogue; (2) Highly qualified professionals — simplified process for "
             "university graduates with job offers matching their qualifications; "
-            "(3) EU Blue Card — for graduates with salary ≥€33,908/year (2024); "
+            "(3) EU Blue Card — for graduates with salary ≥€36,000/year (2025); "
             "(4) Seasonal work — for temporary agricultural/tourism jobs. Processing "
             "takes 1–3 months. Once approved, you apply for the visa at the Spanish "
             "consulate in your country."
@@ -1301,7 +1306,7 @@ def _spain_non_eu_no_job_guidance() -> ChatGuidance:
             "visa — requires viable business plan, investment, and job creation; "
             "(4) Family reunification — if you have a family member legally resident in "
             "Spain; (5) Digital nomad visa — new 2023 law allows remote work for foreign "
-            "employers if you meet income requirements (~€2,646/month)."
+            "employers if you meet income requirements (~€2,762/month in 2025)."
         ),
         "question": "Which option matches your situation?",
         "options": [
@@ -1430,7 +1435,7 @@ def _spain_digital_nomad_guidance() -> ChatGuidance:
             "(1) Work remotely for a company outside Spain (or ≤20% Spanish-sourced income); "
             "(2) Minimum 3 months employment relationship or self-employment track record; "
             "(3) University degree or 3 years professional experience; "
-            "(4) Monthly income ≥€2,646 (2x SMI 2024), +€1,058 per dependent; "
+            "(4) Monthly income ≥€2,762 (2x SMI 2025), +€1,100 per dependent; "
             "(5) Health insurance covering all risks in Spain; "
             "(6) Clean criminal record; (7) Tax residence in Spain (Beckham Law optional: "
             "24% flat tax on income ≤€600k for 6 years if not tax resident in Spain in "
@@ -1607,8 +1612,8 @@ def _spain_blue_card_guidance() -> ChatGuidance:
             "(1) University degree (3+ years) or 5+ years professional experience "
             "equivalent to degree level; "
             "(2) Job offer/contract for ≥1 year matching qualification; "
-            "(3) Gross annual salary ≥€33,908 (2024), except shortage occupations "
-            "(€27,126 for ICT, engineering, healthcare); "
+            "(3) Gross annual salary ≥€36,000 (2025), except shortage occupations "
+            "(€28,800 for ICT, engineering, healthcare); "
             "(4) Employer registered in Spain. "
             "Benefits: Family reunification with immediate work rights; "
             "intra-EU mobility after 18 months; "
@@ -1654,7 +1659,7 @@ def _spain_highly_qualified_guidance() -> ChatGuidance:
             "matching their qualifications. Requirements: "
             "(1) University degree (3+ years) or higher vocational training; "
             "(2) Job offer for qualified position matching studies; "
-            "(3) Salary ≥€33,908/year (same as Blue Card threshold); "
+            "(3) Salary ≥€36,000/year (same as Blue Card threshold); "
             "(4) No labour market test required. "
             "Difference from Blue Card: only valid in Spain (no EU mobility); "
             "no fast-track permanent residence; simpler process for employers. "
@@ -1704,7 +1709,7 @@ def _spain_shortage_occupations_guidance() -> ChatGuidance:
             "If your occupation is listed: employer skips 2-week job posting, "
             "directly applies for work authorization. "
             "Applies to: general regime work permits, seasonal work, "
-            "and reduces Blue Card salary threshold to €27,126."
+            "and reduces Blue Card salary threshold to €28,800."
         ),
         "question": "What would you like to know next?",
         "options": [
