@@ -114,12 +114,15 @@ def _classified_room_error(exc: MatrixClientError) -> HTTPException:
             },
         )
     if exc.errcode == "M_LIMIT_EXCEEDED" or exc.status_code == 429:
+        detail: dict[str, Any] = {
+            "code": "matrix_rate_limited",
+            "message": "Matrix is limiting room requests. Please wait and try again.",
+        }
+        if exc.retry_after_ms is not None:
+            detail["retry_after_ms"] = exc.retry_after_ms
         return HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-            detail={
-                "code": "matrix_rate_limited",
-                "message": "Matrix is limiting room requests. Please wait and try again.",
-            },
+            detail=detail,
         )
     if exc.operation == "invite":
         if exc.errcode == "M_NOT_FOUND":

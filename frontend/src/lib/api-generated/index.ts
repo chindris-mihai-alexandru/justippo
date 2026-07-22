@@ -184,12 +184,14 @@ export type ExchangeApiErrorCode =
 export class ExchangeApiError extends Error {
   readonly status: number;
   readonly code: ExchangeApiErrorCode;
+  readonly retryAfterMs: number | null;
 
-  constructor(status: number, code: ExchangeApiErrorCode, message: string) {
+  constructor(status: number, code: ExchangeApiErrorCode, message: string, retryAfterMs: number | null = null) {
     super(message);
     this.name = "ExchangeApiError";
     this.status = status;
     this.code = code;
+    this.retryAfterMs = retryAfterMs;
   }
 }
 
@@ -330,11 +332,12 @@ export async function createExchangeRoom(
       | {
           readonly detail?:
             | string
-            | {
-                readonly code?: string;
-                readonly message?: string;
-                readonly flag?: string;
-              };
+              | {
+                  readonly code?: string;
+                  readonly message?: string;
+                  readonly flag?: string;
+                  readonly retry_after_ms?: number;
+                };
         }
       | undefined;
     const detail = error?.detail;
@@ -342,6 +345,10 @@ export async function createExchangeRoom(
       typeof detail === "object" && typeof detail.code === "string" ? detail.code : undefined;
     const featureFlag =
       typeof detail === "object" && typeof detail.flag === "string" ? detail.flag : undefined;
+    const retryAfterMs =
+      typeof detail === "object" && typeof detail.retry_after_ms === "number"
+        ? detail.retry_after_ms
+        : null;
     const code: ExchangeApiErrorCode =
       status === 401
         ? "matrix_authentication_required"
@@ -366,7 +373,7 @@ export async function createExchangeRoom(
         : typeof detail === "string"
           ? detail
           : "Room creation failed";
-    throw new ExchangeApiError(status, code, message);
+    throw new ExchangeApiError(status, code, message, retryAfterMs);
   }
   const data = result.data;
   if (typeof data.room_id !== "string" || !data.room_id) {
