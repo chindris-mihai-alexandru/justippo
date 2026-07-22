@@ -85,7 +85,7 @@ def test_is_enabled_true_when_token_set(settings_with_token):
 
 def test_model_name_returns_default_when_enabled(settings_with_token):
     with patch(f"{MOD}._get_settings", return_value=settings_with_token):
-        assert model_name() == "@cf/zai-org/glm-4.7-flash"
+        assert model_name() == "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
 
 
 # ---------------------------------------------------------------------------
@@ -94,16 +94,22 @@ def test_model_name_returns_default_when_enabled(settings_with_token):
 
 
 def test_select_model_returns_fast_for_simple_query():
-    assert _select_model("What is this document about?") == "@cf/zai-org/glm-4.7-flash"
+    assert (
+        _select_model("What is this document about?") == "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+    )
 
 
 def test_select_model_returns_frontier_for_complex_query():
-    assert _select_model("What are the penalties for non-compliance?") == "@cf/moonshotai/kimi-k2.6"
+    assert (
+        _select_model("What are the penalties for non-compliance?")
+        == "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+    )
 
 
 def test_select_model_returns_frontier_for_biometric_query():
     assert (
-        _select_model("How does the biometric data provision work?") == "@cf/moonshotai/kimi-k2.6"
+        _select_model("How does the biometric data provision work?")
+        == "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
     )
 
 
@@ -114,10 +120,10 @@ def test_select_model_returns_frontier_for_biometric_query():
 
 def test_build_gateway_url_routes_through_cf_gateway(settings_with_token):
     with patch(f"{MOD}._get_settings", return_value=settings_with_token):
-        url = _build_url("@cf/meta/llama-4-scout-17b-16e-instruct")
+        url = _build_url("@cf/meta/llama-3.1-8b-instruct-fp8-fast")
     assert "gateway.ai.cloudflare.com" in url
     assert "workers-ai" in url
-    assert "@cf/meta/llama-4-scout-17b-16e-instruct" in url
+    assert "@cf/meta/llama-3.1-8b-instruct-fp8-fast" in url
     assert "api.cloudflare.com/client/v4/accounts" not in url
 
 
@@ -150,7 +156,7 @@ async def test_generate_answer_openai_shape(settings_with_token, sample_prompt):
         result = await generate_answer(sample_prompt)
     assert isinstance(result, AnswerResponse)
     assert result.answer == "OpenAI-shaped answer."
-    assert result.model == "@cf/zai-org/glm-4.7-flash"
+    assert result.model == "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
 
 
 @pytest.mark.asyncio

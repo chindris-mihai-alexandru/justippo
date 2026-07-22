@@ -115,7 +115,7 @@ def test_german_work_permit_guidance_collects_real_status() -> None:
         "action": "compose",
         "prompt": (
             "Describe your citizenship, where you currently live, whether you have "
-            "a German job offer, and the type of work you plan to do."
+            "a German job offer, and the type of work or stay you plan."
         ),
     }
     assert guidance["options"][1]["query"].startswith("I am an EU")

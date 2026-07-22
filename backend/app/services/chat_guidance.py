@@ -165,7 +165,15 @@ class ChatGuidance(TypedDict):
 _SPAIN_MARKERS = ("spain", "spanish", "españa", "espana")
 _TAX_MARKERS = ("tax", "taxation", "taxes", "fiscal", "income")
 _GERMANY_MARKERS = ("germany", "german", "deutschland")
-_WORK_PERMIT_MARKERS = ("work permit", "work visa", "employment permit", "work in")
+_WORK_PERMIT_MARKERS = (
+    "work permit",
+    "work visa",
+    "employment permit",
+    "work in",
+    "residence permit",
+    "residence card",
+    "residence title",
+)
 
 
 def _contains_any(query: str, markers: tuple[str, ...]) -> bool:
@@ -219,8 +227,9 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
         return {
             "reason": "national_law",
             "message": (
-                "I could not find a verified source that directly answers this question. "
-                "The applicable route depends on your citizenship and employment situation."
+                "I can help you understand the process based on EU freedom of movement rules "
+                "and German implementation law. The applicable route depends on your "
+                "citizenship and employment situation."
             ),
             "question": "Tell me which situation applies to you:",
             "options": [
@@ -229,7 +238,7 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
                     "action": "compose",
                     "prompt": (
                         "Describe your citizenship, where you currently live, whether you have "
-                        "a German job offer, and the type of work you plan to do."
+                        "a German job offer, and the type of work or stay you plan."
                     ),
                 },
                 {
@@ -254,7 +263,8 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
     return {
         "reason": "no_verified_source",
         "message": (
-            "I could not find a verified source that directly answers this question. "
+            "I can answer this from general EU law knowledge, but I could not find specific "
+            "documents in your uploaded files or the public corpus that directly answer it. "
             "The answer may depend on national law or details that are not yet specific enough."
         ),
         "question": "What would you like to clarify?",

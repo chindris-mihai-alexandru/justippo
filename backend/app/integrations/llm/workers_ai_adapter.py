@@ -91,8 +91,8 @@ def _build_headers(token: str) -> dict[str, str]:
     return headers
 
 
-_MODEL_FAST = "@cf/zai-org/glm-4.7-flash"
-_MODEL_FRONTIER = "@cf/moonshotai/kimi-k2.6"
+_MODEL_FAST = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
+_MODEL_FRONTIER = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 
 _COMPLEX_KEYWORDS = frozenset(
     {
@@ -130,9 +130,13 @@ _COMPLEX_KEYWORDS = frozenset(
 def _select_model(prompt: str) -> str:
     """Route to frontier or fast model based on query complexity.
 
-    Frontier (Kimi K2.6): complex legal analysis, violations, penalties,
+    Frontier (Llama 3.3 70B): complex legal analysis, violations, penalties,
     biometric data, automated decisions, cross-border transfer questions.
-    Fast (GLM-4.7-Flash): simple factual lookups, definitions, translations.
+    Fast (Llama 3.1 8B): simple factual lookups, definitions, translations.
+
+    Both are neuron-efficient and well within the 10K/day free allocation.
+    Llama 3.1 8B fp8 fast: 4,119/M input, 34,868/M output neurons.
+    Llama 3.3 70B fp8 fast: 26,668/M input, 204,805/M output neurons.
     """
     lower = prompt.lower()
     if any(kw in lower for kw in _COMPLEX_KEYWORDS):
@@ -163,6 +167,16 @@ def _system_prompt() -> str:
         "material to the answer, ask one concise clarifying question. "
         "Respond in the same language as the user's question. "
         "Never fabricate citations or claim a document states something it does not."
+    )
+
+
+def greeting_system_prompt() -> str:
+    return (
+        "You are a friendly and helpful assistant for EvidenceEU, a cross-border "
+        "EU document intelligence platform. The user is greeting you or making "
+        "small talk. Respond warmly and briefly in the same language. "
+        "Do not mention documents, citations, or sources. "
+        "Keep it natural and conversational."
     )
 
 
@@ -308,6 +322,82 @@ async def generate_answer(prompt: str) -> AnswerResponse | None:
     except httpx.HTTPError as exc:
         logger.error("Workers AI HTTP error — model=%s: %s", model, exc)
         raise RuntimeError(f"Workers AI HTTP error: {exc}") from exc
+
+
+async def generate_greeting_stream(user_message: str) -> AsyncGenerator[str, None]:
+    """Stream a greeting/small-talk response without RAG context.
+
+    No-op contract: yields nothing if ``CF_WORKERS_AI_API_TOKEN`` is not set.
+
+    Args:
+        user_message: The user's greeting or small-talk message.
+
+    Yields:
+        Generated text tokens as they arrive.
+    """
+    settings = _get_settings()
+    token = settings.CF_WORKERS_AI_API_TOKEN.strip()
+
+    if not token:
+        logger.debug("Workers AI greeting generation skipped — token not set")
+        return
+
+    model = _MODEL_FAST  # always use fast model for greetings
+    timeout_s = settings.RAG_LLM_TIMEOUT_S
+    url = _build_url(model)
+    headers = _build_headers(token)
+    payload = {
+        "model": model,
+        "messages": [
+            {"role": "system", "content": greeting_system_prompt()},
+            {"role": "user", "content": user_message},
+        ],
+        "max_tokens": 256,
+        "temperature": 0.7,
+        "stream": True,
+    }
+
+    try:
+        import httpx
+    except ImportError as exc:
+        raise RuntimeError("httpx is required for Workers AI adapter") from exc
+
+    try:
+        async with (
+            httpx.AsyncClient(timeout=timeout_s) as client,
+            client.stream("POST", url, json=payload, headers=headers) as resp,
+        ):
+            if resp.status_code != 200:
+                error_body = await resp.aread()
+                logger.error(
+                    "Workers AI greeting generation failed — status=%d body=%s",
+                    resp.status_code,
+                    error_body[:300],
+                )
+                return
+
+            async for line in resp.aiter_lines():
+                line = line.strip()
+                if not line or not line.startswith("data:"):
+                    continue
+                data_str = line[5:].strip()
+                if data_str == "[DONE]":
+                    continue
+                try:
+                    data = json.loads(data_str)
+                except json.JSONDecodeError:
+                    continue
+
+                token_text = _extract_answer(data, strip=False)
+                if token_text:
+                    yield token_text
+
+    except httpx.TimeoutException:
+        logger.debug("Workers AI greeting request timed out — returning fallback")
+        yield "Hi there! How can I help you with EU documents today?"
+    except httpx.ConnectError:
+        logger.debug("Cannot connect to AI Gateway for greeting — returning fallback")
+        yield "Hi there! How can I help you with EU documents today?"
 
 
 async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:

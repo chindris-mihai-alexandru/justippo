@@ -15,6 +15,7 @@ from app.api.v1.endpoints.search import _request_id, _sse_generator, _sse_respon
 from app.core.config import settings
 from app.core.sse import sse_frame
 from app.db.d1_client import D1Client
+from app.integrations.llm.answer_generation import generate_greeting_stream
 from app.models.journey_classifier import JourneyClassification
 from app.models.journey_events import (
     ActionPlanEvent,
@@ -49,6 +50,21 @@ _FOLLOW_UP_MARKERS = (
     "can i",
     "and what",
 )
+
+_GREETING_PATTERN = re.compile(
+    r"^(?:"
+    r"hi|hello|hey|greetings|good\s*(?:morning|afternoon|evening|day)"
+    r"|howdy|sup|yo|what'?s\s*up|how\s*(?:are|is)\s*(?:you|it\s*going)"
+    r"|nice\s*to\s*meet|good\s*to\s*see\s*you"
+    r"|just\s*(?:saying\s*)?hi"
+    r")[.!?\s]*$",
+    re.IGNORECASE,
+)
+
+
+def is_greeting(message: str) -> bool:
+    """Detect if the message is purely a greeting or small talk."""
+    return bool(_GREETING_PATTERN.match(message.strip()))
 
 
 class ChatTurn(BaseModel):
@@ -138,6 +154,17 @@ def build_contextual_retrieval_query(message: str, history: list[ChatTurn]) -> s
 async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
     """Stream grounded results, runtime model metadata, answer chunks, and `done`."""
     history = [turn.model_dump() for turn in body.history]
+
+    # ── Greeting detection — bypass RAG entirely for greetings ───────────
+    if not history and is_greeting(body.message):
+
+        async def _greeting_only() -> AsyncGenerator[str, None]:
+            yield sse_frame("results_complete", "[RESULTS_READY]")
+            async for token in generate_greeting_stream(body.message):
+                yield sse_frame("answer_chunk", {"text": token})
+            yield sse_frame("done", "[DONE]")
+
+        return _sse_response(_greeting_only(), _request_id(request))
 
     # ── Session topic tracking (every turn) ──────────────────────────────
     is_first_turn_topic = body.journey_state is None or not body.journey_state.facts.get("topic")

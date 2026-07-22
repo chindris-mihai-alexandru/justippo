@@ -72,10 +72,10 @@ def _display_name(model: str) -> str:
         return "Apertus 8B"
     if "llama-4-scout" in normalized:
         return "Llama 4 Scout"
-    if "glm-4.7-flash" in normalized:
-        return "GLM-4.7 Flash"
-    if "kimi-k2.6" in normalized:
-        return "Kimi K2.6"
+    if "llama-3.3-70b" in normalized:
+        return "Llama 3.3 70B"
+    if "llama-3.1-8b" in normalized:
+        return "Llama 3.1 8B"
     if "mistral" in normalized:
         return "Mistral"
     return model.rsplit("/", 1)[-1].split(":", 1)[0]
@@ -149,4 +149,12 @@ async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
     from app.integrations.llm.workers_ai_adapter import generate_answer_stream as _wa_stream
 
     async for token in _wa_stream(prompt):
+        yield token
+
+
+async def generate_greeting_stream(user_message: str) -> AsyncGenerator[str, None]:
+    """Stream a greeting/small-talk response from the Workers AI adapter."""
+    from app.integrations.llm.workers_ai_adapter import generate_greeting_stream as _wa_greet
+
+    async for token in _wa_greet(user_message):
         yield token
