@@ -29,6 +29,7 @@ def matrix_settings(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(matrix_auth.settings, "ENABLE_MATRIX_AUTH", True)
     monkeypatch.setattr(matrix_auth.settings, "MATRIX_CLIENT_ID", "client-123")
     monkeypatch.setattr(matrix_auth.settings, "MATRIX_HOMESERVER_URL", "https://matrix.example")
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "")
     monkeypatch.setattr(
         matrix_auth.settings,
         "MATRIX_OAUTH_CALLBACK_URL",

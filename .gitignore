@@ -150,3 +150,6 @@ backend/reports/
 # Local tools (team-only, not committed)
 tools/
 .next/
+
+# Synapse runtime data (SQLite DB, media store — not source)
+deploy/local/synapse/data/

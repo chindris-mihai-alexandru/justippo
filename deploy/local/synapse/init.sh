@@ -2,17 +2,27 @@
 set -euo pipefail
 
 SYNAPSE_CONTAINER="synapse-evidenceeu"
-DATA_DIR="/Volumes/990Pro2TB/ExcerciseFiles/MSSE @ Quantic School of Business and Technology/Capstone/evidence-eu/deploy/local/synapse/data"
+DATA_DIR="/Volumes/990Pro2TB/ExcerciseFiles/MSSE @ Quantic School of Business and Technology/Capstone/evidence-eu/deploy/local/synapse"
 SERVER_NAME="evidenceeu.eu.mihai.codes"
 DEMO_USER="demo_bot"
 DEMO_PASS="evidence-eu-demo-2026"
 
-if [ ! -f "$DATA_DIR/$SERVER_NAME.signing.key" ]; then
+if [ ! -f "$DATA_DIR/signing.key" ]; then
   echo "Generating signing key..."
-  openssl rand -hex 32 > /tmp/synapse-signing-key
-  echo "ed25519:$(cat /tmp/synapse-signing-key)" > "$DATA_DIR/$SERVER_NAME.signing.key"
-  rm /tmp/synapse-signing-key
-fi
+  docker run --rm --entrypoint python matrixdotorg/synapse:latest -c "
+from signedjson.key import generate_signing_key, NACL_ED25519
+import os
+from unpaddedbase64 import encode_base64
+version = 'a_' + encode_base64(os.urandom(6)).rstrip('=')
+key = generate_signing_key(version)
+print(f'{NACL_ED25519}:{key.version}:{encode_base64(key.encode()).rstrip(\"=\")}')
+" > "$DATA_DIR/signing.key
+  # Convert colon-separated format to space-separated (Synapse v1.120+)
+  KEY_CONTENT=$(cat "$DATA_DIR/signing.key")
+  ALG=$(echo "$KEY_CONTENT" | cut -d: -f1)
+  KEY_ID=$(echo "$KEY_CONTENT" | cut -d: -f2)
+  KEY_B64=$(echo "$KEY_CONTENT" | cut -d: -f3-)
+  echo "$ALG $KEY_ID $KEY_B64" > "$DATA_DIR/signing.key"
 
 if ! docker ps --format '{{.Names}}' | grep -q "^$SYNAPSE_CONTAINER$"; then
   echo "Starting Synapse..."
@@ -32,13 +42,11 @@ for i in $(seq 1 30); do
   sleep 2
 done
 
-if ! docker exec "$SYNAPSE_CONTAINER" sh -c "sqlite3 /data/homeserver.db \"SELECT name FROM users WHERE name='@$DEMO_USER:$SERVER_NAME';\"" 2>/dev/null | grep -q "$DEMO_USER"; then
-  echo "Registering demo user..."
-  docker exec "$SYNAPSE_CONTAINER" register_new_matrix_user \
-    -c /data/homeserver.yaml \
-    -u "$DEMO_USER" -p "$DEMO_PASS" --admin \
-    http://localhost:8008
-fi
+echo "Registering demo user (idempotent)..."
+docker exec "$SYNAPSE_CONTAINER" register_new_matrix_user \
+  -c /data/homeserver.yaml \
+  -u "$DEMO_USER" -p "$DEMO_PASS" --admin \
+  http://localhost:8008 2>/dev/null || true
 
 echo "Logging in to get access token..."
 TOKEN=$(curl -s -X POST http://localhost:8008/_matrix/client/v3/login \

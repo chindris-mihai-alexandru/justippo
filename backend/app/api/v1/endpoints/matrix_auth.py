@@ -85,6 +85,10 @@ def _state_hash(state: str) -> str:
     return hashlib.sha256(state.encode()).hexdigest()
 
 
+def _has_env_token() -> bool:
+    return bool(settings.MATRIX_ACCESS_TOKEN)
+
+
 def _pkce_challenge(verifier: str) -> str:
     digest = hashlib.sha256(verifier.encode()).digest()
     return base64.urlsafe_b64encode(digest).decode().rstrip("=")
@@ -432,7 +436,7 @@ async def require_authenticated_matrix_session(request: Request) -> Authenticate
     if not settings.ENABLE_MATRIX_AUTH:
         raise HTTPException(status_code=403, detail="Matrix authentication is disabled")
 
-    if settings.MATRIX_ACCESS_TOKEN:
+    if _has_env_token():
         return AuthenticatedMatrixSession(
             session_id="demo-session",
             user_id="@demo_bot:evidenceeu.eu.mihai.codes",
@@ -503,6 +507,8 @@ def _set_session_cookie(response: Response, session_id: str) -> None:
 async def auth_status() -> MatrixAuthStatus:
     if not settings.ENABLE_MATRIX_AUTH:
         return MatrixAuthStatus(enabled=False, available=False)
+    if _has_env_token():
+        return MatrixAuthStatus(enabled=True, available=True)
     try:
         await _discover_metadata()
     except MatrixDiscoveryError as exc:
@@ -515,6 +521,8 @@ async def auth_status() -> MatrixAuthStatus:
 @router.get("/login")
 async def matrix_login(request: Request) -> RedirectResponse:
     _require_enabled()
+    if _has_env_token():
+        return RedirectResponse(settings.MATRIX_OAUTH_POST_LOGIN_URL, status_code=302)
     if not settings.MATRIX_CLIENT_ID:
         raise HTTPException(status_code=503, detail="Matrix OAuth client is not configured")
     metadata = await _discover_metadata()
@@ -626,6 +634,12 @@ async def matrix_callback(
 async def session_status(request: Request) -> MatrixSessionStatus:
     if not settings.ENABLE_MATRIX_AUTH:
         return MatrixSessionStatus(authenticated=False)
+    if _has_env_token():
+        return MatrixSessionStatus(
+            authenticated=True,
+            user_id="@demo_bot:evidenceeu.eu.mihai.codes",
+            device_id="DEMO",
+        )
     session_id = request.cookies.get(settings.MATRIX_OAUTH_COOKIE_NAME)
     if not session_id:
         return MatrixSessionStatus(authenticated=False)
