@@ -49,6 +49,8 @@ interface UseExchangeViewResult {
 
 const MATRIX_USER_ID_PATTERN = /^@[a-zA-Z0-9._=/-]+:[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const AUTH_RETURN_PATH_KEY = "evidenceeu_auth_return_path";
+const MAX_AUTO_RETRY_MS = 30_000;
+const MIN_RETRY_AFTER_MS = 1_000;
 
 function buildRoom(name: string, participantId: string, roomId: string): ExchangeRoom {
   return {
@@ -175,12 +177,33 @@ export function useExchangeView({
         setViewState("success");
       } catch (caught) {
         const exchangeError = caught as Partial<ExchangeApiError>;
-        if (
-          exchangeError.code === "matrix_rate_limited" &&
-          typeof exchangeError.retryAfterMs === "number"
-        ) {
-          startRetryCountdown(exchangeError.retryAfterMs, savedRoomName, savedParticipant);
-          setError(EXCHANGE_ERROR_COPY.rateLimited);
+        if (exchangeError.code === "matrix_rate_limited") {
+          const retryMs = exchangeError.retryAfterMs;
+          if (
+            typeof retryMs === "number" &&
+            Number.isFinite(retryMs) &&
+            retryMs > 0 &&
+            retryMs <= MAX_AUTO_RETRY_MS
+          ) {
+            startRetryCountdown(
+              Math.max(retryMs, MIN_RETRY_AFTER_MS),
+              savedRoomName,
+              savedParticipant
+            );
+          } else if (
+            typeof retryMs === "number" &&
+            Number.isFinite(retryMs) &&
+            retryMs > MAX_AUTO_RETRY_MS
+          ) {
+            const minutes = Math.ceil(retryMs / 60_000);
+            setError(
+              `Matrix rate limit is active. Please wait about ${minutes}m before trying again.`
+            );
+            setErrorAction("retry");
+          } else {
+            setError(EXCHANGE_ERROR_COPY.rateLimited);
+            setErrorAction("retry");
+          }
           setViewState("error");
         } else if (exchangeError.code === "matrix_authentication_required") {
           setError(EXCHANGE_ERROR_COPY.authenticationRequired);
@@ -210,11 +233,6 @@ export function useExchangeView({
           setError(EXCHANGE_ERROR_COPY.participantNotFound);
           setErrorAction("retry");
         } else if (exchangeError.code === "matrix_invitation_failed") {
-          setError(EXCHANGE_ERROR_COPY.invitationFailed);
-          setErrorAction("retry");
-        } else if (exchangeError.code === "matrix_rate_limited") {
-          setError(EXCHANGE_ERROR_COPY.rateLimited);
-          setErrorAction("retry");
         } else {
           setError(EXCHANGE_ERROR_COPY.unavailable);
           setErrorAction("retry");
