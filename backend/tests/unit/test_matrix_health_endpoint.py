@@ -83,7 +83,7 @@ def test_matrix_health_endpoint_configuration_error_via_mock(client):
     """When MatrixClient mock throws Exception, return unhealthy status."""
     with (
         patch("app.core.config.settings.ENABLE_MATRIX_EXCHANGE", True),
-        patch("app.integrations.matrix.client.MatrixClient") as mock_client_class,
+        patch("app.api.v1.endpoints.exchange.MatrixClient") as mock_client_class,
     ):
         mock_client_class.side_effect = Exception("unexpected error")
 
