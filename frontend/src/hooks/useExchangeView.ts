@@ -112,29 +112,32 @@ export function useExchangeView({
     };
   }, [retryCountdown, isOfflineMode]);
 
-  const startRetryCountdown = useCallback((retryAfterMs: number, savedRoomName: string, savedParticipantId: string) => {
-    pendingRetry.current = { roomName: savedRoomName, participantId: savedParticipantId };
-    const remainingSec = Math.ceil(retryAfterMs / 1000);
-    setRetryCountdown(remainingSec);
-    const updateMessage = (sec: number) => {
-      setError(`Matrix is limiting room requests. Auto-retrying in ${sec}s…`);
-    };
-    updateMessage(remainingSec);
-    let count = remainingSec;
-    const interval = setInterval(() => {
-      count -= 1;
-      setRetryCountdown(count);
-      if (count > 0) {
-        updateMessage(count);
-      } else {
+  const startRetryCountdown = useCallback(
+    (retryAfterMs: number, savedRoomName: string, savedParticipantId: string) => {
+      pendingRetry.current = { roomName: savedRoomName, participantId: savedParticipantId };
+      const remainingSec = Math.ceil(retryAfterMs / 1000);
+      setRetryCountdown(remainingSec);
+      const updateMessage = (sec: number) => {
+        setError(`Matrix is limiting room requests. Auto-retrying in ${sec}s…`);
+      };
+      updateMessage(remainingSec);
+      let count = remainingSec;
+      const interval = setInterval(() => {
+        count -= 1;
+        setRetryCountdown(count);
+        if (count > 0) {
+          updateMessage(count);
+        } else {
+          clearInterval(interval);
+        }
+      }, 1000);
+      retryRef.current = setTimeout(() => {
         clearInterval(interval);
-      }
-    }, 1000);
-    retryRef.current = setTimeout(() => {
-      clearInterval(interval);
-      setRetryCountdown(0);
-    }, retryAfterMs);
-  }, []);
+        setRetryCountdown(0);
+      }, retryAfterMs);
+    },
+    []
+  );
 
   const onCreateRoom = useCallback(
     async (event: FormEvent<HTMLFormElement>) => {
@@ -172,7 +175,10 @@ export function useExchangeView({
         setViewState("success");
       } catch (caught) {
         const exchangeError = caught as Partial<ExchangeApiError>;
-        if (exchangeError.code === "matrix_rate_limited" && typeof exchangeError.retryAfterMs === "number") {
+        if (
+          exchangeError.code === "matrix_rate_limited" &&
+          typeof exchangeError.retryAfterMs === "number"
+        ) {
           startRetryCountdown(exchangeError.retryAfterMs, savedRoomName, savedParticipant);
           setError(EXCHANGE_ERROR_COPY.rateLimited);
           setViewState("error");
