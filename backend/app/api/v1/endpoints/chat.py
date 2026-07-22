@@ -31,7 +31,7 @@ from app.repositories.glossary_repo import GlossaryRepo
 from app.repositories.memory_repository import MemoryRepository
 from app.services.chat_guidance import build_empty_result_guidance
 from app.services.journey_classifier import JourneyClassifierService
-from app.services.journey_content import get_authority_info, get_step_documents
+from app.services.journey_content import get_step_documents
 from app.services.journey_playbook import JourneyPlaybookService
 from app.services.rag_service import HindsightRAGService
 from app.services.session_topic import SessionTopicTracker
@@ -327,15 +327,12 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
     # Resolve citizenship_group before playbook (citizenship affects which steps are shown)
     initial_citizenship: str = "unknown"
     initial_jurisdiction: str | None = None
-    initial_confidence: str = "low"
     if is_first_turn and classification is not None:
         initial_citizenship = classification.citizenship_group
         initial_jurisdiction = classification.jurisdiction
-        initial_confidence = classification.confidence
     elif body.journey_state is not None:
         initial_citizenship = body.journey_state.citizenship_group or "unknown"
         initial_jurisdiction = body.journey_state.jurisdiction
-        initial_confidence = "medium" if body.journey_state.citizenship_group else "low"
 
     progress = playbook_service.compute_progress(
         journey_type, journey_facts, journey_completed, initial_citizenship
@@ -575,48 +572,9 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
 
     async def _wrapped_generator() -> AsyncGenerator[str, None]:
         # Pre-compute guidance — if a marker matches, we use curated answer
-        # and skip RAG/LLM. But still emit journey events if journey_type detected.
+        # and skip RAG/LLM. No journey events emitted per user request.
         guidance_msg = build_empty_result_guidance(body.message)
         guidance_matched = guidance_msg["reason"] != "no_verified_source"
-
-        # Emit journey events FIRST if journey_type detected (regardless of guidance)
-        # This preserves the action plan sidebar for complex multi-step queries
-        if journey_type is not None:
-            payload: dict[str, object] = {
-                "journey_type": journey_type,
-                "citizenship_group": initial_citizenship,
-                "jurisdiction": initial_jurisdiction,
-                "current_step": progress.current_step,
-                "completed_steps": progress.completed_steps,
-                "facts": journey_facts,
-                "confidence": initial_confidence,
-            }
-            authority = get_authority_info(initial_jurisdiction)
-            if authority is not None:
-                payload["authority"] = authority
-            yield sse_frame("journey_state_update", payload)
-
-            next_step = _build_next_step()
-            if next_step is not None:
-                yield sse_frame("next_step", next_step.model_dump())
-
-            clarification = _build_clarification()
-            if clarification is not None:
-                yield sse_frame("clarification_question", clarification.model_dump())
-
-            doc_checklist = _build_document_checklist()
-            if doc_checklist is not None:
-                yield sse_frame("document_checklist", doc_checklist.model_dump())
-
-            action_plan = _build_action_plan()
-            if action_plan is not None:
-                yield sse_frame("action_plan", action_plan.model_dump())
-        elif body.journey_state is None or body.journey_state.journey_type is None:
-            nojourney_payload: dict[str, object] = {
-                "journey_type": None,
-                "facts": journey_facts,
-            }
-            yield sse_frame("journey_state_update", nojourney_payload)
 
         # If guidance matched, use curated answer — skip RAG + LLM entirely
         if guidance_matched:
@@ -628,7 +586,7 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
             yield sse_frame("done", "[DONE]")
             return
 
-        # Normal flow: RAG + LLM
+        # Normal flow: RAG + LLM (no journey events)
         answer_parts: list[str] = []
         async for frame in _sse_generator(
             q=body.message,

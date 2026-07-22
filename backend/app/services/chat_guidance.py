@@ -174,6 +174,7 @@ _WORK_PERMIT_MARKERS = (
     "residence permit",
     "residence card",
     "residence title",
+    "job offer",
 )
 
 
@@ -181,8 +182,85 @@ def _contains_any(query: str, markers: tuple[str, ...]) -> bool:
     return any(marker in query for marker in markers)
 
 
+def _is_followup_answer(query: str) -> bool:
+    """Detect if the query is a personal status declaration (answer to clarification).
+
+    Matches answers like:
+    - "I am a non-EU citizen and already have a job offer in Germany."
+    - "I have a German job offer."
+    - "My nationality is Brazilian."
+
+    Does NOT match goal/questions like:
+    - "I want to work in Germany" (goal)
+    - "I need a residence permit" (need)
+    - "How do I get a work permit?" (question)
+    """
+    normalized = query.strip().casefold()
+
+    # Questions (what, how, which, what are, what is, etc.) are NOT followup answers
+    if normalized.startswith(
+        ("what ", "how ", "which ", "why ", "when ", "where ", "who ", "can ", "do ", "does ")
+    ):
+        return False
+
+    # Personal status declarations - answers to "what is your status?" type questions
+    status_starts = (
+        "i am a ",
+        "i am an ",
+        "i am ",
+        "i have a ",
+        "i have ",
+        "my ",
+        "i hold ",
+        "i possess ",
+        "i'm a ",
+        "i'm an ",
+    )
+
+    # Must start with status declaration AND contain status-related keywords
+    for start in status_starts:
+        if normalized.startswith(start):
+            # Check for status keywords
+            status_keywords = (
+                "citizen",
+                "national",
+                "resident",
+                "passport",
+                "nationality",
+                "job offer",
+                "job-offer",
+                "employment",
+                "work permit",
+                "visa",
+                "eu",
+                "eea",
+                "swiss",
+                "non-eu",
+                "third country",
+            )
+            if any(kw in normalized for kw in status_keywords):
+                return True
+            # Also match if it's a short personal statement (likely an answer)
+            words = normalized.split()
+            if len(words) <= 12:  # short answers like "I am an EU citizen"
+                return True
+
+    return False
+
+
 def build_empty_result_guidance(query: str) -> ChatGuidance:
     """Return safe next steps without asking a model to invent facts or URLs."""
+    # Skip guidance for follow-up answers (e.g., "I am an EU citizen...", "I have a job offer...")
+    # These are specific queries that should go to RAG/LLM, not trigger generic guidance again.
+    if _is_followup_answer(query):
+        return {
+            "reason": "followup_answer",
+            "message": "",
+            "question": "",
+            "options": [],
+            "references": [],
+        }
+
     query = query.strip()[:1_800]
     normalized = query.casefold()
     if _contains_any(normalized, _SPAIN_MARKERS) and _contains_any(normalized, _TAX_MARKERS):
@@ -253,6 +331,37 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
                     "label": "EU citizen registration",
                     "action": "submit",
                     "query": "What are the registration requirements for EU citizens in Spain?",
+                },
+            ],
+            "references": [],
+        }
+
+    if _contains_any(normalized, _SPAIN_MARKERS) and _contains_any(
+        normalized, _WORK_PERMIT_MARKERS
+    ):
+        return {
+            "reason": "national_law",
+            "message": (
+                "Spanish work permit requirements are governed by national law and depend on "
+                "your citizenship, the type of work, and whether you have a job offer. "
+                "EU/EEA/Swiss citizens have freedom of movement; non-EU citizens need a work permit."
+            ),
+            "question": "Which situation applies to you?",
+            "options": [
+                {
+                    "label": "EU/EEA/Swiss citizen",
+                    "action": "submit",
+                    "query": "I am an EU, EEA, or Swiss citizen and want to work in Spain.",
+                },
+                {
+                    "label": "Non-EU with job offer",
+                    "action": "submit",
+                    "query": "I am a non-EU citizen and already have a job offer in Spain.",
+                },
+                {
+                    "label": "Non-EU without job offer",
+                    "action": "submit",
+                    "query": "I am a non-EU citizen and do not yet have a job offer in Spain.",
                 },
             ],
             "references": [],

@@ -219,7 +219,7 @@ def test_chat_streams_grounded_answer_model_and_citations() -> None:
 
 
 def test_chat_streams_journey_state_update_on_first_turn() -> None:
-    """Verify journey_state_update SSE event is emitted for first-turn work queries."""
+    """Verify NO journey_state_update is emitted (removed per user request)."""
     fake_rag = MagicMock()
     fake_rag.query = AsyncMock(return_value=[])
 
@@ -240,15 +240,16 @@ def test_chat_streams_journey_state_update_on_first_turn() -> None:
             )
 
     assert response.status_code == 200
-    assert "event: journey_state_update" in response.text
-    assert '"journey_type": "work"' in response.text
-    assert '"jurisdiction": "DE"' in response.text
-    assert '"confidence": "medium"' in response.text
+    # No journey events should be emitted per user request
+    assert "event: journey_state_update" not in response.text
+    # But guidance should fire for Germany work permit
+    assert "event: guidance" in response.text
+    assert '"reason": "national_law"' in response.text
     assert response.text.endswith("event: done\ndata: [DONE]\n\n")
 
 
 def test_chat_emits_journey_state_on_subsequent_turns() -> None:
-    """Verify journey_state_update IS emitted on subsequent turns with current_step."""
+    """Verify NO journey_state_update is emitted on subsequent turns (removed per user request)."""
     fake_rag = MagicMock()
     fake_rag.query = AsyncMock(return_value=[])
 
@@ -266,7 +267,7 @@ def test_chat_emits_journey_state_on_subsequent_turns() -> None:
             response = client.post(
                 "/api/v1/chat/",
                 json={
-                    "message": "I have a job offer",
+                    "message": "How do I get a residence permit in Germany?",
                     "language": "en",
                     "journey_state": {
                         "journey_type": "work",
@@ -285,11 +286,12 @@ def test_chat_emits_journey_state_on_subsequent_turns() -> None:
             )
 
     assert response.status_code == 200
-    assert "event: journey_state_update" in response.text
-    assert '"current_step": "check_citizenship"' in response.text
-    assert '"completed_steps"' in response.text
-    assert '"check_permit_type"' in response.text
-    assert '"journey_type": "work"' in response.text
+    # No journey events should be emitted per user request
+    assert "event: journey_state_update" not in response.text
+    # But guidance should fire for Germany residence permit
+    assert "event: guidance" in response.text
+    assert '"reason": "national_law"' in response.text
+    assert response.text.endswith("event: done\ndata: [DONE]\n\n")
 
 
 def test_chat_streams_guidance_when_retrieval_is_empty() -> None:
@@ -321,7 +323,7 @@ def test_chat_streams_guidance_when_retrieval_is_empty() -> None:
 
 
 def test_chat_topic_tracking_in_facts() -> None:
-    """Verify topic tracking fields are present in SSE journey_state_update on first turn."""
+    """Verify topic tracking is internal (no journey events emitted per user request)."""
     fake_rag = MagicMock()
     fake_rag.query = AsyncMock(return_value=[])
 
@@ -345,13 +347,15 @@ def test_chat_topic_tracking_in_facts() -> None:
             )
 
     assert response.status_code == 200
-    assert '"topic"' in response.text
-    assert '"subject"' in response.text
-    assert '"last_user_queries"' in response.text
+    # Topic tracking is internal now (no journey events emitted)
+    assert "event: journey_state_update" not in response.text
+    # Guidance should fire for Germany work permit
+    assert "event: guidance" in response.text
+    assert '"reason": "national_law"' in response.text
 
 
 def test_chat_emits_next_step_on_first_turn() -> None:
-    """Verify next_step event is emitted with current step and progress."""
+    """Verify NO next_step event is emitted (journey events removed per user request)."""
     fake_rag = MagicMock()
     fake_rag.query = AsyncMock(return_value=[])
 
@@ -375,15 +379,14 @@ def test_chat_emits_next_step_on_first_turn() -> None:
             )
 
     assert response.status_code == 200
-    assert "event: next_step" in response.text
-    assert '"step": "check_permit_type"' in response.text
-    assert '"label": "Work permit type"' in response.text
-    assert '"completed": 0' in response.text
-    assert '"total": 2' in response.text
+    assert "event: next_step" not in response.text
+    # But guidance should fire
+    assert "event: guidance" in response.text
+    assert '"reason": "national_law"' in response.text
 
 
 def test_chat_emits_clarification_question_with_options() -> None:
-    """Verify clarification_question event appears with yes_no options."""
+    """Verify NO clarification_question event is emitted (journey events removed per user request)."""
     fake_rag = MagicMock()
     fake_rag.query = AsyncMock(return_value=[])
 
@@ -407,15 +410,13 @@ def test_chat_emits_clarification_question_with_options() -> None:
             )
 
     assert response.status_code == 200
-    assert "event: clarification_question" in response.text
-    assert '"question": "Do you already have a job offer?"' in response.text
-    assert '"type": "yes_no"' in response.text
-    assert '"Yes, I have a job offer"' in response.text
-    assert '"No, not yet"' in response.text
+    assert "event: clarification_question" not in response.text
+    assert "event: guidance" in response.text
+    assert '"reason": "national_law"' in response.text
 
 
 def test_chat_emits_document_checklist_for_relevant_step() -> None:
-    """Verify document_checklist event appears with documents for the current step."""
+    """Verify NO document_checklist event is emitted (journey events removed per user request)."""
     fake_rag = MagicMock()
     fake_rag.query = AsyncMock(return_value=[])
 
@@ -439,13 +440,13 @@ def test_chat_emits_document_checklist_for_relevant_step() -> None:
             )
 
     assert response.status_code == 200
-    assert "event: document_checklist" in response.text
-    assert '"Employment contract"' in response.text
-    assert '"required": true' in response.text
+    assert "event: document_checklist" not in response.text
+    assert "event: guidance" in response.text
+    assert '"reason": "national_law"' in response.text
 
 
 def test_chat_emits_action_plan_with_all_steps() -> None:
-    """Verify action_plan event shows all playbook steps with statuses."""
+    """Verify NO action_plan event is emitted (journey events removed per user request)."""
     fake_rag = MagicMock()
     fake_rag.query = AsyncMock(return_value=[])
 
@@ -469,15 +470,13 @@ def test_chat_emits_action_plan_with_all_steps() -> None:
             )
 
     assert response.status_code == 200
-    assert "event: action_plan" in response.text
-    assert '"journey_type": "work"' in response.text
-    assert '"status": "current"' in response.text
-    assert '"label": "Work permit type"' in response.text
-    assert '"label": "Citizenship status"' in response.text
+    assert "event: action_plan" not in response.text
+    assert "event: guidance" in response.text
+    assert '"reason": "national_law"' in response.text
 
 
 def test_chat_structured_events_not_emitted_without_journey_type() -> None:
-    """Verify structured events are NOT emitted when no journey type is detected."""
+    """Verify structured events are NOT emitted (journey events removed per user request)."""
     fake_rag = MagicMock()
     fake_rag.query = AsyncMock(return_value=[])
 
@@ -505,10 +504,11 @@ def test_chat_structured_events_not_emitted_without_journey_type() -> None:
     assert "event: clarification_question" not in response.text
     assert "event: document_checklist" not in response.text
     assert "event: action_plan" not in response.text
+    assert "event: journey_state_update" not in response.text
 
 
 def test_chat_topic_persists_on_subsequent_turn() -> None:
-    """Verify topic tracking persists with existing journey_state."""
+    """Verify topic tracking persists with existing journey_state (no journey events)."""
     fake_rag = MagicMock()
     fake_rag.query = AsyncMock(return_value=[])
 
@@ -554,4 +554,4 @@ def test_chat_topic_persists_on_subsequent_turn() -> None:
             )
 
     assert response.status_code == 200
-    assert '"journey_state_update"' in response.text or '"topic"' in response.text
+    assert '"topic"' not in response.text  # No journey_state_update events
