@@ -148,6 +148,9 @@ async def _sse_events(
                 query_task.cancel()
                 return
 
+        # ── Pre-compute guidance (cheap, deterministic) ──────────────────
+        guidance_msg = build_empty_result_guidance(q) if guidance else None
+
         # ── Stream results ──────────────────────────────────────────────
         for result in results:
             if await request.is_disconnected():
@@ -160,8 +163,17 @@ async def _sse_events(
             if settings.SSE_CHUNK_DELAY_MS > 0:
                 await asyncio.sleep(settings.SSE_CHUNK_DELAY_MS / 1000)
 
+        # ── Guidance marker matched → emit curated answer, skip LLM call ─
+        if guidance_msg and guidance_msg["reason"] != "no_verified_source" and not disconnected:
+            if not await request.is_disconnected():
+                yield sse_frame("results_complete", "[RESULTS_READY]")
+                yield sse_frame("guidance", guidance_msg)
+            await flush_search_stage_batch()
+            yield sse_frame("done", "[DONE]")
+            return
+
         if guidance and not results and not await request.is_disconnected():
-            yield sse_frame("guidance", build_empty_result_guidance(q))
+            yield sse_frame("guidance", guidance_msg)
 
         # ── Results-ready sentinel ──────────────────────────────────────
         # Emit `results_complete` as soon as retrieved chunks are delivered,

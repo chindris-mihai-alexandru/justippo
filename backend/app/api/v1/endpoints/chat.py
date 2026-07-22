@@ -245,8 +245,15 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
 
         async def _greeting_only() -> AsyncGenerator[str, None]:
             yield sse_frame("results_complete", "[RESULTS_READY]")
+            tokens: list[str] = []
             async for token in generate_greeting_stream(body.message):
+                tokens.append(token)
                 yield sse_frame("answer_chunk", {"text": token})
+            if not tokens:
+                yield sse_frame(
+                    "answer_chunk",
+                    {"text": "Hi there! How can I help you with EU documents today?"},
+                )
             yield sse_frame("done", "[DONE]")
 
         return _sse_response(_greeting_only(), _request_id(request))

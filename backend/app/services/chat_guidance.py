@@ -164,6 +164,7 @@ class ChatGuidance(TypedDict):
 
 _SPAIN_MARKERS = ("spain", "spanish", "españa", "espana")
 _TAX_MARKERS = ("tax", "taxation", "taxes", "fiscal", "income")
+_IMMIGRATION_MARKERS = ("immigration", "migrant", "migration", "policy", "policies")
 _GERMANY_MARKERS = ("germany", "german", "deutschland")
 _WORK_PERMIT_MARKERS = (
     "work permit",
@@ -219,6 +220,42 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
                     ),
                 }
             ],
+        }
+
+    if _contains_any(normalized, _SPAIN_MARKERS) and _contains_any(
+        normalized, _IMMIGRATION_MARKERS
+    ):
+        return {
+            "reason": "national_law",
+            "message": (
+                "Spanish immigration and residency policy is primarily governed by national law "
+                "(Ley de Extranjería), not EU regulations. The specific requirements depend on "
+                "your citizenship, purpose of stay, and length of residence."
+            ),
+            "question": "Which aspect of Spanish immigration would you like to explore?",
+            "options": [
+                {
+                    "label": "Work permits",
+                    "action": "submit",
+                    "query": "What are the work permit requirements for Spain?",
+                },
+                {
+                    "label": "Student visas",
+                    "action": "submit",
+                    "query": "What are the student visa requirements for Spain?",
+                },
+                {
+                    "label": "Family reunification",
+                    "action": "submit",
+                    "query": "How does family reunification work in Spain?",
+                },
+                {
+                    "label": "EU citizen registration",
+                    "action": "submit",
+                    "query": "What are the registration requirements for EU citizens in Spain?",
+                },
+            ],
+            "references": [],
         }
 
     if _contains_any(normalized, _GERMANY_MARKERS) and _contains_any(
