@@ -389,12 +389,40 @@ class MatrixClient:
         logger.info("Created room %s, inviting %d participant(s)", room_id, len(participants))
         try:
             async with httpx.AsyncClient(timeout=8.0) as client:
-                await asyncio.gather(
+                results = await asyncio.gather(
                     *[
                         self._invite_user(client, str(room_id), participant)
                         for participant in participants
-                    ]
+                    ],
+                    return_exceptions=True,
                 )
+
+                for participant, result in zip(participants, results, strict=True):
+                    if isinstance(result, Exception):
+                        if isinstance(result, MatrixClientError):
+                            # Log invite failure as a warning but do NOT raise — the room was
+                            # already created. Callers receive the room_id and can retry the
+                            # invite separately. Raising here caused duplicate rooms to
+                            # accumulate because the frontend retried the whole request.
+                            logger.warning(
+                                "Invite failed for %s in room %s (operation=%s errcode=%s): continuing",
+                                participant,
+                                room_id,
+                                result.operation,
+                                result.errcode,
+                            )
+                        elif isinstance(result, httpx.TimeoutException):
+                            raise MatrixTimeoutError(
+                                f"Invitation timed out: {result}",
+                                operation="invite",
+                            ) from result
+                        elif isinstance(result, httpx.HTTPError):
+                            raise MatrixClientError(
+                                f"Invitation transport error: {result}",
+                                operation="invite",
+                            ) from result
+                        else:
+                            raise result
         except httpx.TimeoutException as exc:
             raise MatrixTimeoutError(
                 f"Invitation timed out: {exc}",

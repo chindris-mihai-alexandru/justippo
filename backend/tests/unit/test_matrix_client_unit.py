@@ -91,7 +91,6 @@ class TestCreateSecureRoom:
     @pytest.mark.asyncio
     async def test_invitation_failure_preserves_sanitized_diagnostics(self, mock_settings) -> None:
         client = MatrixClient()
-        room_resp = _mock_response(200, {"room_id": "!abc:matrix.org"})
         invite_resp = _mock_response(
             403,
             {"errcode": "M_FORBIDDEN", "error": "sensitive homeserver explanation"},
@@ -99,10 +98,12 @@ class TestCreateSecureRoom:
 
         with patch("httpx.AsyncClient") as mock_ac:
             mock_ac.return_value.__aenter__ = AsyncMock(return_value=mock_ac.return_value)
-            mock_ac.return_value.post = AsyncMock(side_effect=[room_resp, invite_resp])
+            mock_ac.return_value.post = AsyncMock(return_value=invite_resp)
 
             with pytest.raises(MatrixClientError) as exc_info:
-                await client.create_secure_room(["@alice:matrix.org"])
+                await client._invite_user(
+                    mock_ac.return_value, "!abc:matrix.org", "@alice:matrix.org"
+                )
 
         assert exc_info.value.operation == "invite"
         assert exc_info.value.status_code == 403
