@@ -233,6 +233,8 @@ export function useExchangeView({
           setError(EXCHANGE_ERROR_COPY.participantNotFound);
           setErrorAction("retry");
         } else if (exchangeError.code === "matrix_invitation_failed") {
+          setError(EXCHANGE_ERROR_COPY.invitationFailed);
+          setErrorAction("retry");
         } else {
           setError(EXCHANGE_ERROR_COPY.unavailable);
           setErrorAction("retry");
