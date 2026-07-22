@@ -162,9 +162,18 @@ class ChatGuidance(TypedDict):
     references: list[GuidanceReference]
 
 
-_SPAIN_MARKERS = ("spain", "spanish", "españa", "espana")
+_SPAN_MARKERS = ("spain", "spanish", "españa", "espana")
 _TAX_MARKERS = ("tax", "taxation", "taxes", "fiscal", "income")
 _IMMIGRATION_MARKERS = ("immigration", "migrant", "migration", "policy", "policies")
+_STUDENT_VISA_MARKERS = (
+    "student visa",
+    "student visas",
+    "study visa",
+    "study visas",
+    "study in",
+    "university",
+    "erasmus",
+)
 _GERMANY_MARKERS = ("germany", "german", "deutschland")
 _WORK_PERMIT_MARKERS = (
     "work permit",
@@ -194,6 +203,8 @@ def _is_followup_answer(query: str) -> bool:
     - "I want to work in Germany" (goal)
     - "I need a residence permit" (need)
     - "How do I get a work permit?" (question)
+    - "I am an EU citizen and want to work in Germany" (guidance option - has goal)
+    - "I am a non-EU citizen and already have a job offer in Germany" (guidance option - has goal)
     """
     normalized = query.strip().casefold()
 
@@ -201,6 +212,20 @@ def _is_followup_answer(query: str) -> bool:
     if normalized.startswith(
         ("what ", "how ", "which ", "why ", "when ", "where ", "who ", "can ", "do ", "does ")
     ):
+        return False
+
+    # Guidance option queries contain goals/intents - these are NEW questions, not answers
+    goal_phrases = (
+        "want to",
+        "need to",
+        "looking for",
+        "wish to",
+        "plan to",
+        "intend to",
+        "would like to",
+        "hope to",
+    )
+    if any(gp in normalized for gp in goal_phrases):
         return False
 
     # Personal status declarations - answers to "what is your status?" type questions
@@ -263,7 +288,7 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
 
     query = query.strip()[:1_800]
     normalized = query.casefold()
-    if _contains_any(normalized, _SPAIN_MARKERS) and _contains_any(normalized, _TAX_MARKERS):
+    if _contains_any(normalized, _SPAN_MARKERS) and _contains_any(normalized, _TAX_MARKERS):
         return {
             "reason": "national_law",
             "message": (
@@ -300,9 +325,7 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
             ],
         }
 
-    if _contains_any(normalized, _SPAIN_MARKERS) and _contains_any(
-        normalized, _IMMIGRATION_MARKERS
-    ):
+    if _contains_any(normalized, _SPAN_MARKERS) and _contains_any(normalized, _IMMIGRATION_MARKERS):
         return {
             "reason": "national_law",
             "message": (
@@ -336,9 +359,45 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
             "references": [],
         }
 
-    if _contains_any(normalized, _SPAIN_MARKERS) and _contains_any(
-        normalized, _WORK_PERMIT_MARKERS
+    if _contains_any(normalized, _SPAN_MARKERS) and _contains_any(
+        normalized, _STUDENT_VISA_MARKERS
     ):
+        return {
+            "reason": "national_law",
+            "message": (
+                "Spanish student visa requirements are governed by national law. "
+                "Non-EU students typically need a student visa (Visado de Estudiante) "
+                "for stays over 90 days. Requirements include university admission, "
+                "proof of financial means, and health insurance. "
+                "EU/EEA/Swiss citizens only need to register after 3 months."
+            ),
+            "question": "Which aspect of studying in Spain would you like to explore?",
+            "options": [
+                {
+                    "label": "Student visa requirements",
+                    "action": "submit",
+                    "query": "What are the student visa requirements for Spain?",
+                },
+                {
+                    "label": "Erasmus+ program",
+                    "action": "submit",
+                    "query": "How does the Erasmus+ program work for studying in Spain?",
+                },
+                {
+                    "label": "University admission",
+                    "action": "submit",
+                    "query": "What are the university admission requirements for Spain?",
+                },
+            ],
+            "references": [
+                {
+                    "title": "Spanish Ministry of Universities",
+                    "url": "https://www.universidades.gob.es/",
+                }
+            ],
+        }
+
+    if _contains_any(normalized, _SPAN_MARKERS) and _contains_any(normalized, _WORK_PERMIT_MARKERS):
         return {
             "reason": "national_law",
             "message": (
