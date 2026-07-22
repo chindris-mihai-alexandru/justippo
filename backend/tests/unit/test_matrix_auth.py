@@ -448,3 +448,57 @@ async def test_production_session_storage_requires_d1(
 
     assert raised.value.status_code == 503
     assert "Authentication session storage unavailable" in str(raised.value.detail)
+
+
+def test_status_returns_available_when_env_token_set(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "demo-token")
+    with patch.object(matrix_auth, "_discover_metadata") as mock_discover:
+        response = client.get("/auth/matrix/status")
+
+    assert response.status_code == 200
+    assert response.json() == {"enabled": True, "available": True}
+    mock_discover.assert_not_called()
+
+
+def test_login_redirects_to_dashboard_when_env_token_set(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "demo-token")
+    with patch.object(matrix_auth, "_discover_metadata") as mock_discover:
+        response = client.get("/auth/matrix/login", follow_redirects=False)
+
+    assert response.status_code == 302
+    assert response.headers["location"] == matrix_auth.settings.MATRIX_OAUTH_POST_LOGIN_URL
+    mock_discover.assert_not_called()
+
+
+def test_session_returns_demo_user_when_env_token_set(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "demo-token")
+
+    response = client.get("/auth/matrix/session")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "authenticated": True,
+        "user_id": "@demo_bot:evidenceeu.eu.mihai.codes",
+        "device_id": "DEMO",
+    }
+
+
+@pytest.mark.asyncio
+async def test_require_auth_session_returns_demo_session_when_env_token_set(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "demo-token")
+    request = Request({"type": "http", "headers": []})
+
+    session = await matrix_auth.require_authenticated_matrix_session(request)
+
+    assert session.user_id == "@demo_bot:evidenceeu.eu.mihai.codes"
+    assert session.device_id == "DEMO"
+    assert session.access_token == "demo-token"
+    assert session.session_id == "demo-session"

@@ -29,7 +29,7 @@ Implementation is a Sprint 3 placeholder (`ENABLE_MATRIX_EXCHANGE=false` feature
 
 ## Consequences
 
-- Sprint 3 must set up a Matrix homeserver (or use matrix.org for demo)
+- Sprint 3 sets up a self-hosted Synapse homeserver (`evidenceeu.eu.mihai.codes`) with rate limits disabled, accessible via Cloudflare Tunnel
 - TI-Messenger compatibility positions EvidenceEU for German healthcare Phase 2 without architectural changes
 - The `exchange` API router and `ExchangePage` frontend are stubbed and feature-flagged
 - Full E2EE implementation (key management, device verification) is out of capstone scope — demo uses basic Matrix room sharing

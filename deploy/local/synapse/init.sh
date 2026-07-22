@@ -2,27 +2,41 @@
 set -euo pipefail
 
 SYNAPSE_CONTAINER="synapse-evidenceeu"
-DATA_DIR="/Volumes/990Pro2TB/ExcerciseFiles/MSSE @ Quantic School of Business and Technology/Capstone/evidence-eu/deploy/local/synapse"
+BASE_DIR="/Volumes/990Pro2TB/ExcerciseFiles/MSSE @ Quantic School of Business and Technology/Capstone/evidence-eu/deploy/local/synapse"
+DATA_DIR="$BASE_DIR/data"
 SERVER_NAME="evidenceeu.eu.mihai.codes"
 DEMO_USER="demo_bot"
 DEMO_PASS="evidence-eu-demo-2026"
 
-if [ ! -f "$DATA_DIR/signing.key" ]; then
-  echo "Generating signing key..."
-  docker run --rm --entrypoint python matrixdotorg/synapse:latest -c "
+# Ensure data directory exists (bind mount target)
+mkdir -p "$DATA_DIR"
+
+# Copy config files into data dir if not present (runtime bind mount at /data)
+if [ ! -f "$DATA_DIR/homeserver.yaml" ]; then
+  cp "$BASE_DIR/homeserver.yaml" "$DATA_DIR/homeserver.yaml"
+fi
+
+if [ ! -f "$DATA_DIR/evidenceeu.eu.mihai.codes.signing.key" ]; then
+  if [ -f "$BASE_DIR/signing.key" ]; then
+    cp "$BASE_DIR/signing.key" "$DATA_DIR/evidenceeu.eu.mihai.codes.signing.key"
+  else
+    echo "Generating signing key..."
+    docker run --rm --entrypoint python matrixdotorg/synapse:latest -c "
 from signedjson.key import generate_signing_key, NACL_ED25519
 import os
 from unpaddedbase64 import encode_base64
 version = 'a_' + encode_base64(os.urandom(6)).rstrip('=')
 key = generate_signing_key(version)
 print(f'{NACL_ED25519}:{key.version}:{encode_base64(key.encode()).rstrip(\"=\")}')
-" > "$DATA_DIR/signing.key
-  # Convert colon-separated format to space-separated (Synapse v1.120+)
-  KEY_CONTENT=$(cat "$DATA_DIR/signing.key")
-  ALG=$(echo "$KEY_CONTENT" | cut -d: -f1)
-  KEY_ID=$(echo "$KEY_CONTENT" | cut -d: -f2)
-  KEY_B64=$(echo "$KEY_CONTENT" | cut -d: -f3-)
-  echo "$ALG $KEY_ID $KEY_B64" > "$DATA_DIR/signing.key"
+" > "$DATA_DIR/evidenceeu.eu.mihai.codes.signing.key"
+    # Convert colon-separated to space-separated (Synapse v1.120+)
+    KEY_CONTENT=$(cat "$DATA_DIR/evidenceeu.eu.mihai.codes.signing.key")
+    ALG=$(echo "$KEY_CONTENT" | cut -d: -f1)
+    KEY_ID=$(echo "$KEY_CONTENT" | cut -d: -f2)
+    KEY_B64=$(echo "$KEY_CONTENT" | cut -d: -f3-)
+    echo "$ALG $KEY_ID $KEY_B64" > "$DATA_DIR/evidenceeu.eu.mihai.codes.signing.key"
+  fi
+fi
 
 if ! docker ps --format '{{.Names}}' | grep -q "^$SYNAPSE_CONTAINER$"; then
   echo "Starting Synapse..."
