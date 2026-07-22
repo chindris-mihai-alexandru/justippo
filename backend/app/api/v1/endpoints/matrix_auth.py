@@ -524,8 +524,22 @@ async def auth_status() -> MatrixAuthStatus:
 async def matrix_login(request: Request) -> RedirectResponse:
     _require_enabled()
     if _has_env_token():
+        # Demo mode: replace delete_cookie with explicit set_cookie using
+        # matching attributes (SameSite=None; Secure in production).
+        # Standalone delete_cookie defaults to SameSite=Lax, which Chrome
+        # blocks on cross-site responses.  Using set_cookie with matching
+        # attributes ensures the cookie is deleted regardless of context.
+        # https://github.com/encode/starlette/issues/1207
         response = RedirectResponse(settings.MATRIX_OAUTH_POST_LOGIN_URL, status_code=302)
-        response.delete_cookie("matrix_demo_logout", path="/")
+        response.set_cookie(
+            key="matrix_demo_logout",
+            value="",
+            max_age=0,
+            httponly=True,
+            secure=settings.is_production,
+            samesite="none" if settings.is_production else "lax",
+            path="/",
+        )
         return response
     if not settings.MATRIX_CLIENT_ID:
         raise HTTPException(status_code=503, detail="Matrix OAuth client is not configured")
@@ -723,7 +737,10 @@ async def logout(request: Request) -> JSONResponse:
         )
 
     response = JSONResponse({"status": "ok"})
-    response.delete_cookie(settings.MATRIX_OAUTH_COOKIE_NAME, path="/")
+    # NOTE: Pyodide's ASGI → Workers Response handler uses
+    # Object.fromEntries() which collapses duplicate header keys.
+    # Only the last Set-Cookie header survives.  We use an if/else
+    # instead of two separate cookie operations to avoid this.
     if _has_env_token():
         response.set_cookie(
             key="matrix_demo_logout",
@@ -734,4 +751,8 @@ async def logout(request: Request) -> JSONResponse:
             samesite="none" if settings.is_production else "lax",
             path="/",
         )
+    else:
+        # Delete the OAuth session cookie (safety net — the session
+        # record was already deleted above).
+        response.delete_cookie(settings.MATRIX_OAUTH_COOKIE_NAME, path="/")
     return response

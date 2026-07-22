@@ -517,6 +517,21 @@ def test_logout_sets_demo_logout_cookie_when_env_token_set(
     assert "Max-Age=3600" in response.headers["set-cookie"]
 
 
+def test_logout_cookie_uses_samesite_none_secure_in_production(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "demo-token")
+    monkeypatch.setattr(matrix_auth.settings, "APP_ENV", "production")
+
+    response = client.post("/auth/matrix/logout")
+
+    assert response.status_code == 200
+    cookie = response.headers.get("set-cookie", "")
+    assert "SameSite=none" in cookie
+    assert "Secure" in cookie
+    assert "HttpOnly" in cookie
+
+
 def test_session_returns_not_authenticated_when_demo_logout_cookie_present(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -539,9 +554,34 @@ def test_login_clears_demo_logout_cookie_when_env_token_set(
 
     assert response.status_code == 302
     assert response.headers["location"] == matrix_auth.settings.MATRIX_OAUTH_POST_LOGIN_URL
-    assert "matrix_demo_logout=;" in response.headers.get(
-        "set-cookie", ""
-    ) or "Max-Age=0" in response.headers.get("set-cookie", "")
+    cookie = response.headers.get("set-cookie", "")
+    assert 'matrix_demo_logout=""' in cookie
+    assert "Max-Age=0" in cookie
+    assert "Secure" not in cookie  # test env, not production
+    mock_discover.assert_not_called()
+
+
+def test_login_clears_demo_logout_with_samesite_none_secure_in_production(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "demo-token")
+    monkeypatch.setattr(matrix_auth.settings, "APP_ENV", "production")
+    # Set a production-like post-login URL (pages.dev)
+    monkeypatch.setattr(
+        matrix_auth.settings,
+        "MATRIX_OAUTH_POST_LOGIN_URL",
+        "https://evidence-eu-frontend.pages.dev/dashboard",
+    )
+
+    with patch.object(matrix_auth, "_discover_metadata") as mock_discover:
+        response = client.get("/auth/matrix/login", follow_redirects=False)
+
+    assert response.status_code == 302
+    cookie = response.headers.get("set-cookie", "")
+    assert 'matrix_demo_logout=""' in cookie
+    assert "SameSite=none" in cookie
+    assert "Secure" in cookie
+    assert "HttpOnly" in cookie
     mock_discover.assert_not_called()
 
 
