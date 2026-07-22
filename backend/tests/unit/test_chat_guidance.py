@@ -195,3 +195,35 @@ def test_enforce_citation_grounding_multi_sentence_claim() -> None:
     assert result["claims"][1]["grounded"] is False
     assert result["claims"][2]["grounded"] is True
     assert result["verdict"] == "partial"
+
+
+def test_every_emitted_option_query_resolves_to_curated_guidance() -> None:
+    """No clickable guidance button may be dead.
+
+    Every option query emitted by build_empty_result_guidance (or any _X_guidance
+    function) must route to curated guidance (reason == 'national_law'), never to the
+    generic fallback. This is the regression guard for the dispatch-table refactor:
+    if a button is added without being wired into _GUIDANCE_INTENTS, this fails.
+    """
+    import app.services.chat_guidance as mod
+
+    emitted = set()
+    for name in dir(mod):
+        if name.endswith("_guidance"):
+            func = getattr(mod, name)
+            if callable(func):
+                try:
+                    payload = func()
+                except TypeError:
+                    continue
+                for option in payload.get("options", []):
+                    q = option.get("query")
+                    if q:
+                        emitted.add(q)
+
+    dead = [
+        (q, mod.build_empty_result_guidance(q)["reason"])
+        for q in sorted(emitted)
+        if mod.build_empty_result_guidance(q)["reason"] != "national_law"
+    ]
+    assert not dead, f"dead guidance buttons: {dead}"

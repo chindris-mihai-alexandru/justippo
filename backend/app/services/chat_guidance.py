@@ -273,32 +273,449 @@ def _is_followup_answer(query: str) -> bool:
     return False
 
 
+# ── GUIDANCE DISPATCH TABLE ─────────────────────────────────────────────────
+# Single source of truth mapping normalized trigger substrings -> handler.
+# Auto-seeded from every emitted option `query` (so no clickable button can be
+# dead) plus curated free-text paraphrases. Adding a topic = one tuple here.
+# Substring match is used (not exact), so partial phrasings resolve too.
+_GUIDANCE_INTENTS: tuple[tuple[str, ...], str] = (
+    (("anmeldung",), "_germany_address_registration_guidance"),
+    (("ausbildung germany",), "_germany_vocational_training_guidance"),
+    (("blue card germany",), "_germany_blue_card_guidance"),
+    (("blue card spain",), "_spain_blue_card_guidance"),
+    (("bring my family to germany",), "_germany_family_reunification_eu_guidance"),
+    (("burgeramt",), "_germany_address_registration_guidance"),
+    (
+        ("can i apply for nie at a spanish consulate before moving to spain?",),
+        "_spain_nie_application_guidance",
+    ),
+    (
+        ("can i come to germany for vocational training as a non-eu citizen?",),
+        "_germany_non_eu_no_job_guidance",
+    ),
+    (
+        ("can i work on a spanish student visa and what are the limits?",),
+        "_spain_student_visa_guidance",
+    ),
+    (("can my family join me on spain's digital nomad visa?",), "_spain_digital_nomad_guidance"),
+    (("chancenkarte",), "_germany_opportunity_card_guidance"),
+    (("digital nomad spain",), "_spain_digital_nomad_guidance"),
+    (
+        ("does my non-eu spouse need a visa to enter germany for family reunification?",),
+        "_germany_family_reunification_eu_guidance",
+    ),
+    (("entrepreneur spain",), "_spain_entrepreneur_visa_guidance"),
+    (("family reunification germany",), "_germany_family_reunification_eu_guidance"),
+    (("freelance germany",), "_germany_self_employment_guidance"),
+    (("health insurance eu citizen germany",), "_germany_eu_health_insurance_guidance"),
+    (("health insurance eu citizen spain",), "_spain_eu_health_insurance_guidance"),
+    (("highly qualified spain",), "_spain_highly_qualified_guidance"),
+    (
+        ("how do i access spanish public healthcare (sns) as a resident?",),
+        "_spain_eu_health_insurance_guidance",
+    ),
+    (("how do i apply for a nie number in spain?",), "_spain_eu_registration_guidance"),
+    (
+        ("how do i book a bürgeramt appointment in germany?",),
+        "_germany_address_registration_guidance",
+    ),
+    (
+        ("how do i calculate my points for germany's opportunity card?",),
+        "_germany_opportunity_card_guidance",
+    ),
+    (
+        ("how do i convert a job-seeker visa to a work permit in germany?",),
+        "_germany_jobseeker_visa_guidance",
+    ),
+    (
+        ("how do i extend the opportunity card after finding a job in germany?",),
+        "_germany_opportunity_card_guidance",
+    ),
+    (
+        ("how do i find vocational training positions in germany?",),
+        "_germany_vocational_training_guidance",
+    ),
+    (
+        ("how do i get a german tax id (steueridentifikationsnummer) after registering?",),
+        "_germany_address_registration_guidance",
+    ),
+    (
+        ("how do i get my business plan endorsed for spain's entrepreneur visa?",),
+        "_spain_entrepreneur_visa_guidance",
+    ),
+    (
+        ("how do i get my foreign qualification recognized in germany?",),
+        "_germany_skilled_worker_guidance",
+    ),
+    (
+        ("how do i get my qualifications recognized for working in germany?",),
+        "_germany_non_eu_job_offer_guidance",
+    ),
+    (
+        ("how do i get my university degree recognized for germany's blue card?",),
+        "_germany_blue_card_guidance",
+    ),
+    (
+        ("how do i get permanent residence as a self-employed person in germany?",),
+        "_germany_self_employment_guidance",
+    ),
+    (
+        ("how do i get permanent residence in germany after eu family reunification?",),
+        "_germany_family_reunification_eu_guidance",
+    ),
+    (
+        ("how do i get permanent residence in spain after non-lucrative visa?",),
+        "_spain_non_lucrative_visa_guidance",
+    ),
+    (("how do i prove income for spain's digital nomad visa?",), "_spain_digital_nomad_guidance"),
+    (
+        ("how do i prove my degree is equivalent for spain's blue card?",),
+        "_spain_blue_card_guidance",
+    ),
+    (("how do i register as an eu citizen in spain?",), "_spain_eu_registration_guidance"),
+    (
+        ("how do i register my address in germany as an eu citizen?",),
+        "_germany_eu_citizen_guidance",
+    ),
+    (
+        ("how do i renew my spanish student visa after the first year?",),
+        "_spain_student_visa_guidance",
+    ),
+    (
+        ("how do i renew the highly qualified professional permit in spain?",),
+        "_spain_highly_qualified_guidance",
+    ),
+    (
+        ("how do i set up a blocked account (sperrkonto) for a german job-seeker visa?",),
+        "_germany_jobseeker_visa_guidance",
+    ),
+    (
+        ("how does an employer hire using the shortage occupation exemption in spain?",),
+        "_spain_shortage_occupations_guidance",
+    ),
+    (
+        ("how does family reunification work for eu citizens in germany?",),
+        "_germany_eu_citizen_guidance",
+    ),
+    (
+        ("how does family reunification work for spain blue card holders?",),
+        "_spain_blue_card_guidance",
+    ),
+    (("how does family reunification work in spain?",), "build_empty_result_guidance"),
+    (
+        ("how does health insurance work for eu citizens working in germany?",),
+        "_germany_eu_citizen_guidance",
+    ),
+    (
+        ("how does the 21-month permanent residence work for blue card holders?",),
+        "_germany_blue_card_guidance",
+    ),
+    (
+        ("how does the a1 certificate work for posted workers in germany?",),
+        "_germany_eu_health_insurance_guidance",
+    ),
+    (
+        ("how does the beckham law work for digital nomads in spain?",),
+        "_spain_digital_nomad_guidance",
+    ),
+    (("how does the erasmus+ program work for studying in spain?",), "build_empty_result_guidance"),
+    (("how is individual tax residency determined in spain?",), "build_empty_result_guidance"),
+    (
+        ("how long until permanent residence on a skilled worker permit in germany?",),
+        "_germany_skilled_worker_guidance",
+    ),
+    (
+        ("how often is spain's shortage occupation list updated and who decides?",),
+        "_spain_shortage_occupations_guidance",
+    ),
+    (
+        ("how strictly must the job match my degree for spain's highly qualified permit?",),
+        "_spain_highly_qualified_guidance",
+    ),
+    (
+        ("i am a non-eu citizen and already have a job offer in germany",),
+        "_germany_non_eu_job_offer_guidance",
+    ),
+    (
+        ("i am a non-eu citizen and already have a job offer in germany.",),
+        "build_empty_result_guidance",
+    ),
+    (
+        ("i am a non-eu citizen and already have a job offer in spain",),
+        "_spain_non_eu_job_offer_guidance",
+    ),
+    (
+        ("i am a non-eu citizen and already have a job offer in spain.",),
+        "build_empty_result_guidance",
+    ),
+    (
+        ("i am a non-eu citizen and do not yet have a job offer in germany",),
+        "_germany_non_eu_no_job_guidance",
+    ),
+    (
+        ("i am a non-eu citizen and do not yet have a job offer in germany.",),
+        "build_empty_result_guidance",
+    ),
+    (
+        ("i am a non-eu citizen and do not yet have a job offer in spain",),
+        "_spain_non_eu_no_job_guidance",
+    ),
+    (
+        ("i am a non-eu citizen and do not yet have a job offer in spain.",),
+        "build_empty_result_guidance",
+    ),
+    (
+        ("i am an eu, eea, or swiss citizen and want to work in germany.",),
+        "build_empty_result_guidance",
+    ),
+    (
+        ("i am an eu, eea, or swiss citizen and want to work in spain.",),
+        "build_empty_result_guidance",
+    ),
+    (("job seeker visa germany",), "_germany_jobseeker_visa_guidance"),
+    (("nie spain",), "_spain_nie_application_guidance"),
+    (("non lucrative spain",), "_spain_non_lucrative_visa_guidance"),
+    (("non-lucrative spain",), "_spain_non_lucrative_visa_guidance"),
+    (("opportunity card germany",), "_germany_opportunity_card_guidance"),
+    (("qualification recognition germany",), "_germany_qualification_recognition_guidance"),
+    (("recognize my degree germany",), "_germany_qualification_recognition_guidance"),
+    (("register as eu citizen spain",), "_spain_eu_registration_guidance"),
+    (("register in spain eu",), "_spain_eu_registration_guidance"),
+    (("register my address in germany",), "_germany_address_registration_guidance"),
+    (("registration requirements eu citizens in spain",), "_spain_eu_registration_guidance"),
+    (("registration requirements for eu citizens in spain",), "_spain_eu_registration_guidance"),
+    (("self employment germany",), "_germany_self_employment_guidance"),
+    (("shortage occupation spain",), "_spain_shortage_occupations_guidance"),
+    (("skilled worker germany",), "_germany_skilled_worker_guidance"),
+    (("social security eu citizen germany",), "_germany_eu_health_insurance_guidance"),
+    (("spanish tax",), "_spain_tax_guidance"),
+    (("student visa spain",), "_spain_student_visa_guidance"),
+    (("study in spain",), "_spain_student_visa_guidance"),
+    (("tax residency spain",), "_spain_tax_guidance"),
+    (("tax rules in spain",), "_spain_tax_guidance"),
+    (("vocational training germany",), "_germany_vocational_training_guidance"),
+    (
+        ("what are compensatory measures if my qualification is partially recognized?",),
+        "_germany_qualification_recognition_guidance",
+    ),
+    (
+        ("what are the eu blue card requirements for germany?",),
+        "_germany_non_eu_job_offer_guidance",
+    ),
+    (("what are the eu blue card requirements for spain?",), "_spain_non_eu_job_offer_guidance"),
+    (
+        ("what are the exact financial requirements for a spanish student visa?",),
+        "_spain_student_visa_guidance",
+    ),
+    (
+        ("what are the exact requirements for private health insurance in spain?",),
+        "_spain_eu_health_insurance_guidance",
+    ),
+    (
+        ("what are the pros and cons of public vs private health insurance in germany?",),
+        "_germany_eu_health_insurance_guidance",
+    ),
+    (
+        ("what are the registration requirements for eu citizens in spain?",),
+        "build_empty_result_guidance",
+    ),
+    (
+        ("what are the requirements for a self-employment residence permit in germany?",),
+        "_germany_non_eu_no_job_guidance",
+    ),
+    (
+        ("what are the requirements for germany's opportunity card?",),
+        "_germany_non_eu_no_job_guidance",
+    ),
+    (
+        ("what are the requirements for spain's digital nomad visa?",),
+        "_spain_non_eu_no_job_guidance",
+    ),
+    (
+        ("what are the requirements for spain's entrepreneur visa?",),
+        "_spain_non_eu_no_job_guidance",
+    ),
+    (
+        ("what are the requirements for spain's non-lucrative residence visa?",),
+        "_spain_non_eu_no_job_guidance",
+    ),
+    (
+        ("what are the requirements for the german job-seeker visa?",),
+        "_germany_non_eu_no_job_guidance",
+    ),
+    (
+        ("what are the requirements for the german skilled worker residence permit?",),
+        "_germany_non_eu_job_offer_guidance",
+    ),
+    (
+        ("what are the requirements for the highly qualified professional permit in spain?",),
+        "_spain_non_eu_job_offer_guidance",
+    ),
+    (
+        ("what are the steps to get my foreign degree recognized in germany?",),
+        "_germany_qualification_recognition_guidance",
+    ),
+    (("what are the student visa requirements for spain?",), "_spain_non_eu_no_job_guidance"),
+    (("what are the university admission requirements for spain?",), "build_empty_result_guidance"),
+    (("what are the work permit requirements for spain?",), "build_empty_result_guidance"),
+    (
+        ("what counts as passive income for spain's non-lucrative visa?",),
+        "_spain_non_lucrative_visa_guidance",
+    ),
+    (
+        ("what documents are needed for eu family reunification in germany?",),
+        "_germany_family_reunification_eu_guidance",
+    ),
+    (
+        ("what documents do i need for nie application in spain?",),
+        "_spain_nie_application_guidance",
+    ),
+    (
+        ("what german level do i need for vocational training in germany?",),
+        "_germany_vocational_training_guidance",
+    ),
+    (("what health insurance do eu citizens need in spain?",), "_spain_eu_registration_guidance"),
+    (
+        ("what health insurance do eu students need in germany?",),
+        "_germany_eu_health_insurance_guidance",
+    ),
+    (
+        ("what health insurance requirements for spain non-lucrative visa?",),
+        "_spain_non_lucrative_visa_guidance",
+    ),
+    (
+        ("what investment is needed for spain's entrepreneur visa?",),
+        "_spain_entrepreneur_visa_guidance",
+    ),
+    (
+        (
+            "what is the difference between eu blue card and highly qualified professional permit in spain?",
+        ),
+        "_spain_highly_qualified_guidance",
+    ),
+    (
+        ("what is the difference between freiberufler and gewerbe in germany?",),
+        "_germany_self_employment_guidance",
+    ),
+    (
+        ("what is the difference between job-seeker visa and opportunity card in germany?",),
+        "_germany_jobseeker_visa_guidance",
+    ),
+    (("what is the difference between nie and tie in spain?",), "_spain_nie_application_guidance"),
+    (
+        ("what is the fast-track residence permit for entrepreneurs in spain?",),
+        "_spain_entrepreneur_visa_guidance",
+    ),
+    (
+        ("what is the wohnungsgeberbestätigung and how do i get it?",),
+        "_germany_address_registration_guidance",
+    ),
+    (
+        ("what must a business plan include for german self-employment permit?",),
+        "_germany_self_employment_guidance",
+    ),
+    (
+        ("what part-time work is allowed on germany's opportunity card?",),
+        "_germany_opportunity_card_guidance",
+    ),
+    (
+        ("what residence permit can i get after completing ausbildung in germany?",),
+        "_germany_vocational_training_guidance",
+    ),
+    (
+        ("where can i find the current shortage occupation list for my spanish province?",),
+        "_spain_shortage_occupations_guidance",
+    ),
+    (("which eu rules affect a remote employee working from spain",), "_spain_tax_guidance"),
+    (
+        ("which eu rules affect a remote employee working from spain?",),
+        "build_empty_result_guidance",
+    ),
+    (("which eu rules affect a self-employed person working in spain",), "_spain_tax_guidance"),
+    (
+        ("which eu rules affect a self-employed person working in spain?",),
+        "build_empty_result_guidance",
+    ),
+    (
+        ("which occupations are on germany's shortage occupation list for blue card?",),
+        "_germany_blue_card_guidance",
+    ),
+    (
+        ("which occupations are on spain's shortage occupation list for blue card?",),
+        "_spain_blue_card_guidance",
+    ),
+    (
+        ("which occupations are on spain's shortage occupation list?",),
+        "_spain_non_eu_job_offer_guidance",
+    ),
+    (
+        ("which occupations waive the labour market test in germany?",),
+        "_germany_skilled_worker_guidance",
+    ),
+    (
+        ("which professions are regulated in germany and require mandatory recognition?",),
+        "_germany_qualification_recognition_guidance",
+    ),
+    (
+        ("why is ehic not enough for spanish residence registration?",),
+        "_spain_eu_health_insurance_guidance",
+    ),
+)
+
+
+def _spain_tax_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "I could not find a verified EUR-Lex source that directly answers this question. "
+            "Spanish tax obligations are primarily governed by national law and depend on "
+            "your residency and source of income."
+        ),
+        "question": "Which part would you like to explore next?",
+        "options": [
+            {
+                "label": "Tax residency",
+                "action": "submit",
+                "query": "How is individual tax residency determined in Spain?",
+            },
+            {
+                "label": "Remote employment",
+                "action": "submit",
+                "query": "Which EU rules affect a remote employee working from Spain?",
+            },
+            {
+                "label": "Self-employment",
+                "action": "submit",
+                "query": "Which EU rules affect a self-employed person working in Spain?",
+            },
+        ],
+        "references": [
+            {
+                "title": "Spanish Tax Agency — tax residency",
+                "url": (
+                    "https://sede.agenciatributaria.gob.es/Sede/en_gb/no-residentes/"
+                    "residencia-personas-fisicas-juridicas.html"
+                ),
+            }
+        ],
+    }
+
+
 def build_empty_result_guidance(query: str) -> ChatGuidance:
     """Return safe next steps without asking a model to invent facts or URLs."""
     query = query.strip()[:1_800]
     normalized = query.casefold()
 
-    # ── SPECIFIC GUIDANCE FOR OPTION SELECTIONS (checked FIRST) ──
-    # Exact strings emitted by guidance option clicks. These MUST be checked before
-    # the generic follow-up detector below: the non-EU option strings
-    # ("...and already have a job offer in Germany") read as personal status answers
-    # to _is_followup_answer and would otherwise fall through to RAG instead of
-    # showing the curated answer. This ordering is what makes the two-tier
-    # guidance loop-safe — clicking an option always returns SPECIFIC advice.
-    if "i am an eu, eea, or swiss citizen and want to work in germany" in normalized:
-        return _germany_eu_citizen_guidance()
-    if "i am a non-eu citizen and already have a job offer in germany" in normalized:
-        return _germany_non_eu_job_offer_guidance()
-    if "i am a non-eu citizen and do not yet have a job offer in germany" in normalized:
-        return _germany_non_eu_no_job_guidance()
-
-    # Spain work permit specific paths
-    if "i am an eu, eea, or swiss citizen and want to work in spain" in normalized:
-        return _spain_eu_registration_guidance()
-    if "i am a non-eu citizen and already have a job offer in spain" in normalized:
-        return _spain_non_eu_job_offer_guidance()
-    if "i am a non-eu citizen and do not yet have a job offer in spain" in normalized:
-        return _spain_non_eu_no_job_guidance()
+    # ── DISPATCH TABLE (option clicks + free-text paraphrases) ──
+    # Seeded from the emitted option `query` values themselves, so every clickable
+    # button resolves to its curated handler. Non-EU option strings that read as
+    # personal-status answers are caught here BEFORE _is_followup_answer, which is
+    # what makes the two-tier guidance loop-safe.
+    for triggers, handler_name in _GUIDANCE_INTENTS:
+        if any(t in normalized for t in triggers):
+            handler = globals().get(handler_name)
+            if handler is not None and handler is not build_empty_result_guidance:
+                return handler()
 
     # Skip guidance for genuine follow-up answers (e.g., "I am an EU citizen...",
     # "I have a job offer..."). These are specific queries that should go to
@@ -312,160 +729,8 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
             "references": [],
         }
 
-    # ── GERMANY SPECIFIC OPTION FOLLOW-UPS ────────────────────────────────────────
-    # Germany EU citizen follow-ups
-    if (
-        "how do i register my address in germany" in normalized
-        or "how do i register my address in germany as an eu citizen" in normalized
-    ):
-        return _germany_address_registration_guidance()
-    if (
-        "how does family reunification work for eu citizens in germany" in normalized
-        or "how does family reunification work for eu citizens" in normalized
-    ):
-        return _germany_family_reunification_eu_guidance()
-    if (
-        "how does health insurance work for eu citizens working in germany" in normalized
-        or "how does social security work for eu citizens working in germany" in normalized
-        or "how does social security work for eu citizens" in normalized
-    ):
-        return _germany_eu_health_insurance_guidance()
-
-    # Germany non-EU with job offer follow-ups
-    if (
-        "what are the eu blue card requirements for germany" in normalized
-        or "what are the eu blue card requirements for germany?" in normalized
-    ):
-        return _germany_blue_card_guidance()
-    if (
-        "what are the requirements for the german skilled worker residence permit" in normalized
-        or "what are the requirements for the german skilled worker residence permit?" in normalized
-        or "what are the requirements for germany's skilled worker residence permit" in normalized
-    ):
-        return _germany_skilled_worker_guidance()
-    if (
-        "how do i get my qualifications recognized for working in germany" in normalized
-        or "how do i get my qualifications recognized for working in germany?" in normalized
-    ):
-        return _germany_qualification_recognition_guidance()
-
-    # Germany non-EU no job offer follow-ups
-    if (
-        "what are the requirements for the german job-seeker visa" in normalized
-        or "what are the requirements for the german job-seeker visa?" in normalized
-    ):
-        return _germany_jobseeker_visa_guidance()
-    if (
-        "what are the requirements for germany's opportunity card" in normalized
-        or "what are the requirements for germany's opportunity card?" in normalized
-    ):
-        return _germany_opportunity_card_guidance()
-    if (
-        "what are the requirements for a self-employment residence permit in germany" in normalized
-        or "what are the requirements for a self-employment residence permit in germany?"
-        in normalized
-    ):
-        return _germany_self_employment_guidance()
-    if (
-        "can i come to germany for vocational training as a non-eu citizen" in normalized
-        or "can i come to germany for vocational training" in normalized
-    ):
-        return _germany_vocational_training_guidance()
-
-    # Spain EU citizen follow-ups
-    if (
-        "how do i register as an eu citizen in spain" in normalized
-        or "how do i register as an eu citizen in spain?" in normalized
-    ):
-        return _spain_eu_registration_guidance()
-    if (
-        "how do i apply for a nie number in spain" in normalized
-        or "how do i apply for a nie number in spain?" in normalized
-    ):
-        return _spain_nie_application_guidance()
-    if (
-        "what health insurance do eu citizens need in spain" in normalized
-        or "what health insurance do eu citizens need in spain?" in normalized
-    ):
-        return _spain_eu_health_insurance_guidance()
-
-    # Spain non-EU with job offer follow-ups
-    if (
-        "what are the eu blue card requirements for spain" in normalized
-        or "what are the eu blue card requirements for spain?" in normalized
-    ):
-        return _spain_blue_card_guidance()
-    if (
-        "what are the requirements for the highly qualified professional permit in spain"
-        in normalized
-        or "what are the requirements for the highly qualified professional permit in spain?"
-        in normalized
-    ):
-        return _spain_highly_qualified_guidance()
-    if (
-        "which occupations are on spain's shortage occupation list" in normalized
-        or "which occupations are on spain's shortage occupation list?" in normalized
-    ):
-        return _spain_shortage_occupations_guidance()
-
-    # Spain non-EU no job offer follow-ups
-    if (
-        "what are the student visa requirements for spain" in normalized
-        or "what are the student visa requirements for spain?" in normalized
-    ):
-        return _spain_student_visa_guidance()
-    if (
-        "what are the requirements for spain's non-lucrative residence visa" in normalized
-        or "what are the requirements for spain's non-lucrative residence visa?" in normalized
-    ):
-        return _spain_non_lucrative_visa_guidance()
-    if (
-        "what are the requirements for spain's digital nomad visa" in normalized
-        or "what are the requirements for spain's digital nomad visa?" in normalized
-    ):
-        return _spain_digital_nomad_guidance()
-    if (
-        "what are the requirements for spain's entrepreneur visa" in normalized
-        or "what are the requirements for spain's entrepreneur visa?" in normalized
-    ):
-        return _spain_entrepreneur_visa_guidance()
-
     if _contains_any(normalized, _SPAN_MARKERS) and _contains_any(normalized, _TAX_MARKERS):
-        return {
-            "reason": "national_law",
-            "message": (
-                "I could not find a verified EUR-Lex source that directly answers this question. "
-                "Spanish tax obligations are primarily governed by national law and depend on "
-                "your residency and source of income."
-            ),
-            "question": "Which part would you like to explore next?",
-            "options": [
-                {
-                    "label": "Tax residency",
-                    "action": "submit",
-                    "query": "How is individual tax residency determined in Spain?",
-                },
-                {
-                    "label": "Remote employment",
-                    "action": "submit",
-                    "query": "Which EU rules affect a remote employee working from Spain?",
-                },
-                {
-                    "label": "Self-employment",
-                    "action": "submit",
-                    "query": "Which EU rules affect a self-employed person working in Spain?",
-                },
-            ],
-            "references": [
-                {
-                    "title": "Spanish Tax Agency — tax residency",
-                    "url": (
-                        "https://sede.agenciatributaria.gob.es/Sede/en_gb/no-residentes/"
-                        "residencia-personas-fisicas-juridicas.html"
-                    ),
-                }
-            ],
-        }
+        return _spain_tax_guidance()
 
     if _contains_any(normalized, _SPAN_MARKERS) and _contains_any(normalized, _IMMIGRATION_MARKERS):
         return {
