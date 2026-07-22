@@ -51,20 +51,105 @@ _FOLLOW_UP_MARKERS = (
     "and what",
 )
 
-_GREETING_PATTERN = re.compile(
-    r"^(?:"
-    r"hi|hello|hey|greetings|good\s*(?:morning|afternoon|evening|day)"
-    r"|howdy|sup|yo|what'?s\s*up|how\s*(?:are|is)\s*(?:you|it\s*going)"
-    r"|nice\s*to\s*meet|good\s*to\s*see\s*you"
-    r"|just\s*(?:saying\s*)?hi"
-    r")[.!?\s]*$",
-    re.IGNORECASE,
+_GREETING_WORDS = frozenset(
+    {
+        "hi",
+        "hello",
+        "hey",
+        "greetings",
+        "howdy",
+        "sup",
+        "yo",
+    }
+)
+
+_GREETING_PHRASES = (
+    "good morning",
+    "good afternoon",
+    "good evening",
+    "good day",
+    "what's up",
+    "whats up",
+    "nice to meet",
+    "good to see",
+    "just saying hi",
+    "just hi",
+)
+
+_PROCEDURAL_QUERY_WORDS = frozenset(
+    {
+        "what",
+        "why",
+        "when",
+        "where",
+        "who",
+        "which",
+        "do",
+        "does",
+        "can",
+        "could",
+        "will",
+        "would",
+        "should",
+    }
+)
+
+_LEGAL_KEYWORDS = frozenset(
+    {
+        "visa",
+        "permit",
+        "residence",
+        "citizen",
+        "passport",
+        "immigration",
+        "diploma",
+        "degree",
+        "tax",
+        "insurance",
+        "contract",
+        "application",
+        "registration",
+        "certificate",
+    }
 )
 
 
 def is_greeting(message: str) -> bool:
-    """Detect if the message is purely a greeting or small talk."""
-    return bool(_GREETING_PATTERN.match(message.strip()))
+    """Detect if the message is purely a greeting or small talk.
+
+    Heuristic: starts with a greeting word (or ``hell``-typo variant),
+    ≤5 words, no question marks, no question words, no legal keywords.
+    Multi-word greeting phrases bypass the question-word check.
+    """
+    text = message.strip().lower()
+    if not text:
+        return False
+
+    words = text.split()
+    if len(words) > 5:
+        return False
+
+    if "?" in text:
+        return False
+
+    # Known greeting phrases bypass further checks
+    lowered = text
+    for phrase in _GREETING_PHRASES:
+        if lowered.startswith(phrase):
+            return True
+
+    first = words[0]
+    if (
+        first not in _GREETING_WORDS
+        and not first.startswith("hell")
+        and first not in ("how", "how's")
+    ):
+        return False
+
+    return not (
+        any(kw in words for kw in _LEGAL_KEYWORDS)
+        or any(w in _PROCEDURAL_QUERY_WORDS for w in words[1:])
+    )
 
 
 class ChatTurn(BaseModel):
