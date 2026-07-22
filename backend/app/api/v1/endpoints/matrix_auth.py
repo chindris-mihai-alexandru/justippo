@@ -437,6 +437,8 @@ async def require_authenticated_matrix_session(request: Request) -> Authenticate
         raise HTTPException(status_code=403, detail="Matrix authentication is disabled")
 
     if _has_env_token():
+        if request.cookies.get("matrix_demo_logout"):
+            raise HTTPException(status_code=401, detail="Matrix authentication required")
         return AuthenticatedMatrixSession(
             session_id="demo-session",
             user_id="@demo_bot:evidenceeu.eu.mihai.codes",
@@ -522,7 +524,9 @@ async def auth_status() -> MatrixAuthStatus:
 async def matrix_login(request: Request) -> RedirectResponse:
     _require_enabled()
     if _has_env_token():
-        return RedirectResponse(settings.MATRIX_OAUTH_POST_LOGIN_URL, status_code=302)
+        response = RedirectResponse(settings.MATRIX_OAUTH_POST_LOGIN_URL, status_code=302)
+        response.delete_cookie("matrix_demo_logout", path="/")
+        return response
     if not settings.MATRIX_CLIENT_ID:
         raise HTTPException(status_code=503, detail="Matrix OAuth client is not configured")
     metadata = await _discover_metadata()
@@ -564,6 +568,8 @@ async def matrix_callback(
     error: str | None = None,
 ) -> RedirectResponse:
     _require_enabled()
+    if _has_env_token():
+        return RedirectResponse(settings.MATRIX_OAUTH_POST_LOGIN_URL, status_code=302)
     if error or not code or not state:
         raise HTTPException(status_code=400, detail="Matrix authorization was not completed")
     transaction = await _consume_state(request, state)
@@ -635,6 +641,8 @@ async def session_status(request: Request) -> MatrixSessionStatus:
     if not settings.ENABLE_MATRIX_AUTH:
         return MatrixSessionStatus(authenticated=False)
     if _has_env_token():
+        if request.cookies.get("matrix_demo_logout"):
+            return MatrixSessionStatus(authenticated=False)
         return MatrixSessionStatus(
             authenticated=True,
             user_id="@demo_bot:evidenceeu.eu.mihai.codes",
@@ -716,4 +724,14 @@ async def logout(request: Request) -> JSONResponse:
 
     response = JSONResponse({"status": "ok"})
     response.delete_cookie(settings.MATRIX_OAUTH_COOKIE_NAME, path="/")
+    if _has_env_token():
+        response.set_cookie(
+            key="matrix_demo_logout",
+            value="1",
+            max_age=3600,
+            httponly=True,
+            secure=settings.is_production,
+            samesite="none" if settings.is_production else "lax",
+            path="/",
+        )
     return response

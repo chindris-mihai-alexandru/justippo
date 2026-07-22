@@ -502,3 +502,80 @@ async def test_require_auth_session_returns_demo_session_when_env_token_set(
     assert session.device_id == "DEMO"
     assert session.access_token == "demo-token"
     assert session.session_id == "demo-session"
+
+
+def test_logout_sets_demo_logout_cookie_when_env_token_set(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "demo-token")
+
+    response = client.post("/auth/matrix/logout")
+
+    assert response.status_code == 200
+    assert "matrix_demo_logout=1;" in response.headers.get("set-cookie", "")
+    # 1 hour expiry
+    assert "Max-Age=3600" in response.headers["set-cookie"]
+
+
+def test_session_returns_not_authenticated_when_demo_logout_cookie_present(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "demo-token")
+    client.cookies.set("matrix_demo_logout", "1")
+
+    response = client.get("/auth/matrix/session")
+
+    assert response.status_code == 200
+    assert response.json() == {"authenticated": False, "user_id": None, "device_id": None}
+
+
+def test_login_clears_demo_logout_cookie_when_env_token_set(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "demo-token")
+
+    with patch.object(matrix_auth, "_discover_metadata") as mock_discover:
+        response = client.get("/auth/matrix/login", follow_redirects=False)
+
+    assert response.status_code == 302
+    assert response.headers["location"] == matrix_auth.settings.MATRIX_OAUTH_POST_LOGIN_URL
+    assert "matrix_demo_logout=;" in response.headers.get(
+        "set-cookie", ""
+    ) or "Max-Age=0" in response.headers.get("set-cookie", "")
+    mock_discover.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_require_auth_session_raises_401_when_demo_logout_cookie_present(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "demo-token")
+    request = Request(
+        {
+            "type": "http",
+            "headers": [(b"cookie", b"matrix_demo_logout=1")],
+        }
+    )
+
+    with pytest.raises(HTTPException) as raised:
+        await matrix_auth.require_authenticated_matrix_session(request)
+
+    assert raised.value.status_code == 401
+    assert raised.value.detail == "Matrix authentication required"
+
+
+def test_callback_redirects_when_env_token_set(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "demo-token")
+
+    with patch.object(matrix_auth, "_discover_metadata") as mock_discover:
+        response = client.get(
+            "/auth/matrix/callback",
+            params={"code": "code-1", "state": "state-123"},
+            follow_redirects=False,
+        )
+
+    assert response.status_code == 302
+    assert response.headers["location"] == matrix_auth.settings.MATRIX_OAUTH_POST_LOGIN_URL
+    mock_discover.assert_not_called()
