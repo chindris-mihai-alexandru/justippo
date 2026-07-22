@@ -137,7 +137,11 @@ async def generate_answer(prompt: str) -> Any:
     return await _wa_generate(prompt)
 
 
-async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
+async def generate_answer_stream(
+    prompt: str,
+    *,
+    neuron_budget_kv: Any | None = None,
+) -> AsyncGenerator[str, None]:
     """Stream a grounded answer via the active provider."""
     if _provider() == "huggingface":
         from app.integrations.llm.apertus_adapter import generate_answer_stream as _hf_stream
@@ -148,7 +152,7 @@ async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
 
     from app.integrations.llm.workers_ai_adapter import generate_answer_stream as _wa_stream
 
-    async for token in _wa_stream(prompt):
+    async for token in _wa_stream(prompt, neuron_budget_kv=neuron_budget_kv):
         yield token
 
 

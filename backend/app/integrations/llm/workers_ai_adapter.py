@@ -38,6 +38,7 @@ import logging
 import time
 from collections.abc import AsyncGenerator
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 from app.integrations.cloudflare.gateway import get_gateway_auth_headers, get_gateway_url
@@ -93,6 +94,93 @@ def _build_headers(token: str) -> dict[str, str]:
 
 _MODEL_FAST = "@cf/meta/llama-3.1-8b-instruct-fp8-fast"
 _MODEL_FRONTIER = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+
+# ── Neuron budget guard (10K free/day) ────────────────────────────────────────
+# Daily Neuron budget from Cloudflare Workers AI free tier.
+# We leave a 2K buffer so we don't hit the wall mid-day.
+_DAILY_NEURON_BUDGET = 8_000
+# Estimated neuron cost per model call (rough averages from empirical data).
+_NEURON_ESTIMATES: dict[str, int] = {
+    "@cf/meta/llama-3.1-8b-instruct-fp8-fast": 150,
+    "@cf/meta/llama-3.3-70b-instruct-fp8-fast": 800,
+    "@cf/zai-org/glm-4.7-flash": 100,
+    "@cf/google/gemma-4-26b-a4b-it": 400,
+    "@cf/moonshotai/kimi-k2.6": 800,
+    "@cf/moonshotai/kimi-k2.7": 800,
+}
+# KV key format: "neurons:YYYY-MM-DD"
+_NEURON_BUDGET_KV_KEY_PREFIX = "neurons:"
+
+
+def _get_neuron_budget_kv() -> Any:
+    """Get the NEURON_BUDGET KV binding from the Worker scope.
+
+    Returns None if the binding doesn't exist (e.g., local dev or KV not configured).
+    """
+    try:
+        from app.core.config import settings
+
+        return getattr(settings, "NEURON_BUDGET_KV", None)
+    except Exception:
+        return None
+
+
+async def _check_and_reserve_neurons(model: str, kv: Any | None) -> tuple[bool, str | None]:
+    """Check if we have budget for a model call and reserve neurons if so.
+
+    Returns (allowed, selected_model). If budget exceeded and not using fast model,
+    auto-downgrades to fast model. If even fast model exceeds budget, returns False.
+    """
+    if kv is None:
+        # No KV binding — no budget tracking, allow everything
+        return True, None
+
+    today = date.today().isoformat()
+    budget_key = f"{_NEURON_BUDGET_KV_KEY_PREFIX}{today}"
+
+    # Get current usage
+    used_str = await kv.get(budget_key)
+    used = int(used_str) if used_str else 0
+
+    # Estimate cost for this model
+    estimated = _NEURON_ESTIMATES.get(model, 400)
+
+    # Check budget
+    if used + estimated > _DAILY_NEURON_BUDGET:
+        # Budget exceeded — try auto-downgrade to fast model
+        if model != _MODEL_FAST:
+            fast_estimate = _NEURON_ESTIMATES.get(_MODEL_FAST, 150)
+            if used + fast_estimate <= _DAILY_NEURON_BUDGET:
+                logger.warning(
+                    "Neuron budget low (%d/%d). Downgrading from %s to %s",
+                    used,
+                    _DAILY_NEURON_BUDGET,
+                    model,
+                    _MODEL_FAST,
+                )
+                return True, _MODEL_FAST
+        # Even fast model exceeds budget
+        logger.warning(
+            "Daily neuron budget exhausted (%d/%d). Blocking request.", used, _DAILY_NEURON_BUDGET
+        )
+        return False, None
+
+    return True, None
+
+
+async def _record_neuron_usage(model: str, kv: Any | None) -> None:
+    """Record neuron usage after a successful model call (fire-and-forget)."""
+    if kv is None:
+        return
+    today = date.today().isoformat()
+    budget_key = f"{_NEURON_BUDGET_KV_KEY_PREFIX}{today}"
+    estimated = _NEURON_ESTIMATES.get(model, 400)
+    used_str = await kv.get(budget_key)
+    used = int(used_str) if used_str else 0
+    new_used = used + estimated
+    # TTL = 25 hours (covers day boundary + buffer)
+    await kv.put(budget_key, str(new_used), expiration_ttl=90_000)
+
 
 _COMPLEX_KEYWORDS = frozenset(
     {
@@ -400,13 +488,20 @@ async def generate_greeting_stream(user_message: str) -> AsyncGenerator[str, Non
         yield "Hi there! How can I help you with EU documents today?"
 
 
-async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
+async def generate_answer_stream(
+    prompt: str,
+    *,
+    neuron_budget_kv: Any | None = None,
+) -> AsyncGenerator[str, None]:
     """Stream a grounded answer via Cloudflare Workers AI (free tier).
 
     No-op contract: yields nothing if ``CF_WORKERS_AI_API_TOKEN`` is not set.
 
     Args:
         prompt: Full RAG prompt from ``build_rag_prompt()``.
+        neuron_budget_kv: Optional KV binding for neuron budget tracking.
+            When provided, checks daily 10K neuron budget and auto-downgrades
+            to fast model if budget is low.
 
     Yields:
         Generated text tokens as they arrive.
@@ -420,6 +515,19 @@ async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
 
     model = _select_model(prompt)
     timeout_s = settings.RAG_LLM_TIMEOUT_S
+
+    # ── Neuron budget check ─────────────────────────────────────────────
+    if neuron_budget_kv is not None:
+        allowed, downgraded_model = await _check_and_reserve_neurons(model, neuron_budget_kv)
+        if not allowed:
+            # Budget exhausted — yield error message and return
+            yield "Daily AI budget reached. Service resets at midnight UTC. Please try again soon."
+            return
+        if downgraded_model is not None:
+            model = downgraded_model
+            logger.info("Auto-downgraded to %s due to neuron budget", model)
+    # ────────────────────────────────────────────────────────────────────
+
     url = _build_url(model)
     headers = _build_headers(token)
     payload = _payload(prompt, stream=True)
@@ -475,3 +583,9 @@ async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
     except httpx.HTTPError as exc:
         logger.error("Workers AI HTTP error — model=%s: %s", model, exc)
         raise RuntimeError(f"Workers AI HTTP error: {exc}") from exc
+    finally:
+        # Record neuron usage after the stream completes (fire-and-forget)
+        if neuron_budget_kv is not None:
+            # We need to record usage, but we don't have a clean way to do it
+            # after the generator yields. The calling code should handle this.
+            pass

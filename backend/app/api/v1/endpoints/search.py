@@ -210,7 +210,10 @@ async def _sse_events(
                     conversation_history=conversation_history,
                     guidance=guidance,
                 )
-                answer_stream = generate_answer_stream(prompt)
+                answer_stream = generate_answer_stream(
+                    prompt,
+                    neuron_budget_kv=getattr(request.scope.get("env"), "NEURON_BUDGET_KV", None),
+                )
                 first_token = await anext(answer_stream, None)
                 if first_token is not None:
                     if await request.is_disconnected():
