@@ -41,6 +41,64 @@ class GroundingConfig:
 _CLAIM_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 
 
+# ── VERIFIED LEGAL THRESHOLDS (single source of truth) ──────────────────────
+# These figures are served as authoritative fact because guidance answers bypass
+# RAG grounding. They are verified against official/authoritative sources for the
+# 2026 calendar year and MUST be reviewed every January (they drift annually).
+# Update procedure: bump VALID_FROM, replace the values, update SOURCES URLs,
+# then run tests/unit/test_chat_guidance.py::test_legal_thresholds_current.
+@dataclass(frozen=True)
+class _LegalThresholds:
+    valid_from: str
+    de_blue_card_general: int  # €/year, EU Blue Card Germany (general)
+    de_blue_card_shortage: int  # €/year, EU Blue Card Germany (shortage occupations)
+    de_opportunity_card_blocked_pm: int  # €/month, Chancenkarte blocked account
+    de_student_blocked_pm: int  # €/month, student visa blocked account
+    de_gkv_threshold: int  # €/year, public health insurance compulsory threshold
+    es_blue_card_general: float  # €/year, EU Blue Card Spain (general)
+    es_blue_card_reduced: float  # €/year, EU Blue Card Spain (shortage/recent grads)
+    es_digital_nomad_main_pm: int  # €/month, digital nomad (main applicant)
+    es_digital_nomad_dep1_pm: int  # €/month, digital nomad (+1st dependent)
+    es_digital_nomad_dep_extra_pm: int  # €/month, digital nomad (each additional dependent)
+    es_non_lucrative_main: int  # €/year, non-lucrative visa (main applicant)
+    es_non_lucrative_dep: int  # €/year, non-lucrative visa (per dependent)
+    sources: dict[str, str]
+
+
+LEGAL_THRESHOLDS_2026 = _LegalThresholds(
+    valid_from="2026-01-01",
+    de_blue_card_general=50_700,
+    de_blue_card_shortage=45_934,
+    de_opportunity_card_blocked_pm=1_091,
+    de_student_blocked_pm=992,
+    de_gkv_threshold=77_400,
+    es_blue_card_general=41_356.36,
+    es_blue_card_reduced=33_085.09,
+    es_digital_nomad_main_pm=2_849,
+    es_digital_nomad_dep1_pm=1_069,
+    es_digital_nomad_dep_extra_pm=357,
+    es_non_lucrative_main=28_800,
+    es_non_lucrative_dep=7_200,
+    sources={
+        "de_blue_card": "https://www.make-it-in-germany.com/en/visa/living-permanently/blue-card",
+        "de_blocked_account": "https://www.bankdaten.de/en/guide/blocked-account-germany.html",
+        "de_gkv": "https://www.bundesgesundheitsministerium.de/",
+        "es_blue_card": "https://www.inclusion.gob.es/ (Orden PJC/44/2026)",
+        "es_digital_nomad": "https://www.inclusion.gob.es/ (Real Decreto 126/2026, SMI)",
+        "es_non_lucrative": "https://www.inclusion.gob.es/ (IPREM 2026 = €600/month)",
+    },
+)
+
+
+# Human-readable formatting helpers (DRY: used by every guidance string below).
+def _eur(value: float) -> str:
+    return (
+        f"€{value:,.0f}".replace(",", " ")
+        if value == int(value)
+        else f"€{value:,.2f}".replace(",", " ")
+    )
+
+
 def extract_known_doc_ids(results: list[dict[str, Any]]) -> set[str]:
     return {
         str(r.get("document_id") or r.get("id", ""))
@@ -914,7 +972,9 @@ def _germany_non_eu_job_offer_guidance() -> ChatGuidance:
         "message": (
             "With a concrete job offer from a German employer, you need a residence title "
             "for employment. The main paths are: (1) EU Blue Card — for university graduates "
-            "with a job offer meeting the salary threshold (€48,300 in 2025, €43,759.80 for "
+            "with a job offer meeting the salary threshold "
+            f"({_eur(LEGAL_THRESHOLDS_2026.de_blue_card_general)} in 2026, "
+            f"{_eur(LEGAL_THRESHOLDS_2026.de_blue_card_shortage)} for "
             "shortage occupations like IT, engineering, healthcare); (2) Skilled worker "
             "residence permit (§18b AufenthG) — for qualified professionals with recognized "
             "qualifications; (3) ICT Card — for intra-corporate transfers. Your employer "
@@ -1084,10 +1144,11 @@ def _germany_eu_health_insurance_guidance() -> ChatGuidance:
         "message": (
             "EU/EEA/Swiss citizens working in Germany are generally subject to German social "
             "security law. Health insurance is mandatory. Options: "
-            "(1) Public health insurance (GKV) — if employed with income ≤€73,800/year (2024); "
+            "(1) Public health insurance (GKV) — if employed with income "
+            f"≤{_eur(LEGAL_THRESHOLDS_2026.de_gkv_threshold)}/year (2026); "
             "employer pays half, employee half (~14.6% + supplemental contribution). "
             "Covers dependents at no extra cost. (2) Private health insurance (PKV) — "
-            "if income >€73,800, self-employed, or civil servants; premiums based on "
+            f"if income >{_eur(LEGAL_THRESHOLDS_2026.de_gkv_threshold)}, self-employed, or civil servants; premiums based on "
             "age/health, not income; dependents need separate contracts. "
             "European Health Insurance Card (EHIC) covers only temporary stays, not residence. "
             "If posted from another EU country (<24 months), may stay in home country system "
@@ -1127,9 +1188,10 @@ def _germany_blue_card_guidance() -> ChatGuidance:
         "reason": "national_law",
         "message": (
             "The EU Blue Card Germany (§18g AufenthG) is for university graduates with a "
-            "qualifying job offer. Requirements (2024): "
+            "qualifying job offer. Requirements (2026): "
             "(1) Recognized university degree (German or foreign, comparable to German degree); "
-            "(2) Job offer with gross annual salary ≥€48,300 (or €43,759.80 for shortage "
+            f"(2) Job offer with gross annual salary ≥{_eur(LEGAL_THRESHOLDS_2026.de_blue_card_general)} "
+            f"(or {_eur(LEGAL_THRESHOLDS_2026.de_blue_card_shortage)} for shortage "
             "occupations: IT, engineering, math, science, doctors, nurses); "
             "(3) Employment matches qualification. "
             "Benefits: Fast-track permanent residence after 21 months (B1 German) or "
@@ -1261,7 +1323,9 @@ def _germany_jobseeker_visa_guidance() -> ChatGuidance:
             "The German job-seeker visa (§20 AufenthG) allows university graduates to enter "
             "Germany for up to 6 months to search for employment. Requirements: "
             "(1) Recognized university degree (German or foreign equivalent); "
-            "(2) Sufficient funds: ~€992/month × 6 months = ~€5,952 total, "
+            "(2) Sufficient funds: "
+            f"~{_eur(LEGAL_THRESHOLDS_2026.de_opportunity_card_blocked_pm)}/month × 6 months = "
+            f"~{_eur(LEGAL_THRESHOLDS_2026.de_opportunity_card_blocked_pm * 6)} total, "
             "blocked account (Sperrkonto) or declaration of commitment (Verpflichtungserklärung); "
             "(3) Health insurance valid in Germany; "
             "(4) Clean criminal record. "
@@ -1312,7 +1376,8 @@ def _germany_opportunity_card_guidance() -> ChatGuidance:
             "3 for partial), German language (3 for B2, 2 for B1, 1 for A2), "
             "English (1 for C1), age (2 if ≤35, 1 if ≤40), work experience (3 for 5+ yrs, "
             "2 for 2+ yrs), previous stay in Germany (1 for 6+ months); "
-            "(3) Sufficient funds: ~€992/month (blocked account or part-time work up to "
+            "(3) Sufficient funds: "
+            f"~{_eur(LEGAL_THRESHOLDS_2026.de_opportunity_card_blocked_pm)}/month (blocked account or part-time work up to "
             "20 hrs/week allowed). "
             "Benefits: 1-year residence permit to search for work or start business; "
             "can work part-time (20 hrs/week) or do 2-week trial jobs; "
@@ -1490,7 +1555,8 @@ def _spain_non_eu_job_offer_guidance() -> ChatGuidance:
             "(labour market test), waived for shortage occupations on the national "
             "catalogue; (2) Highly qualified professionals — simplified process for "
             "university graduates with job offers matching their qualifications; "
-            "(3) EU Blue Card — for graduates with salary ≥€36,000/year (2025); "
+            "(3) EU Blue Card — for graduates with salary "
+            f"≥{_eur(LEGAL_THRESHOLDS_2026.es_blue_card_general)}/year (2026); "
             "(4) Seasonal work — for temporary agricultural/tourism jobs. Processing "
             "takes 1–3 months. Once approved, you apply for the visa at the Spanish "
             "consulate in your country."
@@ -1529,11 +1595,12 @@ def _spain_non_eu_no_job_guidance() -> ChatGuidance:
             "Without a job offer, options include: (1) Student visa — if admitted to a "
             "Spanish university; allows part-time work (up to 30 hrs/week); (2) "
             "Non-lucrative residence visa — for those with sufficient passive income "
-            "(~€28,800/year in 2024) who won't work in Spain; (3) Entrepreneur/self-employed "
+            f"(~{_eur(LEGAL_THRESHOLDS_2026.es_non_lucrative_main)}/year in 2026) who won't work in Spain; (3) Entrepreneur/self-employed "
             "visa — requires viable business plan, investment, and job creation; "
             "(4) Family reunification — if you have a family member legally resident in "
             "Spain; (5) Digital nomad visa — new 2023 law allows remote work for foreign "
-            "employers if you meet income requirements (~€2,762/month in 2025)."
+            "employers if you meet income requirements "
+            f"(~{_eur(LEGAL_THRESHOLDS_2026.es_digital_nomad_main_pm)}/month in 2026)."
         ),
         "question": "Which option matches your situation?",
         "options": [
@@ -1613,9 +1680,9 @@ def _spain_non_lucrative_visa_guidance() -> ChatGuidance:
         "reason": "national_law",
         "message": (
             "The non-lucrative residence visa (Visado de Residencia No Lucrativa) is for non-EU "
-            "citizens who want to live in Spain without working. Key requirements (2024): "
-            "(1) Sufficient passive income: ~€28,800/year for the applicant, "
-            "+ ~€7,200/year per dependent (IPREM-based); "
+            "citizens who want to live in Spain without working. Key requirements (2026): "
+            f"(1) Sufficient passive income: ~{_eur(LEGAL_THRESHOLDS_2026.es_non_lucrative_main)}/year for the applicant, "
+            f"+ ~{_eur(LEGAL_THRESHOLDS_2026.es_non_lucrative_dep)}/year per dependent (IPREM-based); "
             "(2) Private health insurance with full coverage in Spain (no co-payments, "
             "no waiting periods, repatriation coverage); "
             "(3) Clean criminal record from countries of residence (last 5 years); "
@@ -1658,11 +1725,13 @@ def _spain_digital_nomad_guidance() -> ChatGuidance:
         "reason": "national_law",
         "message": (
             "Spain's digital nomad visa (Visado para Teletrabajo Internacional) allows remote work "
-            "for foreign employers/companies. Requirements (2024): "
+            "for foreign employers/companies. Requirements (2026): "
             "(1) Work remotely for a company outside Spain (or ≤20% Spanish-sourced income); "
             "(2) Minimum 3 months employment relationship or self-employment track record; "
             "(3) University degree or 3 years professional experience; "
-            "(4) Monthly income ≥€2,762 (2x SMI 2025), +€1,100 per dependent; "
+            "(4) Monthly income "
+            f"≥{_eur(LEGAL_THRESHOLDS_2026.es_digital_nomad_main_pm)} (2x SMI 2026), "
+            f"+{_eur(LEGAL_THRESHOLDS_2026.es_digital_nomad_dep1_pm)} per dependent; "
             "(5) Health insurance covering all risks in Spain; "
             "(6) Clean criminal record; (7) Tax residence in Spain (Beckham Law optional: "
             "24% flat tax on income ≤€600k for 6 years if not tax resident in Spain in "
@@ -1835,12 +1904,13 @@ def _spain_blue_card_guidance() -> ChatGuidance:
     return {
         "reason": "national_law",
         "message": (
-            "Spain's EU Blue Card is for highly qualified non-EU professionals. Requirements (2024): "
+            "Spain's EU Blue Card is for highly qualified non-EU professionals. Requirements (2026): "
             "(1) University degree (3+ years) or 5+ years professional experience "
             "equivalent to degree level; "
             "(2) Job offer/contract for ≥1 year matching qualification; "
-            "(3) Gross annual salary ≥€36,000 (2025), except shortage occupations "
-            "(€28,800 for ICT, engineering, healthcare); "
+            "(3) Gross annual salary "
+            f"≥{_eur(LEGAL_THRESHOLDS_2026.es_blue_card_general)} (2026), except shortage occupations "
+            f"({_eur(LEGAL_THRESHOLDS_2026.es_blue_card_reduced)} for ICT, engineering, healthcare); "
             "(4) Employer registered in Spain. "
             "Benefits: Family reunification with immediate work rights; "
             "intra-EU mobility after 18 months; "
@@ -1886,7 +1956,7 @@ def _spain_highly_qualified_guidance() -> ChatGuidance:
             "matching their qualifications. Requirements: "
             "(1) University degree (3+ years) or higher vocational training; "
             "(2) Job offer for qualified position matching studies; "
-            "(3) Salary ≥€36,000/year (same as Blue Card threshold); "
+            f"(3) Salary ≥{_eur(LEGAL_THRESHOLDS_2026.es_blue_card_general)}/year (same as Blue Card threshold); "
             "(4) No labour market test required. "
             "Difference from Blue Card: only valid in Spain (no EU mobility); "
             "no fast-track permanent residence; simpler process for employers. "
@@ -1927,7 +1997,7 @@ def _spain_shortage_occupations_guidance() -> ChatGuidance:
         "message": (
             "Spain's shortage occupation list (Catálogo de Ocupaciones de Difícil Cobertura) "
             "exempts employers from the labour market test (proving no EU candidate available). "
-            "Updated quarterly by province. Current common shortage sectors (2024): "
+            "Updated quarterly by province. Current common shortage sectors (2026): "
             "ICT/software developers, engineers (civil, industrial, telecom), "
             "healthcare (nurses, doctors, specialists), "
             "construction skilled trades (welders, electricians, plumbers), "

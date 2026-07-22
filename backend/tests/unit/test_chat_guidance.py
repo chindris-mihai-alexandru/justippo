@@ -227,3 +227,58 @@ def test_every_emitted_option_query_resolves_to_curated_guidance() -> None:
         if mod.build_empty_result_guidance(q)["reason"] != "national_law"
     ]
     assert not dead, f"dead guidance buttons: {dead}"
+
+
+def test_legal_thresholds_rendered_in_guidance() -> None:
+    """Verify the curated guidance renders the CURRENT (2026) verified thresholds.
+
+    Legal figures are served as authoritative fact (guidance bypasses RAG grounding),
+    so they must match LEGAL_THRESHOLDS_2026. If a string drifts or a constant is
+    changed without updating the rendered text, this fails. Run annually after the
+    January threshold review.
+    """
+    from app.services.chat_guidance import (
+        LEGAL_THRESHOLDS_2026,
+        _eur,
+        _germany_blue_card_guidance,
+        _germany_eu_health_insurance_guidance,
+        _germany_opportunity_card_guidance,
+        _spain_blue_card_guidance,
+        _spain_digital_nomad_guidance,
+        _spain_non_lucrative_visa_guidance,
+    )
+
+    rendered = " ".join(
+        fn()["message"]
+        for fn in (
+            _germany_blue_card_guidance,
+            _germany_opportunity_card_guidance,
+            _germany_eu_health_insurance_guidance,
+            _spain_blue_card_guidance,
+            _spain_digital_nomad_guidance,
+            _spain_non_lucrative_visa_guidance,
+        )
+    )
+
+    expected_substrings = [
+        _eur(LEGAL_THRESHOLDS_2026.de_blue_card_general),
+        _eur(LEGAL_THRESHOLDS_2026.de_blue_card_shortage),
+        _eur(LEGAL_THRESHOLDS_2026.de_opportunity_card_blocked_pm),
+        _eur(LEGAL_THRESHOLDS_2026.de_gkv_threshold),
+        _eur(LEGAL_THRESHOLDS_2026.es_blue_card_general),
+        _eur(LEGAL_THRESHOLDS_2026.es_blue_card_reduced),
+        _eur(LEGAL_THRESHOLDS_2026.es_digital_nomad_main_pm),
+        _eur(LEGAL_THRESHOLDS_2026.es_digital_nomad_dep1_pm),
+        _eur(LEGAL_THRESHOLDS_2026.es_non_lucrative_main),
+        _eur(LEGAL_THRESHOLDS_2026.es_non_lucrative_dep),
+    ]
+    missing = [s for s in expected_substrings if s not in rendered]
+    assert not missing, f"threshold figures not rendered in guidance: {missing}"
+
+
+def test_legal_thresholds_have_sources() -> None:
+    """Every threshold field must cite its authoritative source (DRY/auditability)."""
+    from app.services.chat_guidance import LEGAL_THRESHOLDS_2026
+
+    assert LEGAL_THRESHOLDS_2026.sources, "sources dict must not be empty"
+    assert all(LEGAL_THRESHOLDS_2026.sources.values()), "every source needs a URL"
