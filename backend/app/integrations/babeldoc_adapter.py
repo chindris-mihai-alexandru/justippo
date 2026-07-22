@@ -124,7 +124,9 @@ def is_babeldoc_ready() -> bool:
     deployment gate still requires the hosted sidecar readiness test before the
     feature flag is enabled.
     """
-    return _is_enabled() and bool(os.environ.get("BABELDOC_URL", os.environ.get("BABELDOC_SIDECAR_URL", "")).strip())
+    return _is_enabled() and bool(
+        os.environ.get("BABELDOC_URL", os.environ.get("BABELDOC_SIDECAR_URL", "")).strip()
+    )
 
 
 # ---------------------------------------------------------------------------
