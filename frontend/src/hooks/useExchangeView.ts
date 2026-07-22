@@ -96,9 +96,13 @@ export function useExchangeView({
               : await createExchangeRoom([participantId]);
             setRoom(buildRoom(roomName, participantId, created.room_id));
             setViewState("success");
-          } catch {
-            // Re-show error; user can tap Try again for another attempt
-            setError(EXCHANGE_ERROR_COPY.unavailable);
+          } catch (caught) {
+            const retryError = caught as Partial<ExchangeApiError>;
+            if (retryError.code === "matrix_rate_limited") {
+              setError(EXCHANGE_ERROR_COPY.rateLimited);
+            } else {
+              setError(EXCHANGE_ERROR_COPY.unavailable);
+            }
             setErrorAction("retry");
             setViewState("error");
           }
