@@ -25,14 +25,29 @@ def test_active_model_info_reports_workers_ai_runtime() -> None:
         patch("app.integrations.llm.answer_generation._provider", return_value="workers-ai"),
         patch(
             "app.integrations.llm.workers_ai_adapter.model_name",
-            return_value="@cf/meta/llama-4-scout-17b-16e-instruct",
+            return_value="@cf/zai-org/glm-4.7-flash",
         ),
     ):
         info = active_model_info()
 
     assert info is not None
-    assert info.display_name == "Llama 4 Scout"
+    assert info.display_name == "GLM-4.7 Flash"
     assert info.provider_display == "Cloudflare Workers AI"
+
+
+def test_active_model_info_selects_frontier_for_complex_prompt() -> None:
+    with (
+        patch("app.integrations.llm.answer_generation._provider", return_value="workers-ai"),
+        patch(
+            "app.integrations.llm.workers_ai_adapter.select_model_for_prompt",
+            return_value="@cf/moonshotai/kimi-k2.6",
+        ),
+    ):
+        info = active_model_info("What are the penalties for non-compliance?")
+
+    assert info is not None
+    assert info.model == "@cf/moonshotai/kimi-k2.6"
+    assert info.display_name == "Kimi K2.6"
 
 
 def test_active_model_info_does_not_claim_disabled_model() -> None:

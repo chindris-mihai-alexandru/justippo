@@ -198,7 +198,7 @@ async def _sse_events(
                         disconnected = True
                     else:
                         answer_parts.append(first_token)
-                        model_info = active_model_info() if emit_model else None
+                        model_info = active_model_info(prompt) if emit_model else None
                         if model_info is not None:
                             yield sse_frame("answer_model", model_info.as_event_payload())
                         yield sse_frame("answer_chunk", {"text": first_token})

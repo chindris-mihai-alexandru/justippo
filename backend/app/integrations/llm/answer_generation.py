@@ -72,13 +72,21 @@ def _display_name(model: str) -> str:
         return "Apertus 8B"
     if "llama-4-scout" in normalized:
         return "Llama 4 Scout"
+    if "glm-4.7-flash" in normalized:
+        return "GLM-4.7 Flash"
+    if "kimi-k2.6" in normalized:
+        return "Kimi K2.6"
     if "mistral" in normalized:
         return "Mistral"
     return model.rsplit("/", 1)[-1].split(":", 1)[0]
 
 
-def active_model_info() -> AnswerModelInfo | None:
-    """Describe the model that will handle a RAG answer, if configured."""
+def active_model_info(prompt: str | None = None) -> AnswerModelInfo | None:
+    """Describe the model that will handle a RAG answer, if configured.
+
+    When *prompt* is provided, the Workers AI path selects the model that
+    ``_select_model`` would choose for that query (fast vs frontier).
+    """
     if _provider() == "huggingface":
         from app.integrations.llm.apertus_adapter import model_name as _hf_model_name
 
@@ -92,9 +100,9 @@ def active_model_info() -> AnswerModelInfo | None:
             display_name=_display_name(model),
         )
 
-    from app.integrations.llm.workers_ai_adapter import model_name as _wa_model_name
+    import app.integrations.llm.workers_ai_adapter as _wa_mod
 
-    model = _wa_model_name()
+    model = _wa_mod.select_model_for_prompt(prompt) if prompt else _wa_mod.model_name()
     if model is None:
         return None
     return AnswerModelInfo(

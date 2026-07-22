@@ -70,13 +70,10 @@ def is_enabled() -> bool:
 
 
 def model_name() -> str | None:
-    """Return the configured answer model when Workers AI is enabled."""
+    """Return the default answer model when Workers AI is enabled."""
     if not is_enabled():
         return None
-    model = _get_settings().RAG_LLM_MODEL
-    if model is None:
-        return None
-    return str(model).strip() or None
+    return _MODEL_FAST
 
 
 def _build_url(model: str) -> str:
@@ -94,12 +91,78 @@ def _build_headers(token: str) -> dict[str, str]:
     return headers
 
 
+_MODEL_FAST = "@cf/zai-org/glm-4.7-flash"
+_MODEL_FRONTIER = "@cf/moonshotai/kimi-k2.6"
+
+_COMPLEX_KEYWORDS = frozenset(
+    {
+        "violation",
+        "penalty",
+        "fine",
+        "sanction",
+        "non-compliance",
+        "legal liability",
+        "binding",
+        "enforceable",
+        "court",
+        "tribunal",
+        "arbitration",
+        "dispute resolution",
+        "biometric",
+        "profiling",
+        "automated decision",
+        "data subject",
+        "controller",
+        "processor",
+        "dpo",
+        "data protection officer",
+        "impact assessment",
+        "dpia",
+        "cross-border transfer",
+        "adequacy",
+        "standard contractual",
+        "binding corporate rules",
+        "supervisory authority",
+    }
+)
+
+
+def _select_model(prompt: str) -> str:
+    """Route to frontier or fast model based on query complexity.
+
+    Frontier (Kimi K2.6): complex legal analysis, violations, penalties,
+    biometric data, automated decisions, cross-border transfer questions.
+    Fast (GLM-4.7-Flash): simple factual lookups, definitions, translations.
+    """
+    lower = prompt.lower()
+    if any(kw in lower for kw in _COMPLEX_KEYWORDS):
+        return _MODEL_FRONTIER
+    return _MODEL_FAST
+
+
+def select_model_for_prompt(prompt: str | None) -> str | None:
+    """Public wrapper for ``_select_model`` — returns the model that would
+    be selected for a given prompt, or the default model if prompt is None.
+    """
+    if prompt is None:
+        return _MODEL_FAST
+    return _select_model(prompt)
+
+
 def _system_prompt() -> str:
     return (
-        "You are a precise cross-border document assistant for EU citizens, "
-        "legal professionals, and HR teams. Answer STRICTLY using the retrieved "
-        "document context provided. If the context does not contain the answer, "
-        "say so. Respond in the same language as the user's question."
+        "You are a cross-border EU document assistant for citizens, legal "
+        "professionals, and HR teams. Answer the user's question using the "
+        "retrieved document context when it contains relevant information. "
+        "When the context is partial or absent, use your general knowledge "
+        "of EU law, regulation, and administration — but clearly label it as "
+        "general knowledge and not sourced from the user's documents. "
+        "Always cite specific sources from the context when available "
+        "(e.g., [SOURCE 1: document title]). "
+        "If jurisdiction, citizenship, or employment status is missing and "
+        "material to the answer, ask one concise clarifying question. "
+        "Respond in the same language as the user's question. "
+        "Never fabricate citations or claim a document states something it does not."
     )
 
 
@@ -146,8 +209,9 @@ def _extract_answer(data: dict[str, Any], *, strip: bool = True) -> str:
 
 def _payload(prompt: str, *, stream: bool) -> dict[str, Any]:
     settings = _get_settings()
+    model = _select_model(prompt)
     return {
-        "model": settings.RAG_LLM_MODEL,
+        "model": model,
         "messages": [
             {"role": "system", "content": _system_prompt()},
             {"role": "user", "content": prompt},
@@ -181,7 +245,7 @@ async def generate_answer(prompt: str) -> AnswerResponse | None:
         logger.debug("Workers AI answer generation skipped — CF_WORKERS_AI_API_TOKEN not set")
         return None
 
-    model = settings.RAG_LLM_MODEL
+    model = _select_model(prompt)
     timeout_s = settings.RAG_LLM_TIMEOUT_S
     url = _build_url(model)
     headers = _build_headers(token)
@@ -264,7 +328,7 @@ async def generate_answer_stream(prompt: str) -> AsyncGenerator[str, None]:
         logger.debug("Workers AI streaming generation skipped — CF_WORKERS_AI_API_TOKEN not set")
         return
 
-    model = settings.RAG_LLM_MODEL
+    model = _select_model(prompt)
     timeout_s = settings.RAG_LLM_TIMEOUT_S
     url = _build_url(model)
     headers = _build_headers(token)
