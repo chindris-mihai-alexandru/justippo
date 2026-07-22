@@ -288,6 +288,25 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
 
     query = query.strip()[:1_800]
     normalized = query.casefold()
+
+    # ── SPECIFIC GUIDANCE FOR OPTION SELECTIONS (checked BEFORE generic markers) ──
+    # These handle clicks on guidance options to provide SPECIFIC advice, not generic overview.
+    # Checked BEFORE generic markers to prevent loops when user clicks an option.
+    if "i am an eu, eea, or swiss citizen and want to work in germany" in normalized:
+        return _germany_eu_citizen_guidance()
+    if "i am a non-eu citizen and already have a job offer in germany" in normalized:
+        return _germany_non_eu_job_offer_guidance()
+    if "i am a non-eu citizen and do not yet have a job offer in germany" in normalized:
+        return _germany_non_eu_no_job_guidance()
+
+    # Spain work permit specific paths
+    if "i am an eu, eea, or swiss citizen and want to work in spain" in normalized:
+        return _spain_eu_citizen_guidance()
+    if "i am a non-eu citizen and already have a job offer in spain" in normalized:
+        return _spain_non_eu_job_offer_guidance()
+    if "i am a non-eu citizen and do not yet have a job offer in spain" in normalized:
+        return _spain_non_eu_no_job_guidance()
+
     if _contains_any(normalized, _SPAN_MARKERS) and _contains_any(normalized, _TAX_MARKERS):
         return {
             "reason": "national_law",
@@ -494,4 +513,257 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
             },
         ],
         "references": [],
+    }
+
+
+# ── SPECIFIC GUIDANCE FOR OPTION SELECTIONS (prevents loops) ─────────────────────
+
+
+def _germany_eu_citizen_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "As an EU/EEA/Swiss citizen, you have freedom of movement to work in Germany "
+            "without a work permit. You only need to register your address (Anmeldung) at "
+            "the local registration office (Bürgeramt) within 14 days of moving in. "
+            "You may also need a registration certificate (Anmeldebescheinigung) for opening "
+            "a bank account, getting a phone contract, or dealing with authorities. "
+            "No residence permit or work visa is required. Your family members (even if "
+            "non-EU) also get derived freedom of movement rights."
+        ),
+        "question": "What would you like to know next?",
+        "options": [
+            {
+                "label": "Address registration (Anmeldung)",
+                "action": "submit",
+                "query": "How do I register my address in Germany as an EU citizen?",
+            },
+            {
+                "label": "Family reunification for EU citizens",
+                "action": "submit",
+                "query": "How does family reunification work for EU citizens in Germany?",
+            },
+            {
+                "label": "Social security & health insurance",
+                "action": "submit",
+                "query": "How does health insurance work for EU citizens working in Germany?",
+            },
+        ],
+        "references": [
+            {
+                "title": "Federal Ministry of the Interior — Freedom of movement",
+                "url": "https://www.bmi.bund.de/EN/topics/migration/freedom-of-movement/freedom-of-movement-node.html",
+            },
+        ],
+    }
+
+
+def _germany_non_eu_job_offer_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "With a concrete job offer from a German employer, you need a residence title "
+            "for employment. The main paths are: (1) EU Blue Card — for university graduates "
+            "with a job offer meeting the salary threshold (€45,300 in 2024, €41,041.80 for "
+            "shortage occupations like IT, engineering, healthcare); (2) Skilled worker "
+            "residence permit (§18b AufenthG) — for qualified professionals with recognized "
+            "qualifications; (3) ICT Card — for intra-corporate transfers. Your employer "
+            "must confirm the job offer. Labour market test is waived for Blue Card and "
+            "shortage occupations. Processing typically takes 4–8 weeks."
+        ),
+        "question": "Which permit type fits your situation?",
+        "options": [
+            {
+                "label": "EU Blue Card",
+                "action": "submit",
+                "query": "What are the EU Blue Card requirements for Germany?",
+            },
+            {
+                "label": "Skilled worker permit (§18b)",
+                "action": "submit",
+                "query": "What are the requirements for the German skilled worker residence permit?",
+            },
+            {
+                "label": "Qualification recognition",
+                "action": "submit",
+                "query": "How do I get my qualifications recognized for working in Germany?",
+            },
+        ],
+        "references": [
+            {
+                "title": "Federal Office for Migration and Refugees — Skilled Immigration",
+                "url": "https://www.bamf.de/EN/Service/ServiceCenter/skilled-immigration/skilled-immigration-node.html",
+            },
+        ],
+    }
+
+
+def _germany_non_eu_no_job_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Without a job offer, options include: (1) Job-seeker visa (§20 AufenthG) — if you "
+            "have a recognized university degree and sufficient funds (~€1,027/month in 2024) "
+            "to support yourself for up to 6 months while searching for work; (2) Vocational "
+            "training permit — if you have a recognized vocational qualification and a training "
+            "contract; (3) Self-employment residence permit (§21 AufenthG) — if your business "
+            "benefits the German economy and you have a viable business plan; (4) Opportunity "
+            "card (Chancenkarte) — new points-based system for skilled workers without job offer "
+            "who meet criteria (qualification, language, age, work experience)."
+        ),
+        "question": "Which path interests you?",
+        "options": [
+            {
+                "label": "Job-seeker visa (§20)",
+                "action": "submit",
+                "query": "What are the requirements for the German job-seeker visa?",
+            },
+            {
+                "label": "Opportunity card (Chancenkarte)",
+                "action": "submit",
+                "query": "What are the requirements for Germany's opportunity card?",
+            },
+            {
+                "label": "Self-employment permit",
+                "action": "submit",
+                "query": "What are the requirements for a self-employment residence permit in Germany?",
+            },
+            {
+                "label": "Vocational training",
+                "action": "submit",
+                "query": "Can I come to Germany for vocational training as a non-EU citizen?",
+            },
+        ],
+        "references": [
+            {
+                "title": "Federal Foreign Office — Job-seeker visa",
+                "url": "https://www.auswaertiges-amt.de/en/visa-service/231198",
+            },
+        ],
+    }
+
+
+def _spain_eu_citizen_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "As an EU/EEA/Swiss citizen, you have the right to work in Spain without a "
+            "work permit. You must register as a resident (Certificado de Registro de "
+            "Ciudadano de la UE) at the Foreigners' Office (Oficina de Extranjería) or "
+            "police station within 3 months of arrival if staying longer than 3 months. "
+            "You'll need your passport/ID, proof of employment/self-employment, health "
+            "insurance, and proof of sufficient resources. You'll also need a NIE (Número "
+            "de Identidad de Extranjero) for tax and administrative purposes."
+        ),
+        "question": "What would you like to know next?",
+        "options": [
+            {
+                "label": "EU citizen registration in Spain",
+                "action": "submit",
+                "query": "How do I register as an EU citizen in Spain?",
+            },
+            {
+                "label": "NIE application",
+                "action": "submit",
+                "query": "How do I apply for a NIE number in Spain?",
+            },
+            {
+                "label": "Health insurance requirements",
+                "action": "submit",
+                "query": "What health insurance do EU citizens need in Spain?",
+            },
+        ],
+        "references": [
+            {
+                "title": "Spanish Ministry of Inclusion — EU citizen registration",
+                "url": "https://www.inclusion.gob.es/extranjeria/ciudadanos-ue.htm",
+            },
+        ],
+    }
+
+
+def _spain_non_eu_job_offer_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "With a job offer, your employer must apply for a work authorization "
+            "(Autorización de Trabajo y Residencia) at the Foreigners' Office. The main "
+            "types: (1) General regime — employer must prove no suitable EU candidate "
+            "(labour market test), waived for shortage occupations on the national "
+            "catalogue; (2) Highly qualified professionals — simplified process for "
+            "university graduates with job offers matching their qualifications; "
+            "(3) EU Blue Card — for graduates with salary ≥€33,908/year (2024); "
+            "(4) Seasonal work — for temporary agricultural/tourism jobs. Processing "
+            "takes 1–3 months. Once approved, you apply for the visa at the Spanish "
+            "consulate in your country."
+        ),
+        "question": "Which permit type applies to you?",
+        "options": [
+            {
+                "label": "EU Blue Card (Spain)",
+                "action": "submit",
+                "query": "What are the EU Blue Card requirements for Spain?",
+            },
+            {
+                "label": "Highly qualified professional",
+                "action": "submit",
+                "query": "What are the requirements for the highly qualified professional permit in Spain?",
+            },
+            {
+                "label": "Shortage occupations list",
+                "action": "submit",
+                "query": "Which occupations are on Spain's shortage occupation list?",
+            },
+        ],
+        "references": [
+            {
+                "title": "Spanish Ministry of Inclusion — Work permits",
+                "url": "https://www.inclusion.gob.es/extranjeria/trabajo-por-cuenta-ajena.htm",
+            },
+        ],
+    }
+
+
+def _spain_non_eu_no_job_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Without a job offer, options include: (1) Student visa — if admitted to a "
+            "Spanish university; allows part-time work (up to 30 hrs/week); (2) "
+            "Non-lucrative residence visa — for those with sufficient passive income "
+            "(~€28,800/year in 2024) who won't work in Spain; (3) Entrepreneur/self-employed "
+            "visa — requires viable business plan, investment, and job creation; "
+            "(4) Family reunification — if you have a family member legally resident in "
+            "Spain; (5) Digital nomad visa — new 2023 law allows remote work for foreign "
+            "employers if you meet income requirements (~€2,646/month)."
+        ),
+        "question": "Which option matches your situation?",
+        "options": [
+            {
+                "label": "Student visa",
+                "action": "submit",
+                "query": "What are the student visa requirements for Spain?",
+            },
+            {
+                "label": "Non-lucrative residence visa",
+                "action": "submit",
+                "query": "What are the requirements for Spain's non-lucrative residence visa?",
+            },
+            {
+                "label": "Digital nomad visa",
+                "action": "submit",
+                "query": "What are the requirements for Spain's digital nomad visa?",
+            },
+            {
+                "label": "Entrepreneur visa",
+                "action": "submit",
+                "query": "What are the requirements for Spain's entrepreneur visa?",
+            },
+        ],
+        "references": [
+            {
+                "title": "Spanish Ministry of Inclusion — Visas",
+                "url": "https://www.inclusion.gob.es/extranjeria/visados.htm",
+            },
+        ],
     }
