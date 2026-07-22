@@ -200,14 +200,25 @@ def test_enforce_citation_grounding_multi_sentence_claim() -> None:
 def test_every_emitted_option_query_resolves_to_curated_guidance() -> None:
     """No clickable guidance button may be dead.
 
-    Every option query emitted by build_empty_result_guidance (or any _X_guidance
-    function) must route to curated guidance (reason == 'national_law'), never to the
-    generic fallback. This is the regression guard for the dispatch-table refactor:
-    if a button is added without being wired into _GUIDANCE_INTENTS, this fails.
+    Every option query emitted by build_empty_result_guidance — both from the
+    _X_guidance handler functions AND from the inline marker-routed blocks inside
+    build_empty_result_guidance itself — must route to curated guidance
+    (reason == 'national_law'), never to the generic fallback or to a follow-up
+    answer. This is the regression guard for the dispatch-table refactor: if a
+    button is added without being wired into _GUIDANCE_INTENTS, this fails.
+
+    The inline blocks are scanned from source because their option strings are not
+    produced by any _X_guidance function (that gap is exactly what let a dead
+    button slip through before this test covered it).
     """
+    import inspect as _inspect
+    import re as _re
+
     import app.services.chat_guidance as mod
 
     emitted = set()
+
+    # 1) Options produced by the _X_guidance handler functions.
     for name in dir(mod):
         if name.endswith("_guidance"):
             func = getattr(mod, name)
@@ -220,6 +231,16 @@ def test_every_emitted_option_query_resolves_to_curated_guidance() -> None:
                     q = option.get("query")
                     if q:
                         emitted.add(q)
+
+    # 2) Options emitted by the inline marker-routed blocks inside
+    #    build_empty_result_guidance (e.g. the Germany/Spain work-permit answers).
+    src = _re.sub(r"#.*", "", _inspect.getsource(mod.build_empty_result_guidance))
+    for match in _re.findall(r'"query"\s*:\s*f?\s*"([^"]*)"', src):
+        # Skip the two template options that interpolate the user query at runtime
+        # (they are not clickable fixed strings).
+        if "{query}" in match:
+            continue
+        emitted.add(match)
 
     dead = [
         (q, mod.build_empty_result_guidance(q)["reason"])

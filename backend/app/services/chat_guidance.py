@@ -254,7 +254,6 @@ def _is_followup_answer(query: str) -> bool:
     """Detect if the query is a personal status declaration (answer to clarification).
 
     Matches answers like:
-    - "I am a non-EU citizen and already have a job offer in Germany."
     - "I have a German job offer."
     - "My nationality is Brazilian."
 
@@ -262,10 +261,19 @@ def _is_followup_answer(query: str) -> bool:
     - "I want to work in Germany" (goal)
     - "I need a residence permit" (need)
     - "How do I get a work permit?" (question)
-    - "I am an EU citizen and want to work in Germany" (guidance option - has goal)
-    - "I am a non-EU citizen and already have a job offer in Germany" (guidance option - has goal)
+
+    Structural guard: any query that resolves via the dispatch table (i.e. is a
+    known guidance option or its paraphrase) is by definition NOT a follow-up
+    answer, so it is exempted here. This prevents option strings that read as
+    personal-status declarations (e.g. "I am a non-EU citizen and already have a
+    job offer in Germany.") from being wrongly classified as answers.
     """
     normalized = query.strip().casefold()
+    for _triggers, _handler_name in _GUIDANCE_INTENTS:
+        if any(t in normalized for t in _triggers):
+            return False
+
+    normalized = query.casefold()
 
     # Questions (what, how, which, what are, what is, etc.) are NOT followup answers
     if normalized.startswith(
@@ -668,6 +676,26 @@ _GUIDANCE_INTENTS = (
     (
         ("why is ehic not enough for spanish residence registration?",),
         "_spain_eu_health_insurance_guidance",
+    ),
+    # Non-EU status-declaration options emitted by the inline marker-routed blocks.
+    # These read as personal answers to _is_followup_answer, so they MUST be in the
+    # table BEFORE that check (and the table membership also exempts them in
+    # _is_followup_answer), making them resolvable rather than dead.
+    (
+        ("i am a non-eu citizen and already have a job offer in germany.",),
+        "_germany_non_eu_job_offer_guidance",
+    ),
+    (
+        ("i am a non-eu citizen and do not yet have a job offer in germany.",),
+        "_germany_non_eu_no_job_guidance",
+    ),
+    (
+        ("i am a non-eu citizen and already have a job offer in spain.",),
+        "_spain_non_eu_job_offer_guidance",
+    ),
+    (
+        ("i am a non-eu citizen and do not yet have a job offer in spain.",),
+        "_spain_non_eu_no_job_guidance",
     ),
 )
 
