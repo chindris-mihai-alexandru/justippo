@@ -364,7 +364,7 @@ _GUIDANCE_INTENTS = (
     ),
     (
         ("can i come to germany for vocational training as a non-eu citizen?",),
-        "_germany_non_eu_no_job_guidance",
+        "_germany_vocational_training_guidance",
     ),
     (
         ("can i work on a spanish student visa and what are the limits?",),
@@ -422,7 +422,7 @@ _GUIDANCE_INTENTS = (
     ),
     (
         ("how do i get my qualifications recognized for working in germany?",),
-        "_germany_non_eu_job_offer_guidance",
+        "_germany_qualification_recognition_guidance",
     ),
     (
         ("how do i get my university degree recognized for germany's blue card?",),
@@ -531,9 +531,9 @@ _GUIDANCE_INTENTS = (
     ),
     (
         ("what are the eu blue card requirements for germany?",),
-        "_germany_non_eu_job_offer_guidance",
+        "_germany_blue_card_guidance",
     ),
-    (("what are the eu blue card requirements for spain?",), "_spain_non_eu_job_offer_guidance"),
+    (("what are the eu blue card requirements for spain?",), "_spain_blue_card_guidance"),
     (
         ("what are the exact financial requirements for a spanish student visa?",),
         "_spain_student_visa_guidance",
@@ -548,23 +548,23 @@ _GUIDANCE_INTENTS = (
     ),
     (
         ("what are the requirements for a self-employment residence permit in germany?",),
-        "_germany_non_eu_no_job_guidance",
+        "_germany_self_employment_guidance",
     ),
     (
         ("what are the requirements for germany's opportunity card?",),
-        "_germany_non_eu_no_job_guidance",
+        "_germany_opportunity_card_guidance",
     ),
     (
         ("what are the requirements for spain's digital nomad visa?",),
-        "_spain_non_eu_no_job_guidance",
+        "_spain_digital_nomad_guidance",
     ),
     (
         ("what are the requirements for spain's entrepreneur visa?",),
-        "_spain_non_eu_no_job_guidance",
+        "_spain_entrepreneur_visa_guidance",
     ),
     (
         ("what are the requirements for spain's non-lucrative residence visa?",),
-        "_spain_non_eu_no_job_guidance",
+        "_spain_non_lucrative_visa_guidance",
     ),
     (
         ("what are the requirements for the german job-seeker visa?",),
@@ -572,17 +572,17 @@ _GUIDANCE_INTENTS = (
     ),
     (
         ("what are the requirements for the german skilled worker residence permit?",),
-        "_germany_non_eu_job_offer_guidance",
+        "_germany_skilled_worker_guidance",
     ),
     (
         ("what are the requirements for the highly qualified professional permit in spain?",),
-        "_spain_non_eu_job_offer_guidance",
+        "_spain_highly_qualified_guidance",
     ),
     (
         ("what are the steps to get my foreign degree recognized in germany?",),
         "_germany_qualification_recognition_guidance",
     ),
-    (("what are the student visa requirements for spain?",), "_spain_non_eu_no_job_guidance"),
+    (("what are the student visa requirements for spain?",), "_spain_student_visa_guidance"),
     (
         ("what counts as passive income for spain's non-lucrative visa?",),
         "_spain_non_lucrative_visa_guidance",
@@ -663,7 +663,7 @@ _GUIDANCE_INTENTS = (
     ),
     (
         ("which occupations are on spain's shortage occupation list?",),
-        "_spain_non_eu_job_offer_guidance",
+        "_spain_shortage_occupations_guidance",
     ),
     (
         ("which occupations waive the labour market test in germany?",),
@@ -696,6 +696,16 @@ _GUIDANCE_INTENTS = (
     (
         ("i am a non-eu citizen and do not yet have a job offer in spain.",),
         "_spain_non_eu_no_job_guidance",
+    ),
+    # EU/EEA/Swiss citizens have freedom of movement — no work/residence permit needed.
+    # These must route to the EU-citizen handler, NOT the generic work-permit block.
+    (
+        ("i am an eu, eea, or swiss citizen and want to work in germany.",),
+        "_germany_eu_citizen_guidance",
+    ),
+    (
+        ("i am an eu, eea, or swiss citizen and want to work in spain.",),
+        "_spain_eu_registration_guidance",
     ),
 )
 
@@ -748,7 +758,9 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
     # button resolves to its curated handler. Non-EU option strings that read as
     # personal-status answers are caught here BEFORE _is_followup_answer, which is
     # what makes the two-tier guidance loop-safe.
-    # Build a typed handler registry once (avoids Any from globals().get).
+    # Matching is SPECIFIC-FIRST: when several triggers match, the longest trigger
+    # wins. This prevents a broad substring (e.g. "germany" + "work") from swallowing
+    # a specific question (e.g. "what are the eu blue card requirements for germany?").
     import sys as _sys
 
     _MOD = _sys.modules[__name__]
@@ -759,11 +771,17 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
         and name != "build_empty_result_guidance"
         and callable(getattr(_MOD, name))
     }
+    _best: tuple[int, str] | None = None  # (trigger_length, handler_name)
     for triggers, handler_name in _GUIDANCE_INTENTS:
-        if any(t in normalized for t in triggers):
-            handler = _HANDLERS.get(handler_name)
-            if handler is not None:
-                return handler()
+        for t in triggers:
+            if (
+                t in normalized
+                and handler_name in _HANDLERS
+                and (_best is None or len(t) > _best[0])
+            ):
+                _best = (len(t), handler_name)
+    if _best is not None:
+        return _HANDLERS[_best[1]]()
 
     # Skip guidance for genuine follow-up answers (e.g., "I am an EU citizen...",
     # "I have a job offer..."). These are specific queries that should go to

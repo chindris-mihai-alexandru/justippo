@@ -250,6 +250,107 @@ def test_every_emitted_option_query_resolves_to_curated_guidance() -> None:
     assert not dead, f"dead guidance buttons: {dead}"
 
 
+def test_specific_questions_route_to_correct_handler() -> None:
+    """Distinct topical questions must resolve to their SPECIFIC handler.
+
+    Regression guard for the over-broad-matching bug: previously
+    'What are the EU Blue Card requirements for Germany?', the skilled-worker permit
+    question, and the qualification-recognition question all collapsed into the same
+    generic non-EU job-offer answer. Each must return its dedicated handler's answer.
+    """
+    import app.services.chat_guidance as mod
+
+    expectations = [
+        ("What are the EU Blue Card requirements for Germany?", "_germany_blue_card_guidance"),
+        (
+            "What are the requirements for the German skilled worker residence permit?",
+            "_germany_skilled_worker_guidance",
+        ),
+        (
+            "How do I get my qualifications recognized for working in Germany?",
+            "_germany_qualification_recognition_guidance",
+        ),
+        (
+            "What are the requirements for germany's opportunity card?",
+            "_germany_opportunity_card_guidance",
+        ),
+        (
+            "What are the requirements for a self-employment residence permit in germany?",
+            "_germany_self_employment_guidance",
+        ),
+        (
+            "can i come to germany for vocational training as a non-eu citizen?",
+            "_germany_vocational_training_guidance",
+        ),
+        ("What are the eu blue card requirements for spain?", "_spain_blue_card_guidance"),
+        (
+            "What are the requirements for the highly qualified professional permit in spain?",
+            "_spain_highly_qualified_guidance",
+        ),
+        (
+            "Which occupations are on Spain's shortage occupation list?",
+            "_spain_shortage_occupations_guidance",
+        ),
+        ("What are the student visa requirements for spain?", "_spain_student_visa_guidance"),
+        (
+            "What are the requirements for spain's digital nomad visa?",
+            "_spain_digital_nomad_guidance",
+        ),
+        (
+            "What are the requirements for spain's entrepreneur visa?",
+            "_spain_entrepreneur_visa_guidance",
+        ),
+        (
+            "What are the requirements for spain's non-lucrative residence visa?",
+            "_spain_non_lucrative_visa_guidance",
+        ),
+        (
+            "I am an EU, EEA, or Swiss citizen and want to work in Germany.",
+            "_germany_eu_citizen_guidance",
+        ),
+        (
+            "I am an EU, EEA, or Swiss citizen and want to work in Spain.",
+            "_spain_eu_registration_guidance",
+        ),
+        (
+            "I am a non-EU citizen and already have a job offer in Germany.",
+            "_germany_non_eu_job_offer_guidance",
+        ),
+        (
+            "I am a non-EU citizen and do not yet have a job offer in Germany.",
+            "_germany_non_eu_no_job_guidance",
+        ),
+        (
+            "I am a non-EU citizen and already have a job offer in Spain.",
+            "_spain_non_eu_job_offer_guidance",
+        ),
+        (
+            "I am a non-EU citizen and do not yet have a job offer in Spain.",
+            "_spain_non_eu_no_job_guidance",
+        ),
+    ]
+
+    mismatched = []
+    for query, expected_handler in expectations:
+        result = mod.build_empty_result_guidance(query)
+        expected_msg = getattr(mod, expected_handler)()["message"]
+        if result["reason"] != "national_law" or result["message"] != expected_msg:
+            mismatched.append((query, expected_handler, result["reason"]))
+    assert not mismatched, f"specific question routed to wrong handler: {mismatched}"
+
+
+def test_dispatch_is_specific_first() -> None:
+    """Longer (more specific) triggers must win over broader ones.
+
+    Guards against a broad substring swallowing a specific question.
+    """
+    import app.services.chat_guidance as mod
+
+    # 'blue card germany' (broad) must NOT override the specific full-sentence question.
+    r = mod.build_empty_result_guidance("What are the EU Blue Card requirements for Germany?")
+    assert r["message"] == mod._germany_blue_card_guidance()["message"]
+
+
 def test_legal_thresholds_rendered_in_guidance() -> None:
     """Verify the curated guidance renders the CURRENT (2026) verified thresholds.
 
