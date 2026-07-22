@@ -111,16 +111,10 @@ export function useExchangeView({
         const exchangeError = caught as Partial<ExchangeApiError>;
         if (exchangeError.code === "matrix_rate_limited") {
           const retryMs = exchangeError.retryAfterMs;
-          if (
-            typeof retryMs === "number" &&
-            Number.isFinite(retryMs) &&
-            retryMs > 5_000
-          ) {
+          if (typeof retryMs === "number" && Number.isFinite(retryMs) && retryMs > 5_000) {
             const totalSeconds = Math.ceil(retryMs / 1000);
             const display =
-              totalSeconds >= 60
-                ? `~${Math.ceil(totalSeconds / 60)}m`
-                : `~${totalSeconds}s`;
+              totalSeconds >= 60 ? `~${Math.ceil(totalSeconds / 60)}m` : `~${totalSeconds}s`;
             setError(`Matrix rate limit active. Try again in ${display}.`);
           } else {
             setError(EXCHANGE_ERROR_COPY.rateLimited);
