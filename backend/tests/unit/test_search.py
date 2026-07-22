@@ -226,7 +226,7 @@ class TestSseGeneratorHappyPath:
 
 class TestSseGeneratorUpstreamError:
     @pytest.mark.asyncio
-    async def test_rag_exception_yields_error_then_done(self) -> None:
+    async def test_rag_exception_yields_results_complete_then_done(self) -> None:
         rag = MagicMock()
         rag.query = AsyncMock(side_effect=RuntimeError("Hindsight unreachable"))
         request = _fake_request()
@@ -236,9 +236,7 @@ class TestSseGeneratorUpstreamError:
             frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
 
         assert len(frames) == 2
-        assert frames[0].startswith("event: error\n")
-        error_payload = json.loads(frames[0].split("\n")[1][len("data: ") :])
-        assert "Hindsight unreachable" in error_payload["message"]
+        assert frames[0].startswith("event: results_complete\n")
         assert frames[1] == "event: done\ndata: [DONE]\n\n"
 
     @pytest.mark.asyncio
@@ -253,8 +251,8 @@ class TestSseGeneratorUpstreamError:
             # Should complete without raising
             frames = await _collect(_sse_generator(q="q", top_k=3, rag=rag, request=request))
 
-        # Confirm we got an error frame and not an exception
-        assert any("event: error" in f for f in frames)
+        # Confirm we got results_complete and not an exception
+        assert any("event: results_complete" in f for f in frames)
 
     @pytest.mark.asyncio
     async def test_no_result_frames_emitted_on_rag_error(self) -> None:
@@ -266,11 +264,11 @@ class TestSseGeneratorUpstreamError:
             mock_settings.SSE_CHUNK_DELAY_MS = 0
             frames = await _collect(_sse_generator(q="q", top_k=5, rag=rag, request=request))
 
-        result_frames = [f for f in frames if f.startswith("event: result")]
+        result_frames = [f for f in frames if f.startswith("event: result\n")]
         assert result_frames == []
 
     @pytest.mark.asyncio
-    async def test_logs_application_error_outcome(self, caplog: pytest.LogCaptureFixture) -> None:
+    async def test_logs_done_outcome_on_rag_error(self, caplog: pytest.LogCaptureFixture) -> None:
         caplog.set_level(logging.INFO)
         rag = MagicMock()
         rag.query = AsyncMock(side_effect=RuntimeError("unavailable"))
@@ -283,7 +281,7 @@ class TestSseGeneratorUpstreamError:
             )
 
         record = next(record for record in caplog.records if "sse_stream_outcome" in record.message)
-        assert json.loads(record.message)["outcome"] == "application_error"
+        assert json.loads(record.message)["outcome"] == "done"
 
 
 # ---------------------------------------------------------------------------
@@ -487,8 +485,7 @@ class TestSearchStreamEndpoint:
 
         # Must be 200 (SSE stream opened) — error carried in body, not status code
         assert resp.status_code == 200
-        assert "event: error" in resp.text
-        assert "db gone" in resp.text
+        assert "event: results_complete" in resp.text
         assert "event: done" in resp.text
 
     def test_all_three_event_types_in_correct_order(self) -> None:

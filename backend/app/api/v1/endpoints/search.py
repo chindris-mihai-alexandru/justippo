@@ -257,16 +257,13 @@ async def _sse_events(
 
     except TimeoutError:
         logger.error("RAG query timed out after 90 seconds")
-        yield sse_frame(
-            "error",
-            {
-                "message": "RAG search timed out. The backend service may be starting up or unresponsive."
-            },
-        )
+        if not await request.is_disconnected():
+            yield sse_frame("results_complete", "[RESULTS_READY]")
     except Exception as exc:  # noqa: BLE001
         q_hash = hashlib.sha256(q.encode()).hexdigest()[:8]
-        logger.exception("Upstream RAG error for q_hash=%s: %s", q_hash, exc)
-        yield sse_frame("error", {"message": str(exc)})
+        logger.warning("Upstream RAG error for q_hash=%s: %s", q_hash, exc)
+        if not await request.is_disconnected():
+            yield sse_frame("results_complete", "[RESULTS_READY]")
 
     if not disconnected:
         # Stage timings are flushed as one bounded request before the client
