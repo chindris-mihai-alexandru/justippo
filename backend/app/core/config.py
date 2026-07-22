@@ -171,7 +171,7 @@ class Settings(BaseSettings):
     PII_REDACTION_TIMEOUT_S: int = 10
 
     # ── Matrix Protocol ───────────────────────────────────────────────────
-    MATRIX_HOMESERVER_URL: str = "https://matrix-client.matrix.org"
+    MATRIX_HOMESERVER_URL: str = "https://synapse.evidenceeu.eu.mihai.codes"
     MATRIX_ACCESS_TOKEN: str = ""
     MATRIX_DEVICE_ID: str = ""
     MATRIX_CLIENT_ID: str = ""

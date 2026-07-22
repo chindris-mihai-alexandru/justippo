@@ -423,11 +423,22 @@ async def require_authenticated_matrix_session(request: Request) -> Authenticate
     Matrix tokens remain inside the backend and are never serialized to the
     browser. Exchange endpoints can use this as a FastAPI dependency.
 
+    When MATRIX_ACCESS_TOKEN is set in env vars (demo/local mode), returns a
+    demo session using that token directly, bypassing the SSO flow.
+
     Catches any unexpected exception (D1 result parsing, Pyodide JS proxy
     quirks) and converts it to a safe 401 instead of letting it escape as 500.
     """
     if not settings.ENABLE_MATRIX_AUTH:
         raise HTTPException(status_code=403, detail="Matrix authentication is disabled")
+
+    if settings.MATRIX_ACCESS_TOKEN:
+        return AuthenticatedMatrixSession(
+            session_id="demo-session",
+            user_id="@demo_bot:evidenceeu.eu.mihai.codes",
+            device_id="DEMO",
+            access_token=settings.MATRIX_ACCESS_TOKEN,
+        )
 
     session_id = request.cookies.get(settings.MATRIX_OAUTH_COOKIE_NAME)
     if not session_id:

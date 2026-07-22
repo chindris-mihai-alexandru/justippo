@@ -54,3 +54,26 @@ services:
         limits:
           memory: 7G
           cpus: "2.0"
+
+  # Matrix Synapse homeserver (self-hosted, rate limits disabled)
+  synapse:
+    image: matrixdotorg/synapse:latest
+    container_name: synapse-evidenceeu
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8008:8008"
+    volumes:
+      - ./synapse/homeserver.yaml:/data/homeserver.yaml:ro
+      - ./synapse/signing.key:/data/evidenceeu.eu.mihai.codes.signing.key:ro
+      - synapse-data:/data
+    environment:
+      - SYNAPSE_SERVER_NAME=evidenceeu.eu.mihai.codes
+      - SYNAPSE_REPORT_STATS=no
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: "1.0"
+
+volumes:
+  synapse-data:

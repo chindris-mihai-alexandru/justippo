@@ -149,6 +149,7 @@ class TestCreateRoomHappyPath:
         from app.api.v1.endpoints.matrix_auth import require_authenticated_matrix_session
         from app.main import app
 
+        monkeypatch.setattr("app.core.config.settings.MATRIX_ACCESS_TOKEN", "")
         app.dependency_overrides.pop(require_authenticated_matrix_session, None)
         with TestClient(app, headers=GDPR_HEADERS) as unauthenticated_client:
             response = unauthenticated_client.post(
