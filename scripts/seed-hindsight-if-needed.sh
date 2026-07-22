@@ -15,18 +15,15 @@ if [ -d "~/.hindsight-data" ] && [ "$(ls -A ~/.hindsight-data 2>/dev/null | wc -
     if curl -s http://localhost:8600/health >/dev/null 2>&1; then
         echo "✓ Hindsight is running"
         
-        # Test recall query
-        REPLY=$(curl -s -X POST http://localhost:8600/recall \
+        # Test recall query using the correct v1 API endpoint
+        REPLY=$(curl -s -X POST http://localhost:8600/v1/default/banks/evidence-eu-docs/memories/recall \
             -H "Content-Type: application/json" \
-            -d '{"query": "What is Article 6 GDPR?", "namespace": "eurlex"}' 2>/dev/null)
+            -d '{"query": "What is Article 6 GDPR?"}' 2>/dev/null)
         
-        if echo "$REPLY" | grep -q "total_nodes"; then
-            NODES=$(echo "$REPLY" | grep -o '"total_nodes":[0-9]*' | cut -d':' -f2)
-            if [ "$NODES" -gt 0 ]; then
-                echo "✓ Hindsight already has data ($NODES nodes)"
-                echo "✗ No seeding needed"
-                exit 0
-            fi
+        if echo "$REPLY" | grep -q '"results"'; then
+            echo "✓ Hindsight already has data (recall returned results)"
+            echo "✗ No seeding needed"
+            exit 0
         fi
         echo "✗ Hindsight running but no data found"
     else
@@ -66,6 +63,6 @@ echo "✓ Mistral API tokens were used for RETAIN operations"
 echo "✓ Data stored in ~/.hindsight-data (persistent)"
 echo ""
 echo "Next steps:"
-echo "1. Verify: curl -X POST http://localhost:8600/recall -H 'Content-Type: application/json' -d '{"query": "What is Article 6 GDPR?", "namespace": "eurlex"}'"
+echo "1. Verify: curl -X POST http://localhost:8600/v1/default/banks/evidence-eu-docs/memories/recall -H 'Content-Type: application/json' -d '{\"query\": \"What is Article 6 GDPR?\"}'"
 echo "2. Start Cloudflare Tunnel if needed"
 echo "3. Test external access via Tunnel URLs"
