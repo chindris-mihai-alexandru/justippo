@@ -51,10 +51,12 @@ binding = "DB"
 database_name = "evidence-eu-db"
 database_id = "a06f6d9a-280f-45f7-b679-e5dc6c002001"
 
-# KV namespace for daily Neuron budget tracking
-[[kv_namespaces]]
-binding = "NEURON_BUDGET"
-id = "TODO: run 'npx wrangler kv namespace create NEURON_BUDGET' and paste ID here"
+# ── Neuron budget KV (10K free/day) ──────────────────────────────────────────
+# Create with: npx wrangler kv namespace create NEURON_BUDGET
+# Then copy the id into the binding below and uncomment:
+# [[kv_namespaces]]
+# binding = "NEURON_BUDGET"
+# id = "YOUR_KV_NAMESPACE_ID"
 
 # ── Neuron budget KV (10K free/day) ──────────────────────────────────────────
 # Create with: wrangler kv namespace create NEURON_BUDGET
