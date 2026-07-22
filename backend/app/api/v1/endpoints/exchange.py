@@ -50,7 +50,6 @@ MatrixSession = Annotated[
 # Domain must be a valid FQDN with TLD (rejects localhost / bare IPs — intentional for
 # cross-border exchange where federation requires proper DNS).
 _MATRIX_USER_ID_RE = re.compile(r"\A@[a-zA-Z0-9._=\/\-]+:[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}\Z")
-_MAX_RETRY_AFTER_MS = 30_000  # cap Matrix retry_after_ms — never auto-retry longer
 
 
 def _validate_matrix_user_ids(participants: list[str]) -> None:
@@ -119,8 +118,8 @@ def _classified_room_error(exc: MatrixClientError) -> HTTPException:
             "code": "matrix_rate_limited",
             "message": "Matrix is limiting room requests. Please wait and try again.",
         }
-        if exc.retry_after_ms is not None:
-            detail["retry_after_ms"] = min(exc.retry_after_ms, _MAX_RETRY_AFTER_MS)
+        if exc.retry_after_ms is not None and exc.retry_after_ms > 0:
+            detail["retry_after_ms"] = exc.retry_after_ms
         return HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=detail,

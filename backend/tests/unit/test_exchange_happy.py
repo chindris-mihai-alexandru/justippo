@@ -240,6 +240,34 @@ class TestCreateRoomHappyPath:
         assert response.json()["detail"]["code"] == public_code
         assert "private upstream detail" not in response.text
 
+    def test_create_room_passes_retry_after_ms_uncapped(
+        self, client_with_matrix: TestClient
+    ) -> None:
+        """retry_after_ms is passed through without being capped at 30s."""
+        from app.integrations.matrix.client import MatrixClientError
+
+        with patch("app.api.v1.endpoints.exchange.MatrixClient") as MockClient:
+            instance = MockClient.return_value
+            instance.create_secure_room = AsyncMock(
+                side_effect=MatrixClientError(
+                    "rate limited",
+                    operation="create_room",
+                    status_code=429,
+                    errcode="M_LIMIT_EXCEEDED",
+                    retry_after_ms=1_800_000,  # 30 min
+                )
+            )
+            instance.close = AsyncMock()
+
+            response = client_with_matrix.post(
+                "/api/v1/exchange/rooms",
+                json={"participants": ["@alice:matrix.org"]},
+            )
+
+        assert response.status_code == 429
+        assert response.json()["detail"]["code"] == "matrix_rate_limited"
+        assert response.json()["detail"]["retry_after_ms"] == 1_800_000
+
     def test_create_room_generic_error(self, client_with_matrix: TestClient) -> None:
         """create_room returns 502 on generic Exception."""
         with patch("app.api.v1.endpoints.exchange.MatrixClient") as MockClient:
