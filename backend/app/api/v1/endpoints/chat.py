@@ -29,6 +29,7 @@ from app.models.journey_events import (
 )
 from app.repositories.glossary_repo import GlossaryRepo
 from app.repositories.memory_repository import MemoryRepository
+from app.services.chat_guidance import build_empty_result_guidance
 from app.services.journey_classifier import JourneyClassifierService
 from app.services.journey_content import get_authority_info, get_step_documents
 from app.services.journey_playbook import JourneyPlaybookService
@@ -573,7 +574,13 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
         return ActionPlanEvent(journey_type=journey_type, steps=steps)
 
     async def _wrapped_generator() -> AsyncGenerator[str, None]:
-        # Emit journey_state_update on every turn (includes playbook progress and topic facts)
+        # Pre-compute guidance — if a marker matches, we use curated answer
+        # and skip RAG/LLM. But still emit journey events if journey_type detected.
+        guidance_msg = build_empty_result_guidance(body.message)
+        guidance_matched = guidance_msg["reason"] != "no_verified_source"
+
+        # Emit journey events FIRST if journey_type detected (regardless of guidance)
+        # This preserves the action plan sidebar for complex multi-step queries
         if journey_type is not None:
             payload: dict[str, object] = {
                 "journey_type": journey_type,
@@ -589,7 +596,6 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
                 payload["authority"] = authority
             yield sse_frame("journey_state_update", payload)
 
-            # Structured journey events — each optional, emitted only when applicable
             next_step = _build_next_step()
             if next_step is not None:
                 yield sse_frame("next_step", next_step.model_dump())
@@ -606,13 +612,23 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
             if action_plan is not None:
                 yield sse_frame("action_plan", action_plan.model_dump())
         elif body.journey_state is None or body.journey_state.journey_type is None:
-            # No journey type detected — still emit facts with topic tracking
             nojourney_payload: dict[str, object] = {
                 "journey_type": None,
                 "facts": journey_facts,
             }
             yield sse_frame("journey_state_update", nojourney_payload)
 
+        # If guidance matched, use curated answer — skip RAG + LLM entirely
+        if guidance_matched:
+            yield sse_frame("results_complete", "[RESULTS_READY]")
+            yield sse_frame("guidance", guidance_msg)
+            msg = guidance_msg["message"]
+            for i in range(0, len(msg), 80):
+                yield sse_frame("answer_chunk", {"text": msg[i : i + 80]})
+            yield sse_frame("done", "[DONE]")
+            return
+
+        # Normal flow: RAG + LLM
         answer_parts: list[str] = []
         async for frame in _sse_generator(
             q=body.message,
@@ -626,7 +642,6 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
             emit_model=True,
             request_id=request_id,
         ):
-            # Collect answer chunks for memory summary
             if frame.startswith("event: answer_chunk"):
                 import json as _json  # noqa: PLC0415
 
@@ -640,7 +655,6 @@ async def chat_stream(request: Request, body: ChatRequest) -> StreamingResponse:
                     pass
             yield frame
 
-        # Persist assistant message to session memory after stream ends
         if memory_repo is not None and session_id is not None and answer_parts:
             full_answer = "".join(answer_parts)
             await memory_repo.append_message(

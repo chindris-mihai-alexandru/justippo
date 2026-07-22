@@ -164,10 +164,17 @@ async def _sse_events(
                 await asyncio.sleep(settings.SSE_CHUNK_DELAY_MS / 1000)
 
         # ── Guidance marker matched → emit curated answer, skip LLM call ─
+        # Emit BOTH guidance event (for structured display) and answer_chunks
+        # (so frontend.answer path fires even if guidance event races with
+        # isStreaming=False). The frontend prioritises guidance over answer,
+        # so both is safe.
         if guidance_msg and guidance_msg["reason"] != "no_verified_source" and not disconnected:
             if not await request.is_disconnected():
                 yield sse_frame("results_complete", "[RESULTS_READY]")
                 yield sse_frame("guidance", guidance_msg)
+                msg = guidance_msg["message"]
+                for i in range(0, len(msg), 80):
+                    yield sse_frame("answer_chunk", {"text": msg[i : i + 80]})
             await flush_search_stage_batch()
             yield sse_frame("done", "[DONE]")
             return
