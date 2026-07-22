@@ -9,6 +9,7 @@ fallback (not hard error) — product can escalate to hard refusal later.
 from __future__ import annotations
 
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any, Literal, NotRequired, TypedDict
 
@@ -278,7 +279,13 @@ def _is_followup_answer(query: str) -> bool:
 # Auto-seeded from every emitted option `query` (so no clickable button can be
 # dead) plus curated free-text paraphrases. Adding a topic = one tuple here.
 # Substring match is used (not exact), so partial phrasings resolve too.
-_GUIDANCE_INTENTS: tuple[tuple[str, ...], str] = (
+# ── GUIDANCE DISPATCH TABLE ─────────────────────────────────────────────────
+# Single source of truth mapping normalized trigger substrings -> handler.
+# Auto-seeded from EVERY option `query` emitted by all _*_guidance functions
+# (first- AND second-level buttons), so no clickable button can be dead,
+# plus curated free-text paraphrases. Adding a topic = one tuple here.
+# Substring match is used (not exact), so partial phrasings resolve too.
+_GUIDANCE_INTENTS = (
     (("anmeldung",), "_germany_address_registration_guidance"),
     (("ausbildung germany",), "_germany_vocational_training_guidance"),
     (("blue card germany",), "_germany_blue_card_guidance"),
@@ -401,7 +408,6 @@ _GUIDANCE_INTENTS: tuple[tuple[str, ...], str] = (
         ("how does family reunification work for spain blue card holders?",),
         "_spain_blue_card_guidance",
     ),
-    (("how does family reunification work in spain?",), "build_empty_result_guidance"),
     (
         ("how does health insurance work for eu citizens working in germany?",),
         "_germany_eu_citizen_guidance",
@@ -418,8 +424,7 @@ _GUIDANCE_INTENTS: tuple[tuple[str, ...], str] = (
         ("how does the beckham law work for digital nomads in spain?",),
         "_spain_digital_nomad_guidance",
     ),
-    (("how does the erasmus+ program work for studying in spain?",), "build_empty_result_guidance"),
-    (("how is individual tax residency determined in spain?",), "build_empty_result_guidance"),
+    (("how is individual tax residency determined in spain?",), "_spain_tax_guidance"),
     (
         ("how long until permanent residence on a skilled worker permit in germany?",),
         "_germany_skilled_worker_guidance",
@@ -431,46 +436,6 @@ _GUIDANCE_INTENTS: tuple[tuple[str, ...], str] = (
     (
         ("how strictly must the job match my degree for spain's highly qualified permit?",),
         "_spain_highly_qualified_guidance",
-    ),
-    (
-        ("i am a non-eu citizen and already have a job offer in germany",),
-        "_germany_non_eu_job_offer_guidance",
-    ),
-    (
-        ("i am a non-eu citizen and already have a job offer in germany.",),
-        "build_empty_result_guidance",
-    ),
-    (
-        ("i am a non-eu citizen and already have a job offer in spain",),
-        "_spain_non_eu_job_offer_guidance",
-    ),
-    (
-        ("i am a non-eu citizen and already have a job offer in spain.",),
-        "build_empty_result_guidance",
-    ),
-    (
-        ("i am a non-eu citizen and do not yet have a job offer in germany",),
-        "_germany_non_eu_no_job_guidance",
-    ),
-    (
-        ("i am a non-eu citizen and do not yet have a job offer in germany.",),
-        "build_empty_result_guidance",
-    ),
-    (
-        ("i am a non-eu citizen and do not yet have a job offer in spain",),
-        "_spain_non_eu_no_job_guidance",
-    ),
-    (
-        ("i am a non-eu citizen and do not yet have a job offer in spain.",),
-        "build_empty_result_guidance",
-    ),
-    (
-        ("i am an eu, eea, or swiss citizen and want to work in germany.",),
-        "build_empty_result_guidance",
-    ),
-    (
-        ("i am an eu, eea, or swiss citizen and want to work in spain.",),
-        "build_empty_result_guidance",
     ),
     (("job seeker visa germany",), "_germany_jobseeker_visa_guidance"),
     (("nie spain",), "_spain_nie_application_guidance"),
@@ -516,10 +481,6 @@ _GUIDANCE_INTENTS: tuple[tuple[str, ...], str] = (
         "_germany_eu_health_insurance_guidance",
     ),
     (
-        ("what are the registration requirements for eu citizens in spain?",),
-        "build_empty_result_guidance",
-    ),
-    (
         ("what are the requirements for a self-employment residence permit in germany?",),
         "_germany_non_eu_no_job_guidance",
     ),
@@ -556,8 +517,6 @@ _GUIDANCE_INTENTS: tuple[tuple[str, ...], str] = (
         "_germany_qualification_recognition_guidance",
     ),
     (("what are the student visa requirements for spain?",), "_spain_non_eu_no_job_guidance"),
-    (("what are the university admission requirements for spain?",), "build_empty_result_guidance"),
-    (("what are the work permit requirements for spain?",), "build_empty_result_guidance"),
     (
         ("what counts as passive income for spain's non-lucrative visa?",),
         "_spain_non_lucrative_visa_guidance",
@@ -626,16 +585,8 @@ _GUIDANCE_INTENTS: tuple[tuple[str, ...], str] = (
         ("where can i find the current shortage occupation list for my spanish province?",),
         "_spain_shortage_occupations_guidance",
     ),
-    (("which eu rules affect a remote employee working from spain",), "_spain_tax_guidance"),
-    (
-        ("which eu rules affect a remote employee working from spain?",),
-        "build_empty_result_guidance",
-    ),
-    (("which eu rules affect a self-employed person working in spain",), "_spain_tax_guidance"),
-    (
-        ("which eu rules affect a self-employed person working in spain?",),
-        "build_empty_result_guidance",
-    ),
+    (("which eu rules affect a remote employee working from spain?",), "_spain_tax_guidance"),
+    (("which eu rules affect a self-employed person working in spain?",), "_spain_tax_guidance"),
     (
         ("which occupations are on germany's shortage occupation list for blue card?",),
         "_germany_blue_card_guidance",
@@ -711,10 +662,21 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
     # button resolves to its curated handler. Non-EU option strings that read as
     # personal-status answers are caught here BEFORE _is_followup_answer, which is
     # what makes the two-tier guidance loop-safe.
+    # Build a typed handler registry once (avoids Any from globals().get).
+    import sys as _sys
+
+    _MOD = _sys.modules[__name__]
+    _HANDLERS: dict[str, Callable[[], ChatGuidance]] = {
+        name: getattr(_MOD, name)
+        for name in dir(_MOD)
+        if name.endswith("_guidance")
+        and name != "build_empty_result_guidance"
+        and callable(getattr(_MOD, name))
+    }
     for triggers, handler_name in _GUIDANCE_INTENTS:
         if any(t in normalized for t in triggers):
-            handler = globals().get(handler_name)
-            if handler is not None and handler is not build_empty_result_guidance:
+            handler = _HANDLERS.get(handler_name)
+            if handler is not None:
                 return handler()
 
     # Skip guidance for genuine follow-up answers (e.g., "I am an EU citizen...",
