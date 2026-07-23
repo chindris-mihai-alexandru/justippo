@@ -14,7 +14,21 @@ const AUTH_STORAGE_KEY = "evidenceeu_auth";
 const AUTH_RETURN_PATH_KEY = "evidenceeu_auth_return_path";
 const SESSION_CACHE_KEY = "evidenceeu_session_v1";
 const AUTH_COOKIE_NAME = "evidenceeu_auth_token";
+const AUTH_CHANNEL_NAME = "evidenceeu_auth";
 const CACHE_TTL_MS = 5 * 60 * 1000;
+
+let _authChannel: BroadcastChannel | null = null;
+function getAuthChannel(): BroadcastChannel | null {
+  if (typeof BroadcastChannel === "undefined") return null;
+  if (!_authChannel) {
+    try {
+      _authChannel = new BroadcastChannel(AUTH_CHANNEL_NAME);
+    } catch {
+      return null;
+    }
+  }
+  return _authChannel;
+}
 
 interface CachedSession {
   readonly authenticated: boolean;
@@ -143,6 +157,24 @@ export function useAuthState(): AuthState {
     setIsLoading(false);
   }, []);
 
+  useEffect(() => {
+    const channel = getAuthChannel();
+    const handler = (event: MessageEvent<{ type: string }>) => {
+      if (event.data?.type === "logout") {
+        setIsAuthenticated(false);
+        clearCachedSession();
+        clearAuthCookie();
+        try {
+          localStorage.removeItem(AUTH_STORAGE_KEY);
+        } catch {
+          // localStorage unavailable
+        }
+      }
+    };
+    channel?.addEventListener("message", handler);
+    return () => channel?.removeEventListener("message", handler);
+  }, []);
+
   const login = useCallback(() => {
     setIsAuthenticated(true);
     setCachedSession({ authenticated: true });
@@ -185,6 +217,7 @@ export function useAuthState(): AuthState {
     setIsAuthenticated(false);
     clearCachedSession();
     clearAuthCookie();
+    getAuthChannel()?.postMessage({ type: "logout" });
     if (MATRIX_AUTH_PREVIEW_ENABLED) {
       void fetch(`${API_BASE}/api/v1/auth/matrix/logout`, {
         method: "POST",

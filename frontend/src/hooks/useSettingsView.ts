@@ -281,5 +281,7 @@ export function useSettingsView({
     setActiveSection,
     onSave,
     onRetry,
+    logout,
+    router,
   ]);
 }
