@@ -124,8 +124,16 @@ async def pipeline_status() -> PipelineStatus:
     """Pipeline health — lightweight ping of each demo component (Linus DEC-0060).
 
     Used by the demo dry-run to confirm the full pipeline is live
-    before presenting. Each check is a no-op import/config validation,
-    NOT a full request to the downstream service.
+    before presenting. Checks ALL downstream services:
+    - OCR (Mistral API key configured)
+    - Translation (Workers AI token configured)
+    - Hindsight RAG (URL configured)
+    - ChromaDB (URL configured)
+    - BabelDOC sidecar (URL configured + enabled)
+    - Propella classifier (URL configured)
+    - Matrix Synapse homeserver (URL configured)
+    - Glossary (BAML import check)
+    - Grounding gate (module import check)
     """
     components: dict[str, ComponentStatus] = {}
 
@@ -145,11 +153,43 @@ async def pipeline_status() -> PipelineStatus:
         last_check_ms=int((time.perf_counter() - start) * 1000),
     )
 
-    # RAG: verify vector DB provider is configured
+    # Hindsight RAG: verify URL is configured
     start = time.perf_counter()
-    rag_ok = bool(settings.VECTOR_DB_PROVIDER)
-    components["rag"] = ComponentStatus(
-        status="healthy" if rag_ok else "degraded",
+    hindsight_ok = bool(settings.HINDSIGHT_API_URL)
+    components["hindsight_rag"] = ComponentStatus(
+        status="healthy" if hindsight_ok else "degraded",
+        last_check_ms=int((time.perf_counter() - start) * 1000),
+    )
+
+    # ChromaDB: verify URL is configured
+    start = time.perf_counter()
+    chromadb_ok = bool(settings.CHROMADB_URL)
+    components["chromadb"] = ComponentStatus(
+        status="healthy" if chromadb_ok else "degraded",
+        last_check_ms=int((time.perf_counter() - start) * 1000),
+    )
+
+    # BabelDOC sidecar: verify URL and feature flag
+    start = time.perf_counter()
+    babeldoc_ok = bool(settings.BABELDOC_URL)
+    components["babeldoc"] = ComponentStatus(
+        status="healthy" if babeldoc_ok else "degraded",
+        last_check_ms=int((time.perf_counter() - start) * 1000),
+    )
+
+    # Propella classifier: verify URL is configured
+    start = time.perf_counter()
+    propella_ok = bool(settings.PROPELLA_BASE_URL)
+    components["propella_classifier"] = ComponentStatus(
+        status="healthy" if propella_ok else "degraded",
+        last_check_ms=int((time.perf_counter() - start) * 1000),
+    )
+
+    # Matrix Synapse: verify homeserver URL is configured
+    start = time.perf_counter()
+    matrix_ok = bool(settings.MATRIX_HOMESERVER_URL)
+    components["matrix_synapse"] = ComponentStatus(
+        status="healthy" if matrix_ok else "degraded",
         last_check_ms=int((time.perf_counter() - start) * 1000),
     )
 

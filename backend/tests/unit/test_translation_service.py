@@ -36,6 +36,44 @@ from app.services.translation_service import (
 # Helpers / fixtures
 # ---------------------------------------------------------------------------
 
+
+def _patch_not_diamond() -> patch:
+    mock_nd = MagicMock()
+    mock_nd.return_value.route = AsyncMock(return_value="@cf/meta/m2m100-1.2b")
+    return patch(
+        "app.integrations.routing.not_diamond.NotDiamondRouter",
+        mock_nd,
+    )
+
+
+_MOCK_NOT_DIAMOND = _patch_not_diamond()
+
+
+def _mock_translation_httpx(mock_response: MagicMock) -> tuple[AsyncMock, list[Any]]:
+    """Create a mocked httpx client and patch the translation service's
+    httpx.AsyncClient plus the lazy-imported NotDiamondRouter.
+
+    Returns (mock_client, patches) — the patches list can be used with
+    contextlib.ExitStack or ``with`` unpacking.
+
+    NOTE: Python caches httpx module references globally, so patching
+    ``translation_service.httpx.AsyncClient`` also affects modules that
+    import httpx separately (e.g. the Not Diamond router).  We therefore
+    also mock ``NotDiamondRouter`` so it never makes real HTTP calls.
+    """
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.post = AsyncMock(return_value=mock_response)
+
+    patches = [
+        patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client),
+        patch("app.services.translation_service.extract_terms", return_value=[]),
+        _MOCK_NOT_DIAMOND,
+    ]
+    return mock_client, patches
+
+
 _PAGES_EN: list[dict[str, object]] = [
     {"page": 1, "text": "Hello world", "confidence": 0.98},
     {"page": 2, "text": "Second page content", "confidence": 0.95},
@@ -376,6 +414,7 @@ async def test_translate_auto_source_language_is_accepted() -> None:
     with (
         patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client),
         patch("app.services.translation_service.extract_terms", return_value=[]),
+        _MOCK_NOT_DIAMOND,
     ):
         job = await svc.translate(
             document_id="doc-auto",
@@ -412,7 +451,10 @@ async def test_translate_empty_page_text_passthrough() -> None:
     svc = TranslationService()
     pages = [{"page": 1, "text": "   "}]  # whitespace only
 
-    with patch("app.services.translation_service.httpx.AsyncClient") as mock_cls:
+    with (
+        patch("app.services.translation_service.httpx.AsyncClient") as mock_cls,
+        _MOCK_NOT_DIAMOND,
+    ):
         mock_cls.return_value.__aenter__ = AsyncMock()
         mock_cls.return_value.__aexit__ = AsyncMock(return_value=False)
         job = await svc.translate(
@@ -446,7 +488,11 @@ async def test_translate_api_500_sets_failed() -> None:
     mock_client.__aexit__ = AsyncMock(return_value=False)
     mock_client.post = AsyncMock(return_value=error_resp)
 
-    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
+    with (
+        patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client),
+        patch("app.services.translation_service.extract_terms", return_value=[]),
+        _MOCK_NOT_DIAMOND,
+    ):
         job = await svc.translate(
             document_id="doc-006",
             source_language="en",
@@ -472,7 +518,10 @@ async def test_translate_api_errors_array_sets_failed() -> None:
     mock_client.__aexit__ = AsyncMock(return_value=False)
     mock_client.post = AsyncMock(return_value=mock_resp)
 
-    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
+    with (
+        patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client),
+        _MOCK_NOT_DIAMOND,
+    ):
         job = await svc.translate(
             document_id="doc-007",
             source_language="en",
@@ -502,6 +551,7 @@ async def test_get_job_returns_correct_job() -> None:
     with (
         patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client),
         patch("app.services.translation_service.extract_terms", return_value=[]),
+        _MOCK_NOT_DIAMOND,
     ):
         job = await svc.translate(
             document_id="doc-008",
@@ -846,7 +896,10 @@ async def test_translate_empty_page_text() -> None:
     mock_client.__aenter__ = AsyncMock(return_value=mock_client)
     mock_client.__aexit__ = AsyncMock(return_value=False)
 
-    with patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client):
+    with (
+        patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client),
+        _MOCK_NOT_DIAMOND,
+    ):
         job = await svc.translate(
             document_id="doc-empty",
             source_language="en",

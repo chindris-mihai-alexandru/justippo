@@ -69,6 +69,7 @@ class DocumentUploadResponse(BaseModel):
     pages: list[dict[str, object]]  # [{page: int, text: str, confidence: float|None}]
     classification: DocumentClassification
     target_language: Literal["en", "de", "fr"]
+    ocr_method_used: str  # "mistral" | "tesseract" | "azure"
     pdf_processing: PDFProcessingProfile | None = None
     document_explanation: DocumentExplanation | None = None
 
@@ -222,6 +223,17 @@ async def upload_document(
         del file_bytes
 
     doc_id = str(uuid.uuid4())
+
+    # Determine OCR method used: Mistral returns float confidence, Tesseract returns None.
+    # Azure Document Intelligence also returns None confidence.
+    has_mistral_confidence = any(p.get("confidence") is not None for p in pages)
+    if is_fillable_form:
+        ocr_method_used = "azure"
+    elif has_mistral_confidence:
+        ocr_method_used = "mistral"
+    else:
+        ocr_method_used = "tesseract"
+
     combined_text = "\n\n".join(str(p["text"]) for p in pages if p.get("text"))
     try:
         classification = await classify_document(combined_text, content_type)
@@ -297,6 +309,7 @@ async def upload_document(
         page_count=len(pages),
         classification=classification,
         target_language=resolved_target_language,
+        ocr_method_used=ocr_method_used,
         pdf_processing=pdf_processing,
         document_explanation=document_explanation,
         pages=[

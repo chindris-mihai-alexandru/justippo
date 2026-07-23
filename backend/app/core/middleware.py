@@ -136,7 +136,12 @@ class AuditLogMiddleware(BaseHTTPMiddleware):
     Paths exempt:  /health/*, /api/docs, /api/redoc, /api/openapi.json
     """
 
-    _AUDIT_PATHS: tuple[str, ...] = ("/api/v1/documents", "/api/v1/translate")
+    _AUDIT_PATHS: tuple[str, ...] = (
+        "/api/v1/documents",
+        "/api/v1/translate",
+        "/api/v1/search",
+        "/api/v1/chat",
+    )
     _EXEMPT_PREFIXES: tuple[str, ...] = (
         "/health",
         "/api/v1/health",
