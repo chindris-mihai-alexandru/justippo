@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import styles from "./Sidebar.module.css";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { usePrimaryNavigation } from "@/hooks/usePrimaryNavigation";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import { useT } from "@/hooks/useT";
 
 interface SidebarProps {
@@ -16,15 +16,7 @@ export function Sidebar({ isOpen, onClose }: Readonly<SidebarProps>) {
   const { isAuthenticated } = useAuth();
   const navigationItems = usePrimaryNavigation(isAuthenticated);
   const { t } = useT();
-  const [isMobile, setIsMobile] = useState(true);
-
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
-    setIsMobile(mq.matches);
-    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, []);
+  const isMobile = useIsMobile();
 
   const isHidden = isMobile && !isOpen;
 
