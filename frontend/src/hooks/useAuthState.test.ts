@@ -96,9 +96,7 @@ describe("useAuthState", () => {
     });
 
     act(() => {
-      window.dispatchEvent(
-        new PageTransitionEvent("pageshow", { persisted: true })
-      );
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
     });
     expect(result.current.isAuthenticated).toBe(false);
   });
@@ -110,9 +108,7 @@ describe("useAuthState", () => {
     expect(result.current.isAuthenticated).toBe(true);
 
     act(() => {
-      window.dispatchEvent(
-        new PageTransitionEvent("pageshow", { persisted: false })
-      );
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: false }));
     });
     expect(result.current.isAuthenticated).toBe(true);
   });
