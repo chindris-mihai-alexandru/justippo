@@ -25,7 +25,7 @@ def test_active_model_info_reports_workers_ai_runtime() -> None:
         patch("app.integrations.llm.answer_generation._provider", return_value="workers-ai"),
         patch(
             "app.integrations.llm.workers_ai_adapter.model_name",
-            return_value="@cf/meta/llama-3.1-8b-instruct-fp8-fast",
+            return_value="@cf/meta/llama-3.1-8b-instruct",
         ),
     ):
         info = active_model_info()

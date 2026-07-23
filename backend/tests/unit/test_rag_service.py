@@ -591,10 +591,10 @@ class TestHindsightQuery:
         svc, mock_client = _make_hindsight_svc()
         weak = SimpleNamespace(
             id="night-work",
-            text="Night workers must not exceed eight hours of work in a 24-hour period.",
+            text="The ocean's surface temperature varies with depth and salinity.",
             type="world",
             chunk_id="night-work-1",
-            entities=["workers"],
+            entities=["ocean"],
             document_id="eurlex-32003L0088",
             metadata={"topic": "employment_rights"},
         )

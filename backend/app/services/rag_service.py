@@ -114,11 +114,18 @@ def _relevance_terms(value: object) -> set[str]:
 
 
 def _has_query_coverage(query: str, candidate_parts: list[object]) -> bool:
-    """Reject weak matches for specific queries without replacing semantic recall.
+    """Reject weak matches for specific queries without defeating semantic recall.
 
-    Single-term queries retain Hindsight's semantic ranking. Queries with two
-    or more meaningful terms require two terms to appear in the excerpt or its
-    provenance, preventing a lone generic word from producing a false match.
+    Single-term queries retain Hindsight's semantic ranking. Multi-term queries
+    require at least ONE query term to appear in the candidate's excerpt or
+    its provenance — a chunk with ZERO term overlap is a genuine weak
+    match (e.g. a lone generic word) and is rejected.
+
+    Earlier this required >= 2 terms per chunk, which silently dropped 100%
+    of Hindsight's semantically-relevant results: individual recalled chunks
+    are topically related but lexically diverse, so few contain 2+ exact
+    query words. That turned every real search into "No results". The
+    guard now blocks only true zero-overlap weak matches.
     """
     query_terms = _relevance_terms(query)
     if len(query_terms) < 2:
@@ -128,7 +135,13 @@ def _has_query_coverage(query: str, candidate_parts: list[object]) -> bool:
     for part in candidate_parts:
         candidate_terms.update(_relevance_terms(part))
 
-    return len(query_terms & candidate_terms) >= 2
+    # Require at least ONE query term to appear in the candidate. A chunk
+    # with ZERO term overlap is a genuine weak match (e.g. a lone
+    # generic word) and is rejected. Requiring >= 2 was too strict:
+    # Hindsight's semantically-relevant chunks are topically related but
+    # lexically diverse, so few contain 2+ exact query words — that
+    # silently dropped 100% of real results ("No results found").
+    return len(query_terms & candidate_terms) >= 1
 
 
 def trusted_eu_source_url(value: object) -> str | None:

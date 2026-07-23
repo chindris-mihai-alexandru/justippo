@@ -81,6 +81,19 @@ SEED_LIMIT: int = int(os.getenv("SEED_LIMIT", "0") or "0")
 MAX_CHUNKS_PER_DOC: int = int(os.getenv("MAX_CHUNKS_PER_DOC", "0") or "0")
 MIN_DOCS: int = int(os.getenv("MIN_DOCS", "50") or "50")
 
+# Concurrency for the ingest loop (local self-hosted Hindsight only).
+# The loop uses an AsyncClient but was fully sequential — embedding each chunk
+# is the dominant cost, so running several documents' retains in parallel cuts
+# total seed time from ~40 min to a few minutes on a laptop. Hindsight Cloud
+# users should keep this low (1-2) to respect API rate limits / billing.
+SEED_CONCURRENCY: int = int(os.getenv("SEED_CONCURRENCY", "3") or "3")
+
+# Per-document chunk-retain concurrency. A single EUR-Lex doc can split
+# into 80+ chunks; retaining them all at once (old behaviour) bursted
+# hundreds of simultaneous embedding requests and overwhelmed the local
+# Hindsight instance. Bounding it keeps the ingest smooth.
+SEED_CHUNK_CONCURRENCY: int = int(os.getenv("SEED_CHUNK_CONCURRENCY", "4") or "4")
+
 # Reducto config (ADR-009: public EUR-Lex corpus only — never used for user uploads)
 ENABLE_REDUCTO: bool = os.getenv("ENABLE_REDUCTO", "").lower() in ("1", "true", "yes")
 REDUCTO_API_KEY: str | None = os.getenv("REDUCTO_API_KEY") or None
@@ -608,20 +621,16 @@ async def run() -> int:
             headers={"User-Agent": "EvidenceEU-Seeder/1.0 (academic; contact@evidence.eu)"},
             follow_redirects=True,
         ) as http_client:
-            for celex, regulation_id, topic in tqdm(docs, desc="Seeding", unit="doc"):
+
+            async def process_doc(celex: str, regulation_id: str, topic: str) -> str:
+                """Download → chunk → retain one EUR-Lex document. Returns outcome."""
                 doc_id = f"eurlex-{celex}"
 
                 # Idempotency: skip already-indexed documents
                 if not DRY_RUN and _already_indexed(http_client, doc_id):
-                    skipped_count += 1
-                    indexed_count += 1  # counts toward the 50 target
-                    continue
+                    return "skip"
 
                 # ── Reducto path (ADR-009: public corpus only) ───────────────────
-                # Try Reducto's agentic parse first when enabled.
-                # Falls back to BeautifulSoup HTML path on any error.
-                # IMPORTANT: This processes PUBLIC EUR-Lex documents only.
-                # User-uploaded PDFs are NEVER routed through Reducto.
                 html: bytes | None = None
                 charset: str | None = None
 
@@ -638,33 +647,24 @@ async def run() -> int:
                     fetch_result = _fetch_html(http_client, celex)
                     if fetch_result is None:
                         tqdm.write(f"  {YELLOW}SKIP{RESET} {celex} — not found / fetch failed")
-                        failed.append(celex)
-                        # Rate-limit delay after failure to avoid hammering
-                        await asyncio.sleep(2)
-                        continue
+                        return "fail"
                     html, charset = fetch_result
-                    # Rate-limit delay after successful fetch to avoid 202 responses
-                    await asyncio.sleep(1)
 
                 # Extract text; pass declared charset so BS4 decodes correctly
                 text = _extract_text(html, charset)
                 if len(text) < 200:
                     tqdm.write(f"  {YELLOW}SKIP{RESET} {celex} — too short ({len(text)} chars)")
-                    failed.append(celex)
-                    continue
+                    return "fail"
 
                 # Chunk
                 chunks = splitter.split_text(text)
                 if not chunks:
-                    failed.append(celex)
-                    continue
+                    return "fail"
 
                 # Credit-safety: cap chunks/doc on Cloud (each retain is billed).
                 if MAX_CHUNKS_PER_DOC:
                     chunks = chunks[:MAX_CHUNKS_PER_DOC]
 
-                # Tags passed separately — MemoryItem.metadata
-                # rejects list values; keep metadata values as plain strings only.
                 doc_tags = [topic, "eu-regulation", "en"]
                 metadata: dict[str, Any] = {
                     "source_url": EURLEX_HTML.format(celex=celex),
@@ -680,51 +680,75 @@ async def run() -> int:
                     tqdm.write(
                         f"  {CYAN}DRY{RESET} {celex} — {len(chunks)} chunks, {len(text):,} chars"
                     )
-                    indexed_count += 1
-                    continue
+                    return "dry"
 
-                # Ingest one chunk at a time using the correct SDK signature:
-                #   aretain(bank_id, content: str, document_id, context, metadata, tags)
-                # Hindsight is configured with RETAIN_EXTRACTION_MODE=chunks, so there
-                # are no LLM calls during ingest — only embeddings are generated.
-                # This means no Groq rate-limit risk regardless of corpus size.
-                # metadata values must all be str (SDK enforces dict[str, str]).
                 str_metadata: dict[str, str] = {k: str(v) for k, v in metadata.items()}
 
-                doc_ok = True
-                for chunk in chunks:
-                    for attempt in range(MAX_RETRIES + 1):
-                        try:
-                            await hs.aretain(  # type: ignore[attr-defined]
-                                bank_id=BANK_ID,
-                                content=chunk,
-                                document_id=doc_id,
-                                context=context,
-                                metadata=str_metadata,
-                                tags=doc_tags,
-                            )
-                            break  # success
-                        except Exception as exc:
-                            err_str = str(exc)
-                            # Retry on transient server errors
-                            if attempt < MAX_RETRIES and any(
-                                code in err_str for code in ("429", "503", "500", "rate")
-                            ):
-                                await asyncio.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
-                            else:
-                                tqdm.write(f"  {RED}FAIL{RESET} {celex} — {err_str[:120]}")
-                                doc_ok = False
-                                break
-                    if not doc_ok:
-                        break
+                # Retain chunks concurrently, but bounded so a single large
+                # document doesn't burst hundreds of simultaneous embedding
+                # requests at the Hindsight instance.
+                chunk_sem = asyncio.Semaphore(SEED_CHUNK_CONCURRENCY)
 
-                if doc_ok:
-                    indexed_count += 1
+                async def retain_chunk(chunk: str) -> bool:
+                    async with chunk_sem:
+                        for attempt in range(MAX_RETRIES + 1):
+                            try:
+                                await hs.aretain(  # type: ignore[attr-defined]
+                                    bank_id=BANK_ID,
+                                    content=chunk,
+                                    document_id=doc_id,
+                                    context=context,
+                                    metadata=str_metadata,
+                                    tags=doc_tags,
+                                )
+                                return True
+                            except Exception as exc:
+                                err_str = str(exc)
+                                if attempt < MAX_RETRIES and any(
+                                    code in err_str for code in ("429", "503", "500", "rate")
+                                ):
+                                    await asyncio.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+                                else:
+                                    tqdm.write(f"  {RED}FAIL{RESET} {celex} — {err_str[:120]}")
+                                    return False
+                    return False
+
+                results = await asyncio.gather(*(retain_chunk(c) for c in chunks))
+                if all(results):
                     tqdm.write(
                         f"  {GREEN}OK{RESET}  {celex} ({regulation_id}) — {len(chunks)} chunks"
                     )
-                else:
-                    failed.append(celex)
+                    return "ok"
+                return "fail"
+
+            # ── Concurrent ingest (bounded by SEED_CONCURRENCY) ──────────────────
+            # Embeddings dominate latency; running several documents in parallel
+            # cuts seed time from ~40 min to a few minutes on a laptop.
+            sem = asyncio.Semaphore(SEED_CONCURRENCY)
+
+            async def bounded(celex, regulation_id, topic):
+                async with sem:
+                    return await process_doc(celex, regulation_id, topic)
+
+            outcomes = await asyncio.gather(
+                *(bounded(c, r, t) for (c, r, t) in tqdm(docs, desc="Seeding", unit="doc")),
+                return_exceptions=True,
+            )
+
+            for outcome in outcomes:
+                if isinstance(outcome, Exception):
+                    failed.append("?")
+                    tqdm.write(f"  {RED}EXC{RESET} {type(outcome).__name__}: {str(outcome)[:160]}")
+                    continue
+                if outcome == "skip":
+                    skipped_count += 1
+                    indexed_count += 1  # counts toward the 50 target
+                elif outcome == "ok":
+                    indexed_count += 1
+                elif outcome == "dry":
+                    indexed_count += 1
+                elif outcome == "fail":
+                    failed.append("?")
 
         _hr()
         print(f"  Indexed : {indexed_count}")
