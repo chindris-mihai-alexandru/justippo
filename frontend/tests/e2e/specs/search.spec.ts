@@ -10,6 +10,9 @@ test.describe("Search flow", () => {
   });
 
   test("renders empty state and allows searching", async ({ page }) => {
+    // Block all API requests so no stray EventSource connection can change
+    // viewState away from "empty" during the assertions (race condition fix).
+    await page.route("**/api/**", (route) => route.abort("blockedbyclient"));
     const search = new SearchPage(page);
     await search.goto();
     // Next.js App Router + useSearchParams() bails out to client-side rendering
@@ -20,10 +23,11 @@ test.describe("Search flow", () => {
     await expect(
       page.getByRole("heading", { name: /Search documents/i })
     ).toBeVisible({ timeout: 30_000 });
-    await expect(search.emptyState).toBeVisible({ timeout: 15_000 });
-    await expect(
-      page.getByText(/Search public EU legal documents/)
-    ).toBeVisible({ timeout: 10_000 });
+    // Check empty state text directly on the container to avoid cross-assertion races.
+    await expect(search.emptyState).toContainText(
+      /Search public EU legal documents/,
+      { timeout: 15_000 }
+    );
   });
 
   test("displays mocked search results", async ({ page }) => {
