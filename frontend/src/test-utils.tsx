@@ -5,12 +5,14 @@ import { staticData } from "@/lib/tolgee";
 import { Tolgee, FormatSimple } from "@tolgee/web";
 
 // Create a Tolgee instance for testing
-const mockTolgee = Tolgee().use(FormatSimple()).init({
-  defaultLanguage: "en",
-  availableLanguages: ["en", "de", "fr"],
-  fallbackLanguage: "en",
-  staticData,
-});
+const mockTolgee = Tolgee()
+  .use(FormatSimple())
+  .init({
+    defaultLanguage: "en",
+    availableLanguages: ["en", "de", "fr"],
+    fallbackLanguage: "en",
+    staticData,
+  });
 
 // Initialize Tolgee synchronously for tests
 void mockTolgee.run();

@@ -8,7 +8,14 @@ vi.mock("./MigrationStatsCard", () => ({
 }));
 
 vi.mock("./HeroSection", () => ({
-  HeroSection: ({ headline, subheadline, primaryCta, primaryHref, secondaryCta, secondaryHref }: any) => (
+  HeroSection: ({
+    headline,
+    subheadline,
+    primaryCta,
+    primaryHref,
+    secondaryCta,
+    secondaryHref,
+  }: any) => (
     <section data-testid="hero-section">
       <h1>{headline}</h1>
       <p>{subheadline}</p>
@@ -22,7 +29,11 @@ vi.mock("./ProblemSection", () => ({
   ProblemSection: ({ headline, points }: any) => (
     <section data-testid="problem-section">
       <h2>{headline}</h2>
-      <ul>{points.map((p: string) => <li key={p}>{p}</li>)}</ul>
+      <ul>
+        {points.map((p: string) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
     </section>
   ),
 }));
