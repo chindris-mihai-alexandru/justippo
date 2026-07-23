@@ -713,7 +713,12 @@ class TestHindsightQuery:
         assert call_kwargs["query"] == "residence permit Germany"
         assert call_kwargs["budget"] == "mid"
         assert call_kwargs["max_tokens"] == 4096
-        assert call_kwargs["include_source_facts"] is True
+        # source_facts are intentionally excluded from the primary recall:
+        # they add ~1s of consolidation latency and are only used for
+        # best-effort source-URL resolution (the code degrades gracefully
+        # when absent). Dropping them keeps results-ready under the NFR-01
+        # 3s ceiling on a CPU box. See rag_service.py recall call.
+        assert call_kwargs["include_source_facts"] is False
 
     @pytest.mark.asyncio
     async def test_arecall_uses_configured_recall_profile(self) -> None:
