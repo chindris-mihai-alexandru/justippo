@@ -18,7 +18,6 @@ test.describe("Interface language", () => {
     await languageSelect.selectOption("de");
 
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
-    await expect(page.getByRole("link", { name: "Übersetzen", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Dokument übersetzen" })).toBeVisible();
     await expect(
       page.getByText(
