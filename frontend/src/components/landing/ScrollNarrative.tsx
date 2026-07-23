@@ -20,27 +20,9 @@ export function ScrollNarrative({ children, steps }: Readonly<ScrollNarrativePro
 
   return (
     <div className={styles.narrative}>
-      <nav className={styles.rail} aria-label="EvidenceEU journey">
-        <ol className={styles.stepList}>
-          {steps.map((step, index) => (
-            <li className={styles.railStep} key={step.id}>
-              <a className={styles.stepLink} href={`#${step.id}`}>
-                <span className={styles.stepNumber} aria-hidden="true">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <span>{step.label}</span>
-              </a>
-            </li>
-          ))}
-        </ol>
-      </nav>
-
       <div className={styles.panels}>
         {steps.map((step, index) => (
           <div className={styles.panel} id={step.id} key={step.id}>
-            <p className={styles.panelLabel} aria-hidden="true">
-              {String(index + 1).padStart(2, "0")} · {step.label}
-            </p>
             {panels[index]}
           </div>
         ))}

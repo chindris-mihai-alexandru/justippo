@@ -4,10 +4,11 @@ import styles from "./NavigationBar.module.css";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/atoms";
-import { Menu, User } from "lucide-react";
+import { Menu, User, Sun, Moon, Monitor } from "lucide-react";
 import { usePrimaryNavigation } from "@/hooks/usePrimaryNavigation";
 import { useInterfaceLanguage } from "@/hooks/useInterfaceLanguage";
 import { useT } from "@/hooks/useT";
+import { useTheme } from "@/hooks/useTheme";
 
 interface NavigationBarProps {
   readonly onMenuToggle?: () => void;
@@ -18,6 +19,19 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
   const navigationItems = usePrimaryNavigation(isAuthenticated);
   const { language, onLanguageChange } = useInterfaceLanguage();
   const { t } = useT();
+  const { theme, resolvedTheme, toggleTheme } = useTheme();
+
+  const getThemeIcon = () => {
+    if (theme === "system") return <Monitor size={18} aria-hidden="true" />;
+    if (resolvedTheme === "dark") return <Moon size={18} aria-hidden="true" />;
+    return <Sun size={18} aria-hidden="true" />;
+  };
+
+  const getThemeAriaLabel = () => {
+    if (theme === "system") return t("nav.theme_system");
+    if (resolvedTheme === "dark") return t("nav.theme_dark");
+    return t("nav.theme_light");
+  };
 
   return (
     <header className={styles.nav}>
@@ -62,6 +76,15 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
                   <option value="fr">FR</option>
                 </select>
               </label>
+              <button
+                type="button"
+                className={styles.themeButton}
+                onClick={toggleTheme}
+                aria-label={getThemeAriaLabel()}
+                data-testid="theme-toggle"
+              >
+                {getThemeIcon()}
+              </button>
               <Link
                 href="/settings"
                 className={styles.accountLink}

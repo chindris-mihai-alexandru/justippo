@@ -19,12 +19,6 @@ export function AnonymousLayout({ children }: Readonly<AnonymousLayoutProps>) {
             EvidenceEU
           </Link>
           <nav className={styles.navLinks} aria-label={t("nav.public")}>
-            <Link href="/search" className={styles.navLink}>
-              {t("nav.search")}
-            </Link>
-            <Link href="/chat" className={styles.navLink}>
-              {t("nav.chat")}
-            </Link>
             <Link href="/public" className={styles.navLink}>
               {t("nav.corpus")}
             </Link>

@@ -14,7 +14,9 @@ export function isAuthAwarePublicRoute(pathname: string): boolean {
 
 export function shouldUseAnonymousLayout(pathname: string, isAuthenticated: boolean): boolean {
   if (isPublicOnlyRoute(pathname)) {
-    return true;
+    // Authenticated users should see AuthenticatedLayout even on public routes like "/"
+    // to maintain consistent navigation (Sign Out, account settings, etc.)
+    return !isAuthenticated;
   }
   if (isAuthAwarePublicRoute(pathname)) {
     return !isAuthenticated;

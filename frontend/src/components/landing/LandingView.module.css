@@ -38,5 +38,5 @@
 }
 .migrationCard {
   margin: var(--stitch-spacing-xl) auto;
-  max-width: var(--stitch-container-md);
+  max-width: var(--container-max);
 }
