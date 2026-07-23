@@ -55,39 +55,37 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
           </Link>
         </div>
         <div className={styles.right}>
+          <label className={styles.languageLabel}>
+            <span className={styles.srOnly}>{t("nav.lang_switch")}</span>
+            <select
+              data-testid="interface-language-select"
+              aria-label={t("nav.lang_switch")}
+              value={language}
+              onChange={onLanguageChange}
+              className={styles.languageSelect}
+            >
+              <option value="en">EN</option>
+              <option value="de">DE</option>
+              <option value="fr">FR</option>
+            </select>
+          </label>
+          <button
+            type="button"
+            className={styles.themeButton}
+            onClick={toggleTheme}
+            aria-label={getThemeAriaLabel()}
+            data-testid="theme-toggle"
+          >
+            {getThemeIcon()}
+          </button>
           {isAuthenticated && (
-            <>
-              <label className={styles.languageLabel}>
-                <span className={styles.srOnly}>{t("nav.lang_switch")}</span>
-                <select
-                  data-testid="interface-language-select"
-                  aria-label={t("nav.lang_switch")}
-                  value={language}
-                  onChange={onLanguageChange}
-                  className={styles.languageSelect}
-                >
-                  <option value="en">EN</option>
-                  <option value="de">DE</option>
-                  <option value="fr">FR</option>
-                </select>
-              </label>
-              <button
-                type="button"
-                className={styles.themeButton}
-                onClick={toggleTheme}
-                aria-label={getThemeAriaLabel()}
-                data-testid="theme-toggle"
-              >
-                {getThemeIcon()}
-              </button>
-              <Link
-                href="/settings"
-                className={styles.accountLink}
-                aria-label={t("nav.account_settings")}
-              >
-                <User size={18} aria-hidden="true" />
-              </Link>
-            </>
+            <Link
+              href="/settings"
+              className={styles.accountLink}
+              aria-label={t("nav.account_settings")}
+            >
+              <User size={18} aria-hidden="true" />
+            </Link>
           )}
           {isAuthenticated ? (
             <Button variant="ghost" size="sm" onClick={logout} data-testid="nav-btn-logout">

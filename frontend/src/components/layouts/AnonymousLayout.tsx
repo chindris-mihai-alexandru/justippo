@@ -2,7 +2,10 @@
 
 import styles from "./AnonymousLayout.module.css";
 import Link from "next/link";
+import { Sun, Moon, Monitor } from "lucide-react";
 import { useT } from "@/hooks/useT";
+import { useInterfaceLanguage } from "@/hooks/useInterfaceLanguage";
+import { useTheme } from "@/hooks/useTheme";
 
 interface AnonymousLayoutProps {
   readonly children: React.ReactNode;
@@ -10,6 +13,20 @@ interface AnonymousLayoutProps {
 
 export function AnonymousLayout({ children }: Readonly<AnonymousLayoutProps>) {
   const { t } = useT();
+  const { language, onLanguageChange } = useInterfaceLanguage();
+  const { theme, resolvedTheme, toggleTheme } = useTheme();
+
+  const getThemeIcon = () => {
+    if (theme === "system") return <Monitor size={18} aria-hidden="true" />;
+    if (resolvedTheme === "dark") return <Moon size={18} aria-hidden="true" />;
+    return <Sun size={18} aria-hidden="true" />;
+  };
+
+  const getThemeAriaLabel = () => {
+    if (theme === "system") return t("nav.theme_system");
+    if (resolvedTheme === "dark") return t("nav.theme_dark");
+    return t("nav.theme_light");
+  };
 
   return (
     <div className={styles.shell}>
@@ -23,9 +40,34 @@ export function AnonymousLayout({ children }: Readonly<AnonymousLayoutProps>) {
               {t("nav.corpus")}
             </Link>
           </nav>
-          <Link href="/login" className={styles.signInLink}>
-            {t("nav.sign_in")}
-          </Link>
+          <div className={styles.anonRight}>
+            <label className={styles.languageLabel}>
+              <span className={styles.srOnly}>{t("nav.lang_switch")}</span>
+              <select
+                data-testid="interface-language-select"
+                aria-label={t("nav.lang_switch")}
+                value={language}
+                onChange={onLanguageChange}
+                className={styles.languageSelect}
+              >
+                <option value="en">EN</option>
+                <option value="de">DE</option>
+                <option value="fr">FR</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              className={styles.themeToggle}
+              onClick={toggleTheme}
+              aria-label={getThemeAriaLabel()}
+              data-testid="theme-toggle"
+            >
+              {getThemeIcon()}
+            </button>
+            <Link href="/login" className={styles.signInLink}>
+              {t("nav.sign_in")}
+            </Link>
+          </div>
         </div>
       </header>
       <main id="main-content" className={styles.main}>
