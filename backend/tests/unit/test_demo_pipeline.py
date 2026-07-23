@@ -35,8 +35,13 @@ class TestPipelineHealth:
         components = data["components"]
         assert "ocr" in components
         assert "translation" in components
-        assert "rag" in components
+        assert "hindsight_rag" in components
+        assert "chromadb" in components
+        assert "babeldoc" in components
+        assert "propella_classifier" in components
+        assert "matrix_synapse" in components
         assert "glossary" in components
+        assert "grounding_gate" in components
 
     def test_pipeline_component_shape(self) -> None:
         resp = client.get("/api/v1/health/pipeline")
