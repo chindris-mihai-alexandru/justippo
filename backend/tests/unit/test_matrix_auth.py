@@ -633,9 +633,7 @@ def test_logout_oauth_path_deletes_cookie_with_matching_attributes_in_production
     """
     monkeypatch.setattr(matrix_auth.settings, "APP_ENV", "production")
     monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "")
-    monkeypatch.setattr(
-        matrix_auth.settings, "MATRIX_OAUTH_COOKIE_NAME", "evidenceeu_session"
-    )
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_OAUTH_COOKIE_NAME", "evidenceeu_session")
     # Simulate an existing OAuth session cookie so the logout endpoint enters
     # the OAuth path (not the demo-token path).
     client.cookies.set("evidenceeu_session", "session-abc")
