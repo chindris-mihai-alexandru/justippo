@@ -48,6 +48,21 @@ Object.defineProperty(window, "IntersectionObserver", {
   value: MockIntersectionObserver,
 });
 
+// jsdom does not implement matchMedia — used by dark-mode theme hooks.
+Object.defineProperty(window, "matchMedia", {
+  writable: true,
+  value: (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }),
+});
+
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
     push: vi.fn(),
@@ -110,10 +125,29 @@ if (
 // Re-export for explicit imports
 export { vi, expect, describe, it, beforeEach, afterEach, beforeAll, afterAll };
 
-// Mock useT hook globally for all tests
+// ── i18n mock ─────────────────────────────────────────────────────────────────
+// Load English locale so t() resolves keys to real English text instead of
+// returning the raw key string. This lets tests use getByText("Translate")
+// rather than getByText("nav.translate") — matching real user-visible text.
+import en from "./locales/en.json";
+
+// Un-nested locale (all keys are already dot-notation strings).
+const enMap = en as Record<string, string>;
+
 vi.mock("@/hooks/useT", () => ({
   useT: () => ({
-    t: (key: string) => key,
+    t: (key: string, params?: Record<string, string | number>): string => {
+      let value = enMap[key];
+      if (value === undefined) {
+        value = key; // fallback — key itself
+      }
+      if (params) {
+        for (const [k, v] of Object.entries(params)) {
+          value = value.replace(new RegExp("\\{" + k + "\\}", "g"), String(v));
+        }
+      }
+      return value;
+    },
     changeLanguage: vi.fn(),
     language: "en",
   }),

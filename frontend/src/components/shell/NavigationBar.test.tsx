@@ -1,8 +1,11 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, it, expect } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { NavigationBar } from "./NavigationBar";
 import { AuthProvider } from "@/context/AuthContext";
 import { renderWithI18n as render } from "@/test-utils";
+
+// Use the real useT hook so language switching resolves German locale text.
+vi.unmock("@/hooks/useT");
 
 function renderWithAuth() {
   return render(
