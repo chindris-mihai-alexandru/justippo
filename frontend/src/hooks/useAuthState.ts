@@ -94,11 +94,20 @@ interface AuthState {
 }
 
 export function useAuthState(): AuthState {
-  const cached = getCachedSession();
-  const [isAuthenticated, setIsAuthenticated] = useState(cached?.authenticated ?? false);
-  const [isLoading, setIsLoading] = useState(!cached);
+  // Initial render must be deterministic across server and client to avoid a
+  // hydration mismatch: sessionStorage is unavailable during SSR but populated
+  // on the client's first render. Start unauthenticated/loading, then hydrate
+  // the cached session in the effect below (post-hydration, client-only).
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    const cached = getCachedSession();
+    if (cached) {
+      setIsAuthenticated(cached.authenticated);
+      setIsLoading(false);
+      return;
+    }
     if (MATRIX_AUTH_PREVIEW_ENABLED) {
       const controller = new AbortController();
       void fetch(`${API_BASE}/api/v1/auth/matrix/session`, {

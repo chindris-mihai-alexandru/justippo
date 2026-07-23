@@ -63,18 +63,18 @@
 /* Sizes */
 .sm {
   padding: var(--stitch-spacing-xs) var(--stitch-spacing-sm);
-  font-size: 0.875rem;
-  line-height: 1.25rem;
+  font-size: var(--text-label-sm);
+  line-height: var(--leading-label-sm);
 }
 
 .md {
   padding: var(--stitch-spacing-sm) var(--stitch-spacing-md);
-  font-size: 1rem;
-  line-height: 1.5rem;
+  font-size: var(--text-body-md);
+  line-height: var(--leading-body-md);
 }
 
 .lg {
   padding: var(--stitch-spacing-md) var(--stitch-spacing-lg);
-  font-size: 1rem;
-  line-height: 1.5rem;
+  font-size: var(--text-body-md);
+  line-height: var(--leading-body-md);
 }

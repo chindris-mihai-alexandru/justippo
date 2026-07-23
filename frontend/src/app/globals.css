@@ -15,29 +15,29 @@
 .legal-page__content {
   max-width: 48rem;
   margin: 0 auto;
-  padding: 2rem 1.5rem 4rem;
+  padding: var(--space-2xl) var(--space-lg) 4rem;
 }
 
 .legal-page__title {
-  font-size: 1.75rem;
+  font-size: var(--text-headline-xl);
   font-weight: 700;
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-lg);
   color: var(--color-primary);
 }
 
 .legal-page__section {
-  margin-bottom: 1.5rem;
+  margin-bottom: var(--space-lg);
 }
 
 .legal-page__section h2 {
-  font-size: 1.125rem;
+  font-size: var(--text-headline-md);
   font-weight: 600;
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--space-xs);
   color: var(--color-on-surface);
 }
 
 .legal-page__section p {
-  font-size: 0.938rem;
-  line-height: 1.6;
+  font-size: var(--text-body-md);
+  line-height: var(--leading-body-md);
   color: var(--color-on-surface-variant);
 }

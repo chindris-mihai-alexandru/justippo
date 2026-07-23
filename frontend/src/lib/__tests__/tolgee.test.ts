@@ -5,7 +5,7 @@ describe("buildTolgeeConfig", () => {
   it("omits live platform credentials in production", () => {
     const config = buildTolgeeConfig({
       nodeEnv: "production",
-      apiKey: "public-development-key",
+      apiKey: "development-key",
       apiUrl: "https://app.tolgee.io",
     });
 
@@ -18,17 +18,30 @@ describe("buildTolgeeConfig", () => {
     expect(config).not.toHaveProperty("apiUrl");
   });
 
-  it("keeps live editing available in development when configured", () => {
+  it("keeps live editing available in development when explicitly enabled", () => {
     expect(
       buildTolgeeConfig({
         nodeEnv: "development",
         apiKey: "development-key",
         apiUrl: "https://app.tolgee.io",
+        liveEnabled: true,
       })
     ).toMatchObject({
       apiKey: "development-key",
       apiUrl: "https://app.tolgee.io",
     });
+  });
+
+  it("ignores a stray development key when live mode is not enabled", () => {
+    const config = buildTolgeeConfig({
+      nodeEnv: "development",
+      apiKey: "development-key",
+      apiUrl: "https://app.tolgee.io",
+      liveEnabled: false,
+    });
+
+    expect(config).not.toHaveProperty("apiKey");
+    expect(config).not.toHaveProperty("apiUrl");
   });
 
   it("does not enable live access without a development key", () => {

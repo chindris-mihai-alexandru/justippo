@@ -154,7 +154,7 @@
 .requiredBadge {
   display: inline-block;
   padding: 1px 5px;
-  font-size: 10px;
+  font-size: var(--stitch-text-xs);
   font-weight: var(--stitch-weight-semibold);
   color: var(--stitch-error);
   border: 1px solid var(--stitch-error);

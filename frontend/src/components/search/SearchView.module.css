@@ -9,8 +9,8 @@
 
 .heading {
   margin: 0;
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: var(--text-headline-lg);
+  font-weight: var(--stitch-weight-bold);
   color: var(--stitch-on-surface);
 }
 

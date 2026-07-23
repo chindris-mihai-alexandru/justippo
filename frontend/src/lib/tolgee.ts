@@ -42,19 +42,27 @@ interface TolgeeEnvironment {
   readonly nodeEnv: string;
   readonly apiKey?: string;
   readonly apiUrl?: string;
+  readonly liveEnabled?: boolean;
 }
 
 /**
  * Live Tolgee access is a development-only editing aid. Production uses the
  * committed locale bundle so first render is deterministic and no platform
  * API key or translation request is exposed to the browser.
+ *
+ * Live mode is opt-in via NEXT_PUBLIC_TOLGEE_LIVE=true — merely having an API
+ * key present in .env.local does NOT switch dev into remote mode. This prevents
+ * a stray key from forcing every dev render through the network (which shows
+ * raw keys while the fetch is in flight or if it fails). Contributors who want
+ * in-context editing set the flag explicitly.
  */
 export function buildTolgeeConfig({
   nodeEnv,
   apiKey,
   apiUrl = "https://app.tolgee.io",
+  liveEnabled = false,
 }: TolgeeEnvironment) {
-  if (nodeEnv === "production" || !apiKey) {
+  if (nodeEnv === "production" || !apiKey || !liveEnabled) {
     return baseTolgeeConfig;
   }
 
@@ -68,6 +76,7 @@ const tolgeeEnvironment: TolgeeEnvironment =
         nodeEnv: process.env.NODE_ENV,
         apiKey: process.env.NEXT_PUBLIC_TOLGEE_API_KEY,
         apiUrl: process.env.NEXT_PUBLIC_TOLGEE_API_URL,
+        liveEnabled: process.env.NEXT_PUBLIC_TOLGEE_LIVE === "true",
       };
 
 export const tolgeeConfig = buildTolgeeConfig(tolgeeEnvironment);

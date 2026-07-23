@@ -19,7 +19,7 @@ export function RequireAuth({ children, fallback }: Readonly<RequireAuthProps>) 
       <div
         role="status"
         aria-label="Checking session"
-        style={{ padding: "2rem", textAlign: "center" }}
+        className="p-xl text-center"
       >
         <Spinner size="md" />
       </div>

@@ -76,8 +76,8 @@
   align-items: center;
   gap: var(--stitch-spacing-sm);
   padding: var(--stitch-spacing-sm) var(--stitch-spacing-md);
-  font-size: 0.875rem;
-  font-weight: 500;
+  font-size: var(--text-label-sm);
+  font-weight: var(--stitch-weight-medium);
   color: var(--stitch-on-surface-variant);
   text-decoration: none;
   border-radius: var(--stitch-radius-xl);
@@ -87,6 +87,14 @@
 .link:hover {
   background-color: var(--stitch-surface-container-low);
   color: var(--stitch-on-surface);
+}
+
+.active,
+.active:hover {
+  background-color: var(--stitch-primary-fixed);
+  color: var(--stitch-primary);
+  font-weight: var(--stitch-weight-semibold);
+  box-shadow: inset 3px 0 0 var(--stitch-primary);
 }
 
 .link:focus-visible {

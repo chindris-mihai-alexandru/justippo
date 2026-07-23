@@ -2,9 +2,9 @@
   display: inline-flex;
   align-items: center;
   padding: 2px var(--stitch-spacing-xs);
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  font-weight: 500;
+  font-size: var(--text-label-sm);
+  line-height: var(--leading-label-sm);
+  font-weight: var(--stitch-weight-medium);
   border-radius: var(--stitch-radius-full);
   white-space: nowrap;
 }

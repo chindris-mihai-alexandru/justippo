@@ -60,8 +60,8 @@
 
 @media (min-width: 768px) {
   .headline {
-    font-size: 3rem;
-    line-height: 3.5rem;
+    font-size: var(--text-headline-xl);
+    line-height: var(--leading-headline-xl);
   }
 }
 

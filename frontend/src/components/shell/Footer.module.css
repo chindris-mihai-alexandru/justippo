@@ -15,7 +15,7 @@
 }
 
 .copy {
-  font-size: 0.875rem;
+  font-size: var(--text-label-sm);
   color: var(--stitch-on-surface-variant);
 }
 
@@ -25,7 +25,7 @@
 }
 
 .link {
-  font-size: 0.875rem;
+  font-size: var(--text-label-sm);
   color: var(--stitch-on-surface-variant);
   text-decoration: none;
 }

@@ -3,8 +3,8 @@
   width: 100%;
   padding: var(--stitch-spacing-sm) var(--stitch-spacing-md);
   font-family: var(--stitch-font-sans);
-  font-size: 1rem;
-  line-height: 1.5rem;
+  font-size: var(--text-body-md);
+  line-height: var(--leading-body-md);
   color: var(--stitch-on-surface);
   background-color: var(--stitch-surface-container-lowest);
   border: 1px solid var(--stitch-outline-variant);

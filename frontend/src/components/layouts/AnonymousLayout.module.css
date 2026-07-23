@@ -64,7 +64,7 @@
 .navLink {
   color: var(--color-on-surface-variant);
   font-size: var(--text-label-sm);
-  font-weight: 500;
+  font-weight: var(--stitch-weight-medium);
   text-decoration: none;
 }
 

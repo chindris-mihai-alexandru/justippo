@@ -51,6 +51,8 @@
   display: none;
   align-items: center;
   justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   padding: var(--stitch-spacing-xs);
   border: none;
   background: transparent;
@@ -173,6 +175,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
   padding: var(--stitch-spacing-xs);
   color: var(--stitch-on-surface);
   text-decoration: none;
@@ -184,6 +188,29 @@
 }
 
 .accountLink:focus-visible {
+  outline: 3px solid var(--stitch-focus);
+  outline-offset: 2px;
+}
+
+.themeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: var(--stitch-spacing-xs);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  color: var(--stitch-on-surface);
+  border-radius: var(--stitch-radius-xl);
+}
+
+.themeButton:hover {
+  background-color: var(--stitch-surface-container-low);
+}
+
+.themeButton:focus-visible {
   outline: 3px solid var(--stitch-focus);
   outline-offset: 2px;
 }
