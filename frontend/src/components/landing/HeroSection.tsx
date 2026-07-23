@@ -34,7 +34,7 @@ export function HeroSection({
           {/* Static export cannot optimize Next Image at request time. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            {...{ fetchpriority: "high" }}
+            {...{ fetchPriority: "high" }}
             src="/assets/hero.jpg"
             alt=""
             width="1920"

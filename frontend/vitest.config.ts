@@ -5,10 +5,14 @@ import react from "@vitejs/plugin-react";
 import { resolve } from "path";
 
 export default defineConfig({
-  plugins: [react() as any],
+  plugins: [
+    react({
+      jsxImportSource: "react",
+    }) as any,
+  ],
   test: {
     environment: "jsdom",
-    globals: true,
+    globals: false,
     setupFiles: ["./src/test-setup.ts"],
     include: ["src/**/*.{test,spec}.{ts,tsx}"],
     coverage: {
@@ -26,6 +30,13 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": resolve(__dirname, "./src"),
+      "react": resolve(__dirname, "../node_modules/react"),
+      "react-dom": resolve(__dirname, "../node_modules/react-dom"),
+      "react/jsx-runtime": resolve(__dirname, "../node_modules/react/jsx-runtime"),
     },
+  },
+  optimizeDeps: {
+    include: ["react", "react-dom", "react/jsx-runtime"],
+    force: true,
   },
 });

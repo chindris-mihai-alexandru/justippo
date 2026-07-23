@@ -1,21 +1,26 @@
 // SPDX-License-Identifier: MIT
 // Global test setup — imports jest-dom matchers (toBeInTheDocument, toHaveAttribute, etc.)
-import "@testing-library/jest-dom";
-import { vi } from "vitest";
+// NOTE: Must import vitest globals BEFORE @testing-library/jest-dom
+import { vi, expect, describe, it, beforeEach, afterEach, beforeAll, afterAll } from "vitest";
+// Set globals BEFORE importing @testing-library/jest-dom
+(globalThis as any).vi = vi;
+(globalThis as any).expect = expect;
+(globalThis as any).describe = describe;
+(globalThis as any).it = it;
+(globalThis as any).beforeEach = beforeEach;
+(globalThis as any).afterEach = afterEach;
+(globalThis as any).beforeAll = beforeAll;
+(globalThis as any).afterAll = afterAll;
 
-Object.defineProperty(window, "matchMedia", {
-  writable: true,
-  value: vi.fn().mockImplementation((query: string) => ({
-    matches: false,
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  })),
-});
+// Now import jest-dom matchers (vitest-specific entry in v7)
+import "@testing-library/jest-dom/vitest";
+
+// Use the global React that was set by vitest (instead of importing from "react")
+// This avoids multiple React copies issue
+const React = globalThis.React;
+
+// Export for explicit imports
+export { React };
 
 class MockIntersectionObserver implements IntersectionObserver {
   readonly root: Element | Document | null = null;
@@ -101,3 +106,15 @@ if (
     key: (i: number) => Object.keys(sstore)[i] ?? null,
   } as Storage;
 }
+
+// Re-export for explicit imports
+export { vi, expect, describe, it, beforeEach, afterEach, beforeAll, afterAll };
+
+// Mock useT hook globally for all tests
+vi.mock("@/hooks/useT", () => ({
+  useT: () => ({
+    t: (key: string) => key,
+    changeLanguage: vi.fn(),
+    language: "en",
+  }),
+}));

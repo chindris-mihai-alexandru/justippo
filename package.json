@@ -19,8 +19,8 @@
     "mobile:build": "turbo run build --filter=@evidenceeu/mobile"
   },
   "devDependencies": {
-    "@types/react": "18.3.18",
-    "@types/react-dom": "18.3.5",
+    "@types/react": "19",
+    "@types/react-dom": "19",
     "husky": "^9.1.7",
     "turbo": "^2.5.0"
   },
