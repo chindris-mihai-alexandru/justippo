@@ -26,12 +26,44 @@ export default defineConfig({
   projects: IS_BROWSERSTACK
     ? [{ name: "browserstack", use: {} }]
     : CI
-    ? [
-        { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-        { name: "firefox", use: { ...devices["Desktop Firefox"] } },
-        { name: "webkit", use: { ...devices["Desktop Safari"] } },
-      ]
-    : [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+      ? [
+          {
+            name: "chromium",
+            use: { ...devices["Desktop Chrome"] },
+            // Local full-stack audit spec (live.integration.spec.ts) needs a
+            // real backend + seeded Hindsight — never run in CI.
+            testIgnore: ["**/live.integration.spec.ts"],
+          },
+          {
+            name: "firefox",
+            use: { ...devices["Desktop Firefox"] },
+            testIgnore: ["**/live.integration.spec.ts"],
+          },
+          {
+            name: "webkit",
+            use: { ...devices["Desktop Safari"] },
+            testIgnore: ["**/live.integration.spec.ts"],
+          },
+        ]
+      : [
+          {
+            name: "chromium",
+            use: { ...devices["Desktop Chrome"] },
+            testIgnore: ["**/live.integration.spec.ts"],
+          },
+          // Local-only full-stack audit project: runs live.integration.spec.ts
+          // against the real backend (localhost:8000) + seeded Hindsight.
+          // Invoke explicitly: npx playwright test live.integration --project=live
+          ...(CI
+            ? []
+            : [
+                {
+                  name: "live",
+                  use: { ...devices["Desktop Chrome"] },
+                  testMatch: ["**/live.integration.spec.ts"],
+                },
+              ]),
+        ],
   webServer: BASE_URL.startsWith("http://localhost")
     ? {
         command: `npx serve out --listen ${LOCAL_PORT} --no-clipboard`,
