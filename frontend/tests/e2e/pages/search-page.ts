@@ -24,7 +24,7 @@ export class SearchPage {
     this.errorBox = page.getByTestId("search-error-box");
     this.retryButton = page.getByTestId("search-retry");
     this.resultsHeader = page.locator('[data-testid="search-results-header"]');
-    this.emptyState = page.locator('[role="status"]');
+    this.emptyState = page.getByTestId("search-empty-state");
     this.loadingState = page.locator('[role="status"]');
     this.resultCards = page.getByTestId("search-source-card");
   }

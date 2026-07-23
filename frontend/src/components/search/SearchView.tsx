@@ -84,7 +84,7 @@ export function SearchView({ className = "", forcedState }: Readonly<SearchViewP
       </form>
 
       {viewState === "empty" && (
-        <div className={styles.emptyState}>
+        <div className={styles.emptyState} data-testid="search-empty-state">
           <p className={styles.emptyText}>{emptyText}</p>
           {emptyHintSuffix && (
             <p className={styles.emptyHint}>
