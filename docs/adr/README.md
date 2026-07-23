@@ -46,7 +46,7 @@ architectural and engineering decisions.
 | [ADR-013](ADR-013-release-tagging-strategy.md) | Release Tagging Strategy | Accepted | Pre-1.0 semver per sprint, SRS tags, GitHub Releases |
 | [ADR-014](ADR-014-defer-adal-sdk-cloud-agents.md) | Defer AdaL SDK & Cloud Agents | Accepted | Post-capstone; in-house RAG + translation sufficient |
 | [ADR-015](ADR-015-translation-model-replacement-strategy.md) | Translation Model Replacement | Proposed | Apertus 8B replaces m2m100 post-capstone; EuroLLM-22B as Phase 2 |
-| [ADR-016](ADR-016-hindsight-hosting-strategy.md) | Hindsight Hosting Strategy | Accepted | Self-hosted on Modal for capstone (Cloud/BYOC fallback) |
+| [ADR-016](ADR-016-hindsight-hosting-strategy.md) | Hindsight Hosting Strategy | Accepted | Local Docker + Cloudflare Tunnel for capstone (Cloud/BYOC fallback) |
 | [ADR-017](ADR-017-capstone-mvp-operating-envelope.md) | Capstone MVP Operating Envelope | Accepted | NFR-01/NFR-02 verified; NFR-11 Capstone MVP acceptance envelope |
 | [ADR-018](ADR-018-matrix-authentication.md) | Matrix Authentication | Superseded | `matrix.org` homeserver as user store (superseded by ADR-019) |
 | [ADR-019](ADR-019-matrix-oauth-pkce-authentication.md) | Matrix OAuth 2.0 + PKCE | Proposed | Delegated OAuth flow with PKCE (supersedes ADR-018) |

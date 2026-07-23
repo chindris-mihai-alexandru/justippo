@@ -20,6 +20,14 @@ services:
       - HINDSIGHT_API_EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
       - HINDSIGHT_API_EMBEDDING_DIMENSION=384
       - HINDSIGHT_API_RERANKER_MODEL=cross-encoder/ms-marco-MiniLM-L-6-v2
+      # ── Local CPU recall tuning (Vectorize perf guide) ──────────────────
+      # Recall bottleneck on a GPU-less Docker box is the cross-encoder
+      # reranker. Defaults (300 candidates) push recall to ~10s; these
+      # quality-neutral knobs bring it under the NFR-01 5s ceiling.
+      - HINDSIGHT_API_RERANKER_LOCAL_BUCKET_BATCHING=true
+      - HINDSIGHT_API_RERANKER_MAX_CANDIDATES=100
+      - HINDSIGHT_API_RERANKER_LOCAL_MAX_CONCURRENT=2
+      - HINDSIGHT_API_LLM_MAX_CONCURRENT=4
       # Worker and DB
       - HINDSIGHT_API_PORT=8600
       - HINDSIGHT_API_WORKER_ID=evidenceeu-local

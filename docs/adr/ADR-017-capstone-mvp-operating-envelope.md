@@ -37,6 +37,12 @@ answer-generation tail. The k6 live run on 2026-07-16 confirmed 0% errors at
 50 VUs and user-perceived `results_complete` at ~2–3s. Both NFR-01 and NFR-02
 now pass under the MVP single-user and moderate-concurrency envelope.
 
+> **Architecture note (2026-07-21):** the Modal self-host referenced above was
+> itself superseded. The capstone production host is now **local Docker +
+> Cloudflare Tunnel** (see ADR-016 amendment). Modal is no longer part of the
+> deployed architecture; `modal_hindsight.py` is retained only as a BYOC fallback
+> reference.
+
 The Capstone handbook requires a working deployed system, completed agreed scope,
 and documented design and testing. It does not prescribe a specific concurrency or
 latency threshold. EvidenceEU introduced the 10-VU and 50-VU targets as internal

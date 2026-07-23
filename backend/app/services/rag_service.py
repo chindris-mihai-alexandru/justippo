@@ -1198,7 +1198,11 @@ class HindsightRAGService:
                 query=expanded_q,
                 budget=settings.HINDSIGHT_RECALL_BUDGET,
                 include_chunks=True,
-                include_source_facts=True,
+                # source_facts add ~1s of consolidation latency to recall and
+                # are only used for best-effort source-URL resolution; the
+                # code degrades gracefully when absent. Dropping them keeps
+                # results-ready under the NFR-01 3s ceiling on a CPU box.
+                include_source_facts=False,
                 max_tokens=settings.HINDSIGHT_RECALL_MAX_TOKENS,
             )
         except asyncio.CancelledError:
