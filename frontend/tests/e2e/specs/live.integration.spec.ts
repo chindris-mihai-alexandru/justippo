@@ -5,6 +5,15 @@ import { signInWithDemo } from "../fixtures/live-fixtures";
  * LIVE end-to-end journeys against the real backend (no mocks).
  * These complement the mock-based specs by proving the actual pipeline works:
  * RAG SSE + generated answer, chat streaming, upload+OCR, and demo auth.
+ *
+ * Prerequisites (local full-stack audit only — excluded from CI):
+ *   - Backend running on http://localhost:8000 (docker compose up backend)
+ *   - Hindsight seeded (scripts/seed_documents.py) + reachable
+ *   - Frontend dev server on http://localhost:3000
+ *
+ * Run SERIALLY — a single local Hindsight instance saturates under parallel
+ * recall, causing flaky ReadTimeouts. Always invoke with --workers=1:
+ *   npx playwright test --project=live --workers=1
  */
 
 async function waitForSearchAnswer(page: Page): Promise<void> {
@@ -107,6 +116,9 @@ test.describe("LIVE — authenticated RAG + chat", () => {
 
 test.describe("LIVE — upload + OCR", () => {
   test("uploads a native PDF and receives OCR text + citation", async ({ page }) => {
+    // OCR (Mistral) round-trip can exceed the default 30s test budget on a
+    // cold backend — allow the full upload + OCR pipeline to complete.
+    test.setTimeout(150_000);
     await signInWithDemo(page);
     await page.goto("/upload");
     const dropzone = page.getByTestId("upload-dropzone");
