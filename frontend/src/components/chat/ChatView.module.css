@@ -90,8 +90,6 @@
 }
 
 .container {
-  max-width: 720px;
-  margin: 0 auto;
   padding: var(--stitch-spacing-lg) 0;
 }
 .workspace {

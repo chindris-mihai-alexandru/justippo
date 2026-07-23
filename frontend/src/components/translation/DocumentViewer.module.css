@@ -1,6 +1,4 @@
 .container {
-  max-width: var(--stitch-container-xl);
-  margin: 0 auto;
 }
 
 .centerState {

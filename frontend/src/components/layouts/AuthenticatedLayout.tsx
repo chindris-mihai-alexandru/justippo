@@ -20,7 +20,7 @@ export function AuthenticatedLayout({ children }: Readonly<AuthenticatedLayoutPr
       <div className={styles.body}>
         <Sidebar isOpen={isOpen} onClose={close} />
         <main id="main-content" className={styles.main}>
-          {children}
+          <div className={styles.content}>{children}</div>
         </main>
       </div>
       <Footer />

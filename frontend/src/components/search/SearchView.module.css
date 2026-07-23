@@ -31,8 +31,6 @@
 }
 
 .container {
-  max-width: var(--stitch-container-md);
-  margin: 0 auto;
   padding: var(--stitch-spacing-lg) 0;
 }
 .workspace {
