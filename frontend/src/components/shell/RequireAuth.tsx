@@ -16,11 +16,7 @@ export function RequireAuth({ children, fallback }: Readonly<RequireAuthProps>) 
 
   if (isLoading) {
     return (
-      <div
-        role="status"
-        aria-label="Checking session"
-        className="p-xl text-center"
-      >
+      <div role="status" aria-label="Checking session" className="p-xl text-center">
         <Spinner size="md" />
       </div>
     );
