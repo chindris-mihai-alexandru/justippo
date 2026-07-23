@@ -27,6 +27,9 @@
   "nav.public": "Public navigation",
   "nav.corpus": "Corpus",
   "nav.legal": "Legal links",
+  "nav.privacy": "Privacy Policy",
+  "nav.terms": "Terms of Service",
+  "nav.gdpr": "GDPR",
   "nav.theme_switch": "Toggle dark mode",
   "nav.theme_light": "Switch to light mode",
   "nav.theme_dark": "Switch to dark mode",
@@ -163,6 +166,11 @@
   "viewer.source_only": "Source only",
   "viewer.empty": "No document selected.",
   "viewer.page_of": "Page {page} of {total}",
+
+  "page.privacy.title": "Privacy Policy — EvidenceEU",
+  "page.privacy.description": "Privacy and data protection policy for EvidenceEU.",
+  "page.terms.title": "Terms of Service — EvidenceEU",
+  "page.terms.description": "Terms and conditions for using EvidenceEU.",
 
   "compare.mode_label": "Comparison mode",
   "compare.mode.side_by_side": "Side by side",

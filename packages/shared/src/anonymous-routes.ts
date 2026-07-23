@@ -1,4 +1,4 @@
-export const PUBLIC_ONLY_ROUTES = ["/", "/login", "/register", "/onboarding", "/public"] as const;
+export const PUBLIC_ONLY_ROUTES = ["/", "/login", "/register", "/onboarding", "/public", "/privacy", "/terms"] as const;
 
 export const AUTH_AWARE_PUBLIC_ROUTES = ["/search", "/chat"] as const;
 

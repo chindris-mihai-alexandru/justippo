@@ -387,6 +387,20 @@ jobs:
         working-directory: frontend
 
     steps:
+      # Self-hosted runner workspace hygiene — persistent workspaces can carry
+      # stale git state (detached HEAD, orphaned refs) across workflow runs.
+      # `actions/checkout@v6` does git clean + reset internally, but on macOS
+      # ARM64 runners the workspace dir can accumulate cruft that checkout's
+      # clean logic doesn't fully clear. This step nukes everything except .git.
+      # No-op if .git doesn't exist (fresh runner).
+      - name: Clean runner workspace (self-hosted hygiene)
+        run: |
+          if [ -d ".git" ]; then
+            git clean -ffdx && git reset --hard HEAD
+          else
+            echo "No .git directory — workspace already clean (fresh runner)"
+          fi
+
       # Shallow checkout — this job doesn't need Chromatic's full-history requirement.
       - uses: actions/checkout@v6
 
@@ -405,11 +419,30 @@ jobs:
         run: bun install --frozen-lockfile
         working-directory: .
 
+      # Overwrite, don't merge — stale out/ content from a prior run with a
+      # different artifact name (e.g. after force-push) would shadow the fresh
+      # download. actions/download-artifact unpacks into the target dir but only
+      # overwrites files named in the artifact — leftover files survive.
+      - name: Clean stale artifact directory
+        run: rm -rf out
+
       - name: Download frontend build artifact
         uses: actions/download-artifact@v8
         with:
           name: frontend-pages-${{ github.sha }}
           path: frontend/out
+
+      # Fail fast if artifact download failed or is empty — npx serve would hang
+      # for 120s before timeout. Prevents cryptic "element not found" test failures.
+      - name: Validate frontend artifact
+        run: |
+          if [ ! -d "out" ] || [ -z "$(ls -A out 2>/dev/null)" ]; then
+            echo "ERROR: frontend/out is missing or empty after artifact download"
+            echo "Artifact name: frontend-pages-${{ github.sha }}"
+            ls -la out 2>/dev/null || true
+            exit 1
+          fi
+          echo "frontend/out exists with $(ls out | wc -l) entries"
 
       # Cache Chromium-only Playwright binaries (~170 MB vs 310 MB for all 3 browsers).
       # Firefox and WebKit visual parity is covered by Chromatic + BrowserStack.
