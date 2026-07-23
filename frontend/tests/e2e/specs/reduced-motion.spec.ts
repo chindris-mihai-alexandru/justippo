@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
-import { mockHealthyApi } from "../fixtures/health-mock";
+import { mockHealthyApi, mockUnauthenticatedSession } from "../fixtures/health-mock";
 
 test.describe("Reduced motion", () => {
   test.beforeEach(async ({ page }) => {
     await mockHealthyApi(page);
+    await mockUnauthenticatedSession(page);
     await page.emulateMedia({ reducedMotion: "reduce" });
   });
 

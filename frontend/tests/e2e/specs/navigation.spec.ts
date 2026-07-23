@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { mockHealthyApi } from "../fixtures/health-mock";
+import { mockHealthyApi, mockUnauthenticatedSession } from "../fixtures/health-mock";
 
 /**
  * Simulate an authenticated session without navigating first.
@@ -55,6 +55,7 @@ test.describe("Navigation layout", () => {
     page,
   }) => {
     await mockHealthyApi(page);
+    await mockUnauthenticatedSession(page);
     await page.goto("/login");
 
     await page.getByLabel("EvidenceEU home").click();
@@ -79,6 +80,7 @@ test.describe("Top navbar", () => {
 
   test("shows sign in link on landing page when not authenticated", async ({ page }) => {
     await mockHealthyApi(page);
+    await mockUnauthenticatedSession(page);
     await page.goto("/");
 
     // Landing page uses AnonymousLayout — sign-in link uses className not testid.

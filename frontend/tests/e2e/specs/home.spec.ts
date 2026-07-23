@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
+import { mockHealthyApi, mockUnauthenticatedSession } from "../fixtures/health-mock";
 
 test.describe("Home page", () => {
   test.beforeEach(async ({ page }) => {
-    await page.route("**/api/v1/health/**", (route) =>
-      route.fulfill({ status: 200, json: { status: "healthy" } })
-    );
+    await mockHealthyApi(page);
+    await mockUnauthenticatedSession(page);
   });
 
   test("renders headline and CTA links", async ({ page }) => {
