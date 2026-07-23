@@ -12,6 +12,63 @@ import { DEMO_EMAIL, DEMO_PASSWORD } from "@evidenceeu/shared";
 
 const AUTH_STORAGE_KEY = "evidenceeu_auth";
 const AUTH_RETURN_PATH_KEY = "evidenceeu_auth_return_path";
+const SESSION_CACHE_KEY = "evidenceeu_session_v1";
+const AUTH_COOKIE_NAME = "evidenceeu_auth_token";
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
+interface CachedSession {
+  readonly authenticated: boolean;
+}
+
+function getCachedSession(): CachedSession | null {
+  try {
+    const raw = sessionStorage.getItem(SESSION_CACHE_KEY);
+    if (!raw) return null;
+    const { session, expiresAt } = JSON.parse(raw);
+    if (Date.now() > expiresAt) {
+      sessionStorage.removeItem(SESSION_CACHE_KEY);
+      return null;
+    }
+    return session as CachedSession;
+  } catch {
+    return null;
+  }
+}
+
+function setCachedSession(session: CachedSession): void {
+  try {
+    sessionStorage.setItem(
+      SESSION_CACHE_KEY,
+      JSON.stringify({ session, expiresAt: Date.now() + CACHE_TTL_MS })
+    );
+  } catch {
+    // sessionStorage unavailable
+  }
+}
+
+function clearCachedSession(): void {
+  try {
+    sessionStorage.removeItem(SESSION_CACHE_KEY);
+  } catch {
+    // sessionStorage unavailable
+  }
+}
+
+function setAuthCookie(): void {
+  try {
+    document.cookie = `${AUTH_COOKIE_NAME}=true; path=/; max-age=31536000; SameSite=Lax`;
+  } catch {
+    // cookies unavailable
+  }
+}
+
+function clearAuthCookie(): void {
+  try {
+    document.cookie = `${AUTH_COOKIE_NAME}=; path=/; max-age=0; SameSite=Lax`;
+  } catch {
+    // cookies unavailable
+  }
+}
 
 interface AuthState {
   readonly isAuthenticated: boolean;
@@ -23,8 +80,9 @@ interface AuthState {
 }
 
 export function useAuthState(): AuthState {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const cached = getCachedSession();
+  const [isAuthenticated, setIsAuthenticated] = useState(cached?.authenticated ?? false);
+  const [isLoading, setIsLoading] = useState(!cached);
 
   useEffect(() => {
     if (MATRIX_AUTH_PREVIEW_ENABLED) {
@@ -39,6 +97,8 @@ export function useAuthState(): AuthState {
           const authenticated = session.authenticated === true;
           setIsAuthenticated(authenticated);
           if (authenticated) {
+            setCachedSession(session as CachedSession);
+            setAuthCookie();
             try {
               const returnPath = sessionStorage.getItem(AUTH_RETURN_PATH_KEY);
               sessionStorage.removeItem(AUTH_RETURN_PATH_KEY);
@@ -53,6 +113,9 @@ export function useAuthState(): AuthState {
             } catch {
               // sessionStorage unavailable; the backend dashboard redirect remains valid.
             }
+          } else {
+            clearCachedSession();
+            clearAuthCookie();
           }
         })
         .catch(() => {
@@ -65,8 +128,14 @@ export function useAuthState(): AuthState {
     }
     try {
       const stored = localStorage.getItem(AUTH_STORAGE_KEY);
-      if (stored === "true") {
-        setIsAuthenticated(true);
+      const authenticated = stored === "true";
+      setIsAuthenticated(authenticated);
+      if (authenticated) {
+        setCachedSession({ authenticated: true });
+        setAuthCookie();
+      } else {
+        clearCachedSession();
+        clearAuthCookie();
       }
     } catch {
       // localStorage unavailable (SSR or privacy mode)
@@ -76,6 +145,8 @@ export function useAuthState(): AuthState {
 
   const login = useCallback(() => {
     setIsAuthenticated(true);
+    setCachedSession({ authenticated: true });
+    setAuthCookie();
     try {
       localStorage.setItem(AUTH_STORAGE_KEY, "true");
     } catch {
@@ -112,6 +183,8 @@ export function useAuthState(): AuthState {
 
   const logout = useCallback(() => {
     setIsAuthenticated(false);
+    clearCachedSession();
+    clearAuthCookie();
     if (MATRIX_AUTH_PREVIEW_ENABLED) {
       void fetch(`${API_BASE}/api/v1/auth/matrix/logout`, {
         method: "POST",

@@ -22,6 +22,11 @@ Object.defineProperty(window, "localStorage", { value: localStorageMock });
 describe("useAuthState", () => {
   beforeEach(() => {
     localStorageMock.clear();
+    try {
+      sessionStorage.clear();
+    } catch {
+      // sessionStorage unavailable in some environments
+    }
     vi.clearAllMocks();
   });
 
