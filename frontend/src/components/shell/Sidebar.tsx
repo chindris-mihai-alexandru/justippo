@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import styles from "./Sidebar.module.css";
 import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
@@ -15,6 +16,17 @@ export function Sidebar({ isOpen, onClose }: Readonly<SidebarProps>) {
   const { isAuthenticated } = useAuth();
   const navigationItems = usePrimaryNavigation(isAuthenticated);
   const { t } = useT();
+  const [isMobile, setIsMobile] = useState(true);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    setIsMobile(mq.matches);
+    const handler = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mq.addEventListener("change", handler);
+    return () => mq.removeEventListener("change", handler);
+  }, []);
+
+  const isHidden = isMobile && !isOpen;
 
   return (
     <>
@@ -23,13 +35,13 @@ export function Sidebar({ isOpen, onClose }: Readonly<SidebarProps>) {
         className={`${styles.sidebar} ${isOpen ? styles.open : ""}`}
         aria-label={t("nav.sidebar")}
       >
-        <nav className={styles.nav} aria-hidden={!isOpen}>
+        <nav className={styles.nav} aria-hidden={isHidden}>
           {navigationItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               className={styles.link}
-              tabIndex={isOpen ? undefined : -1}
+              tabIndex={isHidden ? -1 : undefined}
               onClick={onClose}
             >
               {item.label}
