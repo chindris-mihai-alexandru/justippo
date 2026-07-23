@@ -14,13 +14,15 @@ test.describe("Search flow", () => {
     await search.goto();
     // Next.js App Router + useSearchParams() bails out to client-side rendering
     // in static export — the initial HTML is a Suspense fallback (empty div).
-    // Wait for the search input to confirm hydration completed before checking
-    // for the empty state text. 15s accounts for macOS ARM64 self-hosted runner
+    // Wait for the search heading to confirm hydration completed before checking
+    // for the empty state text. 20s accounts for macOS ARM64 self-hosted runner
     // JS parsing + hydration latency.
-    await expect(search.searchInput).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.getByRole("heading", { name: /Search documents/i })
+    ).toBeVisible({ timeout: 20_000 });
     await expect(
       page.getByText(/Search public EU legal documents/)
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15_000 });
   });
 
   test("displays mocked search results", async ({ page }) => {
