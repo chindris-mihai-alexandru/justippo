@@ -33,7 +33,7 @@ export function AnonymousLayout({ children }: Readonly<AnonymousLayoutProps>) {
       </main>
       <footer className={styles.footer}>
         <div className={styles.footerInner}>
-          <span className={styles.footerBrand}>EvidenceEU</span>
+          <span className={styles.footerBrand}>{t("footer.tagline")}</span>
           <nav className={styles.footerLinks} aria-label={t("nav.legal")}>
             <Link href="/privacy" className={styles.footerLink}>
               {t("footer.privacy")}
@@ -51,7 +51,7 @@ export function AnonymousLayout({ children }: Readonly<AnonymousLayoutProps>) {
               {t("nav.gdpr")}
             </Link>
           </nav>
-          <p className={styles.footerCopy}>&copy; 2026 EvidenceEU</p>
+          <p className={styles.footerCopy}>&copy; 2026 Quantic MSSE Capstone</p>
         </div>
       </footer>
     </div>

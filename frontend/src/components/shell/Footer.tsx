@@ -9,7 +9,7 @@ export function Footer() {
   return (
     <footer className={styles.footer}>
       <div className={styles.inner}>
-        <p className={styles.copy}>&copy; 2026 EvidenceEU &mdash; {t("footer.tagline")}</p>
+        <p className={styles.copy}>&copy; 2026 Quantic MSSE Capstone</p>
         <nav className={styles.links} aria-label={t("nav.footer")}>
           <a href="/privacy" className={styles.link}>
             {t("footer.privacy")}

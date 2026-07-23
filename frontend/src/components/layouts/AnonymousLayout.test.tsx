@@ -12,7 +12,7 @@ describe("AnonymousLayout", () => {
     );
     expect(screen.getByText("Child content")).toBeDefined();
     expect(screen.getByText("Privacy")).toBeDefined();
-    expect(screen.getByText(/2026 EvidenceEU/)).toBeDefined();
+    expect(screen.getByText(/Quantic MSSE Capstone/)).toBeDefined();
     expect(screen.queryByText(/GitHub/)).toBeNull();
   });
 });
