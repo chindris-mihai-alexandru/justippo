@@ -118,74 +118,72 @@ LANGUAGES: list[str] = ["de", "fr"]
 #   https://eur-lex.europa.eu/content/help/data-reuse/linking.html
 # Pattern: /legal-content/{LANG}/TXT/HTML/?uri=CELEX:{celex}
 # Example: DE → /legal-content/DE/TXT/HTML/?uri=CELEX:32004L0038
-EURLEX_HTML_LANG = (
-    "https://eur-lex.europa.eu/legal-content/{lang}/TXT/HTML/?uri=CELEX:{celex}"
-)
+EURLEX_HTML_LANG = "https://eur-lex.europa.eu/legal-content/{lang}/TXT/HTML/?uri=CELEX:{celex}"
 
 # ── 55 CELEX document IDs across 6 topic areas ───────────────────────────────
 # (celex_id, regulation_id, topic_area)
 DOCUMENTS: list[tuple[str, str, str]] = [
     # Freedom of movement
-    ("32004L0038", "Dir 2004/38/EC",   "freedom_of_movement"),
-    ("32011R0492",  "Reg 492/2011",    "freedom_of_movement"),
-    ("32016R0399",  "Reg 2016/399",    "freedom_of_movement"),
-    ("32013R0610",  "Reg 610/2013",    "freedom_of_movement"),
-    ("32002L0090",  "Dir 2002/90/EC",  "freedom_of_movement"),
-    ("32001L0040",  "Dir 2001/40/EC",  "freedom_of_movement"),
-    ("32004L0082",  "Dir 2004/82/EC",  "freedom_of_movement"),
-    ("32003L0110",  "Dir 2003/110/EC", "freedom_of_movement"),
-    ("32009R0810",  "Reg 810/2009",    "freedom_of_movement"),
-    ("32008L0115",  "Dir 2008/115/EC", "freedom_of_movement"),
+    ("32004L0038", "Dir 2004/38/EC", "freedom_of_movement"),
+    ("32011R0492", "Reg 492/2011", "freedom_of_movement"),
+    ("32016R0399", "Reg 2016/399", "freedom_of_movement"),
+    ("32013R0610", "Reg 610/2013", "freedom_of_movement"),
+    ("32002L0090", "Dir 2002/90/EC", "freedom_of_movement"),
+    ("32001L0040", "Dir 2001/40/EC", "freedom_of_movement"),
+    ("32004L0082", "Dir 2004/82/EC", "freedom_of_movement"),
+    ("32003L0110", "Dir 2003/110/EC", "freedom_of_movement"),
+    ("32009R0810", "Reg 810/2009", "freedom_of_movement"),
+    ("32008L0115", "Dir 2008/115/EC", "freedom_of_movement"),
     # Professional qualifications
-    ("32005L0036",  "Dir 2005/36/EC",  "professional_qualifications"),
-    ("32013L0055",  "Dir 2013/55/EU",  "professional_qualifications"),
-    ("32018R1724",  "Reg 2018/1724",   "professional_qualifications"),
-    ("32014L0067",  "Dir 2014/67/EU",  "professional_qualifications"),
-    ("32006L0043",  "Dir 2006/43/EC",  "professional_qualifications"),
-    ("32013L0034",  "Dir 2013/34/EU",  "professional_qualifications"),
-    ("32006L0123",  "Dir 2006/123/EC", "professional_qualifications"),
+    ("32005L0036", "Dir 2005/36/EC", "professional_qualifications"),
+    ("32013L0055", "Dir 2013/55/EU", "professional_qualifications"),
+    ("32018R1724", "Reg 2018/1724", "professional_qualifications"),
+    ("32014L0067", "Dir 2014/67/EU", "professional_qualifications"),
+    ("32006L0043", "Dir 2006/43/EC", "professional_qualifications"),
+    ("32013L0034", "Dir 2013/34/EU", "professional_qualifications"),
+    ("32006L0123", "Dir 2006/123/EC", "professional_qualifications"),
     # Employment rights
-    ("32003L0088",  "Dir 2003/88/EC",  "employment_rights"),
-    ("31996L0071",  "Dir 96/71/EC",    "employment_rights"),
-    ("32018L0957",  "Dir 2018/957",    "employment_rights"),
-    ("31999L0070",  "Dir 1999/70/EC",  "employment_rights"),
-    ("31997L0081",  "Dir 97/81/EC",    "employment_rights"),
-    ("32008L0104",  "Dir 2008/104/EC", "employment_rights"),
-    ("32001L0023",  "Dir 2001/23/EC",  "employment_rights"),
-    ("31998L0059",  "Dir 98/59/EC",    "employment_rights"),
-    ("32008L0094",  "Dir 2008/94/EC",  "employment_rights"),
-    ("32019L1152",  "Dir 2019/1152",   "employment_rights"),
-    ("32019L1158",  "Dir 2019/1158",   "employment_rights"),
-    ("32009L0038",  "Dir 2009/38/EC",  "employment_rights"),
-    ("32002L0014",  "Dir 2002/14/EC",  "employment_rights"),
-    ("31991L0533",  "Dir 91/533",      "employment_rights"),
+    ("32003L0088", "Dir 2003/88/EC", "employment_rights"),
+    ("31996L0071", "Dir 96/71/EC", "employment_rights"),
+    ("32018L0957", "Dir 2018/957", "employment_rights"),
+    ("31999L0070", "Dir 1999/70/EC", "employment_rights"),
+    ("31997L0081", "Dir 97/81/EC", "employment_rights"),
+    ("32008L0104", "Dir 2008/104/EC", "employment_rights"),
+    ("32001L0023", "Dir 2001/23/EC", "employment_rights"),
+    ("31998L0059", "Dir 98/59/EC", "employment_rights"),
+    ("32008L0094", "Dir 2008/94/EC", "employment_rights"),
+    ("32019L1152", "Dir 2019/1152", "employment_rights"),
+    ("32019L1158", "Dir 2019/1158", "employment_rights"),
+    ("32009L0038", "Dir 2009/38/EC", "employment_rights"),
+    ("32002L0014", "Dir 2002/14/EC", "employment_rights"),
+    ("31991L0533", "Dir 91/533", "employment_rights"),
     # Social security coordination
-    ("32004R0883",  "Reg 883/2004",    "social_security"),
-    ("32009R0987",  "Reg 987/2009",    "social_security"),
-    ("32010R1231",  "Reg 1231/2010",   "social_security"),
-    ("32003L0109",  "Dir 2003/109/EC", "social_security"),
-    ("32003L0086",  "Dir 2003/86/EC",  "social_security"),
-    ("32004L0114",  "Dir 2004/114/EC", "social_security"),
-    ("32016L0801",  "Dir 2016/801",    "social_security"),
+    ("32004R0883", "Reg 883/2004", "social_security"),
+    ("32009R0987", "Reg 987/2009", "social_security"),
+    ("32010R1231", "Reg 1231/2010", "social_security"),
+    ("32003L0109", "Dir 2003/109/EC", "social_security"),
+    ("32003L0086", "Dir 2003/86/EC", "social_security"),
+    ("32004L0114", "Dir 2004/114/EC", "social_security"),
+    ("32016L0801", "Dir 2016/801", "social_security"),
     # Equal treatment
-    ("32000L0043",  "Dir 2000/43/EC",  "equal_treatment"),
-    ("32000L0078",  "Dir 2000/78/EC",  "equal_treatment"),
-    ("32006L0054",  "Dir 2006/54/EC",  "equal_treatment"),
-    ("32010L0041",  "Dir 2010/41/EU",  "equal_treatment"),
-    ("32004L0113",  "Dir 2004/113/EC", "equal_treatment"),
-    ("32014L0054",  "Dir 2014/54/EU",  "equal_treatment"),
+    ("32000L0043", "Dir 2000/43/EC", "equal_treatment"),
+    ("32000L0078", "Dir 2000/78/EC", "equal_treatment"),
+    ("32006L0054", "Dir 2006/54/EC", "equal_treatment"),
+    ("32010L0041", "Dir 2010/41/EU", "equal_treatment"),
+    ("32004L0113", "Dir 2004/113/EC", "equal_treatment"),
+    ("32014L0054", "Dir 2014/54/EU", "equal_treatment"),
     # Cross-border services
-    ("32014L0024",  "Dir 2014/24/EU",  "cross_border_services"),
-    ("32011L0024",  "Dir 2011/24/EU",  "cross_border_services"),
-    ("32016R0679",  "Reg 2016/679",    "cross_border_services"),
-    ("32018R1807",  "Reg 2018/1807",   "cross_border_services"),
-    ("32014R0910",  "Reg 2014/910",    "cross_border_services"),
-    ("32015L2366",  "Dir 2015/2366",   "cross_border_services"),
-    ("32019L0790",  "Dir 2019/790",    "cross_border_services"),
-    ("32016L0943",  "Dir 2016/943",    "cross_border_services"),
-    ("32013R0575",  "Reg 2013/575",    "cross_border_services"),
-    ("32014L0065",  "Dir 2014/65/EU",  "cross_border_services"),
-    ("32009L0136",  "Dir 2009/136/EC", "cross_border_services"),
+    ("32014L0024", "Dir 2014/24/EU", "cross_border_services"),
+    ("32011L0024", "Dir 2011/24/EU", "cross_border_services"),
+    ("32016R0679", "Reg 2016/679", "cross_border_services"),
+    ("32018R1807", "Reg 2018/1807", "cross_border_services"),
+    ("32014R0910", "Reg 2014/910", "cross_border_services"),
+    ("32015L2366", "Dir 2015/2366", "cross_border_services"),
+    ("32019L0790", "Dir 2019/790", "cross_border_services"),
+    ("32016L0943", "Dir 2016/943", "cross_border_services"),
+    ("32013R0575", "Reg 2013/575", "cross_border_services"),
+    ("32014L0065", "Dir 2014/65/EU", "cross_border_services"),
+    ("32009L0136", "Dir 2009/136/EC", "cross_border_services"),
 ]
 
 
@@ -239,6 +237,7 @@ VALIDATION_QUERIES: list[dict[str, Any]] = [
 
 # ── EUR-Lex fetch with exponential backoff ────────────────────────────────────
 
+
 def _charset_from_response(resp: httpx.Response) -> str | None:
     """Extract the declared charset from an httpx response's Content-Type header.
 
@@ -248,7 +247,7 @@ def _charset_from_response(resp: httpx.Response) -> str | None:
     for part in ct.split(";"):
         part = part.strip()
         if part.lower().startswith("charset="):
-            return part[len("charset="):].strip().strip('"').strip("'")
+            return part[len("charset=") :].strip().strip('"').strip("'")
     return None
 
 
@@ -276,17 +275,19 @@ def _fetch_html(client: httpx.Client, celex: str) -> tuple[bytes, str | None] | 
             if resp.status_code in (202, 429, 500, 502, 503, 504):
                 if attempt < MAX_RETRIES:
                     # 202 needs longer delays — EUR-Lex is processing
-                    base_delay = RETRY_BASE_SLEEP * 3 if resp.status_code == 202 else RETRY_BASE_SLEEP
-                    time.sleep(base_delay * (2 ** attempt))
+                    base_delay = (
+                        RETRY_BASE_SLEEP * 3 if resp.status_code == 202 else RETRY_BASE_SLEEP
+                    )
+                    time.sleep(base_delay * (2**attempt))
                 continue
             # Other non-200 codes — treat as transient
             if attempt < MAX_RETRIES:
-                time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+                time.sleep(RETRY_BASE_SLEEP * (2**attempt))
         except Exception:
             # Catches TimeoutException, ConnectError, RemoteProtocolError,
             # ReadError, SSL errors, etc. — all treated as transient.
             if attempt < MAX_RETRIES:
-                time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+                time.sleep(RETRY_BASE_SLEEP * (2**attempt))
     return None
 
 
@@ -302,6 +303,7 @@ def _reducto_available() -> bool:
         return False
     try:
         from reducto import Reducto  # type: ignore[import]
+
         return True
     except ImportError:
         return False
@@ -311,12 +313,14 @@ def _fetch_with_reducto(client: httpx.Client, celex: str) -> tuple[bytes, str | 
     try:
         from reducto import Reducto  # type: ignore[import]
         import io
+
         url = EURLEX_HTML.format(celex=celex)
         resp = client.get(url, timeout=30)
         if resp.status_code != 200:
             return None
 
         from bs4 import BeautifulSoup as Soup
+
         soup = Soup(resp.content, "html.parser")
         pdf_link: str | None = None
 
@@ -334,7 +338,9 @@ def _fetch_with_reducto(client: httpx.Client, celex: str) -> tuple[bytes, str | 
         if not pdf_link:
             return None
 
-        pdf_url = pdf_link if pdf_link.startswith("http") else f"https://eur-lex.europa.eu{pdf_link}"
+        pdf_url = (
+            pdf_link if pdf_link.startswith("http") else f"https://eur-lex.europa.eu{pdf_link}"
+        )
 
         pdf_resp = client.get(pdf_url, timeout=60)
         if pdf_resp.status_code != 200 or len(pdf_resp.content) < 1000:
@@ -391,11 +397,7 @@ def _extract_text(html: bytes, charset: str | None = None) -> str:
         # Let BS4 detect encoding from the HTML <meta charset> tag; pass bytes
         # directly so it can use the BOM/meta hint rather than guessing.
         soup = BeautifulSoup(html, "html.parser")
-    body = (
-        soup.find("div", id="document1")
-        or soup.find("div", class_="texte")
-        or soup.find("body")
-    )
+    body = soup.find("div", id="document1") or soup.find("div", class_="texte") or soup.find("body")
     if body is None:
         return ""
     for tag in body.find_all(["script", "style", "nav", "header", "footer"]):
@@ -407,6 +409,7 @@ def _extract_text(html: bytes, charset: str | None = None) -> str:
 
 
 # ── Idempotency check ─────────────────────────────────────────────────────────
+
 
 def _auth_headers() -> dict[str, str]:
     """Bearer header for Hindsight Cloud; empty dict for local self-hosted."""
@@ -537,9 +540,7 @@ class _CloudSeeder:
         payload: dict[str, Any] = {"query": query, "budget": budget, "max_tokens": max_tokens}
         if include_chunks:
             payload["include"] = {"chunks": {"max_tokens": max_tokens}}
-        resp = await self._client.post(
-            f"/v1/default/banks/{bank_id}/memories/recall", json=payload
-        )
+        resp = await self._client.post(f"/v1/default/banks/{bank_id}/memories/recall", json=payload)
         resp.raise_for_status()
         data = resp.json()
         results = [_AttrItem(r) for r in data.get("results", [])]
@@ -552,6 +553,7 @@ class _CloudSeeder:
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
+
 async def run() -> int:
     """Returns 0 on success (>=50 docs indexed), 1 on failure."""
 
@@ -560,7 +562,10 @@ async def run() -> int:
     print(f"  Hindsight : {HINDSIGHT_URL}")
     print(f"  Bank      : {BANK_ID}")
     print(f"  Auth      : {'Bearer (Cloud)' if ACCESS_KEY else 'none (self-hosted)'}")
-    print(f"  Documents : {len(docs)} queued" + (f" (subset of {len(DOCUMENTS)})" if len(docs) != len(DOCUMENTS) else ""))
+    print(
+        f"  Documents : {len(docs)} queued"
+        + (f" (subset of {len(DOCUMENTS)})" if len(docs) != len(DOCUMENTS) else "")
+    )
     if MAX_CHUNKS_PER_DOC:
         print(f"  Chunk cap : {MAX_CHUNKS_PER_DOC}/doc")
     if ENABLE_REDUCTO:
@@ -707,7 +712,7 @@ async def run() -> int:
                                 if attempt < MAX_RETRIES and any(
                                     code in err_str for code in ("429", "503", "500", "rate")
                                 ):
-                                    await asyncio.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+                                    await asyncio.sleep(RETRY_BASE_SLEEP * (2**attempt))
                                 else:
                                     tqdm.write(f"  {RED}FAIL{RESET} {celex} — {err_str[:120]}")
                                     return False
@@ -758,7 +763,9 @@ async def run() -> int:
             print(f"  Failed IDs: {', '.join(failed[:15])}")
 
         if indexed_count < MIN_DOCS:
-            print(f"\n{RED}ERROR: Only {indexed_count}/{MIN_DOCS} documents indexed. Exit 1.{RESET}")
+            print(
+                f"\n{RED}ERROR: Only {indexed_count}/{MIN_DOCS} documents indexed. Exit 1.{RESET}"
+            )
             return 1
 
         # 4: Validation
@@ -774,10 +781,7 @@ async def run() -> int:
         _hr()
 
         W_Q, W_R, W_S = 38, 42, 14
-        print(
-            f"{BOLD}{'Query':<{W_Q}} {'Top-1 Result':<{W_R}} "
-            f"{'Correct Src?':<{W_S}} P/F{RESET}"
-        )
+        print(f"{BOLD}{'Query':<{W_Q}} {'Top-1 Result':<{W_R}} {'Correct Src?':<{W_S}} P/F{RESET}")
         print("-" * (W_Q + W_R + W_S + 6))
 
         passed = 0
@@ -831,8 +835,8 @@ async def run() -> int:
                                 correct = True
                                 break
 
-                pf_label  = f"{GREEN}PASS{RESET}" if correct else f"{RED}FAIL{RESET}"
-                src_label = f"{GREEN}Yes{RESET}"  if correct else f"{RED}No{RESET}"
+                pf_label = f"{GREEN}PASS{RESET}" if correct else f"{RED}FAIL{RESET}"
+                src_label = f"{GREEN}Yes{RESET}" if correct else f"{RED}No{RESET}"
                 # pad src_label accounting for invisible ANSI codes
                 src_pad = src_label + " " * (W_S - 3)
                 print(f"{qshort:<{W_Q}} {top1:<{W_R}} {src_pad} {pf_label}")
@@ -876,8 +880,7 @@ VALIDATION_QUERIES_DE: list[dict[str, Any]] = [
         "id": "DE-V2",
         "label": "Arbeitnehmerrechte — Arbeitszeit",
         "query": (
-            "Maximale wöchentliche Arbeitszeit und Mindestruhezeiten für Arbeitnehmer "
-            "in der EU"
+            "Maximale wöchentliche Arbeitszeit und Mindestruhezeiten für Arbeitnehmer in der EU"
         ),
         "expect_celex": "32003L0088",
     },
@@ -885,8 +888,7 @@ VALIDATION_QUERIES_DE: list[dict[str, Any]] = [
         "id": "DE-V3",
         "label": "Berufsqualifikationen — Anerkennung",
         "query": (
-            "Anerkennung von Berufsqualifikationen und Diplomen aus einem anderen "
-            "EU-Mitgliedstaat"
+            "Anerkennung von Berufsqualifikationen und Diplomen aus einem anderen EU-Mitgliedstaat"
         ),
         "expect_celex": "32005L0036",
     },
@@ -933,6 +935,7 @@ _LANG_LABEL: dict[str, str] = {"de": "DE", "fr": "FR"}
 
 # ── Language-aware fetch ──────────────────────────────────────────────────────
 
+
 def _fetch_html_lang(client: httpx.Client, celex: str, lang: str) -> bytes | None:
     """Fetch EUR-Lex HTML for celex in target language (in-memory only).
 
@@ -964,16 +967,17 @@ def _fetch_html_lang(client: httpx.Client, celex: str, lang: str) -> bytes | Non
             # 429/503 = rate-limited/overloaded; 500/502/504 = transient server error.
             # All use exponential backoff so we don't hammer a struggling server.
             if attempt < MAX_RETRIES:
-                time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+                time.sleep(RETRY_BASE_SLEEP * (2**attempt))
         except Exception:
             # Catches TimeoutException, ConnectError, RemoteProtocolError,
             # ReadError, SSL errors, etc. — all treated as transient.
             if attempt < MAX_RETRIES:
-                time.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+                time.sleep(RETRY_BASE_SLEEP * (2**attempt))
     return None
 
 
 # ── Multilingual ingest ───────────────────────────────────────────────────────
+
 
 async def _ingest_language(lang: str, hs: Any, splitter: Any) -> tuple[int, int, list[str]]:
     """Download, chunk, and index all DOCUMENTS for a given language.
@@ -1031,7 +1035,9 @@ async def _ingest_language(lang: str, hs: Any, splitter: Any) -> tuple[int, int,
             if html_m is None:
                 fetch_result = _fetch_html_lang(http_client, celex, lang)
                 if fetch_result is None:
-                    tqdm.write(f"  {YELLOW}SKIP{RESET} [{label}] {celex} — not found / fetch failed")
+                    tqdm.write(
+                        f"  {YELLOW}SKIP{RESET} [{label}] {celex} — not found / fetch failed"
+                    )
                     failed.append(celex)
                     # Rate-limit delay after failure to avoid hammering
                     await asyncio.sleep(2)
@@ -1095,11 +1101,9 @@ async def _ingest_language(lang: str, hs: Any, splitter: Any) -> tuple[int, int,
                         if attempt < MAX_RETRIES and any(
                             code in err_str for code in ("429", "503", "500", "rate")
                         ):
-                            await asyncio.sleep(RETRY_BASE_SLEEP * (2 ** attempt))
+                            await asyncio.sleep(RETRY_BASE_SLEEP * (2**attempt))
                         else:
-                            tqdm.write(
-                                f"  {RED}FAIL{RESET} [{label}] {celex} — {err_str[:120]}"
-                            )
+                            tqdm.write(f"  {RED}FAIL{RESET} [{label}] {celex} — {err_str[:120]}")
                             doc_ok = False
                             break
                 if not doc_ok:
@@ -1118,6 +1122,7 @@ async def _ingest_language(lang: str, hs: Any, splitter: Any) -> tuple[int, int,
 
 
 # ── Multilingual validation ───────────────────────────────────────────────────
+
 
 async def _validate_language(lang: str, hs: Any) -> tuple[int, list[dict[str, Any]]]:
     """Run 3 recall queries for lang; return (passed_count, result_rows).
@@ -1181,15 +1186,17 @@ async def _validate_language(lang: str, hs: Any) -> tuple[int, list[dict[str, An
             top1 = f"ERROR: {str(exc)[:33]}"
             correct = False
 
-        rows.append({
-            "id": vq["id"],
-            "label": vq["label"],
-            "query": vq["query"],
-            "lang": label,
-            "top1": top1,
-            "correct": correct,
-            "expect_celex": vq["expect_celex"],
-        })
+        rows.append(
+            {
+                "id": vq["id"],
+                "label": vq["label"],
+                "query": vq["query"],
+                "lang": label,
+                "top1": top1,
+                "correct": correct,
+                "expect_celex": vq["expect_celex"],
+            }
+        )
         if correct:
             passed += 1
 
@@ -1197,6 +1204,7 @@ async def _validate_language(lang: str, hs: Any) -> tuple[int, list[dict[str, An
 
 
 # ── Recall report writer ──────────────────────────────────────────────────────
+
 
 def _save_recall_report(
     date_str: str,
@@ -1243,9 +1251,7 @@ def _save_recall_report(
         pf = "✅ PASS" if row["correct"] else "❌ FAIL"
         q_short = row["query"][:60].replace("|", "\\|")
         top1_short = row["top1"][:45].replace("|", "\\|")
-        lines.append(
-            f"| {q_short} | {row['lang']} | {top1_short} | {pf} |"
-        )
+        lines.append(f"| {q_short} | {row['lang']} | {top1_short} | {pf} |")
 
     lines += ["", "## Summary", ""]
     for lang in LANGUAGES:
@@ -1281,6 +1287,7 @@ def _save_recall_report(
 
 
 # ── Multilingual main ─────────────────────────────────────────────────────────
+
 
 async def run_multilingual() -> int:
     """DE + FR seeding pass. Returns 0 on success (≥50 docs per language), 1 on failure."""
@@ -1394,12 +1401,10 @@ async def run_multilingual() -> int:
                 qshort = f"{row['id']}: {row['query'][:35]}"
                 top1 = row["top1"]
                 correct = row["correct"]
-                pf_label  = f"{GREEN}PASS{RESET}" if correct else f"{RED}FAIL{RESET}"
-                src_label = f"{GREEN}Yes{RESET}"  if correct else f"{RED}No{RESET}"
+                pf_label = f"{GREEN}PASS{RESET}" if correct else f"{RED}FAIL{RESET}"
+                src_label = f"{GREEN}Yes{RESET}" if correct else f"{RED}No{RESET}"
                 src_pad = src_label + " " * (W_S - 3)
-                print(
-                    f"{qshort:<{W_Q}} {top1:<{W_R}} {label:<{W_L}} {src_pad} {pf_label}"
-                )
+                print(f"{qshort:<{W_Q}} {top1:<{W_R}} {label:<{W_L}} {src_pad} {pf_label}")
 
         _hr()
         for lang in LANGUAGES:

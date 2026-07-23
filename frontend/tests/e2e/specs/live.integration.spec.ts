@@ -17,9 +17,7 @@ async function waitForSearchAnswer(page: Page): Promise<void> {
 }
 
 test.describe("LIVE — unauthenticated public search", () => {
-  test("landing page loads with no auth leak and CTA navigates to search", async ({
-    page,
-  }) => {
+  test("landing page loads with no auth leak and CTA navigates to search", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible({
       timeout: 15_000,
@@ -31,9 +29,7 @@ test.describe("LIVE — unauthenticated public search", () => {
     await expect(cta).toBeVisible();
   });
 
-  test("public RAG search streams real results + answer (no raw JSON)", async ({
-    page,
-  }) => {
+  test("public RAG search streams real results + answer (no raw JSON)", async ({ page }) => {
     await page.goto("/search");
     await expect(page.getByRole("heading", { name: /search/i })).toBeVisible({
       timeout: 30_000,
@@ -55,16 +51,14 @@ test.describe("LIVE — unauthenticated public search", () => {
 });
 
 test.describe("LIVE — demo sign-in + session", () => {
-  test("sign in with demo credentials reaches dashboard with sidebar", async ({
-    page,
-  }) => {
+  test("sign in with demo credentials reaches dashboard with sidebar", async ({ page }) => {
     await signInWithDemo(page);
     await expect(page).toHaveURL(/\/dashboard/);
     // Sidebar with the 5 nav links (Search, Chat, Translate, Dashboard, Exchange).
     for (const label of ["Search", "Chat", "Translate", "Dashboard", "Exchange"]) {
-      await expect(
-        page.getByRole("link", { name: new RegExp(label, "i") }).first()
-      ).toBeVisible({ timeout: 10_000 });
+      await expect(page.getByRole("link", { name: new RegExp(label, "i") }).first()).toBeVisible({
+        timeout: 10_000,
+      });
     }
   });
 
@@ -131,7 +125,10 @@ test.describe("LIVE — upload + OCR", () => {
     }
 
     // Submit (primary submit button in the form — NOT the Browse button).
-    await page.getByRole("button", { name: /upload|submit|continue/i }).first().click();
+    await page
+      .getByRole("button", { name: /upload|submit|continue/i })
+      .first()
+      .click();
 
     // The success / extracted text state should appear (avg-confidence badge is
     // only rendered in the processed/success view). OCR + Mistral can be

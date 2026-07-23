@@ -94,9 +94,7 @@ def test_model_name_returns_default_when_enabled(settings_with_token):
 
 
 def test_select_model_returns_fast_for_simple_query():
-    assert (
-        _select_model("What is this document about?") == "@cf/meta/llama-3.1-8b-instruct"
-    )
+    assert _select_model("What is this document about?") == "@cf/meta/llama-3.1-8b-instruct"
 
 
 def test_select_model_returns_frontier_for_complex_query():
