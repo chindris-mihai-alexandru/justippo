@@ -753,6 +753,41 @@ def build_empty_result_guidance(query: str) -> ChatGuidance:
     query = query.strip()[:1_800]
     normalized = query.casefold()
 
+    # ── CORPUS-INTENT GUARD ──────────────────────────────────────────────────
+    # If the user is asking about THEIR OWN uploaded documents (summarize / what
+    # does my file say / the PDF I uploaded), curated general-law guidance must
+    # yield to RAG, which actually searches the corpus. Without this, a query like
+    # "Summarize the document I uploaded about German residence permits" would hit
+    # the generic DE guidance and never reach the user's document. Curated
+    # guidance is a supplement for general law, never a replacement for the corpus.
+    _CORPUS_INTENT_MARKERS = (
+        "upload",
+        "my document",
+        "my file",
+        "my pdf",
+        "the pdf",
+        "the document i",
+        "summar",
+        "what does this",
+        "what does the",
+        "extract from",
+        "in the file",
+        "in my file",
+    )
+    if any(marker in normalized for marker in _CORPUS_INTENT_MARKERS):
+        return {
+            "reason": "no_verified_source",
+            "message": (
+                "I can answer this from general EU law knowledge, but I could not find "
+                "specific documents in your uploaded files or the public corpus that "
+                "directly answer it. The answer may depend on national law or details "
+                "that are not yet specific enough."
+            ),
+            "question": "What would you like to clarify?",
+            "options": [],
+            "references": [],
+        }
+
     # ── DISPATCH TABLE (option clicks + free-text paraphrases) ──
     # Seeded from the emitted option `query` values themselves, so every clickable
     # button resolves to its curated handler. Non-EU option strings that read as

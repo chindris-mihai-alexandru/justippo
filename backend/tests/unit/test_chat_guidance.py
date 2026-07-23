@@ -351,6 +351,39 @@ def test_dispatch_is_specific_first() -> None:
     assert r["message"] == mod._germany_blue_card_guidance()["message"]
 
 
+def test_non_de_es_and_corpus_questions_fall_through_to_rag() -> None:
+    """Curated guidance must NOT answer questions outside its DE/ES scope.
+
+    Anything about France, Italy, a generic EU directive, or the user's OWN uploaded
+    documents must fall through to RAG (reason == 'no_verified_source'), never be
+    silently answered by the curated graph. This is the 'works for any question about
+    our corpus, not just Germany and Spain' guarantee: the curated layer is a
+    supplement for general DE/ES law, and must yield to Hindsight for everything else.
+    """
+    import app.services.chat_guidance as mod
+
+    must_fall_through = [
+        "What are the immigration policies in France?",
+        "How do I get a work visa for France?",
+        "How do I register a birth in Italy?",
+        "What are my rights under the EU Free Movement Directive 2004/38/EC?",
+        "What is the difference between EU Blue Card and national visa?",
+        "I need help with a French student visa",
+        # Corpus-intent about DE/ES must reach the user's document, not curated:
+        "Summarize the document I uploaded about German residence permits",
+        "What does my uploaded Spanish visa PDF say?",
+        "Extract the deadlines from the file I uploaded",
+    ]
+    wrongly_answered = [
+        q
+        for q in must_fall_through
+        if mod.build_empty_result_guidance(q)["reason"] == "national_law"
+    ]
+    assert not wrongly_answered, (
+        f"curated guidance wrongly answered non-scope query: {wrongly_answered}"
+    )
+
+
 def test_legal_thresholds_rendered_in_guidance() -> None:
     """Verify the curated guidance renders the CURRENT (2026) verified thresholds.
 
