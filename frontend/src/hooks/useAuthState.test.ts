@@ -84,4 +84,36 @@ describe("useAuthState", () => {
     expect(ok).toBe(false);
     expect(result.current.isAuthenticated).toBe(false);
   });
+
+  it("bfcache pageshow revalidation clears stale auth on restore", async () => {
+    localStorageMock.getItem.mockReturnValueOnce("true");
+    const { result } = renderHook(() => useAuthState());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.isAuthenticated).toBe(true);
+
+    act(() => {
+      result.current.logout();
+    });
+
+    act(() => {
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: true })
+      );
+    });
+    expect(result.current.isAuthenticated).toBe(false);
+  });
+
+  it("pageshow without persisted does not reset auth", async () => {
+    localStorageMock.getItem.mockReturnValueOnce("true");
+    const { result } = renderHook(() => useAuthState());
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.isAuthenticated).toBe(true);
+
+    act(() => {
+      window.dispatchEvent(
+        new PageTransitionEvent("pageshow", { persisted: false })
+      );
+    });
+    expect(result.current.isAuthenticated).toBe(true);
+  });
 });

@@ -84,6 +84,20 @@ function clearAuthCookie(): void {
   }
 }
 
+/**
+ * DRY: Clear all client-side auth storage in one call.
+ * Used by logout(), cross-tab logout sync, and bfcache revalidation.
+ */
+function clearAllAuthStorage(): void {
+  clearCachedSession();
+  clearAuthCookie();
+  try {
+    localStorage.removeItem(AUTH_STORAGE_KEY);
+  } catch {
+    // localStorage unavailable
+  }
+}
+
 interface AuthState {
   readonly isAuthenticated: boolean;
   readonly isLoading: boolean;
@@ -110,8 +124,12 @@ export function useAuthState(): AuthState {
     }
     if (MATRIX_AUTH_PREVIEW_ENABLED) {
       const controller = new AbortController();
+      // cache: "no-store" prevents Safari/WebKit from serving a stale cached
+      // "authenticated: true" response after logout. Without this, Safari's HTTP
+      // cache re-authenticates the user on page refresh following sign-out.
       void fetch(`${API_BASE}/api/v1/auth/matrix/session`, {
         credentials: "include",
+        cache: "no-store",
         signal: controller.signal,
       })
         .then((response) => (response.ok ? response.json() : { authenticated: false }))
@@ -137,8 +155,7 @@ export function useAuthState(): AuthState {
               // sessionStorage unavailable; the backend dashboard redirect remains valid.
             }
           } else {
-            clearCachedSession();
-            clearAuthCookie();
+            clearAllAuthStorage();
           }
         })
         .catch(() => {
@@ -157,8 +174,7 @@ export function useAuthState(): AuthState {
         setCachedSession({ authenticated: true });
         setAuthCookie();
       } else {
-        clearCachedSession();
-        clearAuthCookie();
+        clearAllAuthStorage();
       }
     } catch {
       // localStorage unavailable (SSR or privacy mode)
@@ -171,17 +187,28 @@ export function useAuthState(): AuthState {
     const handler = (event: MessageEvent<{ type: string }>) => {
       if (event.data?.type === "logout") {
         setIsAuthenticated(false);
-        clearCachedSession();
-        clearAuthCookie();
-        try {
-          localStorage.removeItem(AUTH_STORAGE_KEY);
-        } catch {
-          // localStorage unavailable
-        }
+        clearAllAuthStorage();
       }
     };
     channel?.addEventListener("message", handler);
     return () => channel?.removeEventListener("message", handler);
+  }, []);
+
+  // Safari/WebKit bfcache: when a page is restored from the back-forward
+  // cache, JS state is frozen from the prior visit. If the user logged out in
+  // another tab (or navigated away after logout), the frozen isAuthenticated
+  // state is stale. Revalidate from sessionStorage on pageshow(persisted).
+  useEffect(() => {
+    const onPageshow = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      const cached = getCachedSession();
+      if (!cached || !cached.authenticated) {
+        setIsAuthenticated(false);
+        clearAllAuthStorage();
+      }
+    };
+    window.addEventListener("pageshow", onPageshow);
+    return () => window.removeEventListener("pageshow", onPageshow);
   }, []);
 
   const login = useCallback(() => {
@@ -224,21 +251,19 @@ export function useAuthState(): AuthState {
 
   const logout = useCallback(() => {
     setIsAuthenticated(false);
-    clearCachedSession();
-    clearAuthCookie();
+    clearAllAuthStorage();
     getAuthChannel()?.postMessage({ type: "logout" });
     if (MATRIX_AUTH_PREVIEW_ENABLED) {
+      // cache: "no-store" prevents Safari from caching the logout response,
+      // which could otherwise be served on the next session check.
       void fetch(`${API_BASE}/api/v1/auth/matrix/logout`, {
         method: "POST",
         credentials: "include",
+        cache: "no-store",
         headers: { "X-GDPR-Consent": "auth-session" },
+      }).catch(() => {
+        // Logout is best-effort; client-side state is already cleared.
       });
-      return;
-    }
-    try {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
-    } catch {
-      // localStorage unavailable
     }
   }, []);
 
