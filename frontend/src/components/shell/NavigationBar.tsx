@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/atoms";
 import { Menu, User, Sun, Moon, Monitor } from "lucide-react";
-import { usePrimaryNavigation } from "@/hooks/usePrimaryNavigation";
 import { useInterfaceLanguage } from "@/hooks/useInterfaceLanguage";
 import { useT } from "@/hooks/useT";
 import { useTheme } from "@/hooks/useTheme";
@@ -16,7 +15,6 @@ interface NavigationBarProps {
 
 export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
   const { isAuthenticated, logout } = useAuth();
-  const navigationItems = usePrimaryNavigation(isAuthenticated);
   const { language, onLanguageChange } = useInterfaceLanguage();
   const { t } = useT();
   const { theme, resolvedTheme, toggleTheme } = useTheme();
@@ -52,13 +50,6 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
             EvidenceEU
           </Link>
         </div>
-        <nav className={styles.links} aria-label={t("nav.main")}>
-          {navigationItems.map((item) => (
-            <Link key={item.href} href={item.href} className={styles.navLink}>
-              {item.label}
-            </Link>
-          ))}
-        </nav>
         <div className={styles.right}>
           {isAuthenticated && (
             <>
