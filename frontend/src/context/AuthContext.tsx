@@ -15,7 +15,7 @@ interface AuthContextValue {
   readonly isMatrixAuthEnabled: boolean;
   readonly login: () => void;
   readonly loginWithCredentials: (email: string, password: string, returnPath?: string) => boolean;
-  readonly logout: () => void;
+  readonly logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue>({
@@ -24,7 +24,7 @@ const AuthContext = createContext<AuthContextValue>({
   isMatrixAuthEnabled: false,
   login: () => {},
   loginWithCredentials: () => false,
-  logout: () => {},
+  logout: () => Promise.resolve(),
 });
 
 interface AuthProviderProps {

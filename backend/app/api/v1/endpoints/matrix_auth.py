@@ -505,6 +505,26 @@ def _set_session_cookie(response: Response, session_id: str) -> None:
     )
 
 
+def _clear_session_cookie(response: Response) -> None:
+    """Delete the session cookie with attributes matching _set_session_cookie.
+
+    Safari/WebKit refuses to delete a cookie when the deletion response's
+    attributes (SameSite, Secure) don't match the original.  Starlette's
+    delete_cookie() defaults to SameSite=Lax, which silently fails for a
+    SameSite=None cookie.  Using set_cookie with max_age=0 and matching
+    attributes ensures cross-browser deletion.
+    """
+    response.set_cookie(
+        key=settings.MATRIX_OAUTH_COOKIE_NAME,
+        value="",
+        max_age=0,
+        httponly=True,
+        secure=settings.is_production,
+        samesite="none" if settings.is_production else "lax",
+        path="/",
+    )
+
+
 @router.get("/status", response_model=MatrixAuthStatus, response_model_exclude_none=True)
 async def auth_status() -> MatrixAuthStatus:
     if not settings.ENABLE_MATRIX_AUTH:
@@ -752,7 +772,9 @@ async def logout(request: Request) -> JSONResponse:
             path="/",
         )
     else:
-        # Delete the OAuth session cookie (safety net — the session
-        # record was already deleted above).
-        response.delete_cookie(settings.MATRIX_OAUTH_COOKIE_NAME, path="/")
+        # Delete the OAuth session cookie with SameSite=None; Secure (matching
+        # _set_session_cookie).  Safari/WebKit refuses to delete a cookie
+        # whose deletion attributes don't match the original — see
+        # _clear_session_cookie docstring.
+        _clear_session_cookie(response)
     return response

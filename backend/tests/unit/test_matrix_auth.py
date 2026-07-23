@@ -619,3 +619,35 @@ def test_callback_redirects_when_env_token_set(
     assert response.status_code == 302
     assert response.headers["location"] == matrix_auth.settings.MATRIX_OAUTH_POST_LOGIN_URL
     mock_discover.assert_not_called()
+
+
+def test_logout_oauth_path_deletes_cookie_with_matching_attributes_in_production(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OAuth-path logout must delete the session cookie with SameSite=None; Secure.
+
+    Safari/WebKit refuses to delete a cookie whose deletion attributes don't
+    match the original.  _clear_session_cookie uses set_cookie(max_age=0) with
+    matching SameSite/Secure instead of Starlette's delete_cookie (which
+    defaults to SameSite=Lax).
+    """
+    monkeypatch.setattr(matrix_auth.settings, "APP_ENV", "production")
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "")
+    monkeypatch.setattr(
+        matrix_auth.settings, "MATRIX_OAUTH_COOKIE_NAME", "evidenceeu_session"
+    )
+    # Simulate an existing OAuth session cookie so the logout endpoint enters
+    # the OAuth path (not the demo-token path).
+    client.cookies.set("evidenceeu_session", "session-abc")
+
+    with patch.object(matrix_auth, "_get_session", new_callable=AsyncMock) as mock_get:
+        mock_get.return_value = None  # session already invalid
+        response = client.post("/auth/matrix/logout")
+
+    assert response.status_code == 200
+    cookie = response.headers.get("set-cookie", "")
+    assert 'evidenceeu_session=""' in cookie
+    assert "Max-Age=0" in cookie
+    assert "SameSite=none" in cookie
+    assert "Secure" in cookie
+    assert "HttpOnly" in cookie

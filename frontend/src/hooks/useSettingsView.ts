@@ -254,7 +254,7 @@ export function useSettingsView({
           alert("An error occurred while generating your data export.");
         }
       },
-      onDeleteAccount: () => {
+      onDeleteAccount: async () => {
         if (
           window.confirm(
             "Are you sure you want to permanently delete your account? This action cannot be undone."
@@ -266,7 +266,7 @@ export function useSettingsView({
           } catch {
             // ignore
           }
-          logout();
+          await logout();
           router.replace("/");
         }
       },

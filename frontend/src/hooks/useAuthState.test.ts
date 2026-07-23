@@ -19,6 +19,22 @@ const localStorageMock = (() => {
 })();
 Object.defineProperty(window, "localStorage", { value: localStorageMock });
 
+// Mock BroadcastChannel to prevent cross-test message leakage.
+// Without this, async logout()'s postMessage("logout") can be delivered
+// to a subsequent test's hook listener, causing false failures.
+const postMessage = vi.fn();
+const close = vi.fn();
+vi.stubGlobal(
+  "BroadcastChannel",
+  class {
+    constructor() {}
+    postMessage = postMessage;
+    addEventListener = vi.fn();
+    removeEventListener = vi.fn();
+    close = close;
+  }
+);
+
 describe("useAuthState", () => {
   beforeEach(() => {
     localStorageMock.clear();
@@ -56,8 +72,8 @@ describe("useAuthState", () => {
     localStorageMock.getItem.mockReturnValueOnce("true");
     const { result } = renderHook(() => useAuthState());
     await waitFor(() => expect(result.current.isLoading).toBe(false));
-    act(() => {
-      result.current.logout();
+    await act(async () => {
+      await result.current.logout();
     });
     expect(result.current.isAuthenticated).toBe(false);
     expect(localStorageMock.removeItem).toHaveBeenCalledWith("evidenceeu_auth");
@@ -91,8 +107,8 @@ describe("useAuthState", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.isAuthenticated).toBe(true);
 
-    act(() => {
-      result.current.logout();
+    await act(async () => {
+      await result.current.logout();
     });
 
     act(() => {

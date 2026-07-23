@@ -104,7 +104,7 @@ interface AuthState {
   readonly isMatrixAuthEnabled: boolean;
   readonly login: () => void;
   readonly loginWithCredentials: (email: string, password: string, returnPath?: string) => boolean;
-  readonly logout: () => void;
+  readonly logout: () => Promise<void>;
 }
 
 export function useAuthState(): AuthState {
@@ -249,22 +249,33 @@ export function useAuthState(): AuthState {
     [login]
   );
 
-  const logout = useCallback(() => {
-    setIsAuthenticated(false);
-    clearAllAuthStorage();
+  const logout = useCallback(async () => {
+    // Set loading true so RequireAuth guards don't render authenticated
+    // content during the async backend teardown.  The HttpOnly session cookie
+    // can only be cleared by the backend, so we must await the fetch before
+    // any navigation/refresh can trigger a session check.
+    setIsLoading(true);
     getAuthChannel()?.postMessage({ type: "logout" });
     if (MATRIX_AUTH_PREVIEW_ENABLED) {
-      // cache: "no-store" prevents Safari from caching the logout response,
-      // which could otherwise be served on the next session check.
-      void fetch(`${API_BASE}/api/v1/auth/matrix/logout`, {
-        method: "POST",
-        credentials: "include",
-        cache: "no-store",
-        headers: { "X-GDPR-Consent": "auth-session" },
-      }).catch(() => {
-        // Logout is best-effort; client-side state is already cleared.
-      });
+      // keepalive: true ensures the request survives page unload (e.g., when
+      // logout is immediately followed by router.replace("/")).  cache:
+      // "no-store" prevents Safari from caching the logout response.
+      try {
+        await fetch(`${API_BASE}/api/v1/auth/matrix/logout`, {
+          method: "POST",
+          credentials: "include",
+          cache: "no-store",
+          keepalive: true,
+          headers: { "X-GDPR-Consent": "auth-session" },
+        });
+      } catch {
+        // Backend unreachable; clear client state anyway so the user is
+        // signed out locally.  The HttpOnly cookie will expire naturally.
+      }
     }
+    setIsAuthenticated(false);
+    clearAllAuthStorage();
+    setIsLoading(false);
   }, []);
 
   return {
