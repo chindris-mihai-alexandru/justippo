@@ -120,13 +120,14 @@ async def test_no_audit_on_health_path() -> None:
 
 @pytest.mark.asyncio
 async def test_no_audit_on_non_audited_path() -> None:
-    """GET /api/v1/search/ is not in AUDIT_PATHS — no D1 write."""
+    """GET /api/v1/other/ is not in AUDIT_PATHS — no D1 write."""
     mock_db = _make_mock_db()
 
     with patch("app.db.d1_client.D1Client.from_scope", return_value=mock_db):
         app = _make_app()
         client = TestClient(app, raise_server_exceptions=False)
-        client.get("/api/v1/search/")
+        # AuditLogMiddleware only handles paths listed in _AUDIT_PATHS
+        client.get("/api/v1/other/")
 
     mock_db.execute.assert_not_called()
 

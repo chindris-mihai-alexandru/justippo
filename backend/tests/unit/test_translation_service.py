@@ -49,31 +49,6 @@ def _patch_not_diamond() -> patch:
 _MOCK_NOT_DIAMOND = _patch_not_diamond()
 
 
-def _mock_translation_httpx(mock_response: MagicMock) -> tuple[AsyncMock, list[Any]]:
-    """Create a mocked httpx client and patch the translation service's
-    httpx.AsyncClient plus the lazy-imported NotDiamondRouter.
-
-    Returns (mock_client, patches) — the patches list can be used with
-    contextlib.ExitStack or ``with`` unpacking.
-
-    NOTE: Python caches httpx module references globally, so patching
-    ``translation_service.httpx.AsyncClient`` also affects modules that
-    import httpx separately (e.g. the Not Diamond router).  We therefore
-    also mock ``NotDiamondRouter`` so it never makes real HTTP calls.
-    """
-    mock_client = AsyncMock()
-    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
-    mock_client.__aexit__ = AsyncMock(return_value=False)
-    mock_client.post = AsyncMock(return_value=mock_response)
-
-    patches = [
-        patch("app.services.translation_service.httpx.AsyncClient", return_value=mock_client),
-        patch("app.services.translation_service.extract_terms", return_value=[]),
-        _MOCK_NOT_DIAMOND,
-    ]
-    return mock_client, patches
-
-
 _PAGES_EN: list[dict[str, object]] = [
     {"page": 1, "text": "Hello world", "confidence": 0.98},
     {"page": 2, "text": "Second page content", "confidence": 0.95},
