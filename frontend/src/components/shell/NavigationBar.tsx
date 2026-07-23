@@ -46,7 +46,11 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
           >
             <Menu size={24} aria-hidden="true" />
           </button>
-          <Link href={isAuthenticated ? "/dashboard" : "/"} className={styles.brand} aria-label={t("nav.logo_aria")}>
+          <Link
+            href={isAuthenticated ? "/dashboard" : "/"}
+            className={styles.brand}
+            aria-label={t("nav.logo_aria")}
+          >
             EvidenceEU
           </Link>
         </div>
