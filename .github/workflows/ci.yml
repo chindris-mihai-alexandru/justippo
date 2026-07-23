@@ -977,6 +977,14 @@ jobs:
         with:
           node-version: "22"
 
+      - name: Kill stale Chrome processes (self-hosted runner hygiene)
+        run: |
+          pkill -f "Google Chrome" 2>/dev/null || true
+          pkill -f "chromedriver" 2>/dev/null || true
+          pkill -f "chrome" 2>/dev/null || true
+          # Give Chrome time to fully quit before launching fresh
+          sleep 2
+
       - name: Run Lighthouse against deployed frontend
         run: |
           # Warm the CDN edge cache first so the audit reflects steady state,
