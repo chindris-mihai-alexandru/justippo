@@ -360,7 +360,7 @@ _GUIDANCE_INTENTS = (
     (("burgeramt",), "_germany_address_registration_guidance"),
     (
         ("can i apply for nie at a spanish consulate before moving to spain?",),
-        "_spain_nie_application_guidance",
+        "_spain_nie_consulate_guidance",
     ),
     (
         ("can i come to germany for vocational training as a non-eu citizen?",),
@@ -368,14 +368,14 @@ _GUIDANCE_INTENTS = (
     ),
     (
         ("can i work on a spanish student visa and what are the limits?",),
-        "_spain_student_visa_guidance",
+        "_spain_student_visa_work_guidance",
     ),
-    (("can my family join me on spain's digital nomad visa?",), "_spain_digital_nomad_guidance"),
+    (("can my family join me on spain's digital nomad visa?",), "_spain_dn_family_guidance"),
     (("chancenkarte",), "_germany_opportunity_card_guidance"),
     (("digital nomad spain",), "_spain_digital_nomad_guidance"),
     (
         ("does my non-eu spouse need a visa to enter germany for family reunification?",),
-        "_germany_family_reunification_eu_guidance",
+        "_germany_family_spouse_visa_guidance",
     ),
     (("entrepreneur spain",), "_spain_entrepreneur_visa_guidance"),
     (("family reunification germany",), "_germany_family_reunification_eu_guidance"),
@@ -385,40 +385,40 @@ _GUIDANCE_INTENTS = (
     (("highly qualified spain",), "_spain_highly_qualified_guidance"),
     (
         ("how do i access spanish public healthcare (sns) as a resident?",),
-        "_spain_eu_health_insurance_guidance",
+        "_spain_sns_access_guidance",
     ),
-    (("how do i apply for a nie number in spain?",), "_spain_eu_registration_guidance"),
+    (("how do i apply for a nie number in spain?",), "_spain_nie_apply_guidance"),
     (
         ("how do i book a bürgeramt appointment in germany?",),
-        "_germany_address_registration_guidance",
+        "_germany_address_burgeramt_guidance",
     ),
     (
         ("how do i calculate my points for germany's opportunity card?",),
-        "_germany_opportunity_card_guidance",
+        "_germany_opportunity_points_guidance",
     ),
     (
         ("how do i convert a job-seeker visa to a work permit in germany?",),
-        "_germany_jobseeker_visa_guidance",
+        "_germany_jobseeker_convert_guidance",
     ),
     (
         ("how do i extend the opportunity card after finding a job in germany?",),
-        "_germany_opportunity_card_guidance",
+        "_germany_opportunity_extend_guidance",
     ),
     (
         ("how do i find vocational training positions in germany?",),
-        "_germany_vocational_training_guidance",
+        "_germany_vocational_find_guidance",
     ),
     (
         ("how do i get a german tax id (steueridentifikationsnummer) after registering?",),
-        "_germany_address_registration_guidance",
+        "_germany_tax_id_guidance",
     ),
     (
         ("how do i get my business plan endorsed for spain's entrepreneur visa?",),
-        "_spain_entrepreneur_visa_guidance",
+        "_spain_entrepreneur_endorsement_guidance",
     ),
     (
         ("how do i get my foreign qualification recognized in germany?",),
-        "_germany_skilled_worker_guidance",
+        "_germany_skilled_recognition_guidance",
     ),
     (
         ("how do i get my qualifications recognized for working in germany?",),
@@ -426,82 +426,82 @@ _GUIDANCE_INTENTS = (
     ),
     (
         ("how do i get my university degree recognized for germany's blue card?",),
-        "_germany_blue_card_guidance",
+        "_germany_blue_card_degree_guidance",
     ),
     (
         ("how do i get permanent residence as a self-employed person in germany?",),
-        "_germany_self_employment_guidance",
+        "_germany_self_pr_guidance",
     ),
     (
         ("how do i get permanent residence in germany after eu family reunification?",),
-        "_germany_family_reunification_eu_guidance",
+        "_germany_family_pr_guidance",
     ),
     (
         ("how do i get permanent residence in spain after non-lucrative visa?",),
-        "_spain_non_lucrative_visa_guidance",
+        "_spain_nl_pr_guidance",
     ),
-    (("how do i prove income for spain's digital nomad visa?",), "_spain_digital_nomad_guidance"),
+    (("how do i prove income for spain's digital nomad visa?",), "_spain_dn_income_guidance"),
     (
         ("how do i prove my degree is equivalent for spain's blue card?",),
-        "_spain_blue_card_guidance",
+        "_spain_blue_degree_guidance",
     ),
-    (("how do i register as an eu citizen in spain?",), "_spain_eu_registration_guidance"),
+    (("how do i register as an eu citizen in spain?",), "_spain_eu_register_guidance"),
     (
         ("how do i register my address in germany as an eu citizen?",),
-        "_germany_eu_citizen_guidance",
+        "_germany_eu_address_guidance",
     ),
     (
         ("how do i renew my spanish student visa after the first year?",),
-        "_spain_student_visa_guidance",
+        "_spain_student_visa_renewal_guidance",
     ),
     (
         ("how do i renew the highly qualified professional permit in spain?",),
-        "_spain_highly_qualified_guidance",
+        "_spain_hq_renewal_guidance",
     ),
     (
         ("how do i set up a blocked account (sperrkonto) for a german job-seeker visa?",),
-        "_germany_jobseeker_visa_guidance",
+        "_germany_jobseeker_sperrkonto_guidance",
     ),
     (
         ("how does an employer hire using the shortage occupation exemption in spain?",),
-        "_spain_shortage_occupations_guidance",
+        "_spain_shortage_employer_guidance",
     ),
     (
         ("how does family reunification work for eu citizens in germany?",),
-        "_germany_eu_citizen_guidance",
+        "_germany_eu_family_guidance",
     ),
     (
         ("how does family reunification work for spain blue card holders?",),
-        "_spain_blue_card_guidance",
+        "_spain_blue_family_guidance",
     ),
     (
         ("how does health insurance work for eu citizens working in germany?",),
-        "_germany_eu_citizen_guidance",
+        "_germany_eu_health_guidance",
     ),
     (
         ("how does the 21-month permanent residence work for blue card holders?",),
-        "_germany_blue_card_guidance",
+        "_germany_blue_card_pr_guidance",
     ),
     (
         ("how does the a1 certificate work for posted workers in germany?",),
-        "_germany_eu_health_insurance_guidance",
+        "_germany_a1_certificate_guidance",
     ),
     (
         ("how does the beckham law work for digital nomads in spain?",),
-        "_spain_digital_nomad_guidance",
+        "_spain_dn_beckham_guidance",
     ),
-    (("how is individual tax residency determined in spain?",), "_spain_tax_guidance"),
+    (("how is individual tax residency determined in spain?",), "_spain_tax_residency_guidance"),
     (
         ("how long until permanent residence on a skilled worker permit in germany?",),
-        "_germany_skilled_worker_guidance",
+        "_germany_skilled_pr_guidance",
     ),
     (
         ("how often is spain's shortage occupation list updated and who decides?",),
-        "_spain_shortage_occupations_guidance",
+        "_spain_shortage_update_guidance",
     ),
     (
         ("how strictly must the job match my degree for spain's highly qualified permit?",),
-        "_spain_highly_qualified_guidance",
+        "_spain_hq_match_guidance",
     ),
     (("job seeker visa germany",), "_germany_jobseeker_visa_guidance"),
     (("nie spain",), "_spain_nie_application_guidance"),
@@ -527,7 +527,7 @@ _GUIDANCE_INTENTS = (
     (("vocational training germany",), "_germany_vocational_training_guidance"),
     (
         ("what are compensatory measures if my qualification is partially recognized?",),
-        "_germany_qualification_recognition_guidance",
+        "_germany_compensatory_measures_guidance",
     ),
     (
         ("what are the eu blue card requirements for germany?",),
@@ -536,15 +536,15 @@ _GUIDANCE_INTENTS = (
     (("what are the eu blue card requirements for spain?",), "_spain_blue_card_guidance"),
     (
         ("what are the exact financial requirements for a spanish student visa?",),
-        "_spain_student_visa_guidance",
+        "_spain_student_visa_financial_guidance",
     ),
     (
         ("what are the exact requirements for private health insurance in spain?",),
-        "_spain_eu_health_insurance_guidance",
+        "_spain_private_health_guidance",
     ),
     (
         ("what are the pros and cons of public vs private health insurance in germany?",),
-        "_germany_eu_health_insurance_guidance",
+        "_germany_health_public_private_guidance",
     ),
     (
         ("what are the requirements for a self-employment residence permit in germany?",),
@@ -568,7 +568,7 @@ _GUIDANCE_INTENTS = (
     ),
     (
         ("what are the requirements for the german job-seeker visa?",),
-        "_germany_non_eu_no_job_guidance",
+        "_germany_jobseeker_visa_guidance",
     ),
     (
         ("what are the requirements for the german skilled worker residence permit?",),
@@ -580,86 +580,92 @@ _GUIDANCE_INTENTS = (
     ),
     (
         ("what are the steps to get my foreign degree recognized in germany?",),
-        "_germany_qualification_recognition_guidance",
+        "_germany_recognition_steps_guidance",
     ),
     (("what are the student visa requirements for spain?",), "_spain_student_visa_guidance"),
     (
         ("what counts as passive income for spain's non-lucrative visa?",),
-        "_spain_non_lucrative_visa_guidance",
+        "_spain_nl_passive_income_guidance",
     ),
     (
         ("what documents are needed for eu family reunification in germany?",),
-        "_germany_family_reunification_eu_guidance",
+        "_germany_family_docs_guidance",
     ),
     (
         ("what documents do i need for nie application in spain?",),
-        "_spain_nie_application_guidance",
+        "_spain_nie_docs_guidance",
     ),
     (
         ("what german level do i need for vocational training in germany?",),
-        "_germany_vocational_training_guidance",
+        "_germany_vocational_german_guidance",
     ),
-    (("what health insurance do eu citizens need in spain?",), "_spain_eu_registration_guidance"),
+    (("what health insurance do eu citizens need in spain?",), "_spain_eu_health_guidance"),
     (
         ("what health insurance do eu students need in germany?",),
-        "_germany_eu_health_insurance_guidance",
+        "_germany_eu_student_health_guidance",
     ),
     (
         ("what health insurance requirements for spain non-lucrative visa?",),
-        "_spain_non_lucrative_visa_guidance",
+        "_spain_nl_health_guidance",
     ),
     (
         ("what investment is needed for spain's entrepreneur visa?",),
-        "_spain_entrepreneur_visa_guidance",
+        "_spain_entrepreneur_investment_guidance",
     ),
     (
         (
             "what is the difference between eu blue card and highly qualified professional permit in spain?",
         ),
-        "_spain_highly_qualified_guidance",
+        "_spain_hq_vs_blue_guidance",
     ),
     (
         ("what is the difference between freiberufler and gewerbe in germany?",),
-        "_germany_self_employment_guidance",
+        "_germany_freiberufler_gewerbe_guidance",
     ),
     (
         ("what is the difference between job-seeker visa and opportunity card in germany?",),
-        "_germany_jobseeker_visa_guidance",
+        "_germany_jobseeker_vs_opportunity_guidance",
     ),
-    (("what is the difference between nie and tie in spain?",), "_spain_nie_application_guidance"),
+    (("what is the difference between nie and tie in spain?",), "_spain_nie_vs_tie_guidance"),
     (
         ("what is the fast-track residence permit for entrepreneurs in spain?",),
-        "_spain_entrepreneur_visa_guidance",
+        "_spain_entrepreneur_fasttrack_guidance",
     ),
     (
         ("what is the wohnungsgeberbestätigung and how do i get it?",),
-        "_germany_address_registration_guidance",
+        "_germany_wohnungsgeber_guidance",
     ),
     (
         ("what must a business plan include for german self-employment permit?",),
-        "_germany_self_employment_guidance",
+        "_germany_self_business_plan_guidance",
     ),
     (
         ("what part-time work is allowed on germany's opportunity card?",),
-        "_germany_opportunity_card_guidance",
+        "_germany_opportunity_work_guidance",
     ),
     (
         ("what residence permit can i get after completing ausbildung in germany?",),
-        "_germany_vocational_training_guidance",
+        "_germany_vocational_after_guidance",
     ),
     (
         ("where can i find the current shortage occupation list for my spanish province?",),
-        "_spain_shortage_occupations_guidance",
+        "_spain_shortage_find_guidance",
     ),
-    (("which eu rules affect a remote employee working from spain?",), "_spain_tax_guidance"),
-    (("which eu rules affect a self-employed person working in spain?",), "_spain_tax_guidance"),
+    (
+        ("which eu rules affect a remote employee working from spain?",),
+        "_spain_tax_remote_employee_guidance",
+    ),
+    (
+        ("which eu rules affect a self-employed person working in spain?",),
+        "_spain_tax_selfemployed_guidance",
+    ),
     (
         ("which occupations are on germany's shortage occupation list for blue card?",),
-        "_germany_blue_card_guidance",
+        "_germany_blue_card_shortage_guidance",
     ),
     (
         ("which occupations are on spain's shortage occupation list for blue card?",),
-        "_spain_blue_card_guidance",
+        "_spain_blue_shortage_guidance",
     ),
     (
         ("which occupations are on spain's shortage occupation list?",),
@@ -667,15 +673,15 @@ _GUIDANCE_INTENTS = (
     ),
     (
         ("which occupations waive the labour market test in germany?",),
-        "_germany_skilled_worker_guidance",
+        "_germany_skilled_labour_test_guidance",
     ),
     (
         ("which professions are regulated in germany and require mandatory recognition?",),
-        "_germany_qualification_recognition_guidance",
+        "_germany_regulated_professions_guidance",
     ),
     (
         ("why is ehic not enough for spanish residence registration?",),
-        "_spain_eu_health_insurance_guidance",
+        "_spain_ehic_guidance",
     ),
     # Non-EU status-declaration options emitted by the inline marker-routed blocks.
     # These read as personal answers to _is_followup_answer, so they MUST be in the
@@ -1721,8 +1727,9 @@ def _spain_student_visa_guidance() -> ChatGuidance:
         "message": (
             "Non-EU students need a student visa (Visado de Estudios) for stays over 90 days. "
             "Requirements: (1) Admission to a recognized Spanish educational institution; "
-            "(2) Proof of sufficient financial means (~€7,200/year in 2024 for the student, "
-            "plus ~€2,880/year per dependent); (3) Health insurance valid in Spain (public or "
+            "(2) Proof of sufficient financial means — 100% of IPREM (€600/month in 2026), "
+            "so €7,200/year for the main applicant and the same rate per dependent; "
+            "(3) Health insurance valid in Spain (public or "
             "private with no co-payments); (4) Clean criminal record certificate; "
             "(5) Medical certificate confirming no public health risk. "
             "The visa allows part-time work (up to 30 hrs/week) if it does not interfere with studies. "
@@ -1747,6 +1754,75 @@ def _spain_student_visa_guidance() -> ChatGuidance:
                 "query": "How do I renew my Spanish student visa after the first year?",
             },
         ],
+        "references": [
+            {
+                "title": "Spanish Ministry of Inclusion — Student visa",
+                "url": "https://www.inclusion.gob.es/extranjeria/visados/visado-estudios.htm",
+            },
+        ],
+    }
+
+
+def _spain_student_visa_financial_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Financial proof for a Spanish student visa (Visado de Estudios) is based on IPREM. "
+            "You must show 100% of IPREM per month — €600/month in 2026, i.e. €7,200 for a "
+            "12-month stay — for the main applicant, and the same rate for each dependent. "
+            "Accepted evidence: bank statements, a scholarship/grant letter, or a financial "
+            "guarantee from a Spanish resident. The funds must cover the full intended stay; "
+            "shorter courses require the equivalent pro-rata amount. This is checked again at "
+            "every renewal, so keep proof current."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Spanish Ministry of Inclusion — Student visa",
+                "url": "https://www.inclusion.gob.es/extranjeria/visados/visado-estudios.htm",
+            },
+        ],
+    }
+
+
+def _spain_student_visa_work_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "A Spanish student visa allows part-time work up to 30 hours per week (raised from "
+            "20h in the 2022 reform), provided the work does not interfere with your studies. "
+            "The contract must be compatible with your class schedule and cannot be your main "
+            "source of income. Your employer submits the work authorization (Autorización de "
+            "Trabajo) to the Oficina de Extranjería; no separate work permit is needed for you "
+            "to accept it. After graduation you get up to 12 months to find a job and switch to "
+            "a work authorization."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Spanish Ministry of Inclusion — Student visa",
+                "url": "https://www.inclusion.gob.es/extranjeria/visados/visado-estudios.htm",
+            },
+        ],
+    }
+
+
+def _spain_student_visa_renewal_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "To stay beyond your initial visa you must renew the TIE (Tarjeta de Identidad de "
+            "Extranjero) — the student residence card — before it expires (apply for "
+            "'renovación del TIE de estudiante' at the Oficina de Extranjería). You need: proof "
+            "of continued enrolment, the same financial means as the first application (100% "
+            "IPREM, €600/month in 2026), renewed health insurance, and a clean record. "
+            "Renewals are typically granted for the remaining duration of your studies. Apply "
+            "60 days before expiry, or within 90 days after (late, with a penalty)."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
         "references": [
             {
                 "title": "Spanish Ministry of Inclusion — Student visa",
@@ -2111,6 +2187,1080 @@ def _spain_shortage_occupations_guidance() -> ChatGuidance:
             {
                 "title": "SEPE — Shortage occupations catalogue",
                 "url": "https://www.sepe.es/HomeSepe/Que-es-el-SEPE/Catalogo-Ocupaciones-Dificil-Cobertura.html",
+            },
+        ],
+    }
+
+
+# ── AUTO-GENERATED SUB-INTENT HANDLERS (focused follow-up answers) ──
+
+
+def _germany_address_burgeramt_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "To register your address (Anmeldung) you must book an appointment at the local Bürgeramt (citizens' office) for the district where you live. Book online via your city's Bürgeramt portal — slots fill weeks ahead in large cities, so book as soon as you have a signed rental contract. Bring: passport/ID, the completed Anmeldeformular, and the Wohnungsgeberbestätigung from your landlord. The appointment takes a few minutes; you receive the Meldebescheinigung immediately. Register within 14 days of moving in."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Berlin Bürgeramt — Registration",
+                "url": "https://service.berlin.de/dienstleistung/120686/",
+            },
+        ],
+    }
+
+
+def _germany_wohnungsgeber_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "The Wohnungsgeberbestätigung (landlord confirmation) is a mandatory form your landlord must complete and sign, confirming you have moved into the flat at a given address and date. It's required for the Anmeldung. Ask your landlord for it when you sign the rental contract — many use the official template 'Wohnungsgeberbestätigung gemäß §19 BMG'. Without it the Bürgeramt rejects your registration. Landlords are legally obliged to provide it."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Federal Ministry — Registration",
+                "url": "https://www.bmi.bund.de/EN/topics/migration/integration/registration/registration-node.html",
+            },
+        ],
+    }
+
+
+def _germany_tax_id_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "The Steueridentifikationsnummer (tax ID) is issued automatically by the Federal Central Tax Office (BZSt) a few weeks after your Anmeldung — you do NOT apply separately. It's a permanent 11-digit number valid for life, mailed to your registered address. You need it for employment, opening a bank account, and filing taxes. If lost, request a reissue (Mitteilung) from the BZSt."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "BZSt — Tax ID",
+                "url": "https://www.bzst.de/EN/Private_taxpayers/Tax_Identification_Number/tax_identification_number_node.html",
+            },
+        ],
+    }
+
+
+def _germany_blue_card_shortage_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "The reduced Blue Card salary threshold (€45 934 in 2026) applies to shortage occupations (Mangelberufe): IT specialists, engineers, mathematicians and scientists, doctors, and nurses. The official list is the 'Positivliste' published by the Federal Employment Agency (BA). If your job title is on it, you qualify for the lower salary threshold and a faster process. The list is updated periodically; check the BA's current publication."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Federal Employment Agency — Shortage occupations",
+                "url": "https://www.arbeitsagentur.de/fuer-menschen-aus-dem-ausland/arbeiten-in-deutschland/berufe-auf-der-positivliste",
+            },
+        ],
+    }
+
+
+def _germany_blue_card_degree_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "For a Blue Card your degree must be recognized as equivalent to a German university degree. Check the anabin database (ZAB) — if your university and degree are 'H+' and 'entspricht', no further action is needed. If not, apply for a Statement of Comparability (ZAB). EU/EEA/Swiss degrees are recognized under Directive 2005/36/EC. Recognition is required before the employer submits the Blue Card application; start early."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Recognition in Germany — anabin",
+                "url": "https://www.anabin.de/",
+            },
+        ],
+    }
+
+
+def _germany_blue_card_pr_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Blue Card holders get a fast-track to permanent residence (Niederlassungserlaubnis): after just 21 months with sufficient German (B1) and pension contributions, or after 27 months without German. You must still be employed in a qualifying role and have adequate living space. Once granted, it's unlimited and independent of the employer. Family members can also get permanent residence on the same timeline."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Federal Office — Permanent residence",
+                "url": "https://www.bamf.de/EN/Themen/MigrationAufenthalt/ZuwandererDrittstaaten/MigrationAsyl/BlauCard/blau-card-node.html",
+            },
+        ],
+    }
+
+
+def _germany_eu_address_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "As an EU/EEA/Swiss citizen you register your address through the normal Anmeldung at the Bürgeramt within 14 days. Separately, if you stay longer than 3 months, obtain the registration certificate (Anmeldebescheinigung) from the immigration office (Ausländerbehörde) as proof of free-movement rights — useful for banking, phone contracts, and authorities. No residence permit or work visa is required."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "BMI — Free movement",
+                "url": "https://www.bmi.bund.de/EN/topics/migration/integration/registration/registration-node.html",
+            },
+        ],
+    }
+
+
+def _germany_eu_family_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "As an EU citizen exercising free movement, your non-EU family members join you under EU law, not the stricter national rules. They get the EU family member residence card (Aufenthaltskarte) valid 5 years. Covered: spouse/partner, children/grandchildren under 21 or dependent, and dependent parents/grandparents. They need only proof of the family tie, your treaty-rights exercise, health insurance, and sufficient resources. They also receive derived free-movement work rights."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "BAMF — EU family reunification",
+                "url": "https://www.bamf.de/EN/Service/ServiceCenter/family-reunification/family-reunification-node.html",
+            },
+        ],
+    }
+
+
+def _germany_eu_health_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "EU citizens working in Germany are covered by the German statutory system like anyone else: if employed with income ≤€77 400/year (2026) you join public insurance (GKV) with employer/employee splitting the ~14.6%+ contribution; above that, or if self-employed/civil servant, you can choose private (PKV). Your EHIC covers only temporary visits, not residence. If posted from another EU state for under 24 months, you may stay in your home scheme — your employer needs an A1 certificate."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "BMG — Health insurance",
+                "url": "https://www.bundesgesundheitsministerium.de/service/begriffe-von-a-z/k/krankenversicherung.html",
+            },
+        ],
+    }
+
+
+def _germany_health_public_private_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Public (GKV): premium ~14.6% of income split with employer, covers dependents at no extra cost, no medical underwriting, but less choice of doctor/treatment and contributions rise with income. Private (PKV): premium based on age/health not income, faster specialist access, but dependents need separate contracts, premiums rise with age, and switching back to public is restricted (income cap, age limits). Employees with income >€77 400/year (2026) may choose; below that you stay public."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "BMG — Health insurance",
+                "url": "https://www.bundesgesundheitsministerium.de/service/begriffe-von-a-z/k/krankenversicherung.html",
+            },
+        ],
+    }
+
+
+def _germany_a1_certificate_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "The A1 certificate proves your social security (including health insurance) stays in your home EU country while you are temporarily posted to Germany (typically <24 months). Your employer in the home country applies for it before you travel. With a valid A1 you remain in the home scheme and are exempt from German social-security contributions — important for cross-border workers. Without it, German authorities may treat you as locally insured."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "European Commission — Posted workers",
+                "url": "https://commission.europa.eu/employment-social-affairs-and-inclusion/labour-law-and-social-dialogue/posting-workers_en",
+            },
+        ],
+    }
+
+
+def _germany_eu_student_health_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "EU/EEA/Swiss students in Germany can use their EHIC or a recognized home-country student insurance policy for enrolment — public universities require proof of coverage. If you take up employment alongside studies, you must join German public insurance (GKV). Confirm with your university's enrolment office which proof they accept before arrival."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "BMG — Health insurance",
+                "url": "https://www.bundesgesundheitsministerium.de/service/begriffe-von-a-z/k/krankenversicherung.html",
+            },
+        ],
+    }
+
+
+def _germany_family_docs_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "For the EU family member residence card (Aufenthaltskarte) you need: (1) valid passport/ID; (2) proof of the family relationship — marriage or birth certificate with certified translation; (3) proof you (the EU citizen) exercise treaty rights — employment contract, enrolment, or self-sufficiency; (4) health insurance; (5) proof of sufficient resources. Apply at the Ausländerbehörde; processing 4–8 weeks."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "BAMF — EU family reunification",
+                "url": "https://www.bamf.de/EN/Service/ServiceCenter/family-reunification/family-reunification-node.html",
+            },
+        ],
+    }
+
+
+def _germany_family_spouse_visa_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "A non-EU spouse of an EU citizen generally does NOT need a visa to enter Germany if they hold a valid passport — under EU free-movement law they can arrive and then apply for the residence card (Aufenthaltskarte). Some nationalities may need a visa depending on visa-liberalization agreements; in that case apply for a 'visa for family reunification with an EU citizen', processed quickly under simplified rules (no income/housing proof from the EU citizen)."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "BAMF — EU family reunification",
+                "url": "https://www.bamf.de/EN/Service/ServiceCenter/family-reunification/family-reunification-node.html",
+            },
+        ],
+    }
+
+
+def _germany_family_pr_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "After 5 years of continuous residence under EU free-movement law, your non-EU family members become eligible for a permanent right of residence (Daueraufenthaltsrecht) — no card renewal needed. It's granted automatically by law; you can request a confirmation certificate from the Ausländerbehörde. The 5 years count from when the EU citizen exercised treaty rights. Absences under 6 months (or 12 for important reasons) don't break continuity."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "BAMF — EU family reunification",
+                "url": "https://www.bamf.de/EN/Service/ServiceCenter/family-reunification/family-reunification-node.html",
+            },
+        ],
+    }
+
+
+def _germany_jobseeker_sperrkonto_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "A Sperrkonto (blocked account) proves you can fund your 6-month job search: ~€1 091/month × 6 = ~€6 546 in 2026, locked but released in monthly instalments. Open it with a German bank (e.g. Deutsche Bank, or a specialist like Fintiba/Expatrio) before your embassy appointment; submit the confirmation with the visa application. Alternatively a Verpflichtungserklärung (formal obligation from a German resident) is accepted instead."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Federal Foreign Office — Job-seeker visa",
+                "url": "https://www.auswaertiges-amt.de/en/visa-service/231198",
+            },
+        ],
+    }
+
+
+def _germany_jobseeker_convert_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Once you receive a qualified job offer while on the job-seeker visa, you convert in-place — you do NOT need to leave Germany. Apply at the local Ausländerbehörde for a residence permit for employment (§18b skilled worker) or a Blue Card, submitting the signed contract, degree recognition proof, and health insurance. The switch is usually straightforward since you're already legally present; processing 4–8 weeks."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Federal Foreign Office — Job-seeker visa",
+                "url": "https://www.auswaertiges-amt.de/en/visa-service/231198",
+            },
+        ],
+    }
+
+
+def _germany_jobseeker_vs_opportunity_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Both let you enter to look for work, but differ: the Job-seeker visa (§20) requires a recognized university degree and allows NO work during search (only trial work ≤10 hrs/week with approval), for up to 6 months. The Opportunity Card (Chancenkarte, §20a) is points-based (degree OR 2+ yrs vocational training) and lets you work part-time (20 hrs/week) or do 2-week trials while searching, for 1 year. Choose the Opportunity Card if you lack a degree but have vocational training/points."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Federal Foreign Office — Opportunity Card",
+                "url": "https://www.auswaertiges-amt.de/en/visa-service/231198/2638926",
+            },
+        ],
+    }
+
+
+def _germany_opportunity_points_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "You need at least 6 points from: qualification (4 for a recognized degree, 3 for partial recognition), German (3 for B2, 2 for B1, 1 for A2), English (1 for C1), age (2 if ≤35, 1 if ≤40), work experience (3 for 5+ yrs, 2 for 2+ yrs), prior stay in Germany (1 for 6+ months). You must also have a recognized qualification and sufficient funds (~€1 091/month blocked account or part-time work). Reach 6 and you qualify; the embassy checks each criterion against your documents."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Federal Foreign Office — Opportunity Card",
+                "url": "https://www.auswaertiges-amt.de/en/visa-service/231198/2638926",
+            },
+        ],
+    }
+
+
+def _germany_opportunity_work_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "While job-hunting on the Opportunity Card you may work part-time up to 20 hrs/week, or do two-week trial jobs (Probearbeit) with employers — both count as 'looking for qualified employment'. You may also start self-employment. Any income helps prove funds. Once you secure a qualified job, convert to a skilled-worker permit (§18b) or Blue Card; the part-time limit no longer applies."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Federal Foreign Office — Opportunity Card",
+                "url": "https://www.auswaertiges-amt.de/en/visa-service/231198/2638926",
+            },
+        ],
+    }
+
+
+def _germany_opportunity_extend_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "If you find qualified employment within the 1-year Opportunity Card, you convert (not 'extend') to a residence permit for employment (§18b) or Blue Card at the Ausländerbehörde — no need to leave. If you're still searching but in qualified work, the card is extendable by up to 2 years while you remain in that employment. Apply before expiry with your contract and continued funds/insurance proof."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Federal Foreign Office — Opportunity Card",
+                "url": "https://www.auswaertiges-amt.de/en/visa-service/231198/2638926",
+            },
+        ],
+    }
+
+
+def _germany_regulated_professions_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Regulated professions require mandatory recognition before you can practice: doctors, nurses, dentists, pharmacists, teachers, lawyers, and most crafts (Meister). The central recognition bodies are ZAB (academic) and IHK/HWK (vocational). Non-regulated professions (e.g. most business, IT roles without a protected title) need only voluntary recognition, which can still help job prospects. EU qualifications are recognized under Directive 2005/36/EC with automatic equivalence for listed professions."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Recognition in Germany",
+                "url": "https://www.anerkennung-in-deutschland.de/",
+            },
+        ],
+    }
+
+
+def _germany_recognition_steps_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Steps: (1) Identify the competent body — ZAB for academic degrees, IHK FOSA for vocational, or the relevant chamber for regulated professions. (2) Gather documents: degree certificate, transcripts, curriculum, work-experience proof, certified translations. (3) Submit the application (often online via anerkennung-in-deutschland.de or the chamber). (4) Wait for assessment (3–6 months) comparing to the German equivalent. (5) Receive outcome: full, partial, or no equivalence. You can apply from abroad."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Recognition in Germany",
+                "url": "https://www.anerkennung-in-deutschland.de/",
+            },
+        ],
+    }
+
+
+def _germany_compensatory_measures_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "If your qualification is only partially recognized, Germany requires compensatory measures to close the gap: an adaptation period (Eignungszeit) of up to 3 years working under supervision, an aptitude test (Eignungsprüfung), or additional training courses. The competent body chooses the least burdensome option. Costs (€200–€600+ depending on profession) are yours. Completing the measure upgrades you to full equivalence."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Recognition in Germany",
+                "url": "https://www.anerkennung-in-deutschland.de/",
+            },
+        ],
+    }
+
+
+def _germany_self_business_plan_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "The business plan for a §21 self-employment permit must show economic benefit to Germany and viability: (1) a clear business idea with innovation/jobs/regional-development or import-export angle; (2) financial projections (revenue, costs, profitability over 3 years); (3) funding proof (own capital or committed financing); (4) your professional qualification/experience; (5) market analysis. The IHK/HWK reviews it and issues an opinion the authority weighs heavily."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "BMWK — Self-employment",
+                "url": "https://www.bmwk.de/Redaktion/EN/Artikel/Self-employment.html",
+            },
+        ],
+    }
+
+
+def _germany_freiberufler_gewerbe_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Freiberufler (liberal professions — doctors, lawyers, architects, engineers, artists, journalists) need NO business plan or trade-office (Gewerbeamt) registration; they prove professional qualification and register only with the tax office (Finanzamt). Gewerbe (trade/commercial activity) requires Gewerbeanmeldung at the trade office and an IHK opinion for the visa. Freelancers have a lighter permit path but must show the activity is genuinely liberal-profession based."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "BMWK — Self-employment",
+                "url": "https://www.bmwk.de/Redaktion/EN/Artikel/Self-employment.html",
+            },
+        ],
+    }
+
+
+def _germany_self_pr_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Self-employed residents can get permanent residence (Niederlassungserlaubnis) after 3 years if the business is successful (solid revenue, jobs created) and you have B1 German plus secured livelihood. The authority reviews tax returns, Chamber opinion, and economic impact. The initial permit (3 years, extendable) converts to unlimited residence on proof of success. Plan finances so the business shows viability by year 2."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "BMWK — Self-employment",
+                "url": "https://www.bmwk.de/Redaktion/EN/Artikel/Self-employment.html",
+            },
+        ],
+    }
+
+
+def _germany_skilled_recognition_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Skilled-worker status (§18b) requires a recognized qualification: a German or foreign degree comparable to a German one (via anabin/ZAB) or completed vocational training recognized as equivalent. For regulated professions, full recognition is mandatory. Start the recognition process before job-searching — it's a visa prerequisite and can take 3–6 months. EU qualifications benefit from automatic recognition under Directive 2005/36/EC."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Recognition in Germany",
+                "url": "https://www.anerkennung-in-deutschland.de/",
+            },
+        ],
+    }
+
+
+def _germany_skilled_labour_test_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "The labour-market test (priority check) is waived for: shortage occupations on the Positivliste (IT, engineering, doctors, nurses, maths/science); EU Blue Card and Highly Qualified holders; and recognized skilled workers with a degree in a related field. For other roles the employer must show no suitable German/EU candidate was found. Waivers speed up the permit from weeks to days."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Federal Employment Agency — Skilled immigration",
+                "url": "https://www.arbeitsagentur.de/fuer-menschen-aus-dem-ausland/arbeiten-in-deutschland",
+            },
+        ],
+    }
+
+
+def _germany_skilled_pr_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Skilled workers (§18b) can obtain permanent residence (Niederlassungserlaubnis) after 4 years of employment with contributions, or sooner with B1 German. Blue Card holders get it even faster — 21 months with B1, 27 without. You must have paid pension contributions, have adequate housing, and be in secure employment. Family members follow the same timeline."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "BAMF — Skilled immigration",
+                "url": "https://www.bamf.de/EN/Themen/MigrationAufenthalt/ZuwandererDrittstaaten/MigrationAsyl/blaukarte/blau-card-node.html",
+            },
+        ],
+    }
+
+
+def _germany_vocational_find_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Find Ausbildung positions via: the Federal Employment Agency portal (arbeitsagentur.de, filter 'Ausbildung'), company career pages (especially nursing, IT, crafts, hospitality, commerce), and vocational-school partnerships. You need a signed training contract with a German company for the residence permit. Apply 6–12 months before the August/September start. Strong German (B1/B2) improves your chances significantly."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Federal Employment Agency — Vocational training",
+                "url": "https://www.arbeitsagentur.de/en/jobseekers/training/vocational-training",
+            },
+        ],
+    }
+
+
+def _germany_vocational_german_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Most Ausbildung occupations require German B1, with care/health and customer-facing roles often needing B2. The contract employer and the visa authority judge adequacy by occupation. Prove it with a Goethe/ÖSD/TELC certificate or school attestation. If your German is below B1, consider a preparatory language visa first. Language level also affects your livelihood-proof expectations."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Federal Employment Agency — Vocational training",
+                "url": "https://www.arbeitsagentur.de/en/jobseekers/training/vocational-training",
+            },
+        ],
+    }
+
+
+def _germany_vocational_after_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "After successfully finishing your Ausbildung you get an 18-month job-seeker residence permit (§20 Abs. 3 AufenthG) to find qualified employment in your trained occupation. Once employed, convert to a skilled-worker permit (§18b) or Blue Card. This path leads to permanent residence after the standard skilled-worker period. Completing the training in Germany eases the transition to employers."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Federal Employment Agency — Vocational training",
+                "url": "https://www.arbeitsagentur.de/en/jobseekers/training/vocational-training",
+            },
+        ],
+    }
+
+
+def _spain_eu_register_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "As an EU/EEA/Swiss citizen staying over 3 months, register at the Oficina de Extranjería or police station for the Certificado de Registro de Ciudadano de la UE. Bring: passport/ID, proof of employment/self-employment (or sufficient resources + health insurance if not working), and the EX-18 form. You'll also be assigned a NIE. The certificate confirms your residence rights and is free (only the TIE card, if requested, has a fee). Do this within 3 months of arrival."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — EU registration",
+                "url": "https://www.inclusion.gob.es/extranjeria/ciudadanos-ue.htm",
+            },
+        ],
+    }
+
+
+def _spain_nie_apply_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Apply for the NIE at the Oficina de Extranjería (EX-15 form) or a Spanish consulate abroad, with passport, proof of why you need it (job, study, property), and the ~€12 fee. EU citizens receive it automatically with their registration certificate (same day); non-EU citizens wait 1–4 weeks. You need the NIE for renting, buying property, banking, and taxes. Non-EU residents get it printed on their TIE card."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — NIE",
+                "url": "https://www.inclusion.gob.es/extranjeria/nie.htm",
+            },
+        ],
+    }
+
+
+def _spain_eu_health_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "EU citizens registering as residents need health coverage for all risks in Spain. If employed, you're covered by the SNS (Spanish public healthcare) via social-security contributions. If self-sufficient/unemployed, you must hold private insurance with NO co-payments, NO waiting periods, full Spanish coverage, and repatriation (min €30,000). The EHIC alone is NOT enough for residence registration — it only covers temporary stays."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Spanish Social Security — Healthcare",
+                "url": "https://www.seg-social.es/wps/portal/wss/internet/AtencionCiudadana/AsistenciaSanitaria",
+            },
+        ],
+    }
+
+
+def _spain_nl_passive_income_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Passive income for the non-lucrative visa means money you earn WITHOUT working in Spain: pensions, rental income, dividends, interest, royalties, or certain foreign-source income from before you moved. You must prove ~€28 800/year for the main applicant plus ~€7 200 per dependent (IPREM-based, 2026) via bank statements, property deeds, or pension letters. Crucially, the visa forbids ANY work or professional activity in Spain."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — Non-lucrative visa",
+                "url": "https://www.inclusion.gob.es/extranjeria/visados/visado-residencia-no-lucrativa.htm",
+            },
+        ],
+    }
+
+
+def _spain_nl_health_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Non-lucrative visa applicants must hold private health insurance covering ALL risks in Spain with: NO co-payments, NO waiting periods, full territorial coverage, and repatriation. Public Spanish healthcare (SNS) does NOT satisfy the requirement unless you're an EU citizen covered via the S1 form. The policy must be contracted with a Spanish-authorized insurer (not travel insurance). Present the policy certificate at the consulate."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — Non-lucrative visa",
+                "url": "https://www.inclusion.gob.es/extranjeria/visados/visado-residencia-no-lucrativa.htm",
+            },
+        ],
+    }
+
+
+def _spain_nl_pr_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "The non-lucrative visa path: initial 1-year visa, then renewals of 2 + 2 years. After 5 years of continuous legal residence you qualify for the long-term (EU) residence permit (Autorización de residencia de larga duración), renewable every 5 years with near-equal rights to Spaniards. Continuity requires timely renewals; absences under 6 months per year (or 12 for important reasons) don't break it."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — Non-lucrative visa",
+                "url": "https://www.inclusion.gob.es/extranjeria/visados/visado-residencia-no-lucrativa.htm",
+            },
+        ],
+    }
+
+
+def _spain_dn_beckham_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "The Beckham Law (special expat tax regime) lets new Spanish tax residents pay a flat 24% on income up to €600k (vs progressive rates to 47%) for up to 6 years. Digital nomads qualify if they weren't tax residents in Spain in the previous 5 years and apply within 6 months of registering. It taxes only Spanish-sourced income at the flat rate while foreign income stays taxable abroad — a big plus for remote workers. Opt in via Form 149."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — Digital nomad visa",
+                "url": "https://www.inclusion.gob.es/extranjeria/visados/visado-teletrabajo.htm",
+            },
+        ],
+    }
+
+
+def _spain_dn_income_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Prove monthly income ≥€2 849 (2× SMI 2026) for the main applicant plus €1 069 per dependent, via: 3 months of payslips, a client/employer letter confirming the remote relationship, or tax returns if self-employed. You also need ≥3 months with the current employer OR a solid freelance track record, plus a degree or 3 years' experience. Bank statements and a no-criminal-record certificate round out the package."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — Digital nomad visa",
+                "url": "https://www.inclusion.gob.es/extranjeria/visados/visado-teletrabajo.htm",
+            },
+        ],
+    }
+
+
+def _spain_dn_family_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Yes — family members (spouse/partner, children, dependent parents) can join on the digital nomad visa as dependents. You must show the extra income threshold (€1 069/month per dependent) and relationship proof. Each gets their own residence card. They may generally NOT work in Spain unless they obtain their own work authorization, but they're covered by the family's private health insurance requirement."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — Digital nomad visa",
+                "url": "https://www.inclusion.gob.es/extranjeria/visados/visado-teletrabajo.htm",
+            },
+        ],
+    }
+
+
+def _spain_entrepreneur_endorsement_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Endorsement is via ENISA (public innovation agency), accredited business accelerators, universities, or business-angels networks recognized by the Ministry. They assess innovation, economic/social impact, job creation, and viability. Submit your plan with financials and team CVs; a positive report (informe favorable) fast-tracks the visa. The UGE coordinates the final resolution. Strong R&D or strategic-sector focus improves odds."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — Entrepreneur visa",
+                "url": "https://www.inclusion.gob.es/extranjeria/visados/visado-emprendedores.htm",
+            },
+        ],
+    }
+
+
+def _spain_entrepreneur_investment_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "There's no fixed minimum investment for the entrepreneur visa — the plan's viability matters more than a set euro amount. You must show sufficient own or committed funding to execute it (investors, loans, personal capital). For the related investor residence routes, thresholds differ (e.g. €2M bonds / €1M company shares), but the entrepreneur track judges the project on innovation and impact, not a capital floor. Present realistic financial projections."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — Entrepreneur visa",
+                "url": "https://www.inclusion.gob.es/extranjeria/visados/visado-emprendedores.htm",
+            },
+        ],
+    }
+
+
+def _spain_entrepreneur_fasttrack_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Highly innovative projects get a fast-track residence permit under the Entrepreneur Law (Ley 14/2013): resolution within 20 business days once the business plan is endorsed. The permit is initially 1 year (from the consulate) or 3 years (if applied from Spain), renewable 2+2 years. The UGE handles the whole file end-to-end, cutting inter-department delays for qualifying ventures."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — Entrepreneur visa",
+                "url": "https://www.inclusion.gob.es/extranjeria/visados/visado-emprendedores.htm",
+            },
+        ],
+    }
+
+
+def _spain_nie_vs_tie_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "The NIE (Número de Identidad de Extranjero) is your tax-identification NUMBER — needed for any legal/financial act, printed on a white A4 certificate for EU citizens (no expiry) and on the TIE for non-EU residents. The TIE (Tarjeta de Identidad de Extranjero) is the physical RESIDENCE CARD non-EU residents carry, showing their permit type and validity. In short: NIE = number (everyone), TIE = card (non-EU residents only)."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — NIE",
+                "url": "https://www.inclusion.gob.es/extranjeria/nie.htm",
+            },
+        ],
+    }
+
+
+def _spain_nie_consulate_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Yes — non-EU citizens can apply for the NIE at a Spanish consulate in their home country before travelling, using the EX-15 form and proof of the purpose (job offer, property purchase, study). EU citizens usually get the NIE automatically when they register as residents in Spain, but can also request it via consulate if needed beforehand. Consulate processing is typically 1–4 weeks."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — NIE",
+                "url": "https://www.inclusion.gob.es/extranjeria/nie.htm",
+            },
+        ],
+    }
+
+
+def _spain_nie_docs_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "At the Oficina de Extranjería in Spain: EX-15 form, valid passport (copy + original), passport photos if a TIE is issued, proof of the reason for the NIE (employment contract, university admission, property deed, or business activity), and the ~€12 fee receipt. EU citizens add their registration certificate; non-EU add their visa/residence permit. Processing 1–4 weeks for non-EU, same-day for EU registration."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — NIE",
+                "url": "https://www.inclusion.gob.es/extranjeria/nie.htm",
+            },
+        ],
+    }
+
+
+def _spain_ehic_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "The EHIC covers only NECESSARY healthcare during TEMPORARY stays (tourists/students <3 months) under your home country's system. It does NOT prove residence-level coverage. To register as a resident (or for non-lucrative/digital-nomad/entrepreneur visas) Spain requires either SNS affiliation (if employed) or private insurance with no co-payments, no waiting periods, full Spanish coverage, and repatriation. The EHIC simply doesn't meet that bar."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Spanish Social Security — Healthcare",
+                "url": "https://www.seg-social.es/wps/portal/wss/internet/AtencionCiudadana/AsistenciaSanitaria",
+            },
+        ],
+    }
+
+
+def _spain_private_health_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Private health insurance for Spanish residence must: cover ALL risks in Spain, have NO co-payments (sin copagos), NO waiting periods (sin carencia), full territorial coverage, and repatriation. Minimum coverage is generally €30 000. It must be contracted with an insurer authorized in Spain (not travel insurance). Present the policy certificate — consulates and the Extranjería reject policies with co-payments or gaps."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Spanish Social Security — Healthcare",
+                "url": "https://www.seg-social.es/wps/portal/wss/internet/AtencionCiudadana/AsistenciaSanitaria",
+            },
+        ],
+    }
+
+
+def _spain_sns_access_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "To use the SNS (Seguridad Social) you need a social-security affiliation number (NASS/AFPS). If employed, your employer affiliates you and deducts contributions; if self-employed, you register and pay autonomo contributions; if a non-working EU resident with the S1 form, you affiliate via your home country's coverage. Then register with your local health centre (Centro de Salud) to get a GP. EU workers' family members are covered under the worker's affiliation."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Spanish Social Security — Healthcare",
+                "url": "https://www.seg-social.es/wps/portal/wss/internet/AtencionCiudadana/AsistenciaSanitaria",
+            },
+        ],
+    }
+
+
+def _spain_blue_shortage_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "The reduced Blue Card salary threshold (€33 085.09 in 2026) applies to shortage occupations (ICT, engineering, healthcare professions) listed in Spain's national catalogue. If your role is on it, you qualify for the lower salary and faster processing. The list is maintained by the Ministry and updated for labour-market needs; check the current Catálogo for your occupation before applying."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — EU Blue Card",
+                "url": "https://www.inclusion.gob.es/extranjeria/trabajo-por-cuenta-ajena/tarjeta-azul-ue.htm",
+            },
+        ],
+    }
+
+
+def _spain_blue_family_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Blue Card holders in Spain get family reunification with immediate work rights for spouse/partner, children, and dependent parents. You must show sufficient income and housing. Family members receive their own residence cards tied to your permit and may work without a separate authorization. After 5 years (or 2 with B1 Spanish) you can move to permanent EU residence, and family members follow the same timeline."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — EU Blue Card",
+                "url": "https://www.inclusion.gob.es/extranjeria/trabajo-por-cuenta-ajena/tarjeta-azul-ue.htm",
+            },
+        ],
+    }
+
+
+def _spain_blue_degree_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "For Spain's Blue Card you need a university degree of 3+ years (or 5+ years' experience equivalent). Have your degree officially recognized: use the Hague Apostille on the certificate and a certified Spanish translation, then submit it with the job contract. For regulated professions, additional colegio recognition may apply. The employer initiates the process at the UGE/Foreigners' Office; processing is 20–30 days."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — EU Blue Card",
+                "url": "https://www.inclusion.gob.es/extranjeria/trabajo-por-cuenta-ajena/tarjeta-azul-ue.htm",
+            },
+        ],
+    }
+
+
+def _spain_hq_vs_blue_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Both need a degree + job offer + salary ≥€41 356.36 (2026). Differences: the Blue Card grants EU-wide mobility after 18 months, fast-track permanent residence (5 yrs / 2 with B1 Spanish), and no labour-market test; the Highly Qualified Professional (HQP) permit is Spain-only (no EU mobility), has no fast-track PR, but offers a simpler employer-friendly process. HQP is ideal if you don't need mobility or your salary is near the threshold. HQP is valid 2 years, renewable."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — Highly qualified",
+                "url": "https://www.inclusion.gob.es/extranjeria/trabajo-por-cuenta-ajena/profesionales-cualificados.htm",
+            },
+        ],
+    }
+
+
+def _spain_hq_match_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "The Highly Qualified Professional permit requires the job to match your qualification: a university degree (3+ years) or higher vocational training, and the position must be appropriately skilled for it. A loose match (e.g. a generic degree for a specialist role) can be rejected. The UGE checks that the role is 'qualified' and the salary meets the threshold. Keep your degree certificate and a clear job description handy."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — Highly qualified",
+                "url": "https://www.inclusion.gob.es/extranjeria/trabajo-por-cuenta-ajena/profesionales-cualificados.htm",
+            },
+        ],
+    }
+
+
+def _spain_hq_renewal_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "The HQP permit is valid 2 years and renewable for further 2-year periods while you remain in qualified employment meeting the salary threshold. Apply for renewal before expiry at the UGE or Foreigners' Office with your continued contract, salary proof, and clean record. After 5 years you can switch to the long-term residence permit. The process is employer-supported and typically resolved within a month."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — Highly qualified",
+                "url": "https://www.inclusion.gob.es/extranjeria/trabajo-por-cuenta-ajena/profesionales-cualificados.htm",
+            },
+        ],
+    }
+
+
+def _spain_shortage_find_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "Spain's shortage list is the 'Catálogo de Ocupaciones de Difícil Cobertura', published by the Servicio Público de Empleo Estatal (SEPE). Search it on the SEPE website by occupation code to see if your role qualifies for the labour-market-test waiver on work permits and the reduced Blue Card threshold. Employers also check it when filing a work-authorization application. The catalogue is updated periodically, so verify the current version."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "SEPE — Shortage occupations",
+                "url": "https://www.sepe.es/HomeSepe/empleo/observatorio-mercado-trabajo/catalogo-ocupaciones-dificil-cobertura.html",
+            },
+        ],
+    }
+
+
+def _spain_shortage_update_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "The Catálogo de Ocupaciones de Difícil Cobertura is updated by SEPE as labour needs change, typically listing roles employers struggle to fill domestically — common in healthcare (nurses, elder care), IT, engineering, and hospitality. If your profession is listed, the employer's work-authorization faces no labour-market test. Always consult the latest published catalogue, since inclusions shift with the economy."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "SEPE — Shortage occupations",
+                "url": "https://www.sepe.es/HomeSepe/empleo/observatorio-mercado-trabajo/catalogo-ocupaciones-dificil-cobertura.html",
+            },
+        ],
+    }
+
+
+def _spain_shortage_employer_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "When a role is on the shortage catalogue, the employer files a work authorization (Autorización de Trabajo) without the labour-market test — they don't have to prove no suitable EU candidate exists. The employer submits the contract and the occupation code to the Foreigners' Office/UGE; the exemption speeds approval to 1–3 months. This is a key route for non-EU hires in nursing, IT, and engineering. The employee then applies for the visa at the consulate."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Ministry of Inclusion — Work permits",
+                "url": "https://www.inclusion.gob.es/extranjeria/trabajo-por-cuenta-ajena.htm",
+            },
+        ],
+    }
+
+
+def _spain_tax_residency_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "You're a Spanish tax resident if you spend >183 days in Spain in a calendar year (counting sporadic absences, except for treaty-defined tax-home cases), or if your economic centre/principal activities are in Spain. Residents are taxed on WORLDWIDE income at progressive rates (up to 47%); non-residents pay only on Spanish-source income (usually 24%). The 183-day rule is the main test — track your days carefully if you split time."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Agencia Tributaria — Tax residency",
+                "url": "https://sede.agenciatributaria.gob.es/",
+            },
+        ],
+    }
+
+
+def _spain_tax_remote_employee_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "A remote employee working from Spain for an EU employer is still subject to Spanish tax residency if they exceed 183 days, and to Spanish labour/social-security rules for work performed in Spain. EU coordination rules (Regulation 883/2004) determine which state's social security applies — usually where you physically work. Double-tax treaties prevent double taxation. Digital nomads can use the Beckham Law to cap Spanish tax on foreign income at 24%."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Agencia Tributaria — Tax residency",
+                "url": "https://sede.agenciatributaria.gob.es/",
+            },
+        ],
+    }
+
+
+def _spain_tax_selfemployed_guidance() -> ChatGuidance:
+    return {
+        "reason": "national_law",
+        "message": (
+            "A self-employed person (autónomo) in Spain is subject to Spanish tax residency (>183 days) and must register with the RETA social-security regime, paying autonomo contributions. EU Regulation 883/2004 allocates social security to where you work. The EU Services Directive eases cross-border provision of services. If you also invoice EU clients, double-tax treaties apply; the Beckham Law can simplify taxation for new residents."
+        ),
+        "question": "What else would you like to know?",
+        "options": [],
+        "references": [
+            {
+                "title": "Agencia Tributaria — Tax residency",
+                "url": "https://sede.agenciatributaria.gob.es/",
             },
         ],
     }

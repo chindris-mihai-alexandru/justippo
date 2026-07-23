@@ -437,3 +437,43 @@ def test_legal_thresholds_have_sources() -> None:
 
     assert LEGAL_THRESHOLDS_2026.sources, "sources dict must not be empty"
     assert all(LEGAL_THRESHOLDS_2026.sources.values()), "every source needs a URL"
+
+
+def test_followup_options_return_distinct_answers_from_parent() -> None:
+    """Clicking a follow-up label must give a NARROWER, distinct answer.
+
+    This is the 'different responses for broad vs narrow questions' guarantee.
+    Every curated handler emits follow-up option `query` strings; each must
+    resolve (via the dispatch table) to an answer DIFFERENT from the parent
+    handler's own answer. If a follow-up maps back to the parent (the bug seen
+    in the live transcript — e.g. 'renew my student visa' returning the same
+    generic blob as 'student visa requirements'), this fails.
+    """
+    import app.services.chat_guidance as mod
+
+    regressions = []
+    for name in dir(mod):
+        if not name.endswith("_guidance") or name == "build_empty_result_guidance":
+            continue
+        factory = getattr(mod, name)
+        if not callable(factory):
+            continue
+        try:
+            parent = factory()
+        except TypeError:
+            # handlers that take args are skipped
+            continue
+        if not isinstance(parent, dict) or "options" not in parent:
+            continue
+        parent_msg = parent.get("message", "")
+        for opt in parent.get("options", []):
+            q = opt.get("query")
+            if not q:
+                continue
+            child = mod.build_empty_result_guidance(q)
+            if child.get("message") == parent_msg:
+                regressions.append((name, q))
+    assert not regressions, (
+        "follow-up option returned the identical parent answer "
+        f"(broad vs narrow collapse): {regressions}"
+    )
