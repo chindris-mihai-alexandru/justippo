@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { AnonymousLayout, AuthenticatedLayout } from "@/components/layouts";
 import { Spinner } from "@/components/atoms";
 import { OfflineBanner } from "@/components/system";
-import { isAuthAwarePublicRoute, shouldUseAnonymousLayout } from "@/lib/anonymous-routes";
+import { isPublicOnlyRoute, shouldUseAnonymousLayout } from "@/lib/anonymous-routes";
 import { useAuth } from "@/context/AuthContext";
 import { useOfflineMode } from "@/context/OfflineModeContext";
 
@@ -24,7 +24,7 @@ export function AppShell({ children }: Readonly<AppShellProps>) {
     </>
   );
 
-  if (isLoading && isAuthAwarePublicRoute(pathname)) {
+  if (isLoading && !isPublicOnlyRoute(pathname)) {
     return (
       <main
         id="main-content"
