@@ -109,12 +109,17 @@ class Default(WorkerEntrypoint):
             _bridge_env(bridge_env)
         if _asgi_app is None:
             import starlette.datastructures
+            from starlette.formparsers import MultiPartParser
 
             # Now resolves: /session/metadata/main.py → app.main
             from app.main import app as fastapi_app  # noqa: PLC0415
 
-            # Patch Starlette's Spool file size to prevent Pyodide disk I/O crash on >1MB files
+            # Patch Starlette's spool thresholds to prevent Pyodide threading crash on
+            # multipart uploads >1 MB (cloudflare/workerd#6127). Pyodide has no thread
+            # support, so Starlette's default 1 MB spool-to-thread path fails silently.
+            # Raising both thresholds keeps file data in-memory at all times.
             starlette.datastructures.UploadFile.spool_max_size = 100 * 1024 * 1024  # type: ignore[attr-defined]
+            MultiPartParser.spool_max_size = 100 * 1024 * 1024  # type: ignore[attr-defined]
 
             _asgi_app = fastapi_app
 

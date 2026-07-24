@@ -135,7 +135,7 @@ assets/media_assets.json
 docs/demo/screenshots/
 docs/demo/recordings/
 # Demo script — team-only local reference for pre-recording check (not in submission)
-docs/demo/demo-script.md
+docs/demo/demo-script-final.md
 
 # Visual audit screenshots (test artifacts)
 frontend/docs/visual-audit/
