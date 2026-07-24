@@ -1172,7 +1172,11 @@ class HindsightRAGService:
         q_hash = hashlib.sha256(q.encode()).hexdigest()[:8]
         logger.info(
             "Querying bank=%s q_hash=%s top_k=%d lang=%s base_url=%s",
-            self._bank_id, q_hash, top_k, lang, self._hindsight_url
+            self._bank_id,
+            q_hash,
+            top_k,
+            lang,
+            self._hindsight_url,
         )
 
         # ── Glossary query expansion (graceful degradation) ──────────────────
