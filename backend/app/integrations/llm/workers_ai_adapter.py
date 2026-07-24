@@ -96,7 +96,7 @@ def _build_headers(token: str) -> dict[str, str]:
 # Cloudflare (the `-fp8-fast` variant 404s at the Workers AI API). The base
 # `@cf/meta/llama-3.1-8b-instruct` is the current, documented model and is
 # confirmed working through the AI Gateway. See Cloudflare Workers AI changelog.
-_MODEL_FAST = "@cf/meta/llama-3.1-8b-instruct"
+_MODEL_FAST = "@cf/meta/llama-3.1-8b-instruct-fp8"
 _MODEL_FRONTIER = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 
 # ── Neuron budget guard (10K free/day) ────────────────────────────────────────
@@ -105,7 +105,7 @@ _MODEL_FRONTIER = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
 _DAILY_NEURON_BUDGET = 8_000
 # Estimated neuron cost per model call (rough averages from empirical data).
 _NEURON_ESTIMATES: dict[str, int] = {
-    "@cf/meta/llama-3.1-8b-instruct": 150,
+    "@cf/meta/llama-3.1-8b-instruct-fp8": 150,
     "@cf/meta/llama-3.3-70b-instruct-fp8-fast": 800,
     "@cf/zai-org/glm-4.7-flash": 100,
     "@cf/google/gemma-4-26b-a4b-it": 400,

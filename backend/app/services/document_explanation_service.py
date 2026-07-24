@@ -437,10 +437,24 @@ async def explain_document(
     query = build_legal_retrieval_query(analysis, classification, resolved_language)
     rag = rag_service or HindsightRAGService()
 
+    # Log the query being built for debugging
+    logger.info(
+        "Building legal retrieval query: type=%s lang=%s query_preview=%.100s",
+        classification.document_type,
+        resolved_language,
+        query,
+    )
+
     try:
         results = await rag.query(q=query, top_k=top_k, lang=resolved_language)
-    except Exception:
-        logger.warning("Document legal-context retrieval failed", exc_info=False)
+        logger.info("Legal retrieval returned %d results", len(results) if results else 0)
+    except Exception as exc:
+        logger.warning(
+            "Document legal-context retrieval failed: %s: %s",
+            type(exc).__name__,
+            str(exc),
+            exc_info=True,
+        )
         return DocumentExplanation(
             document_type=classification.document_type,
             language=resolved_language,

@@ -28,6 +28,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import logging
+import os
 import random
 import re
 import time
@@ -1040,7 +1041,12 @@ class HindsightRAGService:
     ) -> None:
         from app.core.config import settings  # local import avoids circular deps
 
-        resolved_url = base_url or settings.HINDSIGHT_API_URL
+        resolved_url = (
+            base_url
+            or os.environ.get("HINDSIGHT_API_URL", "").strip()
+            or os.environ.get("HINDSIGHT_URL", "").strip()
+            or settings.HINDSIGHT_API_URL
+        )
         resolved_bank = bank_id or getattr(settings, "HINDSIGHT_BANK_ID", "evidence-eu-docs")
         resolved_key = access_key or getattr(settings, "HINDSIGHT_ACCESS_KEY", None) or None
 
@@ -1057,6 +1063,7 @@ class HindsightRAGService:
             api_key=resolved_key,
         )
         self._client_type = "injected" if client is not None else "httpx"
+        self._hindsight_url = resolved_url  # Store for logging
 
         self._bank_id: str = str(resolved_bank)
         # GlossaryRepo for multilingual query expansion (ADR-005, ADR-010).
@@ -1163,8 +1170,9 @@ class HindsightRAGService:
         """
         # GDPR: never log raw query string — hash for correlation only (REM-6)
         q_hash = hashlib.sha256(q.encode()).hexdigest()[:8]
-        logger.debug(
-            "Querying bank=%s q_hash=%s top_k=%d lang=%s", self._bank_id, q_hash, top_k, lang
+        logger.info(
+            "Querying bank=%s q_hash=%s top_k=%d lang=%s base_url=%s",
+            self._bank_id, q_hash, top_k, lang, self._hindsight_url
         )
 
         # ── Glossary query expansion (graceful degradation) ──────────────────
