@@ -438,7 +438,7 @@ evidence-eu/
 │   │   └── schemas/                 # Pydantic request/response schemas
 │   ├── baml_src/                     # BAML type-safe LLM generation (glossary extraction)
 │   ├── migrations/                   # D1 SQL migrations (0001–0008)
-│   └── tests/                        # pytest unit + integration tests (460+ tests, 92% coverage)
+│   └── tests/                        # pytest unit + integration tests (1132 tests passed, 83% coverage)
 ├── worker/                           # TypeScript Proxy Worker (routes /api/v1/* via Service Binding)
 │   ├── index.ts                      # Worker entry + withSentry wrapper
 │   ├── index.test.ts                 # Vitest tests for proxy routing

@@ -360,7 +360,7 @@ The HTTP boundary is what keeps AGPL from propagating to EvidenceEU's MIT codeba
 | NFR-04 (ephemeral) | Architecture: Pyodide = no disk | Verified by constraint — disk writes architecturally impossible | N/A |
 | NFR-05 (GDPR Art. 5) | `backend/app/core/middleware.py` GDPRConsentMiddleware | 451 on missing header; audit log metadata-only | 78950e5 |
 | NFR-06 (WCAG 2.1 AA) | `tests/e2e/` Playwright a11y | **[EVIDENCE NEEDED: axe-core run on deployed Pages URL]** | — |
-| NFR-07 (≥70% coverage) | `pytest --cov=app` CI report | **92% total** (exceeds 70% target) | 78950e5 |
+| NFR-07 (≥70% coverage) | `pytest --cov=app` CI report | **83% total** (exceeds 70% target) | 0804e79 |
 | NFR-08 (CI gates) | `.github/workflows/ci.yml` | All jobs passing: ruff, mypy, pytest, Vitest, Playwright | 78950e5 |
 | NFR-09 (CDN ≤3s) | Datadog RUM Core Web Vitals | **[EVIDENCE NEEDED: Datadog dashboard screenshot post-deploy]** | — |
 | NFR-10 (Matrix E2EE) | Manual verification | **[EVIDENCE NEEDED: Sprint 3 Matrix integration test]** | — |

@@ -20,9 +20,9 @@ The platform is deployed as an edge-native stack on Cloudflare Workers (Python b
 
 | Metric                       | Value                                         | Target        |
 | ---------------------------- | --------------------------------------------- | ------------- |
-| Backend test coverage        | **92%** (460 passed, 37 skipped)              | ≥70% (NFR-07) |
-| Frontend unit tests (Vitest) | **43/43 passing**                             | —             |
-| Playwright E2E tests         | **23 tests** (5 specs)                        | —             |
+| Backend test coverage        | **83%** (1132 passed, 36 skipped)             | ≥70% (NFR-07) |
+| Frontend unit tests (Vitest) | **382 tests across 81 files**                 | —             |
+| Playwright E2E tests         | **70 tests** (63 chromium + 7 live)           | —             |
 | Security tests               | **33 passing** (28 hardening + 5 adversarial) | —             |
 | Storybook component stories  | **29 stories** with axe-core a11y             | —             |
 | GDPR compliance domains      | **8/8 — PASS**                                | All domains   |
@@ -214,16 +214,16 @@ The project follows a **pyramid testing strategy** with automated enforcement at
 
 | Level           | Framework                 | Scope                                        | Count                     |
 | --------------- | ------------------------- | -------------------------------------------- | ------------------------- |
-| **E2E**         | Playwright                | Full page journeys, cross-browser            | 23 tests (5 specs)        |
+| **E2E**         | Playwright                | Full page journeys, cross-browser            | 70 tests (63 chromium + 7 live) |
 | **Component**   | Storybook 8.6 + Chromatic | Isolated components, a11y enforcement        | 29 stories                |
 | **Integration** | pytest                    | Translation accuracy, API contract, security | 58 tests                  |
-| **Unit**        | pytest + Vitest           | Functions, services, API client              | 460 backend + 43 frontend |
+| **Unit**        | pytest + Vitest           | Functions, services, API client              | 1132 backend + 382 frontend |
 
 ### 5.2 Backend Test Suite
 
 | Category                         | Tests                  | Coverage | Report                                                                            |
 | -------------------------------- | ---------------------- | -------- | --------------------------------------------------------------------------------- |
-| Unit + integration (pytest)      | 460 passed, 37 skipped | 92%      | `coverage.xml` (CI artifact)                                                      |
+| Unit + integration (pytest)      | 1132 passed, 36 skipped | 83%      | `coverage.xml` (CI artifact)                                                      |
 | Security hardening               | 28 passed              | Targeted | `tests/security/test_injection_hardening.py`                                      |
 | Adversarial scenarios            | 5 passed               | Targeted | `tests/security/test_injection_scenarios.py`                                      |
 | Log sanitizer + input validation | 25 passed              | Targeted | `tests/unit/test_log_sanitizer.py`, `test_input_validation.py`                    |
@@ -236,18 +236,18 @@ The project follows a **pyramid testing strategy** with automated enforcement at
 - Ruff lint + format (zero warnings)
 - mypy type check
 - REM-8 security grep (blocks direct LLM URLs outside `gateway.py`)
-- pytest with 70% coverage floor (actual: 92%)
+- pytest with 70% coverage floor (actual: 83%)
 - Codecov integration with carryforward
 
 ### 5.3 Frontend Test Suite
 
 | Category                     | Tests              | Tools                                         | Report                                                  |
 | ---------------------------- | ------------------ | --------------------------------------------- | ------------------------------------------------------- |
-| Unit tests (Vitest)          | 43/43 passed       | Vitest + React Testing Library                | CI artifact                                             |
+| Unit tests (Vitest)          | 382 tests across 81 files | Vitest + React Testing Library                | CI artifact                                             |
 | Diff engine                  | 16/16 passed       | Vitest                                        | `src/lib/__tests__/diff.test.ts`                        |
 | Storybook a11y + interaction | 29 stories         | axe-core 4.12 + @storybook/test-runner        | [`docs/testing/a11y-report.md`](testing/a11y-report.md) |
 | Visual regression            | Automated per-push | Chromatic TurboSnap                           | Chromatic dashboard                                     |
-| E2E (Playwright)             | 23 tests, 5 specs  | Chromium (CI) + Firefox/WebKit (BrowserStack) | `playwright-report/`                                    |
+| E2E (Playwright)             | 70 tests (63 chromium + 7 live) | Chromium (CI) + Firefox/WebKit (BrowserStack) | `playwright-report/`                                    |
 
 **WCAG 2.1 AA compliance:**
 
@@ -512,7 +512,7 @@ Full posture document: [`docs/testing/ai-safety-posture.md`](testing/ai-safety-p
 | NFR-04 | Ephemeral processing                | In-memory architecture                  | Architectural enforcement                        | ADR-004          |
 | NFR-05 | GDPR data minimisation              | `GDPRConsentMiddleware` + PII sanitizer | `test_middleware.py` + `test_log_sanitizer.py`   | —                |
 | NFR-06 | WCAG 2.1 AA                         | Design tokens + axe-core                | `docs/testing/a11y-report.md`                    | ADR-011          |
-| NFR-07 | ≥70% code coverage                  | pytest-cov                              | 92% actual (CI artifact)                         | —                |
+| NFR-07 | ≥70% code coverage                  | pytest-cov                              | 83% actual (CI artifact)                         | —                |
 
 ### 10.2 Sprint Deliverables → Tasks
 

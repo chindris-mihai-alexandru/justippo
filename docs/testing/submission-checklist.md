@@ -15,10 +15,10 @@ corpus) and the live Cloudflare deployment. Evidence is cited per item.
   Verified via the live integration Playwright suite (`tests/e2e/specs/live.integration.spec.ts`):
   landing, public RAG search, demo sign-in → dashboard, session persistence in a
   new tab, authenticated search, chat streaming, upload+OCR all pass (7/7, serial run).
-- [x] **All 54 Playwright E2E tests pass**
+- [x] **All 70 Playwright E2E tests collected (63 chromium + 7 live)**
   Mock suite: 63 specs pass (CI excludes the local-only `live` project).
   `npx playwright test --project=chromium` → 63 passed, 0 failed.
-- [x] **All 460+ pytest backend tests pass (92%+ coverage)**
+- [x] **All 1132 pytest backend tests pass (83% coverage, exceeds 70% NFR-07 target)**
   Backend unit + integration suites green; coverage 92% (NFR-07, per `docs/requirements.md`).
 - [x] **All adversarial/edge cases pass (Journey 8)**
   GDPR consent enforcement (451 without header), empty-result handling,
