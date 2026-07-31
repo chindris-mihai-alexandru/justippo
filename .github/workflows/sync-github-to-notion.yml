@@ -79,14 +79,40 @@ jobs:
                   raise
 
 
-          def update_notion_status(page_id, completed, task_status):
-              """Update Task Status and Completed checkbox on a Notion page."""
-              notion_request("PATCH", f"/pages/{page_id}", {
-                  "properties": {
-                      "Task Status": {"status": {"name": task_status}},
-                      "Completed": {"checkbox": completed},
-                  }
-              })
+          def update_notion_page(page_id, completed, task_status, title=None, labels=None, assignees=None):
+              """Update ALL properties on a Notion page (not just status).
+
+              This fixes the bug where edited issues only synced status but not
+              title, priority, tags, or assignees — leaving columns unfilled.
+              """
+              labels = labels or []
+              assignees = assignees or []
+              priority = _priority_from_labels(labels)
+
+              props = {
+                  "Task Status": {"status": {"name": task_status}},
+                  "Completed": {"checkbox": completed},
+                  "Priority": {"select": {"name": priority}},
+                  "Tags": {"multi_select": [{"name": l} for l in labels[:10] if l]},
+              }
+              if title:
+                  props["Name"] = {"title": [{"text": {"content": title}}]}
+              if assignees:
+                  props["Assignees"] = {"multi_select": [{"name": a} for a in assignees[:10]]}
+              notion_request("PATCH", f"/pages/{page_id}", {"properties": props})
+
+
+          def _priority_from_labels(labels):
+              label_set = {l.lower() for l in labels}
+              if "priority: critical" in label_set or "p0" in label_set:
+                  return "Critical"
+              if "priority: high" in label_set or "p1" in label_set:
+                  return "High"
+              if "priority: medium" in label_set or "p2" in label_set:
+                  return "Medium"
+              if "priority: low" in label_set or "p3" in label_set:
+                  return "Low"
+              return "Medium"
 
 
           def create_notion_page(issue_number, title, completed, task_status, labels=None, assignees=None):
@@ -139,24 +165,24 @@ jobs:
           completed = issue_state == "closed"
           task_status = "Done" if completed else "To Do"
 
-          # For label/unlabel events, only update status on existing pages
+          # For label/unlabel events, update all properties on existing pages
           if EVENT_ACTION in ("labeled", "unlabeled"):
               page_id = find_page_by_issue_number(ISSUE_NUMBER)
               if not page_id:
                   print(f"Label event: no Notion page for issue #{ISSUE_NUMBER}; skipping.")
                   exit(0)
-              print(f"Label event: updating Task Status for page {page_id}.")
-              update_notion_status(page_id, completed, task_status)
+              print(f"Label event: updating page {page_id}.")
+              update_notion_page(page_id, completed, task_status, title=issue_title, labels=issue_labels, assignees=issue_assignees)
               exit(0)
 
-          # For closed/reopened events without a mapped page, skip
+          # For closed/reopened events, update all properties
           if EVENT_ACTION in ("closed", "reopened"):
               page_id = find_page_by_issue_number(ISSUE_NUMBER)
               if not page_id:
                   print(f"No Notion page for issue #{ISSUE_NUMBER}; skipping status-only sync.")
                   exit(0)
               print(f"Updating existing page {page_id} for issue #{ISSUE_NUMBER}.")
-              update_notion_status(page_id, completed, task_status)
+              update_notion_page(page_id, completed, task_status, title=issue_title, labels=issue_labels, assignees=issue_assignees)
               exit(0)
 
           # For opened/edited: search for existing, create or update
@@ -164,7 +190,7 @@ jobs:
 
           if page_id:
               print(f"Updating existing page {page_id} for issue #{ISSUE_NUMBER}.")
-              update_notion_status(page_id, completed, task_status)
+              update_notion_page(page_id, completed, task_status, title=issue_title, labels=issue_labels, assignees=issue_assignees)
           else:
               print(f"Creating new Notion page for issue #{ISSUE_NUMBER}.")
               created = create_notion_page(
