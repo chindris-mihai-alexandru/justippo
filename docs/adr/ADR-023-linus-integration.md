@@ -122,7 +122,7 @@ These were evaluated during the KB/Linus review in ADR-022 but the Linus-specifi
 
 | ADR-022 Item | Linus Source | Why Deferred/Simplified |
 |-------------|-------------|------------------------|
-| Full DEC-0059 grounding gate (hard refusal) | `rigor.py` | Product decision: soft refusal is safer for capstone users (Karen's migrant persona) |
+| Full DEC-0059 grounding gate (hard refusal) | `rigor.py` | Product decision: soft refusal is safer for capstone users (the migrant persona) |
 | DEC-0060 loud healthz (was "Documented only") | `healthz.py` | Now implemented — this ADR upgrades from "documented only" to "adapted" |
 | DEC-0061 network policy (was "Documented only") | `network_policy.py` | Now implemented — this ADR upgrades from "documented only" to "adapted" |
 
@@ -198,7 +198,7 @@ This is a partial resolution of DEC-0041 (deterministic replay). Full threading-
 
 ### Positive
 
-- **Citation trust** — `enforce_citation_grounding()` prevents hallucinated claims for Karen's "library search result" complaint
+- **Citation trust** — `enforce_citation_grounding()` prevents hallucinated claims for the "library search result" complaint
 - **Cross-session continuity** — migrant users can return to a previous session and see their investigation history
 - **Health observability** — `effective_state` gives operators instant degradation awareness
 - **Network audit trail** — per-tool egress log satisfies GDPR Art. 30 for third-party API calls

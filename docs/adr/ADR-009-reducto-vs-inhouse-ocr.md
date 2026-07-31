@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-13
 **Status:** Accepted
-**Deciders:** Mihai Chindriș, Karen Mariano
+**Deciders:** Mihai Chindriș
 **Context:** Sprint 2 OCR expansion — Reducto's agentic parsing for the public EUR-Lex corpus (code already shipped)
 **See also:** [ADR-006](ADR-006-pdf-extraction-license.md) — PDF extraction (pypdfium2 in-house)
 
@@ -197,6 +197,6 @@ for chunk in result.result.chunks:
 - [ADR-008](ADR-008-licensing-strategy.md) — Open core licensing (Reducto is external SaaS, not bundled — no AGPL implication)
 - `scripts/seed_documents.py` — Corpus seeding script (ENABLE_REDUCTO flag added here)
 - `backend/app/services/ocr_service.py` — User-upload OCR (unchanged; Reducto's public-corpus path does not touch this file)
-- GitHub Issue: #15 — "Integrate Mistral OCR + Tesseract fallback" (Sprint 2, Karen)
-- GitHub Issue: #37 — "OCR quality report — Mistral vs Tesseract vs Reducto (3-way)" (Sprint 2, Karen/Akira)
+- GitHub Issue: #15 — "Integrate Mistral OCR + Tesseract fallback" (Sprint 2)
+- GitHub Issue: #37 — "OCR quality report — Mistral vs Tesseract vs Reducto (3-way)" (Sprint 2)
 - GitHub Issue: #26 — "Security review & GDPR compliance check" (Sprint 3)

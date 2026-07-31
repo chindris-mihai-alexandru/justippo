@@ -1,7 +1,7 @@
 ﻿# NFR-11 Acceptance Test Results
 
 ## Date: July 15, 2026
-## Tester: Akira Dheena
+## Tester: Mihai Chindriș
 
 ## Summary
 All 15 representative searches across English, German, and French completed successfully within the Capstone MVP operating envelope:

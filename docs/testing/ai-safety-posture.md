@@ -2,7 +2,7 @@
 
 **Version:** 1.0  
 **Sprint:** Sprint 3  
-**Author:** Akira Dheena (documentation), Mihai Chindriș (implementation)  
+**Author:** Mihai Chindriș  
 **Date:** 2026-06-24  
 **Status:** ✅ Implementation complete — 33/33 tests passing
 

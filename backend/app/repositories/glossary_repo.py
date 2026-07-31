@@ -3,7 +3,7 @@
 Glossary Repository — D1 / SQLite data access for glossary_terms.
 
 This module provides the data-access contract that the RAG engine and
-translation service depend on.  Karen owns the full D1 async implementation;
+translation service depend on.  The full D1 async implementation;
 the stubs below return safe defaults so the integration points are wired
 and the system degrades gracefully when D1 is unavailable.
 

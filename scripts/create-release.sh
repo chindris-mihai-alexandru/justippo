@@ -68,7 +68,7 @@ RELEASE_BODY=$(cat <<'ENDOFBODY'
 
 ### Team
 
-Mihai Chindriș (PO/Dev), Karen Mariano (Translation/UX), Ahmed Hassan (Frontend), Akira Dheena (QA/Docs)
+Mihai Chindriș (sole submitter — PO/Dev)
 
 🌸 Generated with [AdaL](https://github.com/adal-cli/)
 ENDOFBODY

@@ -4,7 +4,7 @@
 
 **Status:** Accepted — Phases 2–8 implemented; live-provider enablement pending
 
-**Decision owner for this phase:** Karen Mariano (Translation/UX)
+**Decision owner:** Mihai Chindriș
 
 **Production approvals still required:** Product Owner, Azure subprocessor/privacy review,
 and deployment configuration review

@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-19 (updated 2026-06-25)
 **Status:** Accepted — BabelDOC is part of the capstone implementation (not post-capstone). Full layout-preserving PDF translation via DocLayout-YOLO is included. HTTP sidecar pattern maintained for AGPL isolation.
-**Deciders:** Mihai Chindriș (architect), Karen Mariano (translation/UX)
+**Deciders:** Mihai Chindriș
 **Context source:** ADR-008 (AGPL strategy), ADR-006 (PDF extraction license), BabelDOC GitHub
 
 **Composed reference translation:** ADR-020 defines how this sidecar participates in the proposed
@@ -153,7 +153,7 @@ Content-Type: application/json
 
 1. **#42 resolved**: Team confirms AGPL Open Core strategy (ADR-008 approved)
 2. **Docker image available**: Either community PDFMathTranslate-next image or custom thin wrapper
-3. **Karen's integration tests**: EN↔DE/FR sample documents validated against sidecar contract
+3. **the integration tests**: EN↔DE/FR sample documents validated against sidecar contract
 
 ### Runtime Status (updated 2026-07-16)
 

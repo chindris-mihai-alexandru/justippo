@@ -620,7 +620,7 @@ def test_generate_findings_report() -> None:
     report_lines.extend(
         [
             "",
-            "## Top Issues (to be filled after Karen's review)",
+            "## Top Issues (to be filled after review)",
             "",
             "1. _[German legal terminology accuracy]_",
             "2. _[Table formatting in DE→EN translations]_",

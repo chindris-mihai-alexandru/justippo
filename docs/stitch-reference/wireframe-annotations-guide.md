@@ -1,6 +1,6 @@
 # Wireframe Annotations Guide
 
-**For Karen:** How to add annotations to the EvidenceEU wireframes in Figma.
+**For the Translation/UX lead:** How to add annotations to the EvidenceEU wireframes in Figma.
 
 ---
 

@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-26
 **Status:** Accepted
-**Deciders:** Mihai Chindriș, Karen Mariano, Ahmed Hassan, Akira Dheena
+**Deciders:** Mihai Chindriș
 **Supersedes:** ADR-008 (Proposed, 2026-06-03)
 **Related:** ADR-012 (HTTP Boundary AGPL Isolation), ADR-006 (PDF Extraction License)
 

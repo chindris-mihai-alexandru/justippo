@@ -81,7 +81,7 @@ identical to any existing design system.
 
 `tokens.css` also defines `--stitch-*` aliases that map to the canonical
 `--color-*` tokens. These exist for backward compatibility with CSS Modules
-from Karen's initial implementation. New components should use `--color-*`
+from the initial implementation. New components should use `--color-*`
 directly; the `--stitch-*` layer will be removed in v2.0.
 
 ---
@@ -138,7 +138,7 @@ directly; the `--stitch-*` layer will be removed in v2.0.
 ## Design source of truth
 
 - **Stitch project:** `16375579204261083556` (105 screens, desktop + mobile)
-- **Do NOT use** Karen's archived project `14853395309297419919`
+- **Do NOT use** the archived project `14853395309297419919`
 - **Screen-to-route mapping:** `docs/stitch-reference/screen-mapping.md`
 - **Implementation guide:** `docs/reference/production-component-guide.md`
 
@@ -152,7 +152,7 @@ directly; the `--stitch-*` layer will be removed in v2.0.
 - Added this manifesto as single source of truth for brand identity
 - Fixed stale "cracked/cool/exciting" vibe language in revamp guide
 
-### Pre-v1.0 (2026-05-26 — 2026-07-13) — Karen's initial implementation
+### Pre-v1.0 (2026-05-26 — 2026-07-13) — the initial implementation
 - Landing page with scroll-driven narrative (PR #168)
 - 105 Stitch screens mapped to routes
 - Tokens were exact GOV.UK copies (the copycat problem)

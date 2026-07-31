@@ -68,7 +68,7 @@ SRS tags track document revisions, not software releases. They have their own ve
 | `v1.1-srs` | Jun 19 | Backend slice review (FR notes, NFR evidence, Pyodide constraints) |
 | `v1.2-srs` | Jun 19 | FR-03 layout correction, ISO 25010:2023 NFR column |
 | `v1.3-srs` | Jun 19 | FR-05/06/10/11/12/14 notes, Section 6 expanded |
-| `v1.4-srs` | Jun 26 | Final team review (Karen's translation criteria, NFR-T1/T2, Akira's QA) |
+| `v1.4-srs` | Jun 26 | Final team review (translation criteria, NFR-T1/T2, QA harness) |
 
 > **Why SRS starts at v1.0 while software starts at v0.1:** The SRS was a complete document from the first commit — it had all 14 FRs and 10 NFRs scaffolded. It was "v1.0-worthy" as a draft. The software, by contrast, started as a scaffold with no working features. SRS v1.0 = "first complete draft." Software v0.1.0 = "first sprint, incomplete product."
 

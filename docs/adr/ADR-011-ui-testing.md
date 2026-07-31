@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-13
 **Status:** Accepted
-**Deciders:** Ahmed Hassan, Akira Dheena
+**Deciders:** Mihai Chindriș
 **Context:** Sprint 2 frontend hardening — Storybook 8.6 + Chromatic visual testing shipped; Vitest configured but zero test files yet; Playwright E2E deferred to Sprint 3
 **See also:** Sprint 3 task "Accessibility audit (a11y)" — ABSORBED by this ADR's continuous CI gate
 

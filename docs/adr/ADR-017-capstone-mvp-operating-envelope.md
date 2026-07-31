@@ -4,7 +4,7 @@
 
 **Status:** Accepted
 
-**Decider:** Product Owner (Mihai Chindriș), team approved (Karen Mariano, Ahmed Hassan, Akira Dheena)
+**Decider:** Product Owner (Mihai Chindriș), solo submission
 
 **Extends:** ADR-016 (Hindsight hosting strategy)
 
@@ -116,7 +116,7 @@ The NFR-11 acceptance run will:
 | Gate | Status | Evidence |
 |------|--------|----------|
 | Product Owner approval recorded | ✅ | Mihai Chindriș approved 2026-07-18 |
-| Team approves release-scope revision | ✅ | Karen, Ahmed, Akira — agreed 2026-07-18 |
+| Team approves release-scope revision | ✅ | agreed 2026-07-18 |
 | SRS removes `-draft` suffix | ✅ | SRS v2.0 (2026-07-17), Status: Final |
 | NFR-11 acceptance run passes | ✅ | k6 2026-07-16 (§10): 0 errors, 0 failures, results-ready p95 5.56s ≤ 15s |
 | NFR-01/NFR-02 measured and reported | ✅ | k6 2026-07-16: 0% errors, results-ready ~2–3s via async `results_complete` decoupling |

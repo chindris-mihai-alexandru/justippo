@@ -92,7 +92,7 @@ class D1Client:
         Errors are logged but never raised — callers must not depend on D1
         availability for correctness (graceful degradation).
 
-        This is the primitive Karen's GlossaryRepo.search_terms() and
+        This is the primitive the GlossaryRepo.search_terms() and
         get_all_terms() depend on.
         """
         try:

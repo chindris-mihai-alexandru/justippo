@@ -461,7 +461,7 @@ export const EXCHANGE_SAMPLE_ROOM = {
   encryptionLabel: "End-to-end encrypted · GDPR-native",
   participants: [
     { id: "p1", name: "Mihai C.", role: "Owner" },
-    { id: "p2", name: "Ahmed H.", role: "Member" },
+    { id: "p2", name: "Member 2", role: "Member" },
   ] satisfies readonly ExchangeParticipant[],
 } as const;
 

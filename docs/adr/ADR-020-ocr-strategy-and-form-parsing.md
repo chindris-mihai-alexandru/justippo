@@ -8,7 +8,7 @@
 
 **Supersedes:** n/A — fills a gap in the original document processing pipeline
 
-**Related:** Karen Mariano's fillable PDF analysis (Slack 2026-07-16), BabelDOC sidecar (ADR-012), Hindsight hosting (ADR-016)
+**Related:** fillable PDF analysis (Slack 2026-07-16), BabelDOC sidecar (ADR-012), Hindsight hosting (ADR-016)
 
 ---
 
@@ -26,7 +26,7 @@ Ausländerbehörde residence permit application forms our users upload):
 - The `preserve_layout` parameter in the translation service is accepted but never
   wired to any layout-preserving processor.
 
-Karen correctly identified that the translation step has no access to AcroForm fields,
+It was correctly identified that the translation step has no access to AcroForm fields,
 widgets, or appearance definitions because the PDF byte buffer is deleted after OCR.
 
 ## Decision
@@ -94,7 +94,7 @@ and JSON. It is significantly more accurate than Mistral OCR on complex layouts
 
 ### Why Azure Document Intelligence is NOT adopted for the capstone
 
-Karen asked about Azure DI. It offers excellent AcroForm/XFA parsing via
+A question was raised about Azure DI. It offers excellent AcroForm/XFA parsing via
 `prebuilt-layout` and custom models, with a generous free tier (500 pages/month).
 However:
 

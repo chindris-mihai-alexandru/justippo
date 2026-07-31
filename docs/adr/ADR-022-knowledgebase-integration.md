@@ -10,7 +10,7 @@
 
 ## Context
 
-EvidenceEU's capstone deliverable includes 55 EUR-Lex seed documents across 6 topic areas, but the product has no topic-level navigation, no document clustering, no entity extraction, and no knowledge graph. Users (especially Karen's cross-border migrant persona) have no way to explore *what* documents exist or *how* they relate to each other — only keyword search and translation.
+EvidenceEU's capstone deliverable includes 55 EUR-Lex seed documents across 6 topic areas, but the product has no topic-level navigation, no document clustering, no entity extraction, and no knowledge graph. Users (especially the cross-border migrant persona) have no way to explore *what* documents exist or *how* they relate to each other — only keyword search and translation.
 
 The [KnowledgeBase](https://github.com/dbrowneup/KnowledgeBase) project (Dan Browne, [`papers_analysis/`](https://github.com/dbrowneup/KnowledgeBase)) demonstrates a complete research paper analysis pipeline: PDF extraction, metadata enrichment, SPECTER2 embedding, HDBSCAN+BERTopic clustering, REBEL knowledge graph construction, Ward dendrogram hierarchy, and Sigma.js/3D-force-graph visualisation. EvidenceEU can inherit the *architecture* without copying the *code* (AGPL licensing, PyTorch dependency, and CF edge constraints prevent direct porting).
 
@@ -121,7 +121,7 @@ Add `frontend/src/components/dashboard/ClusterCards/` — a new section on the d
 
 - **Topic navigation** — users can browse "Freedom of Movement" or "Social Security" without knowing the exact search term
 - **Entity-aware search** — "DG Home" or "Commission Regulation 883/2004" triggers graph expansion
-- **Citation trust** — grounding gate ensures no hallucinated citations (Karen's "library search result" complaint)
+- **Citation trust** — grounding gate ensures no hallucinated citations (the "library search result" complaint)
 - **Visual exploration** — Sigma.js graph makes corpus relationships visible
 - **All offline** — clustering and NER run once at seed time, not on user-request path; no NFR-01 impact
 

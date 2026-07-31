@@ -3,7 +3,7 @@
 Glossary SQLModel Schemas — Domain Glossary (ADR-005, ADR-010)
 
 These models define the contract between the RAG engine, translation service,
-and glossary repository.  Karen's glossary_service.py consumes GlossaryTermCreate
+and glossary repository.  the glossary_service.py consumes GlossaryTermCreate
 and GlossaryTermRead; the repository layer maps between these Pydantic models
 and D1 / SQLite storage.
 
@@ -81,7 +81,7 @@ class GlossaryTermCreate(SQLModel):
     """Input model for inserting / upserting a glossary term.
 
     Used by GlossaryService.insert_terms() → GlossaryRepo.upsert_terms().
-    Karen owns the validation rules in glossary_service.py.
+    Validation rules in glossary_service.py.
     """
 
     term_en: str

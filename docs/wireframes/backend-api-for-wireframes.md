@@ -1,7 +1,7 @@
 # EvidenceEU — Backend API for Wireframes
 
 **Author:** Mihai Chindriș (Backend)
-**Audience:** Ahmed Hassan (Frontend wireframes), Karen Mariano (Translation QA)
+**Audience:** Frontend wireframes, Translation QA
 **Date:** 2026-06-19
 **Data shapes source of truth:** `docs/demo/api-contracts.md`
 **Status:** LIVE — reference this doc when sketching wireframe states
@@ -26,9 +26,9 @@ Reference: `api-contracts.md §1` for full request/response schema.
 | **complete** | Response body received | Confidence badge, language chip, page count, preview text |
 | **error** | 4xx/5xx response | Error banner with `error_code` + `message` + retry button (if `retryable: true`) |
 
-**Sprint 2 upload form note:** The `POST /api/v1/documents/` endpoint requires both `file` and `target_lang` form fields. Ahmed's upload component must include a language picker (EN/DE/FR) whose value is sent as `target_lang`. This value is accepted but not yet wired to the pipeline (Sprint 3 target).
+**Sprint 2 upload form note:** The `POST /api/v1/documents/` endpoint requires both `file` and `target_lang` form fields. the upload component must include a language picker (EN/DE/FR) whose value is sent as `target_lang`. This value is accepted but not yet wired to the pipeline (Sprint 3 target).
 
-### 1.2 Fields Ahmed's Component Reads at Each State
+### 1.2 Fields the Component Reads at Each State
 
 ```
 // complete state — fields consumed by the upload result card
@@ -57,14 +57,14 @@ Reference: `api-contracts.md §1` for full request/response schema.
 // For now, check non-2xx status and display `detail`.
 ```
 
-### 1.3 Karen's Concern: "OCR complete" state
+### 1.3 Concern: "OCR complete" state
 
 The OCR complete card must show:
 - **Confidence score** → field: `confidence` (0.0–1.0, display as %) — indicates scan quality
 - **Detected language** → infer from source_lang in subsequent translate response; OCR endpoint does not return detected_language directly in Sprint 2
 - **Page count** → field: `page_count`
 
-*Karen's QA note:* If confidence < 0.7, the card should show a warning: "Low scan quality — translation accuracy may be reduced." Karen validates this threshold.
+*QA note:* If confidence < 0.7, the card should show a warning: "Low scan quality — translation accuracy may be reduced." The threshold is validated.
 
 ---
 
@@ -169,7 +169,7 @@ t=800ms  "done" event → spinner stops, "Found 3 results in 0.8s"
 
 Progressive rendering: cards appear as events arrive, not all at once.
 
-### 2.4 Ahmed's SSE Implementation (Next.js App Router, 2026)
+### 2.4 the SSE Implementation (Next.js App Router, 2026)
 
 Use `EventSource` with `gdpr_consent` query param (browser API cannot send custom headers):
 
@@ -227,9 +227,9 @@ Key points for wireframe:
 - Show error banner when `error !== null` with retry button
 - Deduplicate by `sequence` if reconnect causes duplicate events
 
-### 2.5 Karen's Concern: Source Language on Citation Card
+### 2.5 Concern: Source Language on Citation Card
 
-The `source` field in citation events contains the document name/law number (e.g. "EU Directive 2003/109/EC"). The source language is not in the SSE event directly in Sprint 2. Ahmed should display the `lang` parameter the query was made in as the result language context. Karen to flag if source language labeling is required for QA — will be added to Sprint 3 citation schema if needed.
+The `source` field in citation events contains the document name/law number (e.g. "EU Directive 2003/109/EC"). The source language is not in the SSE event directly in Sprint 2. The frontend should display the `lang` parameter the query was made in as the result language context. Flag if source language labeling is required for QA — will be added to Sprint 3 citation schema if needed.
 
 ---
 
@@ -260,12 +260,12 @@ Reference: `api-contracts.md §2` for full translate endpoint schema.
 }
 
 // Sprint 2 caveat: no glossary_terms_applied count in response.
-// Karen validates glossary enforcement by inspecting translated text directly.
+// Glossary enforcement is validated by inspecting translated text directly.
 ```
 
 ### 3.2 glossary_terms_applied — UI Representation (Sprint 3 Target)
 
-> **Sprint 2 caveat:** `glossary_terms_applied` is NOT in the API response. Glossary enforcement happens silently server-side. The wireframes should reserve space for the badge, but it won't populate in Sprint 2. Karen validates glossary enforcement by inspecting translated text for known terms (see §4.3).
+> **Sprint 2 caveat:** `glossary_terms_applied` is NOT in the API response. Glossary enforcement happens silently server-side. The wireframes should reserve space for the badge, but it won't populate in Sprint 2. Glossary enforcement is validated by inspecting translated text for known terms (see §4.3).
 
 When `glossary_terms_applied > 0` (Sprint 3):
 - Show a small badge: "✓ 3 terms enforced" (teal/green)
@@ -274,14 +274,14 @@ When `glossary_terms_applied > 0` (Sprint 3):
 When `glossary_terms_applied === 0` (Sprint 3):
 - No badge shown (no false reassurance)
 
-### 3.3 Karen's Concern: ä/ö/ü/ß Rendering
+### 3.3 Concern: ä/ö/ü/ß Rendering
 
 - **Encoding:** All translated text is returned as UTF-8. No escaping, no HTML entities.
 - `ä` is sent as U+00E4 (one byte pair: 0xC3 0xA4 in UTF-8)
 - `ö` is U+00F6, `ü` is U+00FC, `ß` is U+00DF
 - **No special handling needed** in the React component — standard `<div>` or `<pre>` renders these correctly in all modern browsers.
-- Ahmed: set `lang="de"` on the translated text container for correct hyphenation and font shaping.
-- Karen: verify in Chrome, Firefox, Safari. BrowserStack CI covers Firefox + WebKit on every main push.
+- Set `lang="de"` on the translated text container for correct hyphenation and font shaping.
+- Verify in Chrome, Firefox, Safari. BrowserStack CI covers Firefox + WebKit on every main push.
 
 ### 3.4 Layout Preservation (Sprint 2 Limitation)
 
@@ -295,7 +295,7 @@ When `glossary_terms_applied === 0` (Sprint 3):
 | Signatures / stamps | Ignored | Image overlay |
 | Page headers/footers | Mixed into body text | Separate zone |
 
-Wireframe note for Ahmed: use a scrollable `<pre style="white-space: pre-wrap">` container for Sprint 2. The side-by-side viewer (FR-09) should use equal-width columns with overflow scroll.
+Wireframe note: use a scrollable `<pre style="white-space: pre-wrap">` container for Sprint 2. The side-by-side viewer (FR-09) should use equal-width columns with overflow scroll.
 
 ### 3.5 truncated Warning Banner
 
@@ -303,7 +303,7 @@ Wireframe note for Ahmed: use a scrollable `<pre style="white-space: pre-wrap">`
 
 When `truncated: true` (Sprint 3 target):
 - Show amber banner: "⚠ Document was truncated for demo. Full translation available in production mode."
-- The translated text will end with `[truncated for demo]` — do NOT strip this; it signals to Karen that QA should not evaluate the tail.
+- The translated text will end with `[truncated for demo]` — do NOT strip this; it signals to QA that should not evaluate the tail.
 
 ---
 
@@ -356,7 +356,7 @@ A complete example of the data flowing through all three wireframe screens for a
 - Left panel: original DE text from `pages[0].text` with `lang="de"` attribute
 - Right panel: translated EN text from `translated_pages[0].text`
 - Language chips: DE → EN
-- Glossary badge: not returned in Sprint 2 response; Karen validates enforcement manually
+- Glossary badge: not returned in Sprint 2 response; enforcement is validated manually
 
 **SSE search query (in DE):**
 ```
@@ -386,9 +386,9 @@ All macOS/Windows/Linux system fonts support these characters. No special font l
 **RTL note:** German is a LTR language. No RTL styling needed.
 **Hyphenation:** Set `hyphens: auto` on DE text containers with `lang="de"` for correct German compound word breaking.
 
-### 4.3 Karen's DE Scenario Ownership
+### 4.3 DE Scenario QA
 
-Karen owns Section 4 QA:
+Section 4 QA ownership:
 1. Verify ä/ö/ü/ß render correctly in the viewer (no `?` or `â€`-style encoding artifacts)
 2. Verify "Aufenthaltstitel" is used (not "Aufenthaltserlaubnis") in EN→DE translations
 3. Verify glossary badge appears and count matches expected replacements

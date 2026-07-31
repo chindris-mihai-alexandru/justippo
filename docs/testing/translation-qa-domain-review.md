@@ -1,7 +1,7 @@
 # Translation QA Domain Review
 
 **Issue:** #20  
-**Reviewer:** Karen Mariano  
+**Reviewer:** Mihai Chindriș  
 **Date:** 2026-06-21  
 **Scope:** EN/DE/FR legal and administrative document translation via the active m2m100 capstone path.
 
@@ -11,7 +11,7 @@ The translation accuracy suite is ready for domain review and capstone evidence.
 
 The mock-based suite validates the test harness deterministically. Real m2m100 validation remains gated behind `TRANSLATION_INTEGRATION_TESTS=true` to avoid accidental Cloudflare Workers AI quota use.
 
-## Karen Review Additions
+## Review Additions
 
 Added four domain-specific cases after review of German/French legal-admin risks:
 

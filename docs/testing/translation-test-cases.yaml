@@ -573,7 +573,7 @@ test_cases:
       term_accuracy: 1.0
 
   # ===========================================================================
-  # CATEGORY 10: Karen domain-review additions (4 cases)
+  # CATEGORY 10: domain-review additions (4 cases)
   # ===========================================================================
 
   - <<: *defaults
