@@ -146,8 +146,8 @@ jobs:
                   if PROP_SPRINT and sprint:
                       props[PROP_SPRINT] = {"select": {"name": sprint}}
                   if PROP_DESC:
-                      # Notion rich_text limit: 2000 chars
-                      desc = body[:2000]
+                      # Notion rich_text limit: 2000 chars (use 1999 for safety)
+                      desc = body[:1999]
                       props[PROP_DESC] = {"rich_text": [{"text": {"content": desc}}]}
                   if PROP_CONTRIB:
                       # Solo submission — only Mihai Chindriș
