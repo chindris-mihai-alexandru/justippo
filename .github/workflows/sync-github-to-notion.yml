@@ -10,6 +10,10 @@ on:
         required: true
         type: string
 
+concurrency:
+  group: github-to-notion-sync
+  cancel-in-progress: false
+
 jobs:
   sync:
     runs-on: [self-hosted, macOS, ARM64]

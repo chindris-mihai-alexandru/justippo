@@ -3,7 +3,6 @@
 **Version:** 3.1  
 **Date:** 2026-07-16  
 **Author:** Mihai Chindriș  
-**Contributors:** Karen Mariano (Translation/UX/DE Testing), Ahmed Hassan (Frontend), Akira Dheena (QA/Docs)  
 **Program:** MSSE Capstone, Quantic School of Business and Technology  
 **Repository:** [chindris-mihai-alexandru/evidence-eu](https://github.com/chindris-mihai-alexandru/evidence-eu)  
 **Status:** Final — Sprint 3 complete, submitted for capstone evaluation

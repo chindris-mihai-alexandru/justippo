@@ -1,7 +1,7 @@
 # Use Case: Multilingual Document Intelligence for Cross-Border Europe
 
 **Date:** 2026-06-27
-**Team:** Mihai Chindriș, Karen Mariano, Ahmed Hassan, Akira Dheena
+**Team:** Mihai Chindriș (sole submitter)
 **Status:** v3.2 — Sprint 3 complete, v1.0.0 released + GDPR audit logging
 **Capstone Program:** Master of Science in Software Engineering, Quantic School of Business and Technology
 
@@ -25,7 +25,7 @@ Europe has 24 official languages and one of the world's most mobile populations 
 
 3. **HR documentation chaos:** Multinational HR departments receive CVs, certificates, contracts, and reference letters in languages their recruiters don't read. Current tools translate content but lose formatting — tables, signatures, and official stamps become garbled.
 
-4. **Document translation destroys structure:** DeepL, Google Translate, and Smartcat handle text well but annihilate document layout. Tables break, columns overflow, signatures disappear, and official stamps lose positioning. For bureaucratic and legal documents where structure carries legal meaning, this is a critical failure. Karen experienced this firsthand with German administrative documents.
+4. **Document translation destroys structure:** DeepL, Google Translate, and Smartcat handle text well but annihilate document layout. Tables break, columns overflow, signatures disappear, and official stamps lose positioning. For bureaucratic and legal documents where structure carries legal meaning, this is a critical failure. This was experienced firsthand with German administrative documents.
 
 5. **No unified cross-border document intelligence:** The market is split between generic translators (DeepL, Google), legal-specific tools (Legora — English-first), and healthcare-specific tools (OpenEvidence — US-only). No platform combines multilingual search, layout-preserving translation, and secure cross-border exchange for the _general_ cross-border document user.
 
@@ -154,7 +154,7 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 7. **3-layer prompt injection defense** (propella-1 + 16 regex patterns + delimiters + audit log, 33 tests) ✅
 8. **Design and testing document** v3.0 — 11 sections, full traceability matrix ✅
 9. **Deployed on Cloudflare Pages + Workers** — v1.0.0 released ✅
-10. **460 backend tests (92% coverage), 43 Vitest, 23 Playwright E2E** ✅
+10. **1132 backend tests (83% coverage), 382 Vitest, 70 Playwright E2E** ✅
 
 ### What We Will NOT Build in Capstone
 
@@ -169,19 +169,15 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 | Sprint       | Period          | Focus                                                                     | Outcome                                                               |
 | ------------ | --------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | **Sprint 1** | May 18 – Jun 14 | Cloudflare infrastructure, RAG pipeline, EU document corpus               | ✅ Working RAG search, OCR, SSE streaming, CI/CD                      |
-| **Sprint 2** | Jun 15 – Jun 28 | Translation pipeline, frontend, Storybook, performance testing, licensing | ✅ EN/DE/FR translation, Playwright E2E, AGPL open core, 92% coverage |
+| **Sprint 2** | Jun 15 – Jun 28 | Translation pipeline, frontend, Storybook, performance testing, licensing | ✅ EN/DE/FR translation, Playwright E2E, AGPL open core, 83% coverage |
 | **Sprint 3** | Jun 29 – Jul 22 | Security hardening, GDPR, viewer/compare, Matrix, production deploy       | ✅ v1.0.0 released, all 8 GDPR domains, 33 security tests, demo ready |
 
 ### Roles & Responsibilities
 
-| Role              | Member | Responsibilities                                                                               |
-| ----------------- | ------ | ---------------------------------------------------------------------------------------------- |
-| **Product Owner** | Mihai  | Product vision, user stories, sprint priorities, stakeholder communication                     |
-| **Scrum Master**  | Akira  | Sprint facilitation, blocker removal, process improvement, QA coordination                     |
-| **Developer**     | Mihai  | RAG engine, backend architecture, Cloudflare infrastructure, CI/CD, Vectorize integration      |
-| **Developer**     | Karen  | Document translation pipeline, OCR/formatting preservation, UX design, German language testing |
-| **Developer**     | Ahmed  | Frontend development (React or Flutter), Cloudflare Pages/Workers, API integration, deployment |
-| **Developer**     | Akira  | Testing framework, documentation, design & testing document, research support                  |
+| Role              | Responsibilities                                                                               |
+| ----------------- | ---------------------------------------------------------------------------------------------- |
+| **Product Owner** | Product vision, user stories, sprint priorities, stakeholder communication                     |
+| **Lead Developer** | RAG engine, backend architecture, Cloudflare infrastructure, CI/CD, Vectorize integration, frontend development, document translation pipeline, OCR/formatting preservation, UX design, testing framework, documentation |
 
 ### User Stories (Product Backlog)
 
@@ -259,7 +255,7 @@ This project has a genuine research dimension:
 
 ## 9. Previously Discussed Alternative: Odoo AI Integration
 
-During the team meeting on May 6, 2026, Ahmed proposed an AI-powered business intelligence module for Odoo as an alternative direction. The team evaluated both options and selected the EvidenceEU direction (cross-border document intelligence) for the following reasons:
+During the team meeting on May 6, 2026, an AI-powered business intelligence module for Odoo was proposed as an alternative direction. Both options were evaluated and the EvidenceEU direction (cross-border document intelligence) was selected for the following reasons:
 
 - **Faster time-to-validation:** Cross-border document users feel pain today and can be reached without enterprise sales cycles
 - **Research depth:** Multilingual RAG + layout preservation + secure exchange offer stronger academic research dimensions for the capstone

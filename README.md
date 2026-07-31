@@ -41,7 +41,7 @@
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-edge-F38020?logo=cloudflare&logoColor=white)](https://dash.cloudflare.com/9f26393d5ba4186296b36e2af8714b1c/workers-and-pages)
 [![BAML](https://img.shields.io/badge/BAML-type--safe%20LLM-6E3FF3)](https://boundaryml.com)
 [![Cloudflare Tunnel](https://img.shields.io/badge/Cloudflare%20Tunnel-local%20self--hosted-F38020?logo=cloudflare&logoColor=white)](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/)
-[![Azure Doc Intelligence](https://img.shields.io/badge/Azure%20Doc%20Intelligence-PDF%20layout%20analysis-0078D4?logo=microsoftazure&logoColor=white)](https://portal.azure.com/#@ellakarenmarianohotmail.onmicrosoft.com/resource/subscriptions/3c51aa75-e0e0-42cb-a388-f8b4b1cc21b3/resourceGroups/rg-evidenceeu-capstone/providers/Microsoft.CognitiveServices/accounts/evidenceeu-docintel-km-2026/overview)
+[![Azure Doc Intelligence](https://img.shields.io/badge/Azure%20Doc%20Intelligence-PDF%20layout%20analysis-0078D4?logo=microsoftazure&logoColor=white)](https://azure.microsoft.com/en-us/products/ai-services/ai-document-intelligence)
 
 **Observability**
 
@@ -583,10 +583,7 @@ evidence-eu/
 
 | Member | Role | Responsibilities |
 |--------|------|-----------------|
-| **Mihai Chindriș** | Product Owner / Dev | RAG engine, backend architecture, Cloudflare infra, CI/CD |
-| **Karen Mariano** | Dev | Translation pipeline, OCR, formatting preservation, UX, German language testing |
-| **Ahmed Hassan** | Dev | Frontend (Next.js), Cloudflare Pages/Workers, API integration, deployment |
-| **Akira Dheena** | Scrum Master / Dev | QA, testing framework, documentation, design & testing document |
+| **Mihai Chindriș** | Product Owner / Lead Developer | RAG engine, backend architecture, Cloudflare infra, CI/CD, frontend, translation pipeline, QA, documentation |
 
 ---
 

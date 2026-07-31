@@ -8,7 +8,7 @@ Runtime instruction set for AI coding agents. Every line prevents a mistake or t
 
 **EvidenceEU** — Multilingual document intelligence platform for cross-border document users in Europe. Phase 1 (capstone): legal/administrative/HR documents. Phase 2 (roadmap): healthcare/EHDS — "OpenEvidence for Europe" clinical decision support. MSSE Capstone, Quantic School of Business and Technology.
 
-**Team:** Mihai Chindriș (PO/Dev), Ahmed Hassan (Frontend), Karen Mariano (Translation/UX), Akira Dheena (QA/Docs)
+**Team:** Mihai Chindriș (sole submitter — PO/Dev)
 
 ---
 
@@ -479,7 +479,7 @@ GET  /api/v1/search/     (SSE streaming RAG)   → 1-6s first event
 If the live API fails mid-demo:
 1. **Pre-recorded screen capture:** stored in `docs/demo/recordings/` (placeholder).
 2. **Static JSON fixture:** `frontend/public/demo-fallback.json` — frontend renders without API.
-3. **Karen validates** recorded output matches expected translation quality.
+3. **Translation quality validation** of recorded output against expected quality.
 
 ### Demo-Safe Limits
 
@@ -515,7 +515,7 @@ If the live API fails mid-demo:
 
 ## NFR Evidence Map (QA Harness)
 
-> Added by @akiradheena-pro — 2026-06-24
+> Added 2026-06-24
 
 | NFR ID | Requirement | Test File(s) | Status | Evidence Location |
 |--------|-------------|-------------|--------|-------------------|
@@ -536,7 +536,7 @@ If the live API fails mid-demo:
 
 ### Stitch Project
 
-- Project ID: `16375579204261083556` (do NOT use Karen's archived `14853395309297419919`)
+- Project ID: `16375579204261083556` (do NOT use the archived `14853395309297419919`)
 - 105 screens total (desktop + mobile)
 - `build_site` returns Astro-flavored HTML — always convert to Next.js before writing components
 

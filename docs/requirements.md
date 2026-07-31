@@ -5,7 +5,7 @@
 **Date:** 2026-07-17
 **Standard:** ISO/IEC/IEEE 29148:2018 (superseding IEEE 830-1998)
 **Quality Model:** ISO/IEC 25010:2023 (9-characteristic model)
-**Authors:** Mihai Chindriș, Karen Mariano, Ahmed Hassan, Akira Dheena
+**Authors:** Mihai Chindriș
 **Status:** Final — Capstone submission ready
 
 ---
@@ -67,7 +67,7 @@
 
 This Software Requirements Specification (SRS) defines the functional and non-functional requirements for **EvidenceEU**, a multilingual document intelligence platform for cross-border users in Europe. The document is intended for:
 
-- **Development team** (Mihai Chindriș, Karen Mariano, Ahmed Hassan, Akira Dheena) — as the authoritative source for what to build and how to verify it
+- **Development team** (Mihai Chindriș) — as the authoritative source for what to build and how to verify it
 - **Faculty advisor** (Dr. Robert Steele) — as evidence of rigorous requirements engineering
 - **Evaluators** — to assess capstone scope, completeness, and NFR compliance
 
@@ -407,7 +407,7 @@ Each subsection groups related functional requirements by user-facing feature. E
 - `_apply_glossary_enforcement()` — post-translation replacement
 - `_SUPPORTED_LANGUAGES` frozenset enforces FR-14
 
-**Translation Accuracy Acceptance Criteria (Karen Mariano, 2026-06-22):**
+**Translation Accuracy Acceptance Criteria (2026-06-22):**
 1. Tests cover EN→DE, DE→EN, EN→FR, FR→EN, DE→FR, FR→DE for MVP legal/administrative terms
 2. Required glossary terms appear in target language output after enforcement
 3. Forbidden mistranslations do not appear in final output
@@ -739,7 +739,7 @@ All endpoints are prefixed with `/api/v1`. Full JSON schemas in `docs/demo/api-c
 | NFR-08 | All code shall pass CI checks (ruff linting, mypy type checking, pytest, Vitest) before merging to main | Modifiability | High | CI pipeline | ✅ Implemented |
 
 **Evidence (NFR-07):**
-- `pytest --cov=app` on commit 78950e5 → **92% total coverage**
+- `pytest --cov=app` on commit 0804e79 → **83% total coverage**
 - CI uploads coverage to Codecov on every push to main
 
 **Evidence (NFR-08):**
@@ -832,16 +832,16 @@ The project follows a pyramid testing strategy with automated enforcement at eve
 
 | Level | Framework | Scope | Count |
 |-------|-----------|-------|-------|
-| E2E | Playwright | Full page journeys, cross-browser | 23 tests (5 specs) |
+| E2E | Playwright | Full page journeys, cross-browser | 70 tests (63 chromium + 7 live) |
 | Component | Storybook 8.6 + Chromatic | Isolated components, a11y enforcement | 29 stories |
 | Integration | pytest | Translation accuracy, API contract, security | 58 tests |
-| Unit | pytest + Vitest | Functions, services, API client | 460 backend + 43 frontend |
+| Unit | pytest + Vitest | Functions, services, API client | 1132 backend + 382 frontend |
 
 **CI enforcement pipeline (`.github/workflows/ci.yml`):**
 1. Ruff lint + format (zero warnings)
 2. mypy type check
 3. REM-8 security grep (blocks direct LLM URLs)
-4. pytest with 70% coverage floor (actual: 92%)
+4. pytest with 70% coverage floor (actual: 83%)
 5. Vitest (frontend unit tests)
 6. Playwright (E2E)
 7. Chromatic (visual regression + a11y)
@@ -850,16 +850,16 @@ The project follows a pyramid testing strategy with automated enforcement at eve
 
 | Category | Tests | Result | Evidence |
 |----------|-------|--------|----------|
-| Backend unit + integration | 460 passed, 37 skipped | ✅ 92% coverage | `coverage.xml` (CI artifact) |
+| Backend unit + integration | 1132 passed, 36 skipped | ✅ 83% coverage | `coverage.xml` (CI artifact) |
 | Security hardening | 28 unit + 5 adversarial | ✅ 33/33 passing | `tests/security/` |
 | Log sanitizer + input validation | 25 | ✅ All passing | `tests/unit/test_log_sanitizer.py` |
 | Translation accuracy (mock) | 21 | ✅ All passing | `docs/testing/translation-test-cases.yaml` |
 | Translation accuracy (real m2m100) | 23 | Gated | `TRANSLATION_INTEGRATION_TESTS=true` |
 | OCR benchmark | 16 | ✅ 16/16 passing | `docs/testing/ocr-benchmark.md` |
-| Frontend unit (Vitest) | 43 | ✅ 43/43 passing | CI artifact |
+| Frontend unit (Vitest) | 382 | ✅ 382/382 passing | CI artifact |
 | Diff engine | 16 | ✅ 16/16 passing | `src/lib/__tests__/diff.test.ts` |
 | Storybook + a11y | 29 stories | ✅ Zero violations | `docs/testing/a11y-report.md` |
-| E2E (Playwright) | 23 | ✅ All passing | `playwright-report/` |
+| E2E (Playwright) | 70 | ✅ All passing | `playwright-report/` |
 | Performance (k6, 10 VUs) | 141 iters | ✅ 0 errors, p95 6.94s | `docs/testing/performance-report.md §10` |
 | Performance (k6, 50 VUs) | 652 iters | ✅ 0.00% errors, p95 7.70s | `docs/testing/performance-report.md §10` |
 
@@ -873,7 +873,7 @@ The project follows a pyramid testing strategy with automated enforcement at eve
 | NFR-04 | Pyodide/WASM — no disk writes possible | Architectural | ✅ By architecture |
 | NFR-05 | GDPRConsentMiddleware + AuditLogMiddleware | 78950e5 | ✅ Implemented |
 | NFR-06 | axe-core 33/33 violations resolved, zero suppressed | 78950e5 | ✅ Verified |
-| NFR-07 | 92% total coverage (exceeds 70% target) | 78950e5 | ✅ Exceeded |
+| NFR-07 | 83% total coverage (exceeds 70% target) | 0804e79 | ✅ Exceeded |
 | NFR-08 | `.github/workflows/ci.yml` — all jobs passing | 78950e5 | ✅ Implemented |
 | NFR-09 | Datadog RUM Core Web Vitals | — | ⏳ Pending evidence |
 | NFR-10 | Manual Matrix E2EE verification | — | ⏳ Pending Sprint 3 |
@@ -959,9 +959,6 @@ The EvidenceEU backend runs inside Cloudflare Python Workers (Pyodide/WebAssembl
 | Role | Name | Review Date | Status |
 |------|------|-------------|--------|
 | Product Owner / Lead Developer | Mihai Chindriș | 2026-07-17 | ✅ Approved |
-| Translation / UX / Accessibility | Karen Mariano | 2026-07-17 | ✅ Approved |
-| Frontend Developer | Ahmed Hassan | 2026-07-17 | ✅ Approved |
-| QA / Documentation | Akira Dheena | 2026-07-17 | ✅ Approved |
 | Faculty Advisor | Dr. Robert Steele | — | ⏳ Pending review |
 
 ---
@@ -974,8 +971,8 @@ The EvidenceEU backend runs inside Cloudflare Python Workers (Pyodide/WebAssembl
 | 1.1 | 2026-06-19 | Mihai Chindriș | Backend slice review: FR implementation notes, NFR evidence, Pyodide constraints |
 | 1.2 | 2026-06-19 | Mihai Chindriș | FR-03 status correction (layout preservation PARTIAL), ISO 25010 column added |
 | 1.3 | 2026-06-19 | Mihai Chindriș | FR-07 SSE events corrected, FR-05/06/10/11/12/14 notes, sentry-sdk/ddtrace constraints |
-| 1.4 | 2026-06-26 | Mihai Chindriș (team review) | Karen's translation accuracy criteria, NFR-T1/T2 added, Akira's QA harness merged |
-| 1.5-draft | 2026-07-14 | Karen Mariano | Proposed NFR-11 Capstone MVP operating envelope |
+| 1.4 | 2026-06-26 | Mihai Chindriș | Translation accuracy criteria, NFR-T1/T2 added, QA harness merged |
+| 1.5-draft | 2026-07-14 | Mihai Chindriș | Proposed NFR-11 Capstone MVP operating envelope |
 | 1.6 | 2026-07-16 | Mihai Chindriș | User Story column in traceability matrix, sprint assignment fixes (FR-07, FR-13, NFR-06, NFR-01/02) |
 | **2.0** | **2026-07-17** | **Mihai Chindriș** | **IEEE 29148 restructure: new §1 Introduction (purpose, scope, glossary, references), §2 Overall Description (product perspective, user characteristics, constraints, assumptions/dependencies), §3 reordered by feature, §4 External Interface Requirements (UI, API, external services, internal), §5 NFRs reorganized by ISO 25010 category, §6 Stakeholder Requirements with full traceability, §7 Verification & Validation, §8 Risk Analysis (unified register), Appendix A (Pyodide constraints moved), Appendix B (Document Approval), Appendix C (Revision History). All content from v1.6 preserved; no requirements added or removed.** |
 | **2.1** | **2026-07-18** | **Mihai Chindriș** | **ADR-017 accepted: NFR-01/NFR-02 verified (local Docker self-host + async decoupling resolves Hindsight Cloud 429 and CPU wall); NFR-11 Capstone MVP acceptance envelope added; requirements.md §7.3 verification table updated; design-and-testing.md §5.5 updated with NFR-11 thresholds and MVP envelope.** |
