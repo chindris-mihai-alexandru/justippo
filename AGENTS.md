@@ -376,8 +376,8 @@ git tag -a v1.3-srs -m "SRS v1.3 — backend slice expanded (FR-05/06/10/11/12/1
 git push origin --tags
 ```
 
-Current: `v1.4-srs` (2026-06-26, Final team review — Karen's translation criteria, NFR-T1/T2, Akira's QA harness, FR-12 traceability)
-Next: `v1.5-srs` if additional evidence items are filled before capstone submission
+Current: `v2.0-srs` (2026-07-17, IEEE 29148 restructure)
+Next: post-capstone (no further SRS releases planned for the capstone submission)
 
 ## Pyodide Constraint Catalog
 
