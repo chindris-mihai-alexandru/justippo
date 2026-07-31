@@ -99,7 +99,7 @@ Per the Quantic MSSE Capstone Handbook:
 
    *Note: We migrated from ClickUp to Notion because ClickUp requires account creation to view boards, whereas Notion allows public access without signing up.*
 2. **Design & testing document** — [docs/design-and-testing.md](docs/design-and-testing.md) (architecture decisions, patterns, and testing strategy)
-3. **Recorded demonstration** — [Final capstone demo (24:01)](https://drive.google.com/file/d/14IbGfTzgsW9lHhzlC3CxWqYK0y7_17O9/view?usp=sharing) — 15–20 min capstone demo, all members present on camera with ID
+3. **Recorded demonstration** — [Final capstone demo](https://drive.google.com/file/d/14IbGfTzgsW9lHhzlC3CxWqYK0y7_17O9/view?usp=sharing) — 15–20 min capstone demo, all members present on camera with ID
 
 ---
 
