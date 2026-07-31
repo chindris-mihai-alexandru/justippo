@@ -87,6 +87,43 @@ jobs:
                   return "Sprint 3"
               return None
 
+          # Sprint end dates (used for Due Date column)
+          SPRINT_DUE_DATES = {
+              "Sprint 1": "2026-06-14",
+              "Sprint 2": "2026-06-28",
+              "Sprint 3": "2026-07-22",
+          }
+
+          def _story_points_from_labels(labels):
+              """Estimate story points from type + priority labels."""
+              label_set = {l.lower() for l in labels}
+              is_bug = "type:bug" in label_set
+              is_feature = "type:feature" in label_set
+              is_chore = "type:chore" in label_set
+              is_docs = "type:docs" in label_set
+              is_test = "type:test" in label_set
+              is_high = "priority:high" in label_set
+              is_medium = "priority:medium" in label_set
+              is_low = "priority:low" in label_set
+
+              if is_docs:
+                  return 1
+              if is_test:
+                  return 2
+              if is_bug:
+                  return 3 if is_high else 2
+              if is_feature:
+                  if is_high:
+                      return 8
+                  if is_medium:
+                      return 5
+                  if is_low:
+                      return 3
+                  return 5  # default feature
+              if is_chore:
+                  return 3 if is_high else 2
+              return 3  # default
+
           # ── Query Notion DB schema to discover available properties ──
           DB_ID = os.environ.get("NOTION_DATABASE_ID", "38cbf1cf330681b484d0c68d7fc9505c")
           _, db_schema = notion_request("GET", f"/databases/{DB_ID}")
@@ -99,6 +136,10 @@ jobs:
           PROP_CONTRIB = "Actual Contributors" if "Actual Contributors" in available_props else None
           PROP_DUE = "Due Date" if "Due Date" in available_props else None
           PROP_POINTS = "Story Points" if "Story Points" in available_props else None
+
+          # Check property types for Due Date and Story Points
+          prop_types = {k: v.get("type", "") for k, v in db_schema.get("properties", {}).items()}
+          print(f"  Property types: Due={prop_types.get('Due Date', '?')}, Points={prop_types.get('Story Points', '?')}")
           print(f"  Sprint prop: {PROP_SPRINT}, Desc: {PROP_DESC}, Contributors: {PROP_CONTRIB}, Due: {PROP_DUE}, Points: {PROP_POINTS}")
 
           # Fetch ALL issues (open + closed)
@@ -148,11 +189,24 @@ jobs:
                   if PROP_DESC:
                       # Notion rich_text limit: 2000 chars (use 1900 for safety)
                       desc = body[:1900]
-                      print(f"  #{num} desc length: {len(desc)}")
                       props[PROP_DESC] = {"rich_text": [{"text": {"content": desc}}]}
                   if PROP_CONTRIB:
                       # Solo submission — only Mihai Chindriș
                       props[PROP_CONTRIB] = {"rich_text": [{"text": {"content": "Mihai Chindriș"}}]}
+                  if PROP_DUE and sprint and sprint in SPRINT_DUE_DATES:
+                      due_date = SPRINT_DUE_DATES[sprint]
+                      due_type = prop_types.get("Due Date", "date")
+                      if due_type == "date":
+                          props[PROP_DUE] = {"date": {"start": due_date}}
+                  if PROP_POINTS:
+                      points = _story_points_from_labels(labels)
+                      points_type = prop_types.get("Story Points", "number")
+                      if points_type == "number":
+                          props[PROP_POINTS] = {"number": points}
+                      elif points_type == "select":
+                          props[PROP_POINTS] = {"select": {"name": str(points)}}
+                      elif points_type == "rich_text":
+                          props[PROP_POINTS] = {"rich_text": [{"text": {"content": str(points)}}]}
 
                   if page_id:
                       notion_request("PATCH", f"/pages/{page_id}", {"properties": props})
