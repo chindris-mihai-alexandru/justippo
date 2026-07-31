@@ -53,8 +53,8 @@ RELEASE_BODY=$(cat <<'ENDOFBODY'
 
 ### Key Metrics
 
-- Backend: 460 tests, 92% coverage
-- Frontend: 43 Vitest, 23 Playwright E2E
+- Backend: 1132 tests, 83% coverage
+- Frontend: 382 Vitest, 70 Playwright E2E
 - Security: 33 prompt injection tests
 - GDPR: 8/8 compliance domains verified
 - WCAG 2.1 AA: 0 violations
@@ -62,7 +62,7 @@ RELEASE_BODY=$(cat <<'ENDOFBODY'
 ### Documentation
 
 - Design & Testing: `docs/design-and-testing.md` (attached)
-- SRS: tag `v1.4-srs`
+- SRS: tag `v2.0-srs`
 - ADRs: `docs/adr/` (13 records)
 - API Contracts: `docs/demo/api-contracts.md`
 
