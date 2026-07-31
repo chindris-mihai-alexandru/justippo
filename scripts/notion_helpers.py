@@ -133,8 +133,8 @@ def build_notion_properties(title, issue_number, state, labels=None, assignees=N
     return props
 
 
-def _priority_from_labels(labels):
-    """Derive priority from GitHub labels."""
+def priority_from_labels(labels):
+    """Derive priority from GitHub labels. Shared across all sync workflows."""
     label_set = {label.lower() for label in labels}
     if "priority: critical" in label_set or "p0" in label_set:
         return "Critical"
@@ -145,3 +145,15 @@ def _priority_from_labels(labels):
     if "priority: low" in label_set or "p3" in label_set:
         return "Low"
     return "Medium"
+
+
+def sprint_from_labels(labels):
+    """Map sprint-N labels to Notion Sprint select values. Shared across all sync workflows."""
+    label_set = {label.lower() for label in labels}
+    if "sprint-1" in label_set:
+        return "Sprint 1"
+    if "sprint-2" in label_set:
+        return "Sprint 2"
+    if "sprint-3" in label_set:
+        return "Sprint 3"
+    return None

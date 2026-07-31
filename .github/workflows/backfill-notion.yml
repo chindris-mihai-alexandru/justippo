@@ -76,6 +76,31 @@ jobs:
                   return "Low"
               return "Medium"
 
+          def _sprint_from_labels(labels):
+              """Map sprint-N labels to Notion Sprint select values."""
+              label_set = {l.lower() for l in labels}
+              if "sprint-1" in label_set:
+                  return "Sprint 1"
+              if "sprint-2" in label_set:
+                  return "Sprint 2"
+              if "sprint-3" in label_set:
+                  return "Sprint 3"
+              return None
+
+          # ── Query Notion DB schema to discover available properties ──
+          DB_ID = os.environ.get("NOTION_DATABASE_ID", "38cbf1cf330681b484d0c68d7fc9505c")
+          _, db_schema = notion_request("GET", f"/databases/{DB_ID}")
+          available_props = set(db_schema.get("properties", {}).keys())
+          print(f"Notion DB properties: {sorted(available_props)}")
+
+          # Map our property names to what actually exists on the board
+          PROP_SPRINT = "Sprint" if "Sprint" in available_props else None
+          PROP_DESC = "Description" if "Description" in available_props else None
+          PROP_CONTRIB = "Actual Contributors" if "Actual Contributors" in available_props else None
+          PROP_DUE = "Due Date" if "Due Date" in available_props else None
+          PROP_POINTS = "Story Points" if "Story Points" in available_props else None
+          print(f"  Sprint prop: {PROP_SPRINT}, Desc: {PROP_DESC}, Contributors: {PROP_CONTRIB}, Due: {PROP_DUE}, Points: {PROP_POINTS}")
+
           # Fetch ALL issues (open + closed)
           all_issues = []
           page = 1
@@ -89,12 +114,7 @@ jobs:
 
           print(f"Fetched {len(all_issues)} issues from GitHub")
 
-          # Fetch ALL Notion pages
-          notion_pages = notion_query_all()
-          print(f"Fetched {len(notion_pages)} Notion pages")
-
           updated = 0
-          skipped = 0
           created = 0
           errors = 0
 
@@ -106,42 +126,43 @@ jobs:
               state = issue.get("state", "unknown")
               labels = [l.get("name", "") for l in issue.get("labels", [])]
               assignees = [a.get("login", "") for a in issue.get("assignees", [])]
+              body = issue.get("body", "") or ""
               completed = state == "closed"
               task_status = "Done" if completed else "To Do"
               priority = _priority_from_labels(labels)
+              sprint = _sprint_from_labels(labels)
 
               try:
                   page_id = find_page_by_issue_number(num)
+                  props = {
+                      "Name": {"title": [{"text": {"content": title}}]},
+                      "Task Status": {"status": {"name": task_status}},
+                      "Completed": {"checkbox": completed},
+                      "Priority": {"select": {"name": priority}},
+                      "Tags": {"multi_select": [{"name": l} for l in labels[:10] if l]},
+                  }
+                  if assignees:
+                      props["Assignees"] = {"multi_select": [{"name": a} for a in assignees[:10]]}
+                  if PROP_SPRINT and sprint:
+                      props[PROP_SPRINT] = {"select": {"name": sprint}}
+                  if PROP_DESC:
+                      # Notion rich_text limit: 2000 chars
+                      desc = body[:2000]
+                      props[PROP_DESC] = {"rich_text": [{"text": {"content": desc}}]}
+                  if PROP_CONTRIB:
+                      # Solo submission — only Mihai Chindriș
+                      props[PROP_CONTRIB] = {"rich_text": [{"text": {"content": "Mihai Chindriș"}}]}
+
                   if page_id:
-                      props = {
-                          "Name": {"title": [{"text": {"content": title}}]},
-                          "Task Status": {"status": {"name": task_status}},
-                          "Completed": {"checkbox": completed},
-                          "Priority": {"select": {"name": priority}},
-                          "Tags": {"multi_select": [{"name": l} for l in labels[:10] if l]},
-                      }
-                      if assignees:
-                          props["Assignees"] = {"multi_select": [{"name": a} for a in assignees[:10]]}
                       notion_request("PATCH", f"/pages/{page_id}", {"properties": props})
                       updated += 1
                       if updated % 10 == 0:
                           print(f"  Updated {updated} pages...")
                       time.sleep(0.35)
                   else:
-                      # Create missing page
-                      props = {
-                          "Name": {"title": [{"text": {"content": title}}]},
-                          "GitHub": {"rich_text": [{"text": {"content": f"#{num}"}}]},
-                          "Task Status": {"status": {"name": task_status}},
-                          "Completed": {"checkbox": completed},
-                          "Priority": {"select": {"name": priority}},
-                          "Tags": {"multi_select": [{"name": l} for l in labels[:10] if l]},
-                      }
-                      if assignees:
-                          props["Assignees"] = {"multi_select": [{"name": a} for a in assignees[:10]]}
-                      props["Actual Contributors"] = {"rich_text": []}
+                      props["GitHub"] = {"rich_text": [{"text": {"content": f"#{num}"}}]}
                       notion_request("POST", "/pages", {
-                          "parent": {"database_id": os.environ.get("NOTION_DATABASE_ID", "38cbf1cf330681b484d0c68d7fc9505c")},
+                          "parent": {"database_id": DB_ID},
                           "properties": props,
                       })
                       created += 1
