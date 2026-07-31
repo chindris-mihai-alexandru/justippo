@@ -41,10 +41,10 @@ jobs:
                   if page_id:
                       notion_request("PATCH", f"/pages/{page_id}", {
                           "properties": {
-                              "Sprint": {"select": None}
+                              "Sprint": {"select": {"name": "Product Backlog"}}
                           }
                       })
-                      print(f"  ✅ #{num} → backlog (Sprint cleared)")
+                      print(f"  ✅ #{num} → Product Backlog")
                       moved += 1
                       time.sleep(0.35)
                   else:
