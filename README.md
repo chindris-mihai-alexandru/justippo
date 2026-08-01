@@ -379,6 +379,24 @@ make clean
 
 ## Project Structure
 
+| Directory | Description |
+|-----------|-------------|
+| `backend/` | FastAPI Python backend (Cloudflare Python Worker, Pyodide/WASM) — API endpoints, services, integrations, 1132 tests (83% coverage) |
+| `worker/` | TypeScript Proxy Worker — routes `/api/v1/*` via Service Binding to API Worker, Sentry wrapper |
+| `frontend/` | Next.js 14 App Router (Bun 1.3 + Turborepo) — 15 routes, Storybook 8.6, Tolgee i18n (EN/DE/FR) |
+| `apps/mobile/` | Expo React Native mobile app scaffold — 4 tab screens, Zustand stores, shared package bridge |
+| `packages/shared/` | Cross-platform shared package (`@evidenceeu/shared`) — types, diff engine, language codes, i18n keys |
+| `sidecars/babeldoc/` | BabelDOC sidecar (AGPL-isolated, Docker) — layout-preserving PDF translation |
+| `experiments/adalflow/` | Offline Text-Grad prompt optimization (not production) |
+| `scripts/` | Automation — seed documents, deploy, smoke tests, Notion/ClickUp sync, 25+ scripts |
+| `docs/` | SRS (v2.0), Design & Testing (v3.1), 23 ADRs, GDPR compliance, AI safety, OCR benchmark, performance reports |
+| `assets/` | Architecture diagrams, tech stack, banner (OverViz-generated PNGs) |
+| `LICENSES/` | AGPL-3.0-or-later, MIT, CC-BY-4.0, LicenseRef-Commercial |
+| `.github/workflows/` | CI/CD pipeline, license check, translation accuracy tests, Notion ↔ GitHub ↔ ClickUp sync |
+
+<details>
+<summary>Full directory tree</summary>
+
 ```
 evidence-eu/
 ├── backend/                          # FastAPI Python backend (Cloudflare Python Worker)
@@ -518,7 +536,7 @@ evidence-eu/
 │   ├── requirements.md               # SRS (ISO/IEC/IEEE 29148, v2.0)
 │   ├── design-and-testing.md         # Design & testing document (v3.1)
 │   ├── branding-manifesto.md         # Platform visual identity (v1.0)
-│   ├── adr/                          # Architecture Decision Records (ADR-001 to ADR-022)
+│   ├── adr/                          # Architecture Decision Records (ADR-001 to ADR-023)
 │   ├── adal/                         # Laminar/CI optimization research (AGENTS.md refs)
 │   ├── api/                          # OpenAPI spec (openapi.json)
 │   ├── demo/                         # API contracts (api-contracts.md)
@@ -552,6 +570,8 @@ evidence-eu/
 ├── LICENSE                           # AGPL-3.0 (backend/proxy) + MIT (frontend)
 └── use-case.md                       # Product use case (v3.0, canonical)
 ```
+
+</details>
 
 ---
 
