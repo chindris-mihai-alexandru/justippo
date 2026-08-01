@@ -26,81 +26,79 @@ jobs:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
         run: |
           python3 <<'PY'
-          import json, os, sys, urllib.request, urllib.error
+          import json, os, sys, time, urllib.request, urllib.error
 
-          NOTION_TOKEN = os.environ["NOTION_TOKEN"]
+          sys.path.insert(0, "scripts")
+          from notion_helpers import notion_request
+
           DB_ID = os.environ.get("NOTION_DATABASE_ID", "38cbf1cf330681b484d0c68d7fc9505c")
-          NOTION_VERSION = "2025-09-03"  # Views API requires this version
 
-          def notion_request(method, path, body=None, version=NOTION_VERSION):
-              data = json.dumps(body).encode() if body else None
-              headers = {
-                  "Authorization": f"Bearer {NOTION_TOKEN}",
-                  "Notion-Version": version,
-                  "Content-Type": "application/json",
-              }
-              req = urllib.request.Request(
-                  f"https://api.notion.com/v1{path}",
-                  data=data, method=method, headers=headers,
-              )
-              try:
-                  with urllib.request.urlopen(req, timeout=30) as resp:
-                      raw = resp.read().decode("utf-8")
-                      return resp.status, json.loads(raw) if raw else {}
-              except urllib.error.HTTPError as exc:
-                  raw = exc.read().decode("utf-8", errors="replace")
-                  print(f"Notion {method} {path} failed HTTP {exc.code}: {raw[:500]}")
-                  raise
+          # Step 1: Fetch the database block to find collection_view blocks
+          print("=== Fetching database children ===")
+          _, resp = notion_request("GET", f"/blocks/{DB_ID}/children?page_size=100")
+          blocks = resp.get("results", [])
+          print(f"Found {len(blocks)} child blocks")
 
-          # Step 1: List all views for the database
-          print("=== Listing views ===")
-          try:
-              status, resp = notion_request("GET", f"/databases/{DB_ID}/views?page_size=100")
-              views = resp.get("results", [])
-              print(f"Found {len(views)} views")
-              for v in views:
-                  print(f"  - {v.get('name', '?')} (type={v.get('type', '?')}, id={v['id']})")
-          except Exception as e:
-              print(f"Listing views failed: {e}")
-              # Fallback: try the old collection view approach
-              print("\n=== Fallback: fetching database block children ===")
-              status, db = notion_request("GET", f"/databases/{DB_ID}", version="2022-06-28")
-              print(f"DB properties: {list(db.get('properties', {}).keys())}")
-              sys.exit(1)
+          # Find collection_view blocks (these are the views)
+          view_blocks = [b for b in blocks if b.get("type") == "collection_view"]
+          print(f"Found {len(view_blocks)} collection_view blocks")
 
-          # Step 2: Find board views and update group_by to hide empty groups
-          updated = 0
-          for view in views:
-              if view.get("type") != "board":
-                  continue
+          for vb in view_blocks:
+              vb_id = vb["id"]
+              view_map = vb.get("collection_view", {}).get("view", {})
+              print(f"\n  Block {vb_id}:")
+              for vid, vconfig in view_map.items():
+                  vtype = vconfig.get("type", "?")
+                  vname = vconfig.get("name", "?")
+                  print(f"    View '{vname}' (type={vtype}, id={vid})")
 
-              view_id = view["id"]
-              view_name = view.get("name", "?")
-              config = view.get("configuration", {}) or {}
-              group_by = config.get("group_by", {})
+                  if vtype != "board":
+                      continue
 
-              if not group_by:
-                  print(f"\n  Skipping '{view_name}' — no group_by config")
-                  continue
+                  # Get the board config
+                  board_config = vconfig.get("board", {})
+                  group_by = board_config.get("group_by", {})
 
-              print(f"\n  Updating '{view_name}' (id={view_id})")
-              print(f"    Current group_by: {json.dumps(group_by, indent=2)[:200]}")
+                  if not group_by:
+                      print(f"      No group_by — skipping")
+                      continue
 
-              # Set hide_empty_groups to true
-              group_by["hide_empty_groups"] = True
+                  print(f"      Current group_by: {json.dumps(group_by)[:200]}")
+                  group_by["hide_empty_groups"] = True
 
-              # Update the view
-              try:
-                  status, updated_view = notion_request("PATCH", f"/views/{view_id}", {
-                      "configuration": {
-                          "type": "board",
-                          "group_by": group_by
-                      }
-                  })
-                  print(f"    ✅ hide_empty_groups set to true")
-                  updated += 1
-              except Exception as e:
-                  print(f"    ❌ Failed: {e}")
+                  # Update the view via block PATCH
+                  updated_view_config = dict(vconfig)
+                  updated_board = dict(board_config)
+                  updated_board["group_by"] = group_by
+                  updated_view_config["board"] = updated_board
 
-          print(f"\nSummary: updated {updated} board views")
+                  try:
+                      notion_request("PATCH", f"/blocks/{vb_id}", {
+                          "collection_view": {
+                              "view": {
+                                  vid: updated_view_config
+                              }
+                          }
+                      })
+                      print(f"      ✅ hide_empty_groups set to true")
+                  except Exception as e:
+                      print(f"      ❌ Failed: {e}")
+                      # Try alternative: update the view directly
+                      try:
+                          print(f"      Trying direct view update...")
+                          notion_request("PATCH", f"/blocks/{vb_id}", {
+                              "view": {
+                                  vid: {
+                                      "type": "board",
+                                      "board": updated_board
+                                  }
+                              }
+                          })
+                          print(f"      ✅ hide_empty_groups set to true (alt)")
+                      except Exception as e2:
+                          print(f"      ❌ Alt also failed: {e2}")
+
+                  time.sleep(0.35)
+
+          print("\nDone!")
           PY
