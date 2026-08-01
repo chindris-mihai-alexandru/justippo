@@ -196,7 +196,7 @@ Translation and RAG queries are routed through [Not Diamond](https://www.notdiam
 
 ### Method A: Running with Docker (Recommended)
 
-This starts the entire stack: Next.js Frontend (`:3000`), FastAPI Backend (`:8000`), [ChromaDB](https://www.trychroma.com) (`:8500`), [Hindsight](https://hindsight.vectorize.io) RAG service (`:8600` API / `:9999` control panel), [propella](https://github.com/sgl-project/sglang) document classifier (`:8700`), and optionally [BabelDOC](https://github.com/funstory-ai/BabelDOC) PDF translation sidecar (`:8750`, requires `--profile babeldoc`).
+This starts the entire stack: Next.js Frontend (`:3000`), FastAPI Backend (`:8000`), [ChromaDB](https://www.trychroma.com) (`:8500`), [Hindsight](https://hindsight.vectorize.io) RAG service (`:8600` API / `:9999` control panel), [propella](https://github.com/sgl-project/sglang) document classifier (`:8700`), and optionally [BabelDOC](https://github.com/funstory-ai/BabelDOC) PDF translation sidecar (`:8750`, requires `--profile babeldoc`) and PII redaction sidecar (requires `--profile pii-redaction`).
 
 ```bash
 # 1. Clone the repository
@@ -220,6 +220,9 @@ make dev
 
 # Optional: Start BabelDOC sidecar for layout-preserving PDF translation
 # docker compose --profile babeldoc up babeldoc -d
+
+# Optional: Start PII redaction sidecar for GDPR Art. 5 data minimisation
+# docker compose --profile pii-redaction up pii-redactor -d
 
 # 6. Seed the initial document corpus (runs RAG ingestion)
 make seed
@@ -388,6 +391,7 @@ make clean
 | `apps/mobile/` | Expo React Native mobile app scaffold — 4 tab screens, Zustand stores, shared package bridge |
 | `packages/shared/` | Cross-platform shared package (`@evidenceeu/shared`) — types, diff engine, language codes, i18n keys |
 | `sidecars/babeldoc/` | BabelDOC sidecar (AGPL-isolated, Docker) — layout-preserving PDF translation |
+| `sidecars/pii-redactor/` | PII redaction sidecar (Docker) — GDPR Art. 5 data minimisation before external translation calls |
 | `experiments/adalflow/` | Offline Text-Grad prompt optimization (not production) |
 | `scripts/` | Automation — seed documents, deploy, smoke tests, Notion/ClickUp sync, 25+ scripts |
 | `docs/` | SRS (v2.0), Design & Testing (v3.1), 23 ADRs, GDPR compliance, AI safety, OCR benchmark, performance reports |
@@ -444,6 +448,7 @@ evidence-eu/
 │   │   │   │   └── not_diamond.py   # Not Diamond router (feature-flagged)
 │   │   │   ├── translation/         # Translation integrations
 │   │   │   ├── babeldoc_adapter.py  # BabelDOC sidecar HTTP boundary (AGPL-isolated, ADR-012)
+│   │   │   ├── pii_redaction_adapter.py  # PII redaction sidecar (GDPR Art. 5 data minimisation)
 │   │   │   ├── azure_document_intelligence.py  # Azure Doc Intelligence
 │   │   │   ├── sentry.py            # Custom Sentry envelope forwarder (Pyodide-safe)
 │   │   │   ├── datadog.py           # Custom Datadog metrics forwarder (Pyodide-safe)
@@ -525,7 +530,8 @@ evidence-eu/
 │           ├── auth.ts               # Demo credentials (DRY: used by both web + mobile)
 │           └── i18n-keys.ts          # Typed i18n key constants
 ├── sidecars/                         # External service sidecars
-│   └── babeldoc/                     # BabelDOC sidecar (AGPL-isolated, Docker)
+│   ├── babeldoc/                     # BabelDOC sidecar (AGPL-isolated, Docker)
+│   └── pii-redactor/                 # PII redaction sidecar (Docker, GDPR Art. 5)
 ├── experiments/
 │   └── adalflow/                     # Offline Text-Grad prompt optimization (not production)
 ├── scripts/                          # Automation scripts
