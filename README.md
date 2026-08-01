@@ -171,6 +171,7 @@ Translation and RAG queries are routed through [Not Diamond](https://www.notdiam
 | [ADR-020](docs/adr/ADR-020-ocr-strategy-and-form-parsing.md) | OCR strategy — three-path document routing (scanned → Mistral OCR, fillable → PyPDF2 form parsing, XFA → fallback); dots.ocr deferred post-capstone |
 | [ADR-021](docs/adr/ADR-021-composed-fillable-pdf-translation.md) | Composed PDF reference translation — native-text & fillable PDF understanding, EU-law context (extends ADR-002/006/012) |
 | [ADR-022](docs/adr/ADR-022-knowledgebase-integration.md) | KnowledgeBase integration — offline clustering (HDBSCAN+BERTopic), NER (spaCy EN/DE/FR), Sigma.js graph, graph-augmented RAG; all pipelines offline — no NFR-01 impact (extends ADR-007 Memory/RAG) |
+| [ADR-023](docs/adr/ADR-023-linus-integration.md) | Linus integration evaluation — document-to-graph pipeline (PDF→Neo4j), graph-augmented retrieval strategy; extends ADR-022 KnowledgeBase |
 
 ---
 
