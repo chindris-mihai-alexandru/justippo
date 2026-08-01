@@ -597,7 +597,7 @@ Built alongside: [@adal-cli](https://github.com/adal-cli) · [@cursoragent](http
 
 ### Acknowledgments
 
-We thank [Dan Browne](https://github.com/dbrowneup) for his open-source [KnowledgeBase](https://github.com/dbrowneup/KnowledgeBase) and [Linus](https://github.com/dbrowneup/Linus) projects, which served as the primary architectural references for EvidenceEU's clustering pipeline (`scripts/cluster_corpus.py`), entity extraction (`scripts/extract_entities.py`), Sigma.js graph visualization (`scripts/build_graph_view.py`), and graph-augmented RAG (`backend/app/services/graph_rag_service.py`). See [ADR-022](docs/adr/ADR-022-knowledgebase-integration.md) for the detailed component-by-component decision table.
+I thank [Dan Browne](https://github.com/dbrowneup) for his open-source [KnowledgeBase](https://github.com/dbrowneup/KnowledgeBase) and [Linus](https://github.com/dbrowneup/Linus) projects, which served as the primary architectural references for EvidenceEU's clustering pipeline (`scripts/cluster_corpus.py`), entity extraction (`scripts/extract_entities.py`), Sigma.js graph visualization (`scripts/build_graph_view.py`), and graph-augmented RAG (`backend/app/services/graph_rag_service.py`). See [ADR-022](docs/adr/ADR-022-knowledgebase-integration.md) for the detailed component-by-component decision table.
 
 ---
 
