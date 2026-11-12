@@ -205,14 +205,21 @@
 
 .footer {
   margin-top: auto;
-  padding: 2rem clamp(1.25rem, 5vw, 3rem) 1.75rem;
-  border-top: 1px solid var(--color-outline-variant, rgba(0, 0, 0, 0.14));
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: var(--color-on-surface-variant);
+}
+
+.footerInner {
   width: min(64rem, 100%);
   margin-left: auto;
   margin-right: auto;
+  padding: 0 clamp(1.25rem, 5vw, 3rem) 1.75rem;
+}
+
+.footerRule {
+  border-top: 1px solid var(--color-outline-variant, rgba(0, 0, 0, 0.14));
+  padding-top: 2rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--color-on-surface-variant);
 }
 
 .footer a {

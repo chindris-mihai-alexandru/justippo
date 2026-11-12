@@ -118,14 +118,18 @@ export function ProjectLanding() {
       </main>
 
       <footer className={styles.footer}>
-        <p>
-          Built by{" "}
-          <a href="https://mihai.codes/" rel="noopener noreferrer" target="_blank">
-            Mihai Chindriș
-          </a>
-          . The interactive product is being rebuilt; this page describes the project as shipped
-          and defended.
-        </p>
+        <div className={styles.footerInner}>
+          <div className={styles.footerRule}>
+            <p>
+              Built by{" "}
+              <a href="https://mihai.codes/" rel="noopener noreferrer" target="_blank">
+                Mihai Chindriș
+              </a>
+              . The interactive product is being rebuilt; this page describes the project as
+              shipped and defended.
+            </p>
+          </div>
+        </div>
       </footer>
     </div>
   );
