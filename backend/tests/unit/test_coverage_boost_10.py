@@ -939,65 +939,8 @@ class TestPolygonHeightEdgeCases:
 # ─── pdf_reference_translation_service: _validate_translated_analysis ──────
 
 
-class TestValidateTranslatedAnalysisEdgeCases:
-    def test_form_label_leakage_detected(self) -> None:
-        from app.services.ocr_service import AzureDocumentAnalysis
-        from app.services.pdf_reference_translation_service import (
-            PDFReferenceTranslationError,
-            _validate_translated_analysis,
-        )
-
-        source = AzureDocumentAnalysis(
-            model_id="test",
-            api_version="v1",
-            content="Vorname: Max\nFamilienname: Müller",
-        )
-        translated = AzureDocumentAnalysis(
-            model_id="test",
-            api_version="v1",
-            content="Vorname: Max\nFamilienname: Müller",
-        )
-        with pytest.raises(PDFReferenceTranslationError) as exc_info:
-            _validate_translated_analysis(source, translated, "de", "en", 1)
-        assert exc_info.value.detail.code == "TRANSLATION_QUALITY_FAILED"
 
 
-# ─── document_explanation_service: unsupported language fallback ────────────
-
-
-class TestDocumentExplanationFallback:
-    @pytest.mark.asyncio()
-    async def test_unsupported_language_falls_back_to_en(self) -> None:
-        from app.services.document_explanation_service import (
-            DocumentClassification,
-            explain_document,
-        )
-        from app.services.ocr_service import AzureDocumentAnalysis
-
-        analysis = AzureDocumentAnalysis(
-            model_id="test",
-            api_version="v1",
-            content="test content here",
-        )
-        classification = DocumentClassification(
-            document_type="form",
-            confidence=0.9,
-            language_code="xx",
-            form_type="application",
-            geographic_relevance=[],
-            keywords=[],
-            document_type_raw="form",
-        )
-        mock_rag = AsyncMock()
-        mock_rag.query = AsyncMock(return_value=[])
-
-        result = await explain_document(
-            analysis=analysis,
-            classification=classification,
-            language="xx",
-            rag_service=mock_rag,
-        )
-        assert result.language == "en"
 
 
 # ─── search.py: SSE ping keepalive ─────────────────────────────────────────
@@ -1026,3 +969,7 @@ class TestSearchSSEPing:
             if len(frames) > 5:
                 break
         assert isinstance(frames, list)
+
+
+
+

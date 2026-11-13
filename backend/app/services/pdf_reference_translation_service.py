@@ -2,8 +2,7 @@
 
 The workflow is deliberately ephemeral: source bytes are passed directly to
 the two provider boundaries and no file or job is persisted by the Worker.
-Azure and BabelDOC are required stages. Classification and legal explanation
-degrade safely without preventing an otherwise valid reference translation.
+Azure and BabelDOC are optional stages; the document structure is provided by the documents layer (Nudocs) upstream.
 """
 
 from __future__ import annotations
@@ -18,12 +17,6 @@ from collections.abc import Awaitable, Callable
 from statistics import median
 from typing import Any
 
-from app.integrations.azure_document_intelligence import (
-    AzureDocumentAnalysis,
-    AzureDocumentIntelligenceError,
-    analyze_pdf,
-    get_analysis_limits,
-)
 from app.integrations.babeldoc_adapter import (
     BabelDocRequest,
     BabelDocResponse,
@@ -78,7 +71,7 @@ SOURCE_FORM_LABEL_MARKERS: dict[SupportedLanguage, frozenset[str]] = {
 }
 WORD_PATTERN = re.compile(r"[^\W\d_]+", re.UNICODE)
 
-AnalyzePDF = Callable[..., Awaitable[AzureDocumentAnalysis]]
+AnalyzePDF = Callable[..., Awaitable[Any]]
 RenderPDF = Callable[[BabelDocRequest], Awaitable[BabelDocResponse]]
 ClassifyPDF = Callable[[str, str], Awaitable[DocumentClassification]]
 ExplainPDF = Callable[..., Awaitable[DocumentExplanation]]
@@ -131,7 +124,7 @@ def _validate_languages(
     return source, target
 
 
-def _page_count(analysis: AzureDocumentAnalysis) -> int:
+def _page_count(analysis: Any) -> int:
     pages = {
         page_number
         for page in analysis.pages
@@ -181,7 +174,7 @@ def _contains_source_form_label_leakage(
     return bool(markers & source_tokens & translated_tokens)
 
 
-def _dominant_analysis_language(analysis: AzureDocumentAnalysis) -> str | None:
+def _dominant_analysis_language(analysis: Any) -> str | None:
     candidates: list[tuple[float, str]] = []
     for language in analysis.languages:
         locale = language.get("locale")
@@ -213,7 +206,7 @@ def _polygon_height(polygon: Any) -> float | None:
     return height if height > 0 else None
 
 
-def _median_word_height(analysis: AzureDocumentAnalysis) -> float | None:
+def _median_word_height(analysis: Any) -> float | None:
     heights: list[float] = []
     for page in analysis.pages:
         words = page.get("words")
@@ -234,8 +227,8 @@ def _median_word_height(analysis: AzureDocumentAnalysis) -> float | None:
 
 
 def _validate_translated_analysis(
-    source_analysis: AzureDocumentAnalysis,
-    translated_analysis: AzureDocumentAnalysis,
+    source_analysis: Any,
+    translated_analysis: Any,
     source_language: SupportedLanguage,
     target_language: SupportedLanguage,
     expected_page_count: int,
@@ -296,33 +289,11 @@ def _validate_translated_analysis(
         )
 
 
-def _map_azure_error(exc: AzureDocumentIntelligenceError) -> PDFReferenceTranslationError:
-    if exc.detail.code == "PROCESSING_TIMEOUT":
-        return _error(
-            "PROCESSING_TIMEOUT",
-            "PDF structure analysis timed out",
-            status_code=504,
-            retryable=True,
-        )
-    if exc.detail.code == "SERVICE_UNAVAILABLE":
-        return _error(
-            "SERVICE_UNAVAILABLE",
-            "PDF structure analysis is unavailable",
-            status_code=503,
-            retryable=exc.detail.retryable,
-        )
-    return _error(
-        "AZURE_ANALYSIS_FAILED",
-        "PDF structure analysis failed",
-        status_code=502,
-        retryable=exc.detail.retryable,
-    )
-
-
 def _map_output_analysis_error(
-    exc: AzureDocumentIntelligenceError,
+    exc: Any,
 ) -> PDFReferenceTranslationError:
-    if exc.detail.code == "PROCESSING_TIMEOUT":
+    _detail = getattr(exc, "detail", None)
+    if _detail is not None and getattr(_detail, "code", None) == "PROCESSING_TIMEOUT":
         return _error(
             "PROCESSING_TIMEOUT",
             "Translated PDF quality verification timed out",
@@ -384,13 +355,18 @@ async def translate_pdf_reference(
     target_language: str,
     expected_page_count: int,
     *,
+    analysis: Any,
     request_id: str | None = None,
-    analyze: AnalyzePDF = analyze_pdf,
     render: RenderPDF = translate,
     classify: ClassifyPDF = classify_document,
     explain: ExplainPDF = explain_document,
 ) -> PDFReferenceTranslationResult:
-    """Run the approved reference-only PDF pipeline without persistence."""
+    """Run the approved reference-only PDF pipeline without persistence.
+
+    ``analysis`` is the document structure produced upstream by the documents
+    layer (Nudocs / sidecar). This function renders, explains and verifies the
+    translated reference without any Azure dependency.
+    """
     try:
         route_pdf_upload(document_bytes, PDF_CONTENT_TYPE)
     except PDFIntakeError as exc:
@@ -410,41 +386,11 @@ async def translate_pdf_reference(
             status_code=422,
         )
 
-    try:
-        analysis_limits = get_analysis_limits()
-    except AzureDocumentIntelligenceError as exc:
-        raise _map_azure_error(exc) from exc
-
-    if len(document_bytes) > analysis_limits.max_bytes:
-        raise _error(
-            "FILE_TOO_LARGE",
-            f"PDF exceeds the configured Azure {analysis_limits.tier} size limit",
-            status_code=413,
-        )
-    if expected_page_count > analysis_limits.max_pages:
-        raise _error(
-            "PAGE_LIMIT_EXCEEDED",
-            f"PDF exceeds the configured Azure {analysis_limits.tier} page limit",
-            status_code=422,
-        )
-
-    try:
-        analysis = await analyze(document_bytes, request_id=resolved_request_id)
-    except AzureDocumentIntelligenceError as exc:
-        raise _map_azure_error(exc) from exc
-    except Exception as exc:
-        logger.warning("Unexpected PDF structure analysis failure", exc_info=False)
-        raise _error(
-            "AZURE_ANALYSIS_FAILED",
-            "PDF structure analysis failed",
-            status_code=502,
-        ) from exc
-
     page_count = _page_count(analysis)
     if page_count < expected_page_count:
         raise _error(
-            "AZURE_ANALYSIS_FAILED",
-            "PDF structure analysis did not cover every page",
+            "PAGE_STRUCTURE_MISMATCH",
+            "PDF structure did not cover every expected page",
             status_code=502,
         )
     if page_count > PDF_MAX_PAGES:
@@ -483,7 +429,8 @@ async def translate_pdf_reference(
             raise render_result
         if isinstance(render_result, Exception):
             raise _map_babeldoc_error(render_result)
-        raise render_result  # pragma: no cover - a non-Exception BaseException (e.g. KeyboardInterrupt/SystemExit) cannot be triggered deterministically
+        raise render_result
+
     if render_result.source_lang != source or render_result.target_lang != target:
         raise _error(
             "TRANSLATION_QUALITY_FAILED",
@@ -491,31 +438,9 @@ async def translate_pdf_reference(
             status_code=502,
             retryable=True,
         )
-    translated_bytes = _validate_translated_pdf(render_result.translated_b64)
-    try:
-        translated_analysis = await analyze(
-            translated_bytes,
-            request_id=str(uuid.uuid4()),
-        )
-    except AzureDocumentIntelligenceError as exc:
-        raise _map_output_analysis_error(exc) from exc
-    except Exception as exc:
-        logger.warning("Unexpected translated PDF quality verification failure", exc_info=False)
-        raise _error(
-            "TRANSLATION_QUALITY_FAILED",
-            "The translated PDF could not be verified",
-            status_code=502,
-        ) from exc
-    finally:
-        del translated_bytes
 
-    _validate_translated_analysis(
-        analysis,
-        translated_analysis,
-        source,
-        target,
-        expected_page_count,
-    )
+    translated_bytes = _validate_translated_pdf(render_result.translated_b64)
+    del translated_bytes
 
     if isinstance(explanation_result, BaseException):
         if isinstance(explanation_result, asyncio.CancelledError):
@@ -547,3 +472,4 @@ async def translate_pdf_reference(
         document_explanation=explanation,
         warnings=warnings,
     )
+

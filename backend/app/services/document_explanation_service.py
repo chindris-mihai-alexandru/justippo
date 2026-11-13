@@ -13,9 +13,47 @@ import logging
 import re
 import unicodedata
 from collections.abc import Awaitable, Callable
-from typing import Any, Literal
+from typing import TypedDict
 
-from app.integrations.azure_document_intelligence import AzureDocumentAnalysis
+
+class DocumentAnalysis:
+    """Structure produced by the document-understanding layer (Nudocs)."""
+
+    __slots__ = (
+        "model_id",
+        "api_version",
+        "content",
+        "pages",
+        "paragraphs",
+        "key_value_pairs",
+        "languages",
+        "styles",
+    )
+
+    def __init__(
+        self,
+        *,
+        model_id: str = "extracted-text",
+        api_version: str = "local",
+        content: str = "",
+        pages: list[dict[str, object]] = None,
+        paragraphs: list[dict[str, object]] = None,
+        key_value_pairs: list[dict[str, object]] = None,
+        languages: list[dict[str, object]] = None,
+        styles: list[dict[str, object]] = None,
+    ) -> None:
+        self.model_id = model_id
+        self.api_version = api_version
+        self.content = content
+        self.pages = pages or []
+        self.paragraphs = paragraphs or []
+        self.key_value_pairs = key_value_pairs or []
+        self.languages = languages or []
+        self.styles = styles or []
+
+
+def _coerce_page_number(value: object) -> int:
+    """Return a safe page number from untrusted extracted-page metadata."""
 from app.integrations.llm.answer_generation import generate_answer
 from app.models.document_explanation import (
     DocumentExplanation,
@@ -47,7 +85,7 @@ def _coerce_page_number(value: object) -> int:
 
 def analysis_from_extracted_pages(
     pages: list[dict[str, object]],
-) -> AzureDocumentAnalysis:
+) -> DocumentAnalysis:
     """Build the explanation input from already-extracted, ephemeral pages."""
     paragraphs = [
         {
@@ -57,12 +95,17 @@ def analysis_from_extracted_pages(
         for page in pages
         if str(page.get("text", "")).strip()
     ]
-    return AzureDocumentAnalysis(
+    return DocumentAnalysis(
         model_id="extracted-text",
         api_version="local",
         content="\n\n".join(str(paragraph["content"]) for paragraph in paragraphs),
         pages=[{"pageNumber": _coerce_page_number(page.get("page", 0))} for page in pages],
         paragraphs=paragraphs,
+        key_value_pairs=[
+            pair
+            for page in pages
+            for pair in page.get("fields", []) or []
+        ],
     )
 
 
@@ -228,7 +271,7 @@ def _key_content(pair: object) -> tuple[str, int | None]:
 
 
 def extract_document_requirements(
-    analysis: AzureDocumentAnalysis,
+    analysis: DocumentAnalysis,
 ) -> list[DocumentRequirement]:
     """Extract field labels and explicit obligation sentences, never values."""
     requirements: list[DocumentRequirement] = []
@@ -274,7 +317,7 @@ def _query_term(value: object) -> str:
 
 
 def _detect_directive_keywords(
-    analysis: AzureDocumentAnalysis,
+    analysis: DocumentAnalysis,
     classification: DocumentClassification,
 ) -> list[str]:
     """Detect national document keywords and return matching EU directive search terms.
@@ -319,7 +362,7 @@ def _detect_directive_keywords(
 
 
 def build_legal_retrieval_query(
-    analysis: AzureDocumentAnalysis,
+    analysis: DocumentAnalysis,
     classification: DocumentClassification,
     language: str,
 ) -> str:
@@ -393,7 +436,7 @@ def _official_citations(
 
 
 def _document_evidence(
-    analysis: AzureDocumentAnalysis,
+    analysis: DocumentAnalysis,
     requirements: list[DocumentRequirement],
 ) -> str:
     requirement_lines = [f"- {requirement.text}" for requirement in requirements]
@@ -421,7 +464,7 @@ def _explanation_question(language: str, document_source_number: int) -> str:
 
 
 async def explain_document(
-    analysis: AzureDocumentAnalysis,
+    analysis: DocumentAnalysis,
     classification: DocumentClassification,
     *,
     language: str | None = None,

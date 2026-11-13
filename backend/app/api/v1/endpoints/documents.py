@@ -19,12 +19,6 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 
 from app.db.d1_client import D1Client
-from app.integrations.azure_document_intelligence import (
-    AzureDocumentAnalysis,
-    AzureDocumentIntelligenceError,
-    analyze_pdf,
-    get_analysis_limits,
-)
 from app.integrations.babeldoc_adapter import is_babeldoc_ready
 from app.models.document_explanation import DocumentExplanation
 from app.models.pdf_intake import PDFProcessingProfile
@@ -72,7 +66,7 @@ class DocumentUploadResponse(BaseModel):
     pages: list[dict[str, object]]  # [{page: int, text: str, confidence: float|None}]
     classification: DocumentClassification
     target_language: Literal["en", "de", "fr"]
-    ocr_method_used: str  # "mistral" | "tesseract" | "azure"
+    ocr_method_used: str  # "mistral" | "tesseract"
     pdf_processing: PDFProcessingProfile | None = None
     document_explanation: DocumentExplanation | None = None
 
@@ -86,52 +80,6 @@ class DocumentMetadata(BaseModel):
     created_at: str
     translations: list[dict[str, str]]  # [{language, status, download_url}]
     classification: DocumentClassification | None = None
-
-
-async def _try_fetch_azure_analysis(file_bytes: bytes) -> AzureDocumentAnalysis | None:
-    """Best-effort Azure analysis fetch; returns None on any provider failure.
-
-    Shared by the OCR fillable-form path and the document-understanding path so
-    a single upload never issues two Azure calls for the same PDF bytes — the
-    F0 tier has no call budget to spare for a duplicate request.
-    """
-    try:
-        limits = get_analysis_limits()
-        if len(file_bytes) > limits.max_bytes:
-            return None
-        return await analyze_pdf(file_bytes)
-    except AzureDocumentIntelligenceError:
-        logger.warning("Azure Document Intelligence analysis unavailable", exc_info=False)
-        return None
-
-
-async def _analyze_pdf_for_understanding(
-    file_bytes: bytes,
-    pages: list[OCRPage],
-    *,
-    azure_analysis: AzureDocumentAnalysis | None = None,
-) -> AzureDocumentAnalysis:
-    """Prefer Azure structure analysis and safely retain OCR as a fallback.
-
-    Reuses a pre-fetched ``azure_analysis`` when the caller already obtained
-    one (e.g. for a fillable-form upload) instead of fetching a second time.
-    """
-    analysis = (
-        azure_analysis
-        if azure_analysis is not None
-        else await _try_fetch_azure_analysis(file_bytes)
-    )
-    if analysis is not None:
-        return analysis
-    fallback_pages: list[dict[str, object]] = [
-        {
-            "page": page["page"],
-            "text": page["text"],
-            "confidence": page["confidence"],
-        }
-        for page in pages
-    ]
-    return analysis_from_extracted_pages(fallback_pages)
 
 
 def _resolve_target_language(
@@ -158,7 +106,7 @@ async def upload_document(
 
     - Validates content type; rejects anything other than PDF/DOCX/PNG with HTTP 422.
     - Reads the file entirely into memory; no disk writes occur (EPHEMERAL guarantee).
-    - Passes bytes to OCRService (Mistral OCR primary; Azure Document Intelligence, then Tesseract, as fallback).
+    - Passes bytes to OCRService (Mistral OCR primary; Tesseract as fallback).
     - Returns per-page OCR text and confidence scores.
     - target_lang is accepted for downstream translation by TranslationService.
     """
@@ -175,26 +123,17 @@ async def upload_document(
     file_bytes: bytes = await file.read()
 
     pdf_processing: PDFProcessingProfile | None = None
-    understanding_analysis: AzureDocumentAnalysis | None = None
     try:
         pdf_processing = route_pdf_upload(file_bytes, content_type)
         is_fillable_form = bool(pdf_processing is not None and pdf_processing.is_fillable_form)
-        # Fetch once and share it: a fillable form needs Azure for both OCR text
-        # (filled-in field values) and, below, document-understanding structure.
-        shared_azure_analysis = (
-            await _try_fetch_azure_analysis(file_bytes) if is_fillable_form else None
-        )
+        # Document-understanding stays with the documents pipeline; Nudocs
+        # (docs/NUDOCS.md) is the documents-layer surface.
+
         pages: list[OCRPage] = await _ocr.process(
             file_bytes,
             content_type,
             is_fillable_form=is_fillable_form,
-            azure_analysis=shared_azure_analysis,
         )
-        if pdf_processing is not None and not is_babeldoc_ready():
-            pdf_processing = PDFProcessingProfile.document_understanding()
-            understanding_analysis = await _analyze_pdf_for_understanding(
-                file_bytes, pages, azure_analysis=shared_azure_analysis
-            )
     except PDFIntakeError as exc:
         from app.integrations.posthog import capture_event  # noqa: PLC0415
 
@@ -249,11 +188,8 @@ async def upload_document(
     doc_id = str(uuid.uuid4())
 
     # Determine OCR method used: Mistral returns float confidence, Tesseract returns None.
-    # Azure Document Intelligence also returns None confidence.
     has_mistral_confidence = any(p.get("confidence") is not None for p in pages)
-    if is_fillable_form:
-        ocr_method_used = "azure"
-    elif has_mistral_confidence:
+    if has_mistral_confidence:
         ocr_method_used = "mistral"
     else:
         ocr_method_used = "tesseract"
@@ -272,26 +208,26 @@ async def upload_document(
         classification.language_code,
     )
     document_explanation: DocumentExplanation | None = None
-    if understanding_analysis is not None:
-        try:
-            document_explanation = await explain_document(
-                understanding_analysis,
-                classification,
-                language=resolved_target_language,
-            )
-        except Exception:
-            logger.warning(
-                "PDF document explanation failed; returning deterministic requirements",
-                exc_info=False,
-            )
-            document_explanation = DocumentExplanation(
-                document_type=classification.document_type,
-                language=resolved_target_language,
-                requirements=extract_document_requirements(understanding_analysis),
-                legal_context_status="unavailable",
-                citations=[],
-                warnings=["DOCUMENT_EXPLANATION_UNAVAILABLE"],
-            )
+    understanding_analysis = analysis_from_extracted_pages(list(pages))
+    try:
+        document_explanation = await explain_document(
+            understanding_analysis,
+            classification,
+            language=resolved_target_language,
+        )
+    except Exception:
+        logger.warning(
+            "PDF document explanation failed; returning deterministic requirements",
+            exc_info=False,
+        )
+        document_explanation = DocumentExplanation(
+            document_type=classification.document_type,
+            language=resolved_target_language,
+            requirements=extract_document_requirements(understanding_analysis),
+            legal_context_status="unavailable",
+            citations=[],
+            warnings=["DOCUMENT_EXPLANATION_UNAVAILABLE"],
+        )
 
     if len(_classifications) >= _CLASSIFICATIONS_MAX:
         _classifications.popitem(last=False)
@@ -421,3 +357,4 @@ async def download_translated_document(document_id: str, language: str = "en") -
         raise HTTPException(
             status_code=404, detail=f"Translated document not found or error: {e}"
         ) from e
+

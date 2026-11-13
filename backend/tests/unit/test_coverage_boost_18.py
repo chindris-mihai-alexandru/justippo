@@ -1,4 +1,4 @@
-"""Coverage boost batch 18 — chat_guidance, azure_document_intelligence, documents."""
+"""Coverage boost batch 18 — chat_guidance, documents."""
 
 from __future__ import annotations
 
@@ -71,55 +71,6 @@ class TestChatGuidancePaths:
         assert result["ungrounded_count"] > 0
 
 
-# ─── azure_document_intelligence: error paths ──────────────────
-
-
-class TestAzureDocumentIntelligenceErrors:
-    def test_invalid_configuration_error(self) -> None:
-        from app.integrations.azure_document_intelligence import (
-            AzureDocumentIntelligenceError,
-            AzureDocumentIntelligenceErrorDetail,
-        )
-
-        detail = AzureDocumentIntelligenceErrorDetail(
-            code="INVALID_CONFIGURATION",
-            message="Invalid configuration",
-            retryable=False,
-        )
-        with pytest.raises(AzureDocumentIntelligenceError):
-            raise AzureDocumentIntelligenceError(detail)
-
-    def test_processing_timeout_error(self) -> None:
-        from app.integrations.azure_document_intelligence import (
-            AzureDocumentIntelligenceError,
-            AzureDocumentIntelligenceErrorDetail,
-        )
-
-        detail = AzureDocumentIntelligenceErrorDetail(
-            code="PROCESSING_TIMEOUT",
-            message="Timeout",
-            retryable=True,
-        )
-        with pytest.raises(AzureDocumentIntelligenceError):
-            raise AzureDocumentIntelligenceError(detail)
-
-    def test_service_unavailable_error(self) -> None:
-        from app.integrations.azure_document_intelligence import (
-            AzureDocumentIntelligenceError,
-            AzureDocumentIntelligenceErrorDetail,
-        )
-
-        detail = AzureDocumentIntelligenceErrorDetail(
-            code="SERVICE_UNAVAILABLE",
-            message="Unavailable",
-            retryable=True,
-        )
-        with pytest.raises(AzureDocumentIntelligenceError):
-            raise AzureDocumentIntelligenceError(detail)
-
-
-# ─── documents endpoint: error paths ──────────────────────────
-
 
 class TestDocumentsEndpointErrors:
     @pytest.mark.asyncio()
@@ -147,3 +98,6 @@ class TestDocumentsEndpointErrors:
             with pytest.raises(HTTPException) as exc_info:
                 await download_translated_document(document_id="nonexistent-id", language="de")
             assert exc_info.value.status_code == 404
+
+
+

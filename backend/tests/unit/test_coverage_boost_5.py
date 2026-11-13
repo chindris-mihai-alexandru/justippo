@@ -20,7 +20,6 @@ import pytest
 # app/integrations/langfuse.py
 # ---------------------------------------------------------------------------
 
-
 class TestLangfuseConfigure:
     def test_configure_disabled(self) -> None:
         import app.integrations.langfuse as mod
@@ -48,7 +47,6 @@ class TestLangfuseConfigure:
         assert mod._service_name == "test"
         mod._enabled = False
 
-
 class TestLangfuseStripPII:
     def test_strip_pii_passthrough_when_enabled(self) -> None:
         import app.integrations.langfuse as mod
@@ -75,7 +73,6 @@ class TestLangfuseStripPII:
         assert "langfuse.observation.input" not in result
         assert result["other"] == "keep"
 
-
 class TestLangfuseTrace:
     async def test_trace_disabled(self) -> None:
         import app.integrations.langfuse as mod
@@ -96,7 +93,6 @@ class TestLangfuseTrace:
             assert isinstance(tid, str)
             assert len(tid) > 0
         mod._enabled = False
-
 
 class TestLangfuseLogGeneration:
     async def test_log_generation_disabled(self) -> None:
@@ -131,7 +127,6 @@ class TestLangfuseLogGeneration:
         mod._send_to_langfuse.assert_called_once()
         mod._enabled = False
 
-
 class TestLangfuseLogScore:
     async def test_log_score_disabled(self) -> None:
         import app.integrations.langfuse as mod
@@ -158,7 +153,6 @@ class TestLangfuseLogScore:
         mod._send_to_langfuse.assert_called_once()
         mod._enabled = False
 
-
 class TestLangfuseBasicAuth:
     def test_build_basic_auth(self) -> None:
         import app.integrations.langfuse as mod
@@ -171,11 +165,9 @@ class TestLangfuseBasicAuth:
         decoded = base64.b64decode(result[6:]).decode()
         assert "pk:sk" in decoded
 
-
 # ---------------------------------------------------------------------------
 # app/integrations/laminar.py
 # ---------------------------------------------------------------------------
-
 
 class TestLaminarConfigure:
     def test_configure_disabled(self) -> None:
@@ -197,7 +189,6 @@ class TestLaminarConfigure:
         assert mod._enabled is True
         assert mod._service_name == "test-svc"
         mod._enabled = False
-
 
 class TestLaminarStripPII:
     def test_strip_pii_passthrough(self) -> None:
@@ -226,7 +217,6 @@ class TestLaminarStripPII:
         assert "text" not in result
         assert "other" in result
 
-
 class TestLaminarSendSpans:
     async def test_send_spans_disabled(self) -> None:
         import app.integrations.laminar as mod
@@ -253,7 +243,6 @@ class TestLaminarSendSpans:
             await _send_spans([{"name": "test"}])
         mod._enabled = False
         mod._sample_rate = 1.0
-
 
 class TestLaminarObserve:
     async def test_observe_disabled(self) -> None:
@@ -301,7 +290,6 @@ class TestLaminarObserve:
         mod._send_spans.assert_called_once()
         mod._enabled = False
 
-
 class TestLaminarMiddleware:
     async def test_middleware_disabled(self) -> None:
         import app.integrations.laminar as mod
@@ -338,11 +326,9 @@ class TestLaminarMiddleware:
         mock_app.assert_called_once()
         mod._enabled = False
 
-
 # ---------------------------------------------------------------------------
 # app/integrations/matrix/client.py
 # ---------------------------------------------------------------------------
-
 
 class TestMatrixClientInit:
     def test_placeholder_token(self) -> None:
@@ -375,7 +361,6 @@ class TestMatrixClientInit:
         )
         assert client._token == "valid-token"
         assert client._base_url == "https://matrix.example.com"
-
 
 class TestMatrixClientHealth:
     async def test_check_health_timeout(self) -> None:
@@ -424,7 +409,6 @@ class TestMatrixClientHealth:
             assert result["status"] == "healthy"
             assert result["connectivity"] == "ok"
 
-
 class TestMatrixClientRetry:
     async def test_retry_on_5xx(self) -> None:
         from app.integrations.matrix.client import MatrixClient
@@ -469,11 +453,9 @@ class TestMatrixClientRetry:
             assert result == "!test:example.com"
             assert call_count >= 2
 
-
 # ---------------------------------------------------------------------------
 # app/services/pdf_reference_translation_service.py
 # ---------------------------------------------------------------------------
-
 
 class TestPDFRefTranslationValidate:
     def test_validate_languages_same(self) -> None:
@@ -503,25 +485,7 @@ class TestPDFRefTranslationValidate:
         assert src == "en"
         assert tgt == "de"
 
-
 class TestPDFRefTranslationHelpers:
-    def test_page_count(self) -> None:
-        from app.integrations.azure_document_intelligence import AzureDocumentAnalysis
-        from app.services.pdf_reference_translation_service import _page_count
-
-        analysis = AzureDocumentAnalysis(
-            model_id="test",
-            api_version="v1",
-            content="",
-            pages=[{"pageNumber": 1}, {"pageNumber": 2}],
-            paragraphs=[],
-            tables=[],
-            key_value_pairs=[],
-            languages=[],
-            styles=[],
-        )
-        assert _page_count(analysis) == 2
-
     def test_alphabetic_count(self) -> None:
         from app.services.pdf_reference_translation_service import _alphabetic_count
 
@@ -557,42 +521,7 @@ class TestPDFRefTranslationHelpers:
         with pytest.raises(PDFReferenceTranslationError):
             _validate_translated_pdf("!!!not-base64!!!")
 
-
 class TestPDFRefTranslationErrorMapping:
-    def test_map_azure_error_timeout(self) -> None:
-        from app.integrations.azure_document_intelligence import (
-            AzureDocumentIntelligenceError,
-            AzureDocumentIntelligenceErrorDetail,
-        )
-        from app.services.pdf_reference_translation_service import _map_azure_error
-
-        exc = AzureDocumentIntelligenceError(
-            AzureDocumentIntelligenceErrorDetail(
-                code="PROCESSING_TIMEOUT",
-                message="timeout",
-                retryable=True,
-            )
-        )
-        result = _map_azure_error(exc)
-        assert result.status_code == 504
-
-    def test_map_azure_error_unavailable(self) -> None:
-        from app.integrations.azure_document_intelligence import (
-            AzureDocumentIntelligenceError,
-            AzureDocumentIntelligenceErrorDetail,
-        )
-        from app.services.pdf_reference_translation_service import _map_azure_error
-
-        exc = AzureDocumentIntelligenceError(
-            AzureDocumentIntelligenceErrorDetail(
-                code="SERVICE_UNAVAILABLE",
-                message="unavailable",
-                retryable=True,
-            )
-        )
-        result = _map_azure_error(exc)
-        assert result.status_code == 503
-
     def test_map_babeldoc_not_implemented(self) -> None:
         from app.services.pdf_reference_translation_service import _map_babeldoc_error
 
@@ -604,7 +533,6 @@ class TestPDFRefTranslationErrorMapping:
 
         result = _map_babeldoc_error(RuntimeError("not configured"))
         assert result.status_code == 503
-
 
 class TestPDFRefTranslationFormLabelLeakage:
     def test_no_leakage(self) -> None:
@@ -621,51 +549,7 @@ class TestPDFRefTranslationFormLabelLeakage:
 
         assert _contains_source_form_label_leakage("Vorname:", "Vorname: Max", "de") is True
 
-
 class TestPDFRefTranslationAnalysisHelpers:
-    def test_dominant_language_none(self) -> None:
-        from app.integrations.azure_document_intelligence import AzureDocumentAnalysis
-        from app.services.pdf_reference_translation_service import (
-            _dominant_analysis_language,
-        )
-
-        analysis = AzureDocumentAnalysis(
-            model_id="test",
-            api_version="v1",
-            content="",
-            pages=[],
-            paragraphs=[],
-            tables=[],
-            key_value_pairs=[],
-            languages=[],
-            styles=[],
-        )
-        assert _dominant_analysis_language(analysis) is None
-
-    def test_dominant_language_with_langs(self) -> None:
-        from app.integrations.azure_document_intelligence import AzureDocumentAnalysis
-        from app.services.pdf_reference_translation_service import (
-            _dominant_analysis_language,
-        )
-
-        analysis = AzureDocumentAnalysis(
-            model_id="test",
-            api_version="v1",
-            content="",
-            pages=[],
-            paragraphs=[],
-            tables=[],
-            key_value_pairs=[],
-            languages=[
-                {"locale": "de", "confidence": 0.9},
-                {"locale": "de", "confidence": 0.8},
-                {"locale": "en", "confidence": 0.7},
-            ],
-            styles=[],
-        )
-        result = _dominant_analysis_language(analysis)
-        assert result == "de"
-
     def test_polygon_height(self) -> None:
         from app.services.pdf_reference_translation_service import _polygon_height
 
@@ -682,29 +566,6 @@ class TestPDFRefTranslationAnalysisHelpers:
 
         assert _polygon_height([]) is None
         assert _polygon_height("not a list") is None
-
-    def test_median_word_height_empty(self) -> None:
-        from app.integrations.azure_document_intelligence import AzureDocumentAnalysis
-        from app.services.pdf_reference_translation_service import _median_word_height
-
-        analysis = AzureDocumentAnalysis(
-            model_id="test",
-            api_version="v1",
-            content="",
-            pages=[],
-            paragraphs=[],
-            tables=[],
-            key_value_pairs=[],
-            languages=[],
-            styles=[],
-        )
-        assert _median_word_height(analysis) is None
-
-
-# ---------------------------------------------------------------------------
-# app/api/v1/endpoints/search.py
-# ---------------------------------------------------------------------------
-
 
 class TestSearchRequestId:
     def test_request_id_from_x_request_id(self) -> None:
@@ -728,7 +589,6 @@ class TestSearchRequestId:
         request.headers = {}
         assert _request_id(request) == "unavailable"
 
-
 class TestSearchRequest:
     def test_default_values(self) -> None:
         from app.api.v1.endpoints.search import SearchRequest
@@ -738,3 +598,4 @@ class TestSearchRequest:
         assert req.language == "en"
         assert req.document_types == []
         assert req.max_results == 10
+

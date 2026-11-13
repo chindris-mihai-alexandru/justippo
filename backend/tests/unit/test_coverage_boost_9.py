@@ -137,24 +137,6 @@ class TestPDFRefMapOutputAnalysisError:
         assert result.status_code == 502
 
 
-class TestPDFRefMapAzureError:
-    def test_service_unavailable(self) -> None:
-        from app.services.pdf_reference_translation_service import _map_azure_error
-
-        mock_exc = MagicMock()
-        mock_exc.detail.code = "SERVICE_UNAVAILABLE"
-        result = _map_azure_error(mock_exc)
-        assert result.status_code == 503
-
-    def test_other_code(self) -> None:
-        from app.services.pdf_reference_translation_service import _map_azure_error
-
-        mock_exc = MagicMock()
-        mock_exc.detail.code = "OTHER"
-        result = _map_azure_error(mock_exc)
-        assert result.status_code == 502
-
-
 class TestPDFRefPolygonHeight:
     def test_flat_list_polygon(self) -> None:
         from app.services.pdf_reference_translation_service import _polygon_height

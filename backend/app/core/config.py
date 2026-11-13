@@ -115,18 +115,11 @@ class Settings(BaseSettings):
     MISTRAL_OCR_ENABLED: bool = True  # Set to false to skip Mistral and use Tesseract directly
     TESSERACT_LANG: str = "eng"  # Tesseract language pack(s), e.g. "eng+deu+fra"
 
-    # ── Azure Document Intelligence ─────────────────────────────────────
-    # Direct REST integration only; no Azure SDK dependency. Disabled by
-    # default and transparent until endpoint/key secrets are configured.
-    AZURE_DOCUMENT_INTELLIGENCE_ENABLED: bool = False
-    AZURE_DOCUMENT_INTELLIGENCE_TIER: Literal["F0", "S0"] = "F0"
-    AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT: str = ""
-    AZURE_DOCUMENT_INTELLIGENCE_KEY: str = ""
-    AZURE_DOCUMENT_INTELLIGENCE_API_VERSION: str = "2024-11-30"
-    AZURE_DOCUMENT_INTELLIGENCE_MODEL_ID: str = "prebuilt-layout"
-    AZURE_DOCUMENT_INTELLIGENCE_TIMEOUT_S: float = 30.0
-    AZURE_DOCUMENT_INTELLIGENCE_POLL_INTERVAL_S: float = 1.0
-    AZURE_DOCUMENT_INTELLIGENCE_MAX_POLLS: int = 120
+    # ── Azure Document Intelligence ───────────────────────────────────────
+    # SUPERSeded: Nudocs replaces Azure Document Intelligence at the
+    # document understanding layer (see docs/adr/ADR-020-ocr-strategy-and-form-parsing.md).
+    # AWS Document Intelligence is deferred (post-capstone). Azure Document
+    # Intelligence was purged from this codebase on 2026-11-13.
 
     # ── Document Classification ───────────────────────────────────────────
     PROPELLA_ENABLED: bool = True
@@ -142,6 +135,12 @@ class Settings(BaseSettings):
     CF_WORKERS_AI_TRANSLATION_MODEL: str = "@cf/meta/m2m100-1.2b"
     # BabelDOC sidecar URL (local Docker or Cloudflare Tunnel)
     BABELDOC_URL: str = "http://localhost:8750"
+
+    # ── Nudocs (documents layer, ADR-020) ────────────────────────────────────
+    # Document understanding / editing surface. Nudocs is a separate SaaS
+    # service (https://nudocs.ai); no Nudocs code ships with EvidenceEU.
+    NUDOCS_URL: str = "https://nudocs.ai"
+    NUDOCS_API_KEY: str = ""  # Set via Cloudflare Worker secret or .env
 
     # ── Not Diamond Model Routing (Sprint 3, opt-in) ─────────────────────────
     # Layered on top of the CF AI Gateway + BAML: picks the best LLM per task

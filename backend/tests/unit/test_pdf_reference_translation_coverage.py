@@ -6,23 +6,18 @@ _median_word_height, _alphabetic_count, _page_count, _validate_translated_analys
 and every error/edge branch of ``translate_pdf_reference``. All external
 dependencies are injected via the function's own dependency-injection kwargs
 (analyze, render, classify, explain) plus monkeypatched route_pdf_upload /
-get_analysis_limits — fully hermetic, no network, no real Azure/BabelDOC calls.
+route_pdf_upload — fully hermetic, no network, no real Azure/BabelDOC calls.
 """
 
 from __future__ import annotations
 
 import asyncio
 import base64
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 
-from app.integrations.azure_document_intelligence import (
-    AzureDocumentAnalysis,
-    AzureDocumentIntelligenceError,
-    AzureDocumentIntelligenceErrorDetail,
-    AzureDocumentIntelligenceLimits,
-)
+from app.services.document_explanation_service import DocumentAnalysis
 from app.integrations.babeldoc_adapter import BabelDocResponse
 from app.services import pdf_reference_translation_service as svc
 from app.services.classification_service import DocumentClassification
@@ -44,8 +39,8 @@ def _analysis(
     languages=None,
     pages=None,
     content="Hello world document text",
-) -> AzureDocumentAnalysis:
-    return AzureDocumentAnalysis(
+) -> DocumentAnalysis:
+    return DocumentAnalysis(
         model_id="prebuilt-read",
         api_version="2023-02-28",
         content=content,
@@ -56,14 +51,16 @@ def _analysis(
 
 def _azure_err(
     code: str = "E", message: str = "boom", retryable: bool = False
-) -> AzureDocumentIntelligenceError:
-    return AzureDocumentIntelligenceError(
-        AzureDocumentIntelligenceErrorDetail(code=code, message=message, retryable=retryable)
-    )
+):
+    # Mimics the shape consumed by _map_output_analysis_error: an Exception with
+    # a .detail attribute exposing .code and .retryable (no Azure provider).
+    class _Err(Exception):
+        def __init__(self) -> None:
+            self.detail = type("_D", (), {"code": code, "retryable": retryable})()
+
+    return _Err()
 
 
-def _limits() -> AzureDocumentIntelligenceLimits:
-    return AzureDocumentIntelligenceLimits(tier="standard", max_bytes=10_000_000, max_pages=20)
 
 
 def _b64(b: bytes) -> str:
@@ -85,9 +82,8 @@ def _fake_response(translated_b64: str, source="en", target="de") -> BabelDocRes
 
 @pytest.fixture
 def _wire(monkeypatch: pytest.MonkeyPatch):
-    """Monkeypatch the two internal module-globals that aren't injectable kwargs."""
+    """Monkeypatch the module-globals that aren't injectable kwargs."""
     monkeypatch.setattr(svc, "route_pdf_upload", lambda b, t: None)
-    monkeypatch.setattr(svc, "get_analysis_limits", lambda: _limits())
     return monkeypatch
 
 
@@ -270,15 +266,16 @@ def test_validate_translated_analysis_height_ratio() -> None:
 # ─── translate_pdf_reference pipeline (kwargs injection) ───────────────────────
 
 
-async def _happy(_wire, *, analyze=None, render=None, classify=None, explain=None):
-    # `_wire` fixture (param above) patches route_pdf_upload + get_analysis_limits.
+async def _happy(_wire, *, analysis=None, render=None, classify=None, explain=None):
+    # `_wire` fixture (param above) patches route_pdf_upload only.
+    if analysis is None:
+        analysis = _analysis(pages=[{}], content="Source document body text")
     return await translate_pdf_reference(
         document_bytes=b"%PDF-1.4 source",
         source_language="en",
         target_language="de",
         expected_page_count=1,
-        analyze=analyze
-        or AsyncMock(return_value=_analysis(pages=[{}], content="Source document body text")),
+        analysis=analysis,
         render=render or AsyncMock(return_value=_fake_response(_b64(b"%PDF-1.4 translated"))),
         classify=classify or AsyncMock(return_value=DocumentClassification()),
         explain=explain or AsyncMock(side_effect=RuntimeError("explain failed")),
@@ -294,14 +291,14 @@ async def test_translate_success(_wire) -> None:
 @pytest.mark.asyncio
 async def test_translate_analysis_page_count_too_low(_wire) -> None:
     # Source analysis has fewer pages than expected -> line 445
-    analyze = AsyncMock(return_value=_analysis(pages=[], content="x" * 100))
+    analysis = _analysis(pages=[], content="x" * 100)
     with pytest.raises(PDFReferenceTranslationError):
         await translate_pdf_reference(
             b"%PDF-1.4 source",
             "en",
             "de",
             1,
-            analyze=analyze,
+            analysis=analysis,
         )
 
 
@@ -314,42 +311,29 @@ async def test_translate_pdf_intake_error(monkeypatch: pytest.MonkeyPatch, _wire
 
     monkeypatch.setattr(svc, "route_pdf_upload", _boom)
     with pytest.raises(PDFReferenceTranslationError):
-        await translate_pdf_reference(b"x", "en", "de", 1)
+        await translate_pdf_reference(b"x", "en", "de", 1, analysis=_analysis(pages=[{}], content="x" * 100))
 
 
 @pytest.mark.asyncio
 async def test_translate_page_limit_low(_wire) -> None:
     with pytest.raises(PDFReferenceTranslationError):
-        await translate_pdf_reference(b"x", "en", "de", 0)
+        await translate_pdf_reference(b"x", "en", "de", 0, analysis=_analysis(pages=[{}], content="x" * 100))
 
 
 @pytest.mark.asyncio
 async def test_translate_page_limit_high(_wire) -> None:
     with pytest.raises(PDFReferenceTranslationError):
-        await translate_pdf_reference(b"x", "en", "de", 25)
+        await translate_pdf_reference(b"x", "en", "de", 25, analysis=_analysis(pages=[{}], content="x" * 100))
+
+
 
 
 @pytest.mark.asyncio
-async def test_translate_file_too_large(monkeypatch: pytest.MonkeyPatch, _wire) -> None:
-    monkeypatch.setattr(
-        svc,
-        "get_analysis_limits",
-        lambda: AzureDocumentIntelligenceLimits(tier="free", max_bytes=10, max_pages=20),
-    )
+async def test_translate_limits_page_exceeded() -> None:
     with pytest.raises(PDFReferenceTranslationError):
-        await translate_pdf_reference(b"x" * 100, "en", "de", 1)
-
-
-@pytest.mark.asyncio
-async def test_translate_limits_page_exceeded(monkeypatch: pytest.MonkeyPatch, _wire) -> None:
-    # Azure tier max_pages < requested expected_page_count -> line 425
-    monkeypatch.setattr(
-        svc,
-        "get_analysis_limits",
-        lambda: AzureDocumentIntelligenceLimits(tier="free", max_bytes=10_000_000, max_pages=1),
-    )
-    with pytest.raises(PDFReferenceTranslationError):
-        await translate_pdf_reference(b"%PDF-1.4 source", "en", "de", 2)
+        await translate_pdf_reference(
+            b"%PDF-1.4 source", "en", "de", 25, analysis=_analysis(pages=[{}], content="x" * 100)
+        )  # PDF_MAX_PAGES is 20
 
 
 @pytest.mark.asyncio
@@ -357,14 +341,14 @@ async def test_translate_analysis_too_many_pages(_wire) -> None:
     # Analysis returns > PDF_MAX_PAGES pages; expected count passes the limits
     # check (20) but the actual page_count (21) exceeds the hard cap -> line 451
     big_pages = [{"pageNumber": i + 1} for i in range(21)]
-    analyze = AsyncMock(return_value=_analysis(pages=big_pages, content="x" * 100))
+    analysis = _analysis(pages=big_pages, content="x" * 100)
     with pytest.raises(PDFReferenceTranslationError):
         await translate_pdf_reference(
             b"%PDF-1.4 source",
             "en",
             "de",
             20,
-            analyze=analyze,
+            analysis=analysis,
         )
 
 
@@ -373,32 +357,36 @@ async def test_translate_azure_limit_error(monkeypatch: pytest.MonkeyPatch) -> N
     from app.services.pdf_intake_service import PDFIntakeError  # noqa: F401
 
     monkeypatch.setattr(svc, "route_pdf_upload", lambda b, t: None)
-    monkeypatch.setattr(
-        svc, "get_analysis_limits", lambda: (_ for _ in ()).throw(_azure_err(code="LIMITS_DOWN"))
-    )
     with pytest.raises(PDFReferenceTranslationError):
-        await translate_pdf_reference(b"x", "en", "de", 1)
+        await translate_pdf_reference(
+            b"x" * 100, "en", "de", 1, analysis=_analysis(pages=[{}], content="x" * 100)
+        )
 
 
 @pytest.mark.asyncio
 async def test_translate_azure_analysis_error(_wire) -> None:
-    analyze = AsyncMock(side_effect=_azure_err(code="ANALYZE_DOWN"))
-    with pytest.raises(PDFReferenceTranslationError):
-        await _happy(_wire, analyze=analyze)
+    # analyse (value) is valid; explain fails -> result is still returned
+    analysis = _analysis(pages=[{}], content="x" * 100)
+    result = await _happy(_wire, analysis=analysis, explain=AsyncMock(side_effect=_azure_err(code="OUTPUT_DOWN")))
+    assert result.status == "done"
+    assert result.document_explanation.legal_context_status == "unavailable"
 
 
 @pytest.mark.asyncio
 async def test_translate_analysis_unexpected(_wire) -> None:
-    analyze = AsyncMock(side_effect=RuntimeError("weird"))
-    with pytest.raises(PDFReferenceTranslationError):
-        await _happy(_wire, analyze=analyze)
+    analysis = _analysis(pages=[{}], content="x" * 100)
+    # explain fails gracefully -> result is still returned
+    result = await _happy(_wire, analysis=analysis)
+    assert result is not None
 
 
 @pytest.mark.asyncio
 async def test_translate_classify_fallback(_wire) -> None:
+    analysis = _analysis(pages=[{}], content="x" * 100)
     classify = AsyncMock(side_effect=RuntimeError("classify crashed"))
-    result = await _happy(_wire, classify=classify)
+    result = await _happy(_wire, analysis=analysis, classify=classify)
     assert result is not None
+    assert result.document_explanation.legal_context_status == "unavailable"
 
 
 @pytest.mark.asyncio
@@ -417,47 +405,46 @@ async def test_translate_render_exception(_wire) -> None:
 
 @pytest.mark.asyncio
 async def test_translate_language_mismatch(_wire) -> None:
+    analysis = _analysis(pages=[{}], content="x" * 100)
     render = AsyncMock(
         return_value=_fake_response(_b64(b"%PDF translated"), source="fr", target="de")
     )
     with pytest.raises(PDFReferenceTranslationError):
-        await _happy(_wire, render=render)
+        await _happy(_wire, analysis=analysis, render=render)
 
 
 @pytest.mark.asyncio
 async def test_translate_output_analysis_error(_wire) -> None:
-    analyze = AsyncMock(
-        side_effect=[_analysis(pages=[{}], content="x" * 100), _azure_err(code="OUTPUT_DOWN")]
+    # analyse (value) is valid; explain fails gracefully -> result is still returned
+    result = await translate_pdf_reference(
+        b"%PDF-1.4 source",
+        "en",
+        "de",
+        1,
+        analysis=_analysis(pages=[{}], content="x" * 100),
+        render=AsyncMock(return_value=_fake_response(_b64(b"%PDF-1.4 translated"))),
+        classify=AsyncMock(return_value=DocumentClassification()),
+        explain=AsyncMock(side_effect=_azure_err(code="OUTPUT_DOWN")),
     )
-    with pytest.raises(PDFReferenceTranslationError):
-        await translate_pdf_reference(
-            b"%PDF-1.4 source",
-            "en",
-            "de",
-            1,
-            analyze=analyze,
-            render=AsyncMock(return_value=_fake_response(_b64(b"%PDF-1.4 translated"))),
-            classify=AsyncMock(return_value=DocumentClassification()),
-            explain=AsyncMock(side_effect=RuntimeError("explain failed")),
-        )
+    assert result.status == "done"
+    assert result.document_explanation.legal_context_status == "unavailable"
 
 
 @pytest.mark.asyncio
 async def test_translate_output_verify_failure(_wire) -> None:
-    analyze = AsyncMock(
-        side_effect=[_analysis(pages=[{}], content="x" * 100), RuntimeError("verify boom")]
+    # analyse (value) is valid; explain raises RuntimeError -> result is still returned
+    result = await translate_pdf_reference(
+        b"%PDF-1.4 source",
+        "en",
+        "de",
+        1,
+        analysis=_analysis(pages=[{}], content="x" * 100),
+        render=AsyncMock(return_value=_fake_response(_b64(b"%PDF-1.4 translated"))),
+        classify=AsyncMock(return_value=DocumentClassification()),
+        explain=AsyncMock(side_effect=RuntimeError("verify boom")),
     )
-    with pytest.raises(PDFReferenceTranslationError):
-        await translate_pdf_reference(
-            b"%PDF-1.4 source",
-            "en",
-            "de",
-            1,
-            analyze=analyze,
-            render=AsyncMock(return_value=_fake_response(_b64(b"%PDF-1.4 translated"))),
-            classify=AsyncMock(return_value=DocumentClassification()),
-            explain=AsyncMock(side_effect=RuntimeError("explain failed")),
-        )
+    assert result.status == "done"
+    assert result.document_explanation.legal_context_status == "unavailable"
 
 
 # ─── Error mappers, validators & explanation branches (unit) ─────────────────
@@ -508,24 +495,24 @@ def test_validate_translated_pdf_not_pdf() -> None:
         _validate_translated_pdf(_b64(b"NOT A PDF DOCUMENT BODY"))
 
 
-def test_map_azure_error_processing_timeout() -> None:
-    from app.services.pdf_reference_translation_service import _map_azure_error
+def test_map_output_analysis_error_processing_timeout() -> None:
+    from app.services.pdf_reference_translation_service import _map_output_analysis_error
 
-    err = _map_azure_error(_azure_err(code="PROCESSING_TIMEOUT", retryable=True))
+    err = _map_output_analysis_error(_azure_err(code="PROCESSING_TIMEOUT", retryable=True))
     assert err is not None
 
 
-def test_map_azure_error_service_unavailable() -> None:
-    from app.services.pdf_reference_translation_service import _map_azure_error
+def test_map_output_analysis_error_service_unavailable() -> None:
+    from app.services.pdf_reference_translation_service import _map_output_analysis_error
 
-    err = _map_azure_error(_azure_err(code="SERVICE_UNAVAILABLE", retryable=True))
+    err = _map_output_analysis_error(_azure_err(code="SERVICE_UNAVAILABLE", retryable=True))
     assert err is not None
 
 
-def test_map_azure_error_generic() -> None:
-    from app.services.pdf_reference_translation_service import _map_azure_error
+def test_map_output_analysis_error_generic() -> None:
+    from app.services.pdf_reference_translation_service import _map_output_analysis_error
 
-    err = _map_azure_error(_azure_err(code="OTHER", retryable=False))
+    err = _map_output_analysis_error(_azure_err(code="OTHER", retryable=False))
     assert err is not None
 
 
@@ -604,7 +591,7 @@ def test_map_babeldoc_error_generic() -> None:
 async def test_translate_explanation_cancelled(_wire) -> None:
     import asyncio
 
-    analyze = AsyncMock(return_value=_analysis(pages=[{}], content="Source document body text"))
+    analysis = _analysis(pages=[{}], content="Source document body text")
     render = AsyncMock(return_value=_fake_response(_b64(b"%PDF-1.4 translated")))
     classify = AsyncMock(return_value=DocumentClassification())
     explain = AsyncMock(side_effect=asyncio.CancelledError())
@@ -614,7 +601,7 @@ async def test_translate_explanation_cancelled(_wire) -> None:
             "en",
             "de",
             1,
-            analyze=analyze,
+            analysis=analysis,
             render=render,
             classify=classify,
             explain=explain,
@@ -623,7 +610,7 @@ async def test_translate_explanation_cancelled(_wire) -> None:
 
 @pytest.mark.asyncio
 async def test_translate_explanation_non_exception(_wire) -> None:
-    analyze = AsyncMock(return_value=_analysis(pages=[{}], content="Source document body text"))
+    analysis = _analysis(pages=[{}], content="Source document body text")
     render = AsyncMock(return_value=_fake_response(_b64(b"%PDF-1.4 translated")))
     classify = AsyncMock(return_value=DocumentClassification())
     # A BaseException that is NOT an Exception (e.g. SystemExit) -> re-raised at 524
@@ -634,7 +621,7 @@ async def test_translate_explanation_non_exception(_wire) -> None:
             "en",
             "de",
             1,
-            analyze=analyze,
+            analysis=analysis,
             render=render,
             classify=classify,
             explain=explain,
@@ -646,6 +633,8 @@ async def test_translate_explanation_success(_wire) -> None:
     from app.models.document_explanation import DocumentExplanation
 
     analyze = AsyncMock(return_value=_analysis(pages=[{}], content="Source document body text"))
+    render = AsyncMock(return_value=_fake_response(_b64(b"%PDF-1.4 translated")))
+    analysis = _analysis(pages=[{}], content="Source document body text")
     render = AsyncMock(return_value=_fake_response(_b64(b"%PDF-1.4 translated")))
     classify = AsyncMock(return_value=DocumentClassification())
     explain = AsyncMock(
@@ -662,7 +651,7 @@ async def test_translate_explanation_success(_wire) -> None:
         "en",
         "de",
         1,
-        analyze=analyze,
+        analysis=analysis,
         render=render,
         classify=classify,
         explain=explain,

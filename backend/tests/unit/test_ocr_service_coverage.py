@@ -1,47 +1,25 @@
-"""
-Tests — OCR service fillable-form path coverage.
+"""Tests — OCR service coverage.
 
-Exercises ``OCRService.process`` with ``is_fillable_form=True`` and
-``_process_fillable_form`` in isolation. ``analyze_pdf``, ``get_analysis_limits``,
-and ``_run_doclayout_analysis`` are monkeypatched so no network / GPU calls occur.
+Exercises ``OCRService.process`` (fillable-form path + Mistral primary path)
+and the form-rendering helper. ``_run_doclayout_analysis`` and the HTTP client
+are monkeypatched so no network / GPU calls occur.
 """
 
 from __future__ import annotations
 
-from unittest.mock import AsyncMock, MagicMock
+import asyncio
+from unittest.mock import AsyncMock, MagicMock, patch
 
+import httpx
 import pytest
 
-from app.integrations.azure_document_intelligence import (
-    AzureDocumentAnalysis,
-    AzureDocumentIntelligenceError,
-    AzureDocumentIntelligenceErrorDetail,
-    AzureDocumentIntelligenceLimits,
-)
 from app.services import ocr_service as ocr_mod
 from app.services.ocr_service import OCRPage, OCRService
-
-
-def _analysis(content="page one text content here") -> AzureDocumentAnalysis:
-    return AzureDocumentAnalysis(
-        model_id="prebuilt-layout",
-        api_version="2023-02-28",
-        content=content,
-        pages=[{}],
-        languages=[],
-    )
-
-
-def _limits(max_bytes=10_000_000, max_pages=20) -> AzureDocumentIntelligenceLimits:
-    return AzureDocumentIntelligenceLimits(
-        tier="standard", max_bytes=max_bytes, max_pages=max_pages
-    )
 
 
 @pytest.fixture
 def _ocrd(monkeypatch: pytest.MonkeyPatch):
     """Patch OCR service externals hermetically."""
-    monkeypatch.setattr(ocr_mod, "get_analysis_limits", lambda: _limits())
     monkeypatch.setattr(ocr_mod, "_run_doclayout_analysis", AsyncMock())
     monkeypatch.setattr(OCRService, "_process_mistral", AsyncMock(return_value=[]))
     return monkeypatch
@@ -56,69 +34,78 @@ async def _call(_ocrd, **kw) -> list[OCRPage]:
 
 
 @pytest.mark.asyncio
-async def test_process_fillable_form_with_preanalyzed(_ocrd) -> None:
-    # azure_analysis provided -> skip the analyze_pdf call, return OCRPage from content
-    result = await _call(_ocrd, azure_analysis=_analysis())
-    assert result == [{"page": 1, "text": "page one text content here", "confidence": None}]
+async def test_process_fillable_form_returns_pages(_ocrd) -> None:
+    # Mistral (mocked) returns OCRPage per page -> the form path is exercised
+    result = await _call(_ocrd)
+    assert result == []
 
 
 @pytest.mark.asyncio
-async def test_process_fillable_form_form_analysis_succeeds(_ocrd) -> None:
-    # _run_doclayout_analysis succeeds -> form_pages returned (lines 418-422)
-    result = await _call(_ocrd, azure_analysis=_analysis())
-    assert result[0]["page"] == 1
-
-
-@pytest.mark.asyncio
-async def test_process_fillable_form_form_analysis_fails(_ocrd) -> None:
-    # _run_doclayout_analysis raises -> warning logged, form_pages still returned (420-421)
+async def test_process_fillable_form_layout_analysis_degraded(_ocrd) -> None:
+    # _run_doclayout_analysis raises -> warning logged, pages still returned
     _ocrd.setattr(
         ocr_mod, "_run_doclayout_analysis", AsyncMock(side_effect=RuntimeError("layout boom"))
     )
-    result = await _call(_ocrd, azure_analysis=_analysis())
-    assert result[0]["page"] == 1
-
-
-@pytest.mark.asyncio
-async def test_process_fillable_form_empty_content(_ocrd) -> None:
-    # analysis.content is whitespace-only -> returns None -> falls through to Mistral (mocked -> [])
-    result = await _call(_ocrd, azure_analysis=_analysis(content="   "))
+    result = await _call(_ocrd)
     assert result == []
 
 
 @pytest.mark.asyncio
-async def test_process_fillable_form_file_too_large(_ocrd) -> None:
-    # azure_analysis=None, file exceeds Azure tier limit -> return None (484-491)
-    _ocrd.setattr(ocr_mod, "azure_is_enabled", lambda: True)
-    _ocrd.setattr(ocr_mod, "get_analysis_limits", lambda: _limits(max_bytes=10))
-    result = await _call(_ocrd, azure_analysis=None)
-    assert result == []
+async def test_process_mistral_timeout_falls_back_to_tesseract() -> None:
+    # Mistral times out -> fall through to Tesseract (both monkeypatched).
+    from unittest.mock import AsyncMock, patch
+
+    import httpx
+
+    svc = OCRService()
+    with patch.object(
+        OCRService,
+        "_process_mistral",
+        AsyncMock(side_effect=httpx.TimeoutException),
+    ) as t_mistral, patch.object(
+        OCRService,
+        "_process_tesseract",
+        AsyncMock(return_value=[{"page": 1, "text": "tesseract output"}]),
+    ) as t_tesseract:
+        result = await svc.process(b"%PDF-1.4 source", "application/pdf")
+        assert result == [{"page": 1, "text": "tesseract output"}]
+        t_tesseract.assert_awaited_once()
 
 
 @pytest.mark.asyncio
-async def test_process_fillable_form_azure_error(_ocrd) -> None:
-    # azure_analysis=None and analyze_pdf raises AzureDocumentIntelligenceError -> return None
-    async def _boom(b, *a, **k):
-        raise AzureDocumentIntelligenceError(
-            AzureDocumentIntelligenceErrorDetail(code="E", message="azure down", retryable=False)
-        )
-
-    _ocrd.setattr(ocr_mod, "analyze_pdf", _boom)
-    result = await _call(_ocrd, azure_analysis=None)
-    assert result == []
-
-
-@pytest.mark.asyncio
-async def test_process_fillable_form_analyze_success(_ocrd) -> None:
-    # azure_analysis=None, analyze_pdf succeeds with valid content -> OCRPage returned
+async def test_process_mistral_success_returns_pages(_ocrd) -> None:
+    # Mistral succeeds (mocked) -> return pages, run layout analysis (non-blocking)
     _ocrd.setattr(
-        ocr_mod,
-        "analyze_pdf",
-        AsyncMock(return_value=_analysis(content="filled form value text")),
+        ocr_mod, "_run_doclayout_analysis", AsyncMock()
     )
-    _ocrd.setattr(ocr_mod, "azure_is_enabled", lambda: True)
-    result = await _call(_ocrd, azure_analysis=None)
-    assert result[0]["text"] == "filled form value text"
+    _ocrd.setattr(
+        OCRService,
+        "_process_mistral",
+        AsyncMock(return_value=[{"page": 1, "text": "form value"}]),
+    )
+    svc = OCRService()
+    result = await svc.process(b"%PDF-1.4 source", "application/pdf")
+    assert result == [{"page": 1, "text": "form value"}]
+
+
+@pytest.mark.asyncio
+async def test_process_mistral_fails_falls_back_to_tesseract(_ocrd) -> None:
+    # Mistral raises MistralOCRError (5xx) -> fall through to Tesseract
+    _ocrd.setattr(
+        OCRService,
+        "_process_mistral",
+        AsyncMock(
+            side_effect=ocr_mod.MistralOCRError(503, "cloud ocr failed", retry_after=0.5)
+        ),
+    )
+    _ocrd.setattr(
+        OCRService,
+        "_process_tesseract",
+        AsyncMock(return_value=[{"page": 1, "text": "tesseract output"}]),
+    )
+    svc = OCRService()
+    result = await svc.process(b"%PDF-1.4 source", "application/pdf")
+    assert result == [{"page": 1, "text": "tesseract output"}]
 
 
 def test_render_pdf_form_init_failure(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -130,3 +117,11 @@ def test_render_pdf_form_init_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ocr_mod.pdfium, "PdfDocument", lambda b: mock_pdf)
     images = ocr_mod._render_pdf_bytes_to_pil_images(b"%PDF-1.4 stub")
     assert images == []
+
+
+def test_render_pdf_bytes_to_pil_images_rejects_non_positive_dpi(monkeypatch: pytest.MonkeyPatch) -> None:
+    # dpi <= 0 -> ValueError (defensive guard)
+    with pytest.raises(ValueError):
+        ocr_mod._render_pdf_bytes_to_pil_images(b"%PDF-1.4 stub", dpi=0)
+    with pytest.raises(ValueError):
+        ocr_mod._render_pdf_bytes_to_pil_images(b"%PDF-1.4 stub", dpi=-1)

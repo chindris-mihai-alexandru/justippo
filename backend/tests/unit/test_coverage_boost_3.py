@@ -417,43 +417,6 @@ class TestHealthEffectiveState:
 
 
 class TestDocumentsEdgeCases:
-    async def test_try_fetch_azure_too_large(self) -> None:
-        from app.api.v1.endpoints.documents import _try_fetch_azure_analysis
-
-        with patch(
-            "app.api.v1.endpoints.documents.get_analysis_limits",
-            return_value=MagicMock(max_bytes=100),
-        ):
-            result = await _try_fetch_azure_analysis(b"x" * 200)
-            assert result is None
-
-    async def test_try_fetch_azure_error(self) -> None:
-        from app.api.v1.endpoints.documents import _try_fetch_azure_analysis
-        from app.integrations.azure_document_intelligence import AzureDocumentIntelligenceError
-
-        with (
-            patch(
-                "app.api.v1.endpoints.documents.get_analysis_limits",
-                return_value=MagicMock(max_bytes=1000),
-            ),
-            patch(
-                "app.api.v1.endpoints.documents.analyze_pdf",
-                new_callable=AsyncMock,
-                side_effect=AzureDocumentIntelligenceError.__new__(AzureDocumentIntelligenceError),
-            ),
-        ):
-            result = await _try_fetch_azure_analysis(b"small")
-            assert result is None
-
-    async def test_analyze_pdf_for_understanding_azure_provided(self) -> None:
-        from app.api.v1.endpoints.documents import _analyze_pdf_for_understanding
-
-        mock_analysis = MagicMock()
-        pages = [{"page": 1, "text": "hello", "confidence": 0.9}]
-
-        result = await _analyze_pdf_for_understanding(b"pdf", pages, azure_analysis=mock_analysis)
-        assert result is mock_analysis
-
     async def test_classifications_eviction(self) -> None:
         from app.api.v1.endpoints.documents import _CLASSIFICATIONS_MAX, _classifications
         from app.services.classification_service import DocumentClassification

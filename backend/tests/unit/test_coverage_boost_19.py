@@ -1,4 +1,4 @@
-"""Coverage boost batch 19 — session_topic, chat_guidance, azure_document_intelligence, apertus."""
+"""Coverage boost batch 19 — session_topic, chat_guidance, apertus."""
 
 from __future__ import annotations
 
@@ -117,25 +117,6 @@ class TestChatGuidancePaths:
         assert result["ungrounded_count"] > 0
 
 
-# ─── azure_document_intelligence: error paths ──────────────────
-
-
-class TestAzureDocumentIntelligenceErrors:
-    def test_invalid_provider_response_error(self) -> None:
-        from app.integrations.azure_document_intelligence import (
-            AzureDocumentIntelligenceError,
-            AzureDocumentIntelligenceErrorDetail,
-        )
-
-        detail = AzureDocumentIntelligenceErrorDetail(
-            code="INVALID_PROVIDER_RESPONSE",
-            message="Invalid response",
-            retryable=False,
-        )
-        with pytest.raises(AzureDocumentIntelligenceError):
-            raise AzureDocumentIntelligenceError(detail)
-
-
 # ─── apertus_adapter: error paths ──────────────────────────────
 
 
@@ -182,3 +163,4 @@ class TestApertusAdapterErrors:
         assert _parse_stream_delta("not a dict") == ""
         assert _parse_stream_delta({"choices": "not a list"}) == ""
         assert _parse_stream_delta({"choices": []}) == ""
+

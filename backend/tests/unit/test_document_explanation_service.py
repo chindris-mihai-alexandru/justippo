@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.integrations.azure_document_intelligence import AzureDocumentAnalysis
+from app.services.document_explanation_service import DocumentAnalysis
 from app.services.classification_service import DocumentClassification
 from app.services.document_explanation_service import (
     _MAX_EXPLANATION_CHARS,
@@ -17,8 +17,8 @@ from app.services.document_explanation_service import (
 )
 
 
-def _analysis() -> AzureDocumentAnalysis:
-    return AzureDocumentAnalysis(
+def _analysis() -> DocumentAnalysis:
+    return DocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
         content=(
@@ -277,7 +277,7 @@ async def test_zero_generated_citation_is_not_exposed() -> None:
 
 
 def test_meldebescheinigung_injects_directive_2004_38_keywords() -> None:
-    analysis = AzureDocumentAnalysis(
+    analysis = DocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
         content=(
@@ -303,7 +303,7 @@ def test_meldebescheinigung_injects_directive_2004_38_keywords() -> None:
 
 
 def test_anmeldung_injects_directive_keywords() -> None:
-    analysis = AzureDocumentAnalysis(
+    analysis = DocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
         content="Anmeldung beim Einwohnermeldeamt innerhalb von 14 Tagen.",
@@ -324,7 +324,7 @@ def test_anmeldung_injects_directive_keywords() -> None:
 
 
 def test_residence_permit_injects_directive_keywords() -> None:
-    analysis = AzureDocumentAnalysis(
+    analysis = DocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
         content="Aufenthaltstitel — Erlaubnis zum Aufenthalt in Deutschland.",
@@ -346,7 +346,7 @@ def test_residence_permit_injects_directive_keywords() -> None:
 
 
 def test_employment_contract_injects_posted_workers_directive() -> None:
-    analysis = AzureDocumentAnalysis(
+    analysis = DocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
         content="Arbeitsvertrag zwischen Arbeitgeber und Arbeitnehmer.",
@@ -367,7 +367,7 @@ def test_employment_contract_injects_posted_workers_directive() -> None:
 
 
 def test_social_security_injects_regulation_883_keywords() -> None:
-    analysis = AzureDocumentAnalysis(
+    analysis = DocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
         content="Sozialversicherungsbescheinigung A1 für Entsendung.",
@@ -388,7 +388,7 @@ def test_social_security_injects_regulation_883_keywords() -> None:
 
 
 def test_unrecognized_document_type_does_not_inject_directive_keywords() -> None:
-    analysis = AzureDocumentAnalysis(
+    analysis = DocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
         content="This is a random document about cooking recipes.",
@@ -411,7 +411,7 @@ def test_unrecognized_document_type_does_not_inject_directive_keywords() -> None
 
 
 def test_directive_keywords_detected_from_key_value_pairs() -> None:
-    analysis = AzureDocumentAnalysis(
+    analysis = DocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
         content="Document about residence.",
@@ -437,7 +437,7 @@ def test_directive_keywords_detected_from_key_value_pairs() -> None:
 
 
 def test_french_attestation_inscription_injects_directive_2004_38() -> None:
-    analysis = AzureDocumentAnalysis(
+    analysis = DocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
         content="Attestation d'inscription — Certificat de résidence. Nom: Dupont, Marie.",
@@ -458,7 +458,7 @@ def test_french_attestation_inscription_injects_directive_2004_38() -> None:
 
 
 def test_french_titre_sejour_injects_directive_keywords() -> None:
-    analysis = AzureDocumentAnalysis(
+    analysis = DocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
         content="Titre de séjour — Carte de séjour temporaire. Durée: 1 an.",
@@ -480,7 +480,7 @@ def test_french_titre_sejour_injects_directive_keywords() -> None:
 
 
 def test_french_contrat_travail_injects_posted_workers_directive() -> None:
-    analysis = AzureDocumentAnalysis(
+    analysis = DocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
         content="Contrat de travail entre employeur et salarié.",
@@ -501,7 +501,7 @@ def test_french_contrat_travail_injects_posted_workers_directive() -> None:
 
 
 def test_french_securite_sociale_injects_regulation_883() -> None:
-    analysis = AzureDocumentAnalysis(
+    analysis = DocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
         content="Carte européenne d'assurance maladie — Sécurité sociale.",
@@ -522,7 +522,7 @@ def test_french_securite_sociale_injects_regulation_883() -> None:
 
 
 def test_french_permis_conduire_injects_driving_licence_directive() -> None:
-    analysis = AzureDocumentAnalysis(
+    analysis = DocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
         content="Permis de conduire — Catégorie B. Validité: 15 ans.",
@@ -543,7 +543,7 @@ def test_french_permis_conduire_injects_driving_licence_directive() -> None:
 
 
 def test_french_certificat_immatriculation_injects_vehicle_directive() -> None:
-    analysis = AzureDocumentAnalysis(
+    analysis = DocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
         content="Certificat d'immatriculation — Carte grise. Véhicule: Renault Clio.",

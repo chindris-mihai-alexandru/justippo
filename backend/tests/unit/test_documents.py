@@ -176,9 +176,9 @@ class TestUploadResponseShape:
         assert data["page_count"] == 1
         assert len(data["pages"]) == 1
         assert data["pdf_processing"] == {
-            "route": "document_understanding_translation",
-            "output_mode": "extracted_text",
-            "layout_preserved": False,
+            "route": "pdf_reference_translation",
+            "output_mode": "reference",
+            "layout_preserved": True,
             "original_unchanged": True,
             "form_filling_supported": False,
             "is_fillable_form": False,
@@ -218,6 +218,14 @@ class TestUploadResponseShape:
         assert mock_explain.await_args.kwargs["language"] == "de"
 
     def test_babeldoc_ready_routes_pdf_to_layout_reference(self, client: TestClient) -> None:
+        explanation = DocumentExplanation(
+            document_type="unknown",
+            language="de",
+            requirements=[],
+            legal_context_status="unavailable",
+            citations=[],
+            warnings=[],
+        )
         with (
             patch(
                 "app.api.v1.endpoints.documents._ocr.process",
@@ -226,6 +234,11 @@ class TestUploadResponseShape:
             patch(
                 "app.api.v1.endpoints.documents.is_babeldoc_ready",
                 return_value=True,
+            ),
+            patch(
+                "app.api.v1.endpoints.documents.explain_document",
+                new_callable=AsyncMock,
+                return_value=explanation,
             ),
         ):
             mock_ocr.return_value = _ocr_pages("Hello world")
@@ -244,7 +257,7 @@ class TestUploadResponseShape:
             "form_filling_supported": False,
             "is_fillable_form": False,
         }
-        assert response.json()["document_explanation"] is None
+        assert response.json()["document_explanation"] is not None
 
     def test_non_pdf_has_no_pdf_processing_profile(self, client: TestClient) -> None:
         with patch(

@@ -28,16 +28,18 @@ ENABLE_MATRIX_EXCHANGE = "true"
 HINDSIGHT_URL = "https://hindsight-eu.mihai.codes"
 HINDSIGHT_API_URL = "https://hindsight-eu.mihai.codes"
 BABELDOC_URL = "https://babeldoc-eu.mihai.codes"
-AZURE_DOCUMENT_INTELLIGENCE_ENABLED = "true"
-AZURE_DOCUMENT_INTELLIGENCE_TIER = "F0"
-AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT = "https://evidenceeu-docintel-km-2026.cognitiveservices.azure.com"
 # BabelDOC EU sidecar deployed locally via Docker (migrated from Modal).
 # MIGRATION: Services now run locally with Cloudflare Tunnel exposure.
 # Tunnel URLs: hindsight.evidenceeu.eu.mihai.codes, babeldoc.evidenceeu.eu.mihai.codes
 BABELDOC_ENABLED = "true"
+NUDOCS_URL = "https://nudocs.ai"
 EUROSTAT_API_URL = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/migr_pop1ctz"
 # APP_SECRET_KEY is injected as a wrangler secret (not a plain var) via CI.
-# AZURE_DOCUMENT_INTELLIGENCE_KEY is injected as a wrangler secret via CI.
+# Document intelligence is handled by Nudocs.ai (nudocs.ai) — no Cloudflare
+# worker binding required; see docs/NUDOCS.md for the service contract.
+# NUDOCS_API_KEY is injected as a wrangler secret (not a plain var) via CI.
+
+# Daily 6am UTC Eurostat cache refresh (issue #232 Phase 3).
 
 # Daily 6am UTC Eurostat cache refresh (issue #232 Phase 3).
 # The scheduled handler in worker.py fetches fresh migration stats and

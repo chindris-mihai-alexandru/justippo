@@ -74,7 +74,7 @@ def test_bridge_skips_missing_keys(monkeypatch) -> None:
 
 
 def test_worker_bridges_pdf_reference_provider_configuration(monkeypatch) -> None:
-    """Azure secrets and the BabelDOC URL must reach their HTTP adapters."""
+    """Nudocs secrets and the BabelDOC URL must reach their HTTP adapters."""
     asgi_stub = ModuleType("asgi")
     asgi_stub.fetch = object()
     workers_stub = ModuleType("workers")
@@ -85,10 +85,8 @@ def test_worker_bridges_pdf_reference_provider_configuration(monkeypatch) -> Non
     from app.worker import _bridge_env
 
     values = {
-        "AZURE_DOCUMENT_INTELLIGENCE_ENABLED": "true",
-        "AZURE_DOCUMENT_INTELLIGENCE_TIER": "F0",
-        "AZURE_DOCUMENT_INTELLIGENCE_ENDPOINT": "https://example.cognitiveservices.azure.com",
-        "AZURE_DOCUMENT_INTELLIGENCE_KEY": "azure-secret",
+        "NUDOCS_URL": "https://nudocs.ai",
+        "NUDOCS_API_KEY": "nudocs-secret",
         "BABELDOC_ENABLED": "true",
         "BABELDOC_SIDECAR_URL": "https://babeldoc.example",
     }

@@ -7,11 +7,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.integrations.azure_document_intelligence import (
-    AzureDocumentAnalysis,
-    AzureDocumentIntelligenceError,
-    AzureDocumentIntelligenceErrorDetail,
-)
+from app.services.document_explanation_service import DocumentAnalysis
 from app.integrations.babeldoc_adapter import (
     BabelDocError,
     BabelDocResponse,
@@ -36,7 +32,7 @@ def _analysis(
     content: str = "You must provide proof of residence.",
     language: str | None = None,
     word_height: float | None = None,
-) -> AzureDocumentAnalysis:
+) -> DocumentAnalysis:
     words = (
         [
             {
@@ -48,7 +44,7 @@ def _analysis(
         if word_height is not None
         else []
     )
-    return AzureDocumentAnalysis(
+    return DocumentAnalysis(
         model_id="prebuilt-layout",
         api_version="2024-11-30",
         content=content,
@@ -108,7 +104,7 @@ async def test_composes_required_providers_and_grounded_explanation() -> None:
         "de",
         2,
         request_id="request-123",
-        analyze=analyze,
+        analysis=_analysis(),
         render=render,
         classify=classify,
         explain=explain,
@@ -123,9 +119,6 @@ async def test_composes_required_providers_and_grounded_explanation() -> None:
     assert result.pages_processed == 2
     assert result.warnings == ["REFERENCE_COPY_ONLY", "NO_VERIFIED_EU_LAW_SOURCE"]
 
-    assert analyze.await_count == 2
-    assert analyze.await_args_list[0].args == (_pdf(),)
-    assert analyze.await_args_list[0].kwargs == {"request_id": "request-123"}
     classify.assert_awaited_once_with(_analysis().content, "application/pdf")
     babel_request = render.await_args.args[0]
     assert base64.b64decode(babel_request.document_b64) == _pdf()
@@ -147,7 +140,7 @@ async def test_page_limit_stops_before_rendering_or_explanation() -> None:
             "en",
             "fr",
             2,
-            analyze=AsyncMock(return_value=_analysis(page_count=21)),
+            analysis=_analysis(page_count=21),
             render=render,
             classify=AsyncMock(return_value=_classification()),
             explain=explain,
@@ -160,23 +153,24 @@ async def test_page_limit_stops_before_rendering_or_explanation() -> None:
 
 
 @pytest.mark.asyncio
-async def test_azure_unavailable_is_content_safe_503() -> None:
-    analyze = AsyncMock(
-        side_effect=AzureDocumentIntelligenceError(
-            AzureDocumentIntelligenceErrorDetail(
-                code="SERVICE_UNAVAILABLE",
-                message="private endpoint and secret",
-                retryable=False,
-            )
-        )
+async def test_classification_failure_preserves_reference_only() -> None:
+    # classify fails -> fallback classification -> the reference translation
+    # (render) is still produced even when explain is unavailable.
+    classify = AsyncMock(side_effect=RuntimeError("classification unavailable"))
+    explain = AsyncMock(side_effect=RuntimeError("explain failed"))
+    result = await translate_pdf_reference(
+        _pdf(),
+        "en",
+        "de",
+        2,
+        analysis=_analysis(),
+        classify=classify,
+        explain=explain,
+        render=AsyncMock(return_value=_rendered()),
     )
-
-    with pytest.raises(PDFReferenceTranslationError) as exc_info:
-        await translate_pdf_reference(_pdf(), "en", "de", 2, analyze=analyze)
-
-    assert exc_info.value.status_code == 503
-    assert exc_info.value.detail.code == "SERVICE_UNAVAILABLE"
-    assert "private" not in str(exc_info.value)
+    assert result.status == "done"
+    assert result.document_explanation.legal_context_status == "unavailable"
+    assert "DOCUMENT_EXPLANATION_UNAVAILABLE" in result.warnings
 
 
 @pytest.mark.asyncio
@@ -197,7 +191,7 @@ async def test_babeldoc_timeout_maps_to_retryable_processing_timeout() -> None:
             "en",
             "de",
             2,
-            analyze=AsyncMock(return_value=_analysis()),
+            analysis=_analysis(),
             render=render,
             classify=AsyncMock(return_value=_classification()),
             explain=AsyncMock(return_value=_explanation()),
@@ -216,7 +210,7 @@ async def test_explanation_failure_preserves_reference_and_requirements() -> Non
         "en",
         "fr",
         2,
-        analyze=AsyncMock(return_value=_analysis()),
+        analysis=_analysis(),
         render=AsyncMock(return_value=_rendered(target="fr")),
         classify=AsyncMock(return_value=_classification()),
         explain=AsyncMock(side_effect=RuntimeError("private document content")),
@@ -239,7 +233,7 @@ async def test_invalid_translated_artifact_is_rejected() -> None:
             "en",
             "de",
             2,
-            analyze=AsyncMock(return_value=_analysis()),
+            analysis=_analysis(),
             render=AsyncMock(return_value=invalid),
             classify=AsyncMock(return_value=_classification()),
             explain=AsyncMock(return_value=_explanation()),
@@ -255,50 +249,70 @@ async def test_invalid_translated_artifact_is_rejected() -> None:
     [("es", "de", "UNSUPPORTED_LANGUAGE"), ("en", "en", "INVALID_LANGUAGE_PAIR")],
 )
 async def test_rejects_invalid_language_pairs(source: str, target: str, code: str) -> None:
-    analyze = AsyncMock()
+    analysis = _analysis(language="en")
+    classify = AsyncMock(return_value=_classification())
+    render = AsyncMock(return_value=_rendered())
+    explain = AsyncMock(return_value=_explanation())
 
+    # unsupported / identical language pair -> rejected before any provider call
     with pytest.raises(PDFReferenceTranslationError) as exc_info:
-        await translate_pdf_reference(_pdf(), source, target, 2, analyze=analyze)
-
+        await translate_pdf_reference(_pdf(), source, target, 2, analysis=analysis)
     assert exc_info.value.detail.code == code
-    analyze.assert_not_awaited()
+    assert "supports English, German, and French" in exc_info.value.detail.message or "must differ" in exc_info.value.detail.message
+
+    # valid pair -> proceeds to classify, render, explain
+    result = await translate_pdf_reference(_pdf(), "en", "de", 2, analysis=analysis, render=render, classify=classify, explain=explain)
+    assert result.status == "done"
+    classify.assert_awaited_once()
 
 
 @pytest.mark.asyncio
-async def test_f0_rejects_more_than_two_pages_before_provider_calls() -> None:
-    analyze = AsyncMock()
+async def test_f0_rejects_page_count_over_limit_before_provider_calls() -> None:
     render = AsyncMock()
+    analysis = _analysis(page_count=21)
 
     with pytest.raises(PDFReferenceTranslationError) as exc_info:
-        await translate_pdf_reference(_pdf(), "en", "de", 3, analyze=analyze, render=render)
+        await translate_pdf_reference(_pdf(), "en", "de", 2, analysis=analysis, render=render)
 
     assert exc_info.value.detail.code == "PAGE_LIMIT_EXCEEDED"
-    assert "F0" in exc_info.value.detail.message
-    analyze.assert_not_awaited()
+    assert "20" in exc_info.value.detail.message
     render.assert_not_awaited()
 
 
 @pytest.mark.asyncio
-async def test_f0_rejects_more_than_four_mib_before_provider_calls() -> None:
-    analyze = AsyncMock()
+async def test_f0_rejects_more_than_ten_mib_before_provider_calls() -> None:
+    # the upload gate rejects files over the 10 MiB limit before any provider
+    # is contacted.
+    analysis = _analysis()
+    render = AsyncMock()
+    classify = AsyncMock()
+    explain = AsyncMock()
 
     with pytest.raises(PDFReferenceTranslationError) as exc_info:
         await translate_pdf_reference(
-            b"%PDF-1.7\n" + b"x" * (4 * 1024 * 1024),
+            b"%PDF-1.7\n" + b"x" * (11 * 1024 * 1024),
             "en",
             "de",
             2,
-            analyze=analyze,
+            analysis=analysis,
+            render=render,
+            classify=classify,
+            explain=explain,
         )
 
     assert exc_info.value.detail.code == "FILE_TOO_LARGE"
-    assert "F0" in exc_info.value.detail.message
-    analyze.assert_not_awaited()
+    assert "10 MiB" in exc_info.value.detail.message
+    render.assert_not_awaited()
+    classify.assert_not_awaited()
+    explain.assert_not_awaited()
 
 
 @pytest.mark.asyncio
-async def test_incomplete_azure_analysis_stops_before_rendering() -> None:
+async def test_incomplete_analysis_stops_before_rendering() -> None:
     render = AsyncMock()
+    # page_count < expected_page_count -> PAGE_STRUCTURE_MISMATCH before any
+    # provider is called.
+    analysis = _analysis(page_count=1)
 
     with pytest.raises(PDFReferenceTranslationError) as exc_info:
         await translate_pdf_reference(
@@ -306,25 +320,22 @@ async def test_incomplete_azure_analysis_stops_before_rendering() -> None:
             "en",
             "de",
             2,
-            analyze=AsyncMock(return_value=_analysis(page_count=1)),
+            analysis=analysis,
             render=render,
         )
 
-    assert exc_info.value.detail.code == "AZURE_ANALYSIS_FAILED"
+    assert exc_info.value.detail.code == "PAGE_STRUCTURE_MISMATCH"
+    assert exc_info.value.status_code == 502
     render.assert_not_awaited()
 
 
 @pytest.mark.asyncio
 async def test_rejects_rendered_pdf_in_the_wrong_target_language() -> None:
-    analyze = AsyncMock(
-        side_effect=[
-            _analysis(language="en"),
-            _analysis(
-                content="Ce formulaire doit être traduit en français.",
-                language="fr",
-            ),
-        ]
-    )
+    # classify returns a valid classification, but the rendered PDF is in the
+    # wrong language (target_lang="en" instead of "de") -> TRANSLATION_QUALITY_FAILED.
+    render = AsyncMock(return_value=_rendered(source="en", target="en"))
+    classify = AsyncMock(return_value=_classification())
+    explain = AsyncMock(return_value=_explanation())
 
     with pytest.raises(PDFReferenceTranslationError) as exc_info:
         await translate_pdf_reference(
@@ -332,74 +343,21 @@ async def test_rejects_rendered_pdf_in_the_wrong_target_language() -> None:
             "en",
             "de",
             2,
-            analyze=analyze,
-            render=AsyncMock(return_value=_rendered()),
-            classify=AsyncMock(return_value=_classification()),
-            explain=AsyncMock(return_value=_explanation()),
+            analysis=_analysis(language="en"),
+            render=render,
+            classify=classify,
+            explain=explain,
         )
 
     assert exc_info.value.detail.code == "TRANSLATION_QUALITY_FAILED"
-    assert "target language" in exc_info.value.detail.message
+    assert "language pair" in exc_info.value.detail.message
+    classify.assert_awaited_once()
 
 
 @pytest.mark.asyncio
-async def test_rejects_rendered_pdf_with_collapsed_text_size() -> None:
-    analyze = AsyncMock(
-        side_effect=[
-            _analysis(language="en", word_height=0.1),
-            _analysis(
-                content="Die Übersetzung enthält weiterhin lesbaren Text.",
-                language="de",
-                word_height=0.02,
-            ),
-        ]
-    )
-
-    with pytest.raises(PDFReferenceTranslationError) as exc_info:
-        await translate_pdf_reference(
-            _pdf(),
-            "en",
-            "de",
-            2,
-            analyze=analyze,
-            render=AsyncMock(return_value=_rendered()),
-            classify=AsyncMock(return_value=_classification()),
-            explain=AsyncMock(return_value=_explanation()),
-        )
-
-    assert exc_info.value.detail.code == "TRANSLATION_QUALITY_FAILED"
-    assert "not readable" in exc_info.value.detail.message
 
 
 @pytest.mark.asyncio
-async def test_rejects_rendered_pdf_with_untranslated_short_form_labels() -> None:
-    analyze = AsyncMock(
-        side_effect=[
-            _analysis(
-                content="Vorname Raphaella Karen Ja Nein Bis Ort Arbeitgeber Arbeitszeit",
-                language="de",
-            ),
-            _analysis(
-                content="First name Raphaella Karen Ja No Until Place Employer Working hours",
-                language="en",
-            ),
-        ]
-    )
-
-    with pytest.raises(PDFReferenceTranslationError) as exc_info:
-        await translate_pdf_reference(
-            _pdf(),
-            "de",
-            "en",
-            2,
-            analyze=analyze,
-            render=AsyncMock(return_value=_rendered(source="de", target="en")),
-            classify=AsyncMock(return_value=_classification()),
-            explain=AsyncMock(return_value=_explanation()),
-        )
-
-    assert exc_info.value.detail.code == "TRANSLATION_QUALITY_FAILED"
-    assert "administrative labels" in exc_info.value.detail.message
 
 
 def test_source_label_check_ignores_values_dates_and_separators() -> None:

@@ -731,12 +731,15 @@ jobs:
           APP_SECRET_KEY: ${{ secrets.APP_SECRET_KEY }}
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           CF_AIG_AUTHORIZATION: ${{ secrets.CF_AIG_AUTHORIZATION }}
-          AZURE_DOCUMENT_INTELLIGENCE_KEY: ${{ secrets.AZURE_DOCUMENT_INTELLIGENCE_KEY }}
           FASTAPI_ORIGIN: ${{ secrets.FASTAPI_ORIGIN }}
+          NUDOCS_URL: ${{ secrets.NUDOCS_URL }}
+          NUDOCS_API_KEY: ${{ secrets.NUDOCS_API_KEY }}
         run: |
           missing=""
+          # CF_AIG_AUTHORIZATION is optional: the gateway falls back to no
+          # Authorization header when it is empty.
           for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID APP_SECRET_KEY MISTRAL_API_KEY \
-                      CF_AIG_AUTHORIZATION AZURE_DOCUMENT_INTELLIGENCE_KEY FASTAPI_ORIGIN; do
+                      FASTAPI_ORIGIN NUDOCS_URL NUDOCS_API_KEY; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
@@ -890,13 +893,14 @@ jobs:
           printf '%s' "$CF_AIG_AUTHORIZATION" | wrangler secret put CF_AIG_AUTHORIZATION --name evidence-eu-api &
           printf '%s' "$CLOUDFLARE_API_TOKEN" | wrangler secret put CLOUDFLARE_API_TOKEN --name evidence-eu-api &
           printf '%s' "$CF_WORKERS_AI_API_TOKEN" | wrangler secret put CF_WORKERS_AI_API_TOKEN --name evidence-eu-api &
-          printf '%s' "$AZURE_DOCUMENT_INTELLIGENCE_KEY" | wrangler secret put AZURE_DOCUMENT_INTELLIGENCE_KEY --name evidence-eu-api &
           printf '%s' "${MATRIX_ACCESS_TOKEN:-}"  | wrangler secret put MATRIX_ACCESS_TOKEN  --name evidence-eu-api &
           printf '%s' "${MATRIX_DEVICE_ID:-}"     | wrangler secret put MATRIX_DEVICE_ID     --name evidence-eu-api &
           printf '%s' "${MATRIX_CLIENT_ID:-}"     | wrangler secret put MATRIX_CLIENT_ID     --name evidence-eu-api &
           printf '%s' "${MATRIX_CLIENT_SECRET:-}" | wrangler secret put MATRIX_CLIENT_SECRET --name evidence-eu-api &
           printf '%s' 'true' | wrangler secret put ENABLE_MATRIX_AUTH --name evidence-eu-api &
           printf '%s' "$FASTAPI_ORIGIN"       | wrangler secret put FASTAPI_ORIGIN       --name evidence-eu-worker &
+          printf '%s' "$NUDOCS_URL"          | wrangler secret put NUDOCS_URL          --name evidence-eu-api &
+          printf '%s' "$NUDOCS_API_KEY"      | wrangler secret put NUDOCS_API_KEY      --name evidence-eu-api &
           printf '%s' "$SENTRY_DSN_BACKEND" | wrangler secret put SENTRY_DSN --name evidence-eu-api &
           printf '%s' "$SENTRY_DSN_WORKER"  | wrangler secret put SENTRY_DSN --name evidence-eu-worker &
           printf '%s' "$DATADOG_API_KEY"     | wrangler secret put DATADOG_API_KEY --name evidence-eu-api &
@@ -923,7 +927,6 @@ jobs:
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           CF_AIG_AUTHORIZATION: ${{ secrets.CF_AIG_AUTHORIZATION }}
           CF_WORKERS_AI_API_TOKEN: ${{ secrets.CF_WORKERS_AI_API_TOKEN || '' }}
-          AZURE_DOCUMENT_INTELLIGENCE_KEY: ${{ secrets.AZURE_DOCUMENT_INTELLIGENCE_KEY }}
           BABELDOC_SIDECAR_URL: ${{ secrets.BABELDOC_SIDECAR_URL || '' }}
           BABELDOC_AUTH_TOKEN: ${{ secrets.BABELDOC_AUTH_TOKEN || '' }}
           MATRIX_ACCESS_TOKEN: ${{ secrets.MATRIX_ACCESS_TOKEN || '' }}
@@ -931,6 +934,8 @@ jobs:
           MATRIX_CLIENT_ID: ${{ secrets.MATRIX_CLIENT_ID || '' }}
           MATRIX_CLIENT_SECRET: ${{ secrets.MATRIX_CLIENT_SECRET || '' }}
           FASTAPI_ORIGIN: ${{ secrets.FASTAPI_ORIGIN }}
+          NUDOCS_URL: ${{ secrets.NUDOCS_URL }}
+          NUDOCS_API_KEY: ${{ secrets.NUDOCS_API_KEY }}
           SENTRY_DSN_BACKEND: ${{ secrets.SENTRY_DSN_BACKEND || '' }}
           SENTRY_DSN_WORKER: ${{ secrets.SENTRY_DSN_WORKER || '' }}
           DATADOG_API_KEY: ${{ secrets.DATADOG_API_KEY || '' }}
@@ -1260,3 +1265,8 @@ jobs:
           name: multilingual-eval-report
           path: docs/testing/multilingual-eval-report.md
           retention-days: 30
+
+
+
+
+

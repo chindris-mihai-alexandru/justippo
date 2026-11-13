@@ -40,8 +40,8 @@
 
 [![Cloudflare Workers](https://img.shields.io/badge/Cloudflare%20Workers-edge-F38020?logo=cloudflare&logoColor=white)](https://dash.cloudflare.com/9f26393d5ba4186296b36e2af8714b1c/workers-and-pages)
 [![BAML](https://img.shields.io/badge/BAML-type--safe%20LLM-6E3FF3)](https://boundaryml.com)
-[![Cloudflare Tunnel](https://img.shields.io/badge/Cloudflare%20Tunnel-local%20self--hosted-F38020?logo=cloudflare&logoColor=white)](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/)
-[![Azure Doc Intelligence](https://img.shields.io/badge/Azure%20Doc%20Intelligence-PDF%20layout%20analysis-0078D4?logo=microsoftazure&logoColor=white)](https://portal.azure.com/#@ellakarenmarianohotmail.onmicrosoft.com/resource/subscriptions/3c51aa75-e0e0-42cb-a388-f8b4b1cc21b3/resourceGroups/rg-evidenceeu-capstone/providers/Microsoft.CognitiveServices/accounts/evidenceeu-docintel-km-2026/overview)
+[![Cloudflare Tunnel](https://img.shields.io/badge/Cloudflare%20Tunnel-local%20self--hosted-F38020?logo=cloudflare&logoColor=white)](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps)
+[![Nudocs](https://img.shields.io/badge/Nudocs-document%20agent-2E86AB?logo=nutrient&logoColor=white)](https://nudocs.ai)
 
 **Observability**
 
@@ -378,6 +378,24 @@ make clean
 - **API Worker:** [https://evidence-eu-api.mc146.workers.dev](https://evidence-eu-api.mc146.workers.dev)
 - **Proxy Worker:** [https://evidence-eu-worker.mc146.workers.dev](https://evidence-eu-worker.mc146.workers.dev)
 
+### Document Processing — Nudocs (documents layer)
+
+Nudocs (Nutrient, "the document agent for your Mac") replaces the removed Azure Document Intelligence at the document understanding layer. It is a **separate SaaS service** — no Nudocs code ships with EvidenceEU; it is called over HTTP (CLI + MCP server).
+
+- **Nudocs website:** https://nudocs.ai (desktop app, API, CLI, MCP server)
+- **CLI:** `@nutrient-sdk/nudocs-cli` (npm) — `npx @nutrient-sdk/nudocs-cli upload\|list\|link\|pull\|delete\|config`
+- **MCP server:** `@nutrient-sdk/nudocs-mcp-server` (PSPDFKit-labs/nudocs-mcp-server) — document query + editing tools
+- **Docs:** https://nudocs.ai, https://github.com/PSPDFKit-labs/nudocs-cli, https://github.com/PSPDFKit-labs/nudocs-mcp-server
+
+**Env contract**
+
+| Variable | Required | Default |
+|---|---|---|
+| `NUDOCS_API_KEY` | yes (once wired) | — |
+| `NUDOCS_URL` | no | https://nudocs.ai |
+
+The CLI surface (upload/list/link/pull/config) is what the documents pipeline will call, plus the MCP server for query/edit tools. Key procurement: sign in at nudocs.ai → "Integration". See [docs/NUDOCS.md](docs/NUDOCS.md).
+
 ---
 
 ## Project Structure
@@ -448,8 +466,8 @@ evidence-eu/
 │   │   │   ├── translation/         # Translation integrations
 │   │   │   ├── babeldoc_adapter.py  # BabelDOC sidecar HTTP boundary (AGPL-isolated, ADR-012)
 │   │   │   ├── pii_redaction_adapter.py  # PII redaction sidecar (GDPR Art. 5 data minimisation)
-│   │   │   ├── azure_document_intelligence.py  # Azure Doc Intelligence
-│   │   │   ├── sentry.py            # Custom Sentry envelope forwarder (Pyodide-safe)
+│   │   │   ├── azure_document_intelligence.py  # DELETED — Azure Document Intelligence purged (2026-11-13)
+│   │   │   ├── babeldoc_adapter.py  # BabelDOC sidecar HTTP boundary (AGPL-isolated, ADR-012)
 │   │   │   ├── datadog.py           # Custom Datadog metrics forwarder (Pyodide-safe)
 │   │   │   ├── laminar.py           # Custom Laminar OTLP forwarder (Pyodide-safe)
 │   │   │   ├── langfuse.py          # Custom Langfuse OTLP forwarder (Pyodide-safe)
