@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import os
+import re
 import tomllib
 from pathlib import Path
 
 _REPO_ROOT = Path(os.environ.get("REPO_ROOT", Path(__file__).resolve().parents[3]))
 
 
-def test_production_wrangler_enables_nudocs_url_secret() -> None:
+def test_production_wrangler_sets_nudocs_url_var() -> None:
     """Production keeps the Nudocs SaaS base URL out of the repo and into
     the encrypted Worker secret store."""
     config = tomllib.loads((_REPO_ROOT / "backend" / "wrangler.toml").read_text())
@@ -19,19 +20,41 @@ def test_production_wrangler_enables_nudocs_url_secret() -> None:
     assert "NUDOCS_API_KEY" not in variables
 
 
-def test_ci_delivers_nudocs_url_as_worker_secret() -> None:
-    """GitHub Actions is the source of truth for the encrypted runtime URL.
+def test_nudocs_url_is_a_plain_var_not_a_colliding_secret() -> None:
+    """NUDOCS_URL is a non-secret SaaS endpoint: it lives in wrangler [vars].
 
-    DRY contract: the target worker name comes from backend/wrangler.toml
-    (the push helper cds into that directory), never a hardcoded --name
-    flag in the workflow — renaming a worker is a one-line config change.
+    Cloudflare rejects a secret whose name collides with a var binding
+    (API 10053) on freshly created Workers, so CI must NOT push it as a
+    secret. DRY contract: the target worker name comes from
+    backend/wrangler.toml (the push helper cds into that directory), never
+    a hardcoded --name flag in the workflow.
     """
     workflow = (_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text()
     config = tomllib.loads((_REPO_ROOT / "backend" / "wrangler.toml").read_text())
 
     assert config["name"] == "justippo-api"
-    assert 'push backend NUDOCS_URL "$NUDOCS_URL"' in workflow
-    assert "NUDOCS_URL: ${{ secrets.NUDOCS_URL }}" in workflow
+    assert config["vars"]["NUDOCS_URL"] == "https://nudocs.ai"
+    assert "push backend NUDOCS_URL" not in workflow
+
+
+def test_ci_secret_pushes_never_collide_with_wrangler_vars() -> None:
+    """Regression guard for CF API 10053: a secret and a plain var cannot
+    share a binding name on a freshly created Worker. Every ``push <dir>
+    <NAME>`` in CI must be absent from that directory's wrangler [vars]
+    (including env-scoped vars)."""
+    workflow = (_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    pushes = re.findall(r"push (backend|worker) ([A-Z0-9_]+)", workflow)
+    assert pushes, "expected secret pushes in ci.yml"
+
+    for directory, name in pushes:
+        config = tomllib.loads((_REPO_ROOT / directory / "wrangler.toml").read_text())
+        var_names = set(config.get("vars", {}))
+        for env in config.get("env", {}).values():
+            var_names |= set(env.get("vars", {}))
+        assert name not in var_names, (
+            f"{name} is pushed as a secret but also defined as a var in "
+            f"{directory}/wrangler.toml — Cloudflare API 10053 on fresh workers"
+        )
 
 
 def test_ci_delivers_nudocs_api_key_as_worker_secret() -> None:

@@ -739,7 +739,6 @@ jobs:
           MISTRAL_API_KEY: ${{ secrets.MISTRAL_API_KEY }}
           CF_AIG_AUTHORIZATION: ${{ secrets.CF_AIG_AUTHORIZATION }}
           FASTAPI_ORIGIN: ${{ secrets.FASTAPI_ORIGIN }}
-          NUDOCS_URL: ${{ secrets.NUDOCS_URL }}
           NUDOCS_API_KEY: ${{ secrets.NUDOCS_API_KEY }}
         run: |
           missing=""
@@ -886,6 +885,10 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
+      # Binding-name exclusivity: a name defined in wrangler [vars] CANNOT
+      # also be pushed as a secret on a fresh Worker (CF API 10053).
+      # CLOUDFLARE_ACCOUNT_ID / ENABLE_MATRIX_AUTH / NUDOCS_URL are plain
+      # vars in backend/wrangler.toml and are deliberately NOT pushed here.
       # Push secrets sequentially with bounded retries. Two bugs fixed here:
       # (1) first-time worker creation races Cloudflare script propagation
       # (API 10007 "worker does not exist" right after upload) — retry clears it;
@@ -914,7 +917,6 @@ jobs:
             echo "::notice title=BabelDOC disabled::No sidecar URL configured; continuing with the feature gate off"
           fi
           push backend APP_SECRET_KEY "$APP_SECRET_KEY"
-          push backend CLOUDFLARE_ACCOUNT_ID "$CLOUDFLARE_ACCOUNT_ID"
           push backend MISTRAL_API_KEY "$MISTRAL_API_KEY"
           push backend CF_AIG_AUTHORIZATION "$CF_AIG_AUTHORIZATION"
           push backend CLOUDFLARE_API_TOKEN "$CLOUDFLARE_API_TOKEN"
@@ -923,9 +925,7 @@ jobs:
           push backend MATRIX_DEVICE_ID "${MATRIX_DEVICE_ID:-}"
           push backend MATRIX_CLIENT_ID "${MATRIX_CLIENT_ID:-}"
           push backend MATRIX_CLIENT_SECRET "${MATRIX_CLIENT_SECRET:-}"
-          push backend ENABLE_MATRIX_AUTH 'true'
           push worker FASTAPI_ORIGIN "$FASTAPI_ORIGIN" --env production
-          push backend NUDOCS_URL "$NUDOCS_URL"
           push backend NUDOCS_API_KEY "$NUDOCS_API_KEY"
           push backend SENTRY_DSN "$SENTRY_DSN_BACKEND"
           push worker SENTRY_DSN "$SENTRY_DSN_WORKER" --env production
@@ -959,7 +959,6 @@ jobs:
           MATRIX_CLIENT_ID: ${{ secrets.MATRIX_CLIENT_ID || '' }}
           MATRIX_CLIENT_SECRET: ${{ secrets.MATRIX_CLIENT_SECRET || '' }}
           FASTAPI_ORIGIN: ${{ secrets.FASTAPI_ORIGIN }}
-          NUDOCS_URL: ${{ secrets.NUDOCS_URL }}
           NUDOCS_API_KEY: ${{ secrets.NUDOCS_API_KEY }}
           SENTRY_DSN_BACKEND: ${{ secrets.SENTRY_DSN_BACKEND || '' }}
           SENTRY_DSN_WORKER: ${{ secrets.SENTRY_DSN_WORKER || '' }}
