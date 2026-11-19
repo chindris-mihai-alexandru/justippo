@@ -385,6 +385,9 @@ jobs:
           NEXT_PUBLIC_API_URL: https://evidence-eu-worker.mc146.workers.dev
           # Matrix OAuth/PKCE is the production credential authority (ADR-019).
           NEXT_PUBLIC_MATRIX_AUTH_PREVIEW_ENABLED: "true"
+          # v2 reconstruction gate — single source of truth shared with the
+          # post-deploy live E2E job (repo variable INTERACTIVE_APP_ENABLED).
+          NEXT_PUBLIC_INTERACTIVE_APP_ENABLED: ${{ vars.INTERACTIVE_APP_ENABLED || 'false' }}
           NEXT_PUBLIC_SUPPORTED_LANGUAGES: en,de,fr
           NEXT_PUBLIC_SENTRY_DSN: ${{ secrets.SENTRY_DSN || '' }}  # Frontend project DSN
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN || '' }}
@@ -1003,11 +1006,16 @@ jobs:
     permissions:
       contents: read
     needs: [deploy]
+    # Skipped while the interactive app is hidden behind the project landing
+    # (v2 reconstruction). Shares the INTERACTIVE_APP_ENABLED repo variable with
+    # the frontend build / root layout, so it resumes automatically when the app
+    # is switched back on — no separate toggle to forget.
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
       github.event_name == 'push' &&
-      needs.deploy.result == 'success'
+      needs.deploy.result == 'success' &&
+      vars.INTERACTIVE_APP_ENABLED == 'true'
     continue-on-error: true
 
     steps:
