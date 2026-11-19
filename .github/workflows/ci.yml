@@ -42,6 +42,10 @@ env:
   # Used by smoke test and BrowserStack E2E job.
   LIVE_FRONTEND_URL: https://evidence-eu-frontend.pages.dev
   LIVE_API_URL: https://evidence-eu-worker.mc146.workers.dev
+  # DRY: single source of truth for toolchain versions, referenced by every
+  # setup-node / setup-uv step so a bump happens in exactly one place.
+  NODE_VERSION: "24"
+  PYTHON_VERSION: "3.13"
 
 on:
   pull_request:
@@ -146,7 +150,7 @@ jobs:
           UV_CACHE_DIR: ${{ runner.temp }}/uv-cache-babeldoc
         with:
           enable-cache: false
-          python-version: "3.12"
+          python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Run sidecar contract tests
         working-directory: sidecars/babeldoc
@@ -243,7 +247,7 @@ jobs:
           cache-dependency-glob: |
             backend/pyproject.toml
             backend/uv.lock
-          python-version: "3.12"
+          python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Install dependencies
         # No --frozen/--locked: backend/uv.lock is gitignored (pyproject.toml is
@@ -323,10 +327,10 @@ jobs:
         # setup-bun caches ~/.bun/install/cache by default.
         # Fallback: to revert to Node.js, remove this step and re-enable setup-node cache.
 
-      - name: Set up Node 22
+      - name: Set up Node
         uses: actions/setup-node@v6
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
           # npm cache disabled — Bun handles all installs.
           # Node.js kept for Playwright (Bun unsupported by Playwright).
 
@@ -386,8 +390,8 @@ jobs:
           # Matrix OAuth/PKCE is the production credential authority (ADR-019).
           NEXT_PUBLIC_MATRIX_AUTH_PREVIEW_ENABLED: "true"
           # v2 reconstruction gate — single source of truth shared with the
-          # post-deploy live E2E job (repo variable INTERACTIVE_APP_ENABLED).
-          NEXT_PUBLIC_INTERACTIVE_APP_ENABLED: ${{ vars.INTERACTIVE_APP_ENABLED || 'false' }}
+          # regular and live E2E jobs (repo variable SITE_WIP).
+          NEXT_PUBLIC_SITE_WIP: ${{ vars.SITE_WIP || 'false' }}
           NEXT_PUBLIC_SUPPORTED_LANGUAGES: en,de,fr
           NEXT_PUBLIC_SENTRY_DSN: ${{ secrets.SENTRY_DSN || '' }}  # Frontend project DSN
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN || '' }}
@@ -469,10 +473,10 @@ jobs:
         with:
           bun-version-file: frontend/.bun-version
 
-      - name: Set up Node 22
+      - name: Set up Node
         uses: actions/setup-node@v6
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
           # Node.js kept for Playwright (Bun unsupported by Playwright).
 
       - name: Install dependencies
@@ -589,10 +593,10 @@ jobs:
         with:
           bun-version-file: frontend/.bun-version
 
-      - name: Set up Node 22
+      - name: Set up Node
         uses: actions/setup-node@v6
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -810,10 +814,10 @@ jobs:
         with:
           bun-version-file: frontend/.bun-version
 
-      - name: Set up Node 22
+      - name: Set up Node
         uses: actions/setup-node@v6
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
           # Node.js kept for wrangler CLI (npx wrangler deploy).
 
       - name: Install worker dependencies
@@ -1007,15 +1011,15 @@ jobs:
       contents: read
     needs: [deploy]
     # Skipped while the interactive app is hidden behind the project landing
-    # (v2 reconstruction). Shares the INTERACTIVE_APP_ENABLED repo variable with
-    # the frontend build / root layout, so it resumes automatically when the app
-    # is switched back on — no separate toggle to forget.
+    # (v2 reconstruction). Shares the SITE_WIP repo variable with the regular E2E
+    # job and the frontend build / root layout, so it resumes automatically when
+    # the app is switched back on — no separate toggle to forget.
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&
       github.event_name == 'push' &&
       needs.deploy.result == 'success' &&
-      vars.INTERACTIVE_APP_ENABLED == 'true'
+      vars.SITE_WIP != 'true'
     continue-on-error: true
 
     steps:
@@ -1026,10 +1030,10 @@ jobs:
         with:
           bun-version-file: frontend/.bun-version
 
-      - name: Set up Node 22
+      - name: Set up Node
         uses: actions/setup-node@v6
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
@@ -1090,10 +1094,10 @@ jobs:
             echo "Chrome already installed"
           fi
 
-      - name: Set up Node 22
+      - name: Set up Node
         uses: actions/setup-node@v6
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
 
       - name: Kill stale Chrome processes (self-hosted runner hygiene)
         run: |
@@ -1196,10 +1200,10 @@ jobs:
         with:
           bun-version-file: frontend/.bun-version
 
-      - name: Set up Node 22
+      - name: Set up Node
         uses: actions/setup-node@v6
         with:
-          node-version: "22"
+          node-version: ${{ env.NODE_VERSION }}
           # npm cache disabled — Bun handles all installs.
           # Node.js kept for Playwright (Bun unsupported by Playwright).
 
@@ -1252,7 +1256,7 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: "backend/pyproject.toml"
-          python-version: "3.12"
+          python-version: ${{ env.PYTHON_VERSION }}
 
       - name: Install dependencies
         run: |

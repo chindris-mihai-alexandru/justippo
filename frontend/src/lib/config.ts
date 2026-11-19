@@ -11,11 +11,9 @@ export const API_BASE =
 export const MATRIX_AUTH_PREVIEW_ENABLED =
   process.env.NEXT_PUBLIC_MATRIX_AUTH_PREVIEW_ENABLED === "true";
 
-// v2 reconstruction gate. While false, the root layout serves the project
-// landing instead of the interactive app. This is the single source of truth
-// shared with CI: the build reads repo variable INTERACTIVE_APP_ENABLED into
-// NEXT_PUBLIC_INTERACTIVE_APP_ENABLED, and the post-deploy live E2E job gates on
-// the same variable, so the suite skips while the app is hidden and resumes
-// automatically once it is switched back on.
-export const INTERACTIVE_APP_ENABLED =
-  process.env.NEXT_PUBLIC_INTERACTIVE_APP_ENABLED === "true";
+// v2 reconstruction gate. While SITE_WIP is true the root layout serves the
+// project landing instead of the interactive app, and CI skips the E2E suites
+// (regular and live). Single source of truth: the repo variable SITE_WIP, fed
+// into the build as NEXT_PUBLIC_SITE_WIP. Flip it to false to ship the app and
+// resume the E2E suites automatically — no separate toggle to forget.
+export const SITE_WIP = process.env.NEXT_PUBLIC_SITE_WIP === "true";
