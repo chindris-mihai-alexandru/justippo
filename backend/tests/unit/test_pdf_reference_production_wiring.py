@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-import re
 import tomllib
 from pathlib import Path
 
@@ -24,14 +23,14 @@ def test_ci_delivers_nudocs_url_as_worker_secret() -> None:
     """GitHub Actions is the source of truth for the encrypted runtime URL.
 
     DRY contract: the target worker name comes from backend/wrangler.toml
-    (the secret push runs inside `cd backend`), never a hardcoded --name
+    (the push helper cds into that directory), never a hardcoded --name
     flag in the workflow — renaming a worker is a one-line config change.
     """
     workflow = (_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text()
     config = tomllib.loads((_REPO_ROOT / "backend" / "wrangler.toml").read_text())
 
     assert config["name"] == "justippo-api"
-    assert re.search(r"\(cd backend &&[^)]*wrangler secret put NUDOCS_URL\)", workflow)
+    assert 'push backend NUDOCS_URL "$NUDOCS_URL"' in workflow
     assert "NUDOCS_URL: ${{ secrets.NUDOCS_URL }}" in workflow
 
 
@@ -41,7 +40,7 @@ def test_ci_delivers_nudocs_api_key_as_worker_secret() -> None:
     config = tomllib.loads((_REPO_ROOT / "backend" / "wrangler.toml").read_text())
 
     assert config["name"] == "justippo-api"
-    assert re.search(r"\(cd backend &&[^)]*wrangler secret put NUDOCS_API_KEY\)", workflow)
+    assert 'push backend NUDOCS_API_KEY "$NUDOCS_API_KEY"' in workflow
     assert "NUDOCS_API_KEY: ${{ secrets.NUDOCS_API_KEY }}" in workflow
 
 
@@ -58,6 +57,6 @@ def test_ci_delivers_babeldoc_sidecar_url_as_worker_secret() -> None:
 
     assert config["vars"]["BABELDOC_ENABLED"] == "true"
     assert 'if [ -n "${BABELDOC_SIDECAR_URL:-}" ]; then' in workflow
-    assert re.search(r"\(cd backend &&[^)]*wrangler secret put BABELDOC_SIDECAR_URL\)", workflow)
-    assert re.search(r"\(cd backend &&[^)]*wrangler secret put BABELDOC_AUTH_TOKEN\)", workflow)
+    assert 'push backend BABELDOC_SIDECAR_URL "$BABELDOC_SIDECAR_URL"' in workflow
+    assert 'push backend BABELDOC_AUTH_TOKEN "${BABELDOC_AUTH_TOKEN:-}"' in workflow
     assert "BabelDOC sidecar URL missing" not in workflow
