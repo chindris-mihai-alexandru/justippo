@@ -185,9 +185,6 @@ Each PR must include a **"Deviations from plan"** section noting where implement
 | CI token verification fails | `CLOUDFLARE_API_TOKEN` expired or is a Global API Key | Regenerate a scoped API token in Cloudflare dashboard; CI verifies via `/user/tokens/verify` |
 | `_headers` file changes not reflected | `frontend/public/_headers` edited but frontend not redeployed | `_headers` is read at Pages deploy time; run deploy CI again |
 | D1 `migrations apply` creates tracking table on first run | Existing DB has tables from prior `execute --file` | First run is safe — all SQL uses `IF NOT EXISTS`; `d1_migrations` table tracks future migrations |
-| Notion→ClickUp sync not running | `CLICKUP_API_TOKEN` secret missing or expired | Check GitHub repo → Settings → Secrets; regenerate token if expired |
-| ClickUp tasks stale after Notion update | Sync workflow failed silently or cron didn't fire | Check Actions → sync-notion-to-clickup → latest run logs |
-| ClickUp tasks duplicated | Name-matching index has collisions (normalized names collide) | Check workflow logs for "UPDATED" duplicates; fix task names in Notion |
 
 ---
 
