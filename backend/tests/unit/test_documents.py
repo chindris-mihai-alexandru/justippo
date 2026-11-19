@@ -217,7 +217,7 @@ class TestUploadResponseShape:
         assert response.json()["target_language"] == "de"
         assert mock_explain.await_args.kwargs["language"] == "de"
 
-    def test_babeldoc_ready_routes_pdf_to_layout_reference(self, client: TestClient) -> None:
+    def test_pdf_routes_to_layout_reference(self, client: TestClient) -> None:
         explanation = DocumentExplanation(
             document_type="unknown",
             language="de",
@@ -231,10 +231,6 @@ class TestUploadResponseShape:
                 "app.api.v1.endpoints.documents._ocr.process",
                 new_callable=AsyncMock,
             ) as mock_ocr,
-            patch(
-                "app.api.v1.endpoints.documents.is_babeldoc_ready",
-                return_value=True,
-            ),
             patch(
                 "app.api.v1.endpoints.documents.explain_document",
                 new_callable=AsyncMock,

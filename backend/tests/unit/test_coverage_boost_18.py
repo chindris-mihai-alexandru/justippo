@@ -71,7 +71,6 @@ class TestChatGuidancePaths:
         assert result["ungrounded_count"] > 0
 
 
-
 class TestDocumentsEndpointErrors:
     @pytest.mark.asyncio()
     async def test_get_document_classification_not_found(self) -> None:
@@ -98,6 +97,3 @@ class TestDocumentsEndpointErrors:
             with pytest.raises(HTTPException) as exc_info:
                 await download_translated_document(document_id="nonexistent-id", language="de")
             assert exc_info.value.status_code == 404
-
-
-

@@ -14,6 +14,7 @@ from app.models.pdf_reference_translation import (
     PDFReferenceTranslationResult,
 )
 from app.services.classification_service import DocumentClassification
+from app.services.document_explanation_service import DocumentAnalysis
 from app.services.pdf_reference_translation_service import PDFReferenceTranslationError
 
 
@@ -37,9 +38,17 @@ def _result() -> PDFReferenceTranslationResult:
     )
 
 
+def _ocr_pages() -> list[dict[str, object]]:
+    return [{"page": 1, "text": "fixture text", "confidence": None}]
+
+
 def test_pdf_reference_endpoint_returns_ephemeral_result() -> None:
     workflow = AsyncMock(return_value=_result())
-    with patch("app.api.v1.endpoints.translate.translate_pdf_reference", workflow):
+    ocr = AsyncMock(return_value=_ocr_pages())
+    with (
+        patch("app.api.v1.endpoints.translate.translate_pdf_reference", workflow),
+        patch("app.api.v1.endpoints.translate._ocr.process", ocr),
+    ):
         response = TestClient(app, headers={"X-GDPR-Consent": "test"}).post(
             "/api/v1/translate/pdf-reference",
             files={"file": ("form.pdf", b"%PDF-1.7 fixture", "application/pdf")},
@@ -56,7 +65,11 @@ def test_pdf_reference_endpoint_returns_ephemeral_result() -> None:
     assert payload["ephemeral"] is True
     assert payload["original_unchanged"] is True
     assert payload["form_filling_supported"] is False
-    workflow.assert_awaited_once_with(b"%PDF-1.7 fixture", "en", "de", 1)
+    workflow.assert_awaited_once()
+    args, kwargs = workflow.await_args
+    assert args == (b"%PDF-1.7 fixture", "en", "de", 1)
+    assert isinstance(kwargs["analysis"], DocumentAnalysis)
+    ocr.assert_awaited_once_with(b"%PDF-1.7 fixture", "application/pdf")
 
 
 def test_pdf_reference_endpoint_returns_typed_safe_error() -> None:
@@ -70,7 +83,11 @@ def test_pdf_reference_endpoint_returns_typed_safe_error() -> None:
             503,
         )
     )
-    with patch("app.api.v1.endpoints.translate.translate_pdf_reference", workflow):
+    ocr = AsyncMock(return_value=_ocr_pages())
+    with (
+        patch("app.api.v1.endpoints.translate.translate_pdf_reference", workflow),
+        patch("app.api.v1.endpoints.translate._ocr.process", ocr),
+    ):
         response = TestClient(app, headers={"X-GDPR-Consent": "test"}).post(
             "/api/v1/translate/pdf-reference",
             files={"file": ("form.pdf", b"%PDF-1.7 fixture", "application/pdf")},

@@ -939,10 +939,6 @@ class TestPolygonHeightEdgeCases:
 # ─── pdf_reference_translation_service: _validate_translated_analysis ──────
 
 
-
-
-
-
 # ─── search.py: SSE ping keepalive ─────────────────────────────────────────
 
 
@@ -969,7 +965,3 @@ class TestSearchSSEPing:
             if len(frames) > 5:
                 break
         assert isinstance(frames, list)
-
-
-
-

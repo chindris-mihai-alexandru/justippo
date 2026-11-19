@@ -79,7 +79,12 @@ export function ProjectLanding() {
             >
               View the source
             </a>
-            <a className={styles.secondaryCta} href="https://mihai.codes/" rel="noopener noreferrer" target="_blank">
+            <a
+              className={styles.secondaryCta}
+              href="https://mihai.codes/"
+              rel="noopener noreferrer"
+              target="_blank"
+            >
               Meet the builder
             </a>
           </div>
@@ -105,7 +110,11 @@ export function ProjectLanding() {
           <ol className={styles.pipelineSteps}>
             {PIPELINE_STEPS.map((step, index) => (
               <li key={step} className={styles.pipelineStep}>
-                {index > 0 ? <span className={styles.pipelineArrow} aria-hidden="true">→</span> : null}
+                {index > 0 ? (
+                  <span className={styles.pipelineArrow} aria-hidden="true">
+                    →
+                  </span>
+                ) : null}
                 <span className={styles.pipelineName}>{step}</span>
               </li>
             ))}
@@ -125,8 +134,8 @@ export function ProjectLanding() {
               <a href="https://mihai.codes/" rel="noopener noreferrer" target="_blank">
                 Mihai Chindriș
               </a>
-              . The interactive product is being rebuilt; this page describes the project as
-              shipped and defended.
+              . The interactive product is being rebuilt; this page describes the project as shipped
+              and defended.
             </p>
           </div>
         </div>

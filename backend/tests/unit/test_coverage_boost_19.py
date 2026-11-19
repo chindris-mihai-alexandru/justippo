@@ -4,8 +4,6 @@ from __future__ import annotations
 
 from unittest.mock import patch
 
-import pytest
-
 # ─── session_topic: _infer_topic_subject paths ──────────────────
 
 
@@ -163,4 +161,3 @@ class TestApertusAdapterErrors:
         assert _parse_stream_delta("not a dict") == ""
         assert _parse_stream_delta({"choices": "not a list"}) == ""
         assert _parse_stream_delta({"choices": []}) == ""
-

@@ -14,7 +14,7 @@ Sprint 3: replace in-memory job store with D1, add SSE progress streaming.
 from __future__ import annotations
 
 import re
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel, Field, field_validator
@@ -36,6 +36,7 @@ from app.services.document_explanation_service import (
     explain_document,
     extract_document_requirements,
 )
+from app.services.ocr_service import MistralOCRError, OCRService, OCRTierLimitError
 from app.services.pdf_reference_translation_service import (
     PDFReferenceTranslationError,
     translate_pdf_reference,
@@ -44,6 +45,7 @@ from app.services.translation_service import TranslationService
 
 router = APIRouter()
 _svc = TranslationService()
+_ocr = OCRService()
 
 # UUID4 format regex (RFC 4122 variant)
 _UUID4_RE = re.compile(
@@ -167,11 +169,14 @@ async def translate_pdf_reference_document(
 
     document_bytes = await file.read()
     try:
+        pages = await _ocr.process(document_bytes, "application/pdf")
+        analysis = analysis_from_extracted_pages(cast("list[dict[str, object]]", pages))
         result = await translate_pdf_reference(
             document_bytes,
             source_language,
             target_language,
             expected_page_count,
+            analysis=analysis,
         )
         from app.integrations.posthog import capture_event  # noqa: PLC0415
 
@@ -186,6 +191,22 @@ async def translate_pdf_reference_document(
             session_id=getattr(request.state, "posthog_session_id", None),
         )
         return result
+    except OCRTierLimitError as exc:
+        raise HTTPException(
+            status_code=413,
+            detail={
+                "code": "ocr_tier_limit_exceeded",
+                "message": "Document exceeds current OCR tier limits.",
+            },
+        ) from exc
+    except MistralOCRError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "code": "ocr_rate_limited",
+                "message": "Text extraction is temporarily busy. Please retry shortly.",
+            },
+        ) from exc
     except PDFReferenceTranslationError as exc:
         raise HTTPException(
             status_code=exc.status_code,

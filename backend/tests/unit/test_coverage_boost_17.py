@@ -3,9 +3,8 @@ and ocr_service error paths."""
 
 from __future__ import annotations
 
-import pytest
-
 # ─── pdf_reference_translation_service: error paths ──────────
+
 
 class TestPDFReferenceTranslationErrors:
     def test_polygon_height_returns_none_for_single_point(self) -> None:
@@ -25,5 +24,3 @@ class TestPDFReferenceTranslationErrors:
 
         result = _polygon_height([{"x": 0, "y": 0}, {"x": 1, "y": 10}])
         assert result == 10.0
-
-

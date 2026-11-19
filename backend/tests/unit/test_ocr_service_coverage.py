@@ -7,7 +7,6 @@ are monkeypatched so no network / GPU calls occur.
 
 from __future__ import annotations
 
-import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
@@ -53,20 +52,21 @@ async def test_process_fillable_form_layout_analysis_degraded(_ocrd) -> None:
 @pytest.mark.asyncio
 async def test_process_mistral_timeout_falls_back_to_tesseract() -> None:
     # Mistral times out -> fall through to Tesseract (both monkeypatched).
-    from unittest.mock import AsyncMock, patch
-
-    import httpx
+    from unittest.mock import AsyncMock
 
     svc = OCRService()
-    with patch.object(
-        OCRService,
-        "_process_mistral",
-        AsyncMock(side_effect=httpx.TimeoutException),
-    ) as t_mistral, patch.object(
-        OCRService,
-        "_process_tesseract",
-        AsyncMock(return_value=[{"page": 1, "text": "tesseract output"}]),
-    ) as t_tesseract:
+    with (
+        patch.object(
+            OCRService,
+            "_process_mistral",
+            AsyncMock(side_effect=httpx.TimeoutException),
+        ),
+        patch.object(
+            OCRService,
+            "_process_tesseract",
+            AsyncMock(return_value=[{"page": 1, "text": "tesseract output"}]),
+        ) as t_tesseract,
+    ):
         result = await svc.process(b"%PDF-1.4 source", "application/pdf")
         assert result == [{"page": 1, "text": "tesseract output"}]
         t_tesseract.assert_awaited_once()
@@ -75,9 +75,7 @@ async def test_process_mistral_timeout_falls_back_to_tesseract() -> None:
 @pytest.mark.asyncio
 async def test_process_mistral_success_returns_pages(_ocrd) -> None:
     # Mistral succeeds (mocked) -> return pages, run layout analysis (non-blocking)
-    _ocrd.setattr(
-        ocr_mod, "_run_doclayout_analysis", AsyncMock()
-    )
+    _ocrd.setattr(ocr_mod, "_run_doclayout_analysis", AsyncMock())
     _ocrd.setattr(
         OCRService,
         "_process_mistral",
@@ -94,9 +92,7 @@ async def test_process_mistral_fails_falls_back_to_tesseract(_ocrd) -> None:
     _ocrd.setattr(
         OCRService,
         "_process_mistral",
-        AsyncMock(
-            side_effect=ocr_mod.MistralOCRError(503, "cloud ocr failed", retry_after=0.5)
-        ),
+        AsyncMock(side_effect=ocr_mod.MistralOCRError(503, "cloud ocr failed", retry_after=0.5)),
     )
     _ocrd.setattr(
         OCRService,
@@ -119,7 +115,9 @@ def test_render_pdf_form_init_failure(monkeypatch: pytest.MonkeyPatch) -> None:
     assert images == []
 
 
-def test_render_pdf_bytes_to_pil_images_rejects_non_positive_dpi(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_render_pdf_bytes_to_pil_images_rejects_non_positive_dpi(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     # dpi <= 0 -> ValueError (defensive guard)
     with pytest.raises(ValueError):
         ocr_mod._render_pdf_bytes_to_pil_images(b"%PDF-1.4 stub", dpi=0)

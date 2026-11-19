@@ -13,13 +13,12 @@ import logging
 import math
 import uuid
 from collections import OrderedDict
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 from pydantic import BaseModel
 
 from app.db.d1_client import D1Client
-from app.integrations.babeldoc_adapter import is_babeldoc_ready
 from app.models.document_explanation import DocumentExplanation
 from app.models.pdf_intake import PDFProcessingProfile
 from app.services.classification_service import (
@@ -189,10 +188,7 @@ async def upload_document(
 
     # Determine OCR method used: Mistral returns float confidence, Tesseract returns None.
     has_mistral_confidence = any(p.get("confidence") is not None for p in pages)
-    if has_mistral_confidence:
-        ocr_method_used = "mistral"
-    else:
-        ocr_method_used = "tesseract"
+    ocr_method_used = "mistral" if has_mistral_confidence else "tesseract"
 
     combined_text = "\n\n".join(str(p["text"]) for p in pages if p.get("text"))
     try:
@@ -208,7 +204,7 @@ async def upload_document(
         classification.language_code,
     )
     document_explanation: DocumentExplanation | None = None
-    understanding_analysis = analysis_from_extracted_pages(list(pages))
+    understanding_analysis = analysis_from_extracted_pages(cast("list[dict[str, object]]", pages))
     try:
         document_explanation = await explain_document(
             understanding_analysis,
@@ -357,4 +353,3 @@ async def download_translated_document(document_id: str, language: str = "en") -
         raise HTTPException(
             status_code=404, detail=f"Translated document not found or error: {e}"
         ) from e
-

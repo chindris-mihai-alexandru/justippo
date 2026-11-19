@@ -13,7 +13,23 @@ import logging
 import re
 import unicodedata
 from collections.abc import Awaitable, Callable
-from typing import TypedDict
+from typing import Any, Literal, cast
+
+from app.integrations.llm.answer_generation import generate_answer
+from app.models.document_explanation import (
+    DocumentExplanation,
+    DocumentRequirement,
+    EULawCitation,
+)
+from app.services.classification_service import DocumentClassification
+from app.services.rag_service import (
+    _EXPLANATION_GUIDANCE_INSTRUCTION,
+    HindsightRAGService,
+    build_rag_prompt,
+    trusted_eu_source_url,
+)
+
+logger = logging.getLogger(__name__)
 
 
 class DocumentAnalysis:
@@ -36,11 +52,11 @@ class DocumentAnalysis:
         model_id: str = "extracted-text",
         api_version: str = "local",
         content: str = "",
-        pages: list[dict[str, object]] = None,
-        paragraphs: list[dict[str, object]] = None,
-        key_value_pairs: list[dict[str, object]] = None,
-        languages: list[dict[str, object]] = None,
-        styles: list[dict[str, object]] = None,
+        pages: list[dict[str, object]] | None = None,
+        paragraphs: list[dict[str, object]] | None = None,
+        key_value_pairs: list[dict[str, object]] | None = None,
+        languages: list[dict[str, object]] | None = None,
+        styles: list[dict[str, object]] | None = None,
     ) -> None:
         self.model_id = model_id
         self.api_version = api_version
@@ -50,25 +66,6 @@ class DocumentAnalysis:
         self.key_value_pairs = key_value_pairs or []
         self.languages = languages or []
         self.styles = styles or []
-
-
-def _coerce_page_number(value: object) -> int:
-    """Return a safe page number from untrusted extracted-page metadata."""
-from app.integrations.llm.answer_generation import generate_answer
-from app.models.document_explanation import (
-    DocumentExplanation,
-    DocumentRequirement,
-    EULawCitation,
-)
-from app.services.classification_service import DocumentClassification
-from app.services.rag_service import (
-    _EXPLANATION_GUIDANCE_INSTRUCTION,
-    HindsightRAGService,
-    build_rag_prompt,
-    trusted_eu_source_url,
-)
-
-logger = logging.getLogger(__name__)
 
 
 def _coerce_page_number(value: object) -> int:
@@ -87,7 +84,7 @@ def analysis_from_extracted_pages(
     pages: list[dict[str, object]],
 ) -> DocumentAnalysis:
     """Build the explanation input from already-extracted, ephemeral pages."""
-    paragraphs = [
+    paragraphs: list[dict[str, object]] = [
         {
             "content": str(page.get("text", "")),
             "boundingRegions": [{"pageNumber": _coerce_page_number(page.get("page", 0))}],
@@ -104,7 +101,7 @@ def analysis_from_extracted_pages(
         key_value_pairs=[
             pair
             for page in pages
-            for pair in page.get("fields", []) or []
+            for pair in cast("list[dict[str, object]]", page.get("fields") or [])
         ],
     )
 

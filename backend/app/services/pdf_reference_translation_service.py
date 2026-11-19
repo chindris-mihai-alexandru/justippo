@@ -472,4 +472,3 @@ async def translate_pdf_reference(
         document_explanation=explanation,
         warnings=warnings,
     )
-

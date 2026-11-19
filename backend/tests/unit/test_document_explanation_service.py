@@ -7,10 +7,10 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.services.document_explanation_service import DocumentAnalysis
 from app.services.classification_service import DocumentClassification
 from app.services.document_explanation_service import (
     _MAX_EXPLANATION_CHARS,
+    DocumentAnalysis,
     build_legal_retrieval_query,
     explain_document,
     extract_document_requirements,

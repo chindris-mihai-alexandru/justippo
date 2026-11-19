@@ -2,17 +2,11 @@
 
 from __future__ import annotations
 
-import asyncio
-import os
 from datetime import date
-from unittest.mock import MagicMock, patch
-
-import httpx
-import pytest
+from unittest.mock import patch
 
 from app.integrations.llm import workers_ai_adapter as wai
 from tests.unit.d1_fakes import InMemoryKVBinding
-
 
 
 class TestWorkersAiNeuronBudget:
@@ -60,6 +54,3 @@ class TestWorkersAiNeuronBudget:
             mock_settings.NEURON_BUDGET_KV = kv
             result = wai._get_neuron_budget_kv()
         assert result is kv
-
-
-

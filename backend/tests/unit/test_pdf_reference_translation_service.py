@@ -7,7 +7,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from app.services.document_explanation_service import DocumentAnalysis
 from app.integrations.babeldoc_adapter import (
     BabelDocError,
     BabelDocResponse,
@@ -15,6 +14,7 @@ from app.integrations.babeldoc_adapter import (
 )
 from app.models.document_explanation import DocumentExplanation, DocumentRequirement
 from app.services.classification_service import DocumentClassification
+from app.services.document_explanation_service import DocumentAnalysis
 from app.services.pdf_reference_translation_service import (
     PDFReferenceTranslationError,
     _contains_source_form_label_leakage,
@@ -93,7 +93,6 @@ def _explanation() -> DocumentExplanation:
 
 @pytest.mark.asyncio
 async def test_composes_required_providers_and_grounded_explanation() -> None:
-    analyze = AsyncMock(return_value=_analysis())
     render = AsyncMock(return_value=_rendered())
     classify = AsyncMock(return_value=_classification())
     explain = AsyncMock(return_value=_explanation())
@@ -258,10 +257,15 @@ async def test_rejects_invalid_language_pairs(source: str, target: str, code: st
     with pytest.raises(PDFReferenceTranslationError) as exc_info:
         await translate_pdf_reference(_pdf(), source, target, 2, analysis=analysis)
     assert exc_info.value.detail.code == code
-    assert "supports English, German, and French" in exc_info.value.detail.message or "must differ" in exc_info.value.detail.message
+    assert (
+        "supports English, German, and French" in exc_info.value.detail.message
+        or "must differ" in exc_info.value.detail.message
+    )
 
     # valid pair -> proceeds to classify, render, explain
-    result = await translate_pdf_reference(_pdf(), "en", "de", 2, analysis=analysis, render=render, classify=classify, explain=explain)
+    result = await translate_pdf_reference(
+        _pdf(), "en", "de", 2, analysis=analysis, render=render, classify=classify, explain=explain
+    )
     assert result.status == "done"
     classify.assert_awaited_once()
 
@@ -355,11 +359,7 @@ async def test_rejects_rendered_pdf_in_the_wrong_target_language() -> None:
 
 
 @pytest.mark.asyncio
-
-
 @pytest.mark.asyncio
-
-
 def test_source_label_check_ignores_values_dates_and_separators() -> None:
     source = (
         "Vorname | Raphaella Karen | Arbeitgeber | SWISS KRONO Tec GmbH | "

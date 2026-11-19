@@ -380,6 +380,7 @@ class TestDocumentExplanationHelpers:
         assert "some text" in result
         assert "!" not in result
 
+
 # ---------------------------------------------------------------------------
 # app/services/pdf_intake_service.py — all branches
 # ---------------------------------------------------------------------------
@@ -697,4 +698,3 @@ class TestBabeldocAdapterBranches:
             pytest.raises(BabelDocSidecarError),
         ):
             await translate(req)
-
