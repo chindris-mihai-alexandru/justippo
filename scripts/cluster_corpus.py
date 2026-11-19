@@ -280,7 +280,7 @@ def write_to_d1(http: httpx.Client, result: dict[str, Any], doc_ids: list[str]) 
 
 
 def run() -> int:
-    print(f"\n{BOLD}EvidenceEU — Corpus Clustering{RESET}")
+    print(f"\n{BOLD}Justippo — Corpus Clustering{RESET}")
     print(f"  Model   : {EMBEDDING_MODEL}")
     print("  Docs    : ~55 EUR-Lex seed documents")
     print("  Method  : EmbeddingGemma -> UMAP -> HDBSCAN + BERTopic")

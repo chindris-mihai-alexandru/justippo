@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """
-run_eval.py — EvidenceEU Multilingual RAG Evaluation Runner
+run_eval.py — Justippo Multilingual RAG Evaluation Runner
 
-Evaluates retrieval quality of the EvidenceEU FastAPI SSE search endpoint
+Evaluates retrieval quality of the Justippo FastAPI SSE search endpoint
 using standard IR metrics: recall@k, MRR, NDCG@k.
 
 No lm-eval-harness dependency. Uses only stdlib + requests + rouge_score.
 
 Usage::
 
-    cd evidence-eu
+    cd justippo
     python docs/testing/eval/run_eval.py [--seed] [--seed-multilingual]
 
 Environment:
@@ -40,7 +40,7 @@ from constants import (  # noqa: E402
     DEFAULT_TIMEOUT,
     DEFAULT_TOP_K,
 )
-from evidence_eu_model import query_search_endpoint  # noqa: E402
+from justippo_model import query_search_endpoint  # noqa: E402
 
 _EMOJI_PASS = "\u2705"
 _EMOJI_FAIL = "\u274c"
@@ -189,7 +189,7 @@ def build_report(
         "",
         "| Parameter | Value |",
         "|-----------|-------|",
-        "| Backend | EvidenceEU FastAPI (SSE streaming) |",
+        "| Backend | Justippo FastAPI (SSE streaming) |",
         f"| Endpoint | `{base_url}/api/v1/search/?q=<query>&top_k={top_k}` |",
         f"| Timeout | {timeout}s |",
         f"| Top-k | {top_k} |",
@@ -318,7 +318,7 @@ def seed_hindsight(multilingual: bool = False) -> bool:
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="EvidenceEU Multilingual RAG Evaluation Runner"
+        description="Justippo Multilingual RAG Evaluation Runner"
     )
     parser.add_argument(
         "--seed", action="store_true",

@@ -14,7 +14,7 @@ import httpx
 
 class StorageService:
     def __init__(self) -> None:
-        self.bucket_name = os.environ.get("R2_BUCKET_NAME", "evidence-eu-translations")
+        self.bucket_name = os.environ.get("R2_BUCKET_NAME", "justippo-translations")
         self.endpoint_url = os.environ.get(
             "R2_ENDPOINT_URL", "https://example.r2.cloudflarestorage.com"
         )

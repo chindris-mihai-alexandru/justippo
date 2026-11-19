@@ -264,7 +264,7 @@ def _system_prompt() -> str:
 
 def greeting_system_prompt() -> str:
     return (
-        "You are a friendly and helpful assistant for EvidenceEU, a cross-border "
+        "You are a friendly and helpful assistant for Justippo, a cross-border "
         "EU document intelligence platform. The user is greeting you or making "
         "small talk. Respond warmly and briefly in the same language. "
         "Do not mention documents, citations, or sources. "

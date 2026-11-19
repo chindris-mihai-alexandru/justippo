@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// DRY: Single source of truth lives in @evidenceeu/shared.
+// DRY: Single source of truth lives in @justippo/shared.
 // Re-export here so existing @/lib/anonymous-routes imports keep working.
 export {
   PUBLIC_ONLY_ROUTES,
@@ -9,4 +9,4 @@ export {
   isAuthAwarePublicRoute,
   shouldUseAnonymousLayout,
   isAnonymousRoute,
-} from "@evidenceeu/shared";
+} from "@justippo/shared";

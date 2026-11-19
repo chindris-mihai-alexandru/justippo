@@ -8,7 +8,7 @@ cd /Volumes/990Pro2TB/MyProjects/justippo || exit 1
 NUDOCS_API_KEY="$(cat /tmp/nudocs_api_key.txt)"
 
 gh secret set NUDOCS_API_KEY -f /tmp/nudocs_api_key.txt
-gh secret set FASTAPI_ORIGIN -f <(printf '%s' 'https://evidence-eu-api.mc146.workers.dev')
+gh secret set FASTAPI_ORIGIN -f <(printf '%s' 'https://justippo-api.mc146.workers.dev')
 gh secret set NUDOCS_URL -f <(printf '%s' 'https://nudocs.ai')
 
 echo "secrets set:"

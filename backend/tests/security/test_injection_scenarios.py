@@ -1,7 +1,7 @@
 """
 Adversarial scenario tests — Prompt Injection via Synthetic PDFs (NT-3, Sprint 3)
 
-5 adversarial scenario tests covering realistic attack vectors in EvidenceEU's
+5 adversarial scenario tests covering realistic attack vectors in Justippo's
 cross-border document pipeline. Each test uses a synthetic PDF from the
 pdf_fixture_generator (DRY: extends the existing OCR benchmark generator
 rather than creating a parallel fixture system).

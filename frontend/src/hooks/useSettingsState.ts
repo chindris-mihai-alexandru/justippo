@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import type { SupportedLanguage } from "@evidenceeu/shared";
+import type { SupportedLanguage } from "@justippo/shared";
 
-const SETTINGS_KEY = "evidenceeu_settings";
+const SETTINGS_KEY = "justippo_settings";
 
 interface Settings {
   readonly theme: "light" | "dark" | "system";

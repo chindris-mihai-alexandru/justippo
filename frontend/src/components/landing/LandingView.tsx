@@ -48,7 +48,7 @@ export function LandingView({ forcedState }: Readonly<LandingViewProps>) {
   if (viewState === "empty") {
     return (
       <div className={styles.statePanel}>
-        <h1 className={styles.stateTitle}>Welcome to EvidenceEU</h1>
+        <h1 className={styles.stateTitle}>Welcome to Justippo</h1>
         <p className={styles.stateBody}>Create an account to start working with your documents.</p>
         <a href="/register" className={styles.stateAction}>
           Get started free

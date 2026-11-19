@@ -12,14 +12,14 @@ export default function TermsPage() {
         <section className="legal-page__section">
           <h2>1. Acceptance of Terms</h2>
           <p>
-            By using EvidenceEU, you agree to these Terms of Service. If you do not agree, do not
+            By using Justippo, you agree to these Terms of Service. If you do not agree, do not
             use the platform.
           </p>
         </section>
         <section className="legal-page__section">
           <h2>2. Description of Service</h2>
           <p>
-            EvidenceEU provides document translation, OCR extraction, semantic search, and secure
+            Justippo provides document translation, OCR extraction, semantic search, and secure
             exchange for cross-border document users in the European Union.
           </p>
         </section>
@@ -34,7 +34,7 @@ export default function TermsPage() {
         <section className="legal-page__section">
           <h2>4. Limitation of Liability</h2>
           <p>
-            EvidenceEU provides machine translations and OCR results as-is, without warranty of
+            Justippo provides machine translations and OCR results as-is, without warranty of
             accuracy or legal validity. Translations are for reference only and do not constitute
             legal advice. Always verify critical documents with a qualified professional.
           </p>

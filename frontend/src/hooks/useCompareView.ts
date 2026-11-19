@@ -51,7 +51,7 @@ export function useCompareView({
     }
 
     try {
-      const raw = sessionStorage.getItem("evidence-eu-compare-data");
+      const raw = sessionStorage.getItem("justippo-compare-data");
       if (!raw) {
         return;
       }

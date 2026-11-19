@@ -26,7 +26,7 @@ export function getRumConfig(env: string | undefined) {
     applicationId: DATADOG_APPLICATION_ID,
     clientToken: DATADOG_CLIENT_TOKEN,
     site: "us5.datadoghq.com",
-    service: "evidence-eu-frontend",
+    service: "justippo-frontend",
     env: env ?? "development",
     version: "0.1.0",
     sessionSampleRate: 100,
@@ -43,7 +43,7 @@ export function getLogsConfig(env: string | undefined) {
   return {
     clientToken: DATADOG_CLIENT_TOKEN,
     site: "us5.datadoghq.com",
-    service: "evidence-eu-frontend",
+    service: "justippo-frontend",
     env: env ?? "development",
     forwardErrors: true,
   };

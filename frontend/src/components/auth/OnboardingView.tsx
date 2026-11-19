@@ -98,7 +98,7 @@ export function OnboardingView({ forcedState }: Readonly<OnboardingViewProps>) {
 
         {onboarding.step === 2 && (
           <>
-            <h1 className={styles.heading}>How will you use EvidenceEU?</h1>
+            <h1 className={styles.heading}>How will you use Justippo?</h1>
             <p className={styles.subheading}>This helps us tailor your workspace.</p>
             <div className={styles.optionGrid}>
               {USE_CASE_OPTIONS.map((option) => (

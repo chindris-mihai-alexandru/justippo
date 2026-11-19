@@ -84,7 +84,7 @@ class TaskType(StrEnum):
 #
 # Architecture: Not Diamond routes between models it knows (mistral-small as
 # a cheap proxy, mistral-large as a frontier proxy). The selected model is
-# then mapped to EvidenceEU's internal model id via MODEL_MAP — so ND's
+# then mapped to Justippo's internal model id via MODEL_MAP — so ND's
 # decision ("cheap" vs "frontier") drives the actual provider call.
 # Pre-trained candidates (used when NOT_DIAMOND_PREFERENCE_ID is empty).
 # These are recognized ND providers that act as proxies for our internal models.
@@ -98,11 +98,11 @@ _TRANSLATION_CANDIDATES: list[dict[str, object]] = [
 ]
 
 # Custom candidates (used when NOT_DIAMOND_PREFERENCE_ID is set — trained on
-# EvidenceEU's 30 translation test cases via trainCustomRouter).
+# Justippo's 30 translation test cases via trainCustomRouter).
 _CUSTOM_TRANSLATION_CANDIDATES: list[dict[str, object]] = [
-    {"provider": "evidence-eu", "model": "m2m100-1.2b", "is_custom": True},
-    {"provider": "evidence-eu", "model": "apertus-8b", "is_custom": True},
-    {"provider": "evidence-eu", "model": "mistral-large", "is_custom": True},
+    {"provider": "justippo", "model": "m2m100-1.2b", "is_custom": True},
+    {"provider": "justippo", "model": "apertus-8b", "is_custom": True},
+    {"provider": "justippo", "model": "mistral-large", "is_custom": True},
 ]
 
 _RAG_CANDIDATES: list[dict[str, object]] = [
@@ -116,8 +116,8 @@ CANDIDATES_BY_TASK: dict[TaskType, list[dict[str, object]]] = {
     # OCR_POST has no candidate list — see docstring.
 }
 
-# Map Not Diamond's selected model → EvidenceEU's internal model id.
-# This is the bridge between ND's routing decision and EvidenceEU's
+# Map Not Diamond's selected model → Justippo's internal model id.
+# This is the bridge between ND's routing decision and Justippo's
 # provider-specific dispatch (CF Workers AI, BabelDOC, HF, etc.).
 # If a model isn't in this map, the DEFAULT_MODEL is used.
 #
@@ -133,7 +133,7 @@ MODEL_MAP: dict[str, str] = {
     "mistral-small-latest": "@cf/meta/m2m100-1.2b",
     "mistral-large-latest": "mistral-large-translation",
     "gpt-4o-mini": "mistral-large-translation",
-    # Custom router picks (trained on EvidenceEU data via trainCustomRouter)
+    # Custom router picks (trained on Justippo data via trainCustomRouter)
     "m2m100-1.2b": "@cf/meta/m2m100-1.2b",
     "apertus-8b": "mistral-large-translation",  # Apertus for translation routes to Mistral Large (text-block path)
     "mistral-large": "mistral-large-translation",
@@ -224,7 +224,7 @@ class NotDiamondRouter:
         # 4. Build payload + call API. Any exception → fallback.
         try:
             # Use custom candidates if a preference_id is configured (trained on
-            # EvidenceEU data), otherwise use pre-trained ND proxy models.
+            # Justippo data), otherwise use pre-trained ND proxy models.
             pref_id = getattr(settings, "NOT_DIAMOND_PREFERENCE_ID", "")
             if pref_id and task_type == TaskType.TRANSLATION:
                 candidates = _CUSTOM_TRANSLATION_CANDIDATES
@@ -233,7 +233,7 @@ class NotDiamondRouter:
             payload = self._build_payload(task_type, metadata, candidates)
             response_body = await self._call_api(payload)
             nd_model = self._parse_model_id(response_body)
-            # Map Not Diamond's model → EvidenceEU's internal model id.
+            # Map Not Diamond's model → Justippo's internal model id.
             # If ND returns a model not in MODEL_MAP, fall back to default.
             mapped = MODEL_MAP.get(nd_model, "")
             if not mapped:

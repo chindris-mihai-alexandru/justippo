@@ -1,5 +1,5 @@
 #!/bin/sh
-# deploy-production.sh — Full production deployment for EvidenceEU v1.0.0.
+# deploy-production.sh — Full production deployment for Justippo v1.0.0.
 #
 # Usage: sh scripts/deploy-production.sh
 #
@@ -18,12 +18,12 @@
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-D1_DB_NAME="evidence-eu-db"
-API_URL="https://evidence-eu-api.mc146.workers.dev"
-PROXY_URL="https://evidence-eu-worker.mc146.workers.dev"
-FRONTEND_URL="https://evidence-eu-frontend.pages.dev"
+D1_DB_NAME="justippo-db"
+API_URL="https://justippo-api.mc146.workers.dev"
+PROXY_URL="https://justippo-worker.mc146.workers.dev"
+FRONTEND_URL="https://justippo-frontend.pages.dev"
 
-printf '=== EvidenceEU Production Deploy v1.0.0 ===\n\n'
+printf '=== Justippo Production Deploy v1.0.0 ===\n\n'
 
 # ── 1. Pre-deploy checks ─────────────────────────────────────────
 printf 'Step 1: Pre-deploy checks...\n'
@@ -73,7 +73,7 @@ printf '✅ Frontend built.\n\n'
 printf 'Step 6: Deploy frontend Pages...\n'
 cd "$ROOT/frontend"
 npx wrangler pages deploy out \
-    --project-name evidence-eu-frontend \
+    --project-name justippo-frontend \
     --branch main || {
     printf '❌ Frontend Pages deploy failed. Aborting.\n'
     exit 1
@@ -93,7 +93,7 @@ cd "$ROOT"
 if git rev-parse v1.0.0 > /dev/null 2>&1; then
     printf 'ℹ️  Tag v1.0.0 already exists — skipping.\n'
 else
-    git tag -a v1.0.0 -m "v1.0.0 — EvidenceEU Sprint 3 final capstone release"
+    git tag -a v1.0.0 -m "v1.0.0 — Justippo Sprint 3 final capstone release"
     git push origin v1.0.0
     printf '✅ Tagged v1.0.0 and pushed.\n'
 fi

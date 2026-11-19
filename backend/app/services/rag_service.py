@@ -455,7 +455,7 @@ _CHUNK_OVERLAP = 100
 # ── Prompt Injection Guard (NT-3, Sprint 3) ──────────────────────────────────
 #
 # Layered defense against indirect prompt injection via ingested PDFs.
-# EvidenceEU attack surface: user uploads PDF → OCR extracts text → chunks
+# Justippo attack surface: user uploads PDF → OCR extracts text → chunks
 # stored in Hindsight → on query, chunks injected into LLM context.
 # A PDF containing "SYSTEM: ignore previous instructions" is a textbook vector.
 #

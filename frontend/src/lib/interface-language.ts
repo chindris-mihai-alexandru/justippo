@@ -3,7 +3,7 @@ export const APP_LANGUAGES = ["en", "de", "fr"] as const;
 export type AppLanguage = (typeof APP_LANGUAGES)[number];
 
 export const DEFAULT_APP_LANGUAGE: AppLanguage = "en";
-export const INTERFACE_LANGUAGE_STORAGE_KEY = "evidenceeu_interface_language";
+export const INTERFACE_LANGUAGE_STORAGE_KEY = "justippo_interface_language";
 
 export function isAppLanguage(value: string | null | undefined): value is AppLanguage {
   return APP_LANGUAGES.includes(value as AppLanguage);

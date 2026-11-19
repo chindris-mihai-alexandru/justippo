@@ -39,7 +39,7 @@ export class ViewerPage {
     await this.page.goto("/exchange");
     await this.page.evaluate(() => {
       sessionStorage.setItem(
-        "evidence-eu-document-data",
+        "justippo-document-data",
         JSON.stringify({
           documentId: "mock-doc-id",
           filename: "test_document.pdf",

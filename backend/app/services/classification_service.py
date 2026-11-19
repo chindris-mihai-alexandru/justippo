@@ -263,7 +263,7 @@ _RESPONSE_SCHEMA: dict[str, Any] = {
 
 
 class DocumentClassification(BaseModel):
-    """EvidenceEU subset of propella-1 annotations used by upload/RAG metadata."""
+    """Justippo subset of propella-1 annotations used by upload/RAG metadata."""
 
     document_type: str = "unknown"
     language_code: str = "und"

@@ -132,7 +132,7 @@ def write_entities_to_d1(
 
 
 def run() -> int:
-    print(f"\n{BOLD}EvidenceEU — NER Entity Extraction{RESET}")
+    print(f"\n{BOLD}Justippo — NER Entity Extraction{RESET}")
     print("  Pipeline: en_core_web_lg + de_core_news_lg + fr_core_news_lg")
     print("  Patterns: PERSON, ORG, GPE, LAW, DATE, LOC + regex legal citations")
     if DRY_RUN:

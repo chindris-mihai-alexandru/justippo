@@ -1,17 +1,17 @@
-# EvidenceEU — Final Design & Testing Document
+# Justippo — Final Design & Testing Document
 
 **Version:** 3.1  
 **Date:** 2026-07-16  
 **Author:** Mihai Chindriș  
 **Program:** MSSE Capstone, Quantic School of Business and Technology  
-**Repository:** [chindris-mihai-alexandru/evidence-eu](https://github.com/chindris-mihai-alexandru/evidence-eu)  
+**Repository:** [chindris-mihai-alexandru/justippo](https://github.com/chindris-mihai-alexandru/justippo)  
 **Status:** Final — Sprint 3 complete, submitted for capstone evaluation
 
 ---
 
 ## 1. Executive Summary
 
-EvidenceEU is a multilingual document intelligence platform designed for cross-border document users in Europe — migrants, legal professionals, and HR departments. The system provides RAG-powered search across EU public documents, layout-preserving translation (EN/DE/FR), and secure cross-border document exchange via Matrix protocol.
+Justippo is a multilingual document intelligence platform designed for cross-border document users in Europe — migrants, legal professionals, and HR departments. The system provides RAG-powered search across EU public documents, layout-preserving translation (EN/DE/FR), and secure cross-border document exchange via Matrix protocol.
 
 The platform is deployed as an edge-native stack on Cloudflare Workers (Python backend via Pyodide, TypeScript proxy), with a React/Next.js 14 frontend, Storybook-driven UI testing via Chromatic, and a comprehensive CI/CD pipeline via GitHub Actions. All design decisions are recorded in 21 Architecture Decision Records (ADRs), and all test evidence is maintained in dedicated reports under `docs/testing/`.
 
@@ -339,7 +339,7 @@ See: [`docs/testing/ocr-benchmark.md`](testing/ocr-benchmark.md)
 
 ### 5.7 Security Testing
 
-EvidenceEU implements a **three-layer prompt injection defense** protecting the RAG pipeline against indirect injection via uploaded PDFs:
+Justippo implements a **three-layer prompt injection defense** protecting the RAG pipeline against indirect injection via uploaded PDFs:
 
 1. **Layer 1a:** propella-1 safety_flags (primary) — DRY reuse of NT-1 classification
 2. **Layer 1b:** 16 compiled regex patterns (EN + DE + FR) — fallback
@@ -414,15 +414,15 @@ Full report: [`docs/security/gdpr-compliance-report.md`](security/gdpr-complianc
 The Python `sentry-sdk` and `ddtrace` agents use threading, sockets, and C extensions — all non-functional in Pyodide/WASM. Custom forwarders in `app/integrations/` use `httpx` (already a dependency):
 
 - **`sentry.py`:** Sentry Envelope API forwarder — ships error events on unhandled 500s
-- **`datadog.py`:** Datadog custom metrics — `evidence_eu.request.duration` + `evidence_eu.request.count`
+- **`datadog.py`:** Datadog custom metrics — `justippo.request.duration` + `justippo.request.count`
 - **`http_forwarder.py`:** Shared fire-and-forget POST (DRY — both Sentry and Datadog use it)
 
 ### 7.3 NFR Evidence Mapping
 
 | NFR                     | Metric                                         | Tool                                 |
 | ----------------------- | ---------------------------------------------- | ------------------------------------ |
-| NFR-01 (p95 ≤ 5s)       | `evidence_eu.request.duration`                 | Datadog custom metrics               |
-| NFR-02 (error rate <1%) | `evidence_eu.request.count` + `status:5xx` tag | Datadog metrics                      |
+| NFR-01 (p95 ≤ 5s)       | `justippo.request.duration`                 | Datadog custom metrics               |
+| NFR-02 (error rate <1%) | `justippo.request.count` + `status:5xx` tag | Datadog metrics                      |
 | NFR-09 (CDN p95 ≤ 3s)   | Core Web Vitals (LCP, FID, CLS)                | Datadog RUM (`@datadog/browser-rum`) |
 
 ### 7.4 Cross-Browser Testing
@@ -445,7 +445,7 @@ Three-layer defense against indirect prompt injection (OWASP LLM01:2025):
 
 ### 8.2 EU AI Act Compliance
 
-EvidenceEU addresses EU AI Act Articles 9–17 requirements for high-risk AI systems: risk management (documented threat model), data governance (input sanitization), transparency (known limitations published), human oversight (audit log queryable), and robustness (33 adversarial tests).
+Justippo addresses EU AI Act Articles 9–17 requirements for high-risk AI systems: risk management (documented threat model), data governance (input sanitization), transparency (known limitations published), human oversight (audit log queryable), and robustness (33 adversarial tests).
 
 ### 8.3 Honest Limitation
 
@@ -565,7 +565,7 @@ SPDX headers on 67+ source files. DCO sign-off required for contributors. Commer
 | Monitoring Overview                 | [`docs/observability/monitoring-overview.md`](observability/monitoring-overview.md)                                      |
 | API Contracts                       | [`docs/demo/api-contracts.md`](demo/api-contracts.md)                                                                    |
 | ADRs (001–022)                      | [`docs/adr/`](adr/)                                                                                                      |
-| CI/CD Pipeline                      | [`.github/workflows/ci.yml`](https://github.com/chindris-mihai-alexandru/evidence-eu/blob/main/.github/workflows/ci.yml) |
+| CI/CD Pipeline                      | [`.github/workflows/ci.yml`](https://github.com/chindris-mihai-alexandru/justippo/blob/main/.github/workflows/ci.yml) |
 
 ---
 

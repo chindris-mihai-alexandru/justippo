@@ -1,7 +1,7 @@
 // MIGRATION: Modal stopped 2026-07-21. Services moving to local + CF Tunnel.
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * EvidenceEU — Cloudflare Worker Entry Point
+ * Justippo — Cloudflare Worker Entry Point
  *
  * Responsibilities:
  * - Proxy all /api/v1/* requests to the FastAPI backend origin
@@ -20,7 +20,7 @@ import {
 } from "./treg";
 
 const ALLOWED_ORIGINS = [
-  "https://evidence-eu-frontend.pages.dev",
+  "https://justippo-frontend.pages.dev",
   "http://localhost:3000",
 ];
 
@@ -47,7 +47,7 @@ function requestIdFor(request: Request): string {
 }
 
 export interface Env {
-  /** Base URL of the FastAPI backend, e.g. https://evidence-eu-api.mc146.workers.dev */
+  /** Base URL of the FastAPI backend, e.g. https://justippo-api.mc146.workers.dev */
   FASTAPI_ORIGIN: string;
   /** Service binding to the backend worker (preferred over HTTP fetch) */
   BACKEND?: { fetch: (req: Request) => Promise<Response> };

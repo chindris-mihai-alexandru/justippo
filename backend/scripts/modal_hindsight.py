@@ -65,7 +65,7 @@ def _load_seed_documents() -> list[dict]:
 
 BANK_ID = _BANK_ID
 
-app = modal.App("evidence-eu-hindsight")
+app = modal.App("justippo-hindsight")
 
 # Official Hindsight Docker image + gosu for privilege drop.
 # The image runs as root; pg0's initdb refuses root.  We install gosu

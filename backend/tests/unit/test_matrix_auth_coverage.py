@@ -153,7 +153,7 @@ def _cookie_request(cookie_val: str) -> Request:
 async def test_require_session_get_lookup_fails_returns_401() -> None:
     matrix_auth._oauth_sessions["broken"] = {
         "session_id": "broken",
-        "matrix_user_id": "@a:evidence.eu",
+        "matrix_user_id": "@a:justippo.tech",
         "device_id": "DEV",
         "access_token": "tok",
         "refresh_token": "ref",
@@ -176,7 +176,7 @@ async def test_require_session_invalid_or_expired_returns_401() -> None:
     # record found but expired AND refresh returns None -> delete + 401 (476-478).
     matrix_auth._oauth_sessions["expired"] = {
         "session_id": "expired",
-        "matrix_user_id": "@a:evidence.eu",
+        "matrix_user_id": "@a:justippo.tech",
         "device_id": "DEV",
         "access_token": "old",
         "refresh_token": None,
@@ -197,7 +197,7 @@ async def test_require_session_invalid_or_expired_returns_401() -> None:
 async def test_require_session_refresh_failure_records_none_473() -> None:
     matrix_auth._oauth_sessions["exp2"] = {
         "session_id": "exp2",
-        "matrix_user_id": "@a:evidence.eu",
+        "matrix_user_id": "@a:justippo.tech",
         "device_id": "DEV",
         "access_token": "old",
         "refresh_token": "ref",
@@ -219,7 +219,7 @@ async def test_require_session_refresh_failure_records_none_473() -> None:
 async def test_require_session_corrupt_expires_at_raises_464() -> None:
     matrix_auth._oauth_sessions["corrupt"] = {
         "session_id": "corrupt",
-        "matrix_user_id": "@a:evidence.eu",
+        "matrix_user_id": "@a:justippo.tech",
         "device_id": "DEV",
         "access_token": "tok",
         "refresh_token": None,
@@ -236,7 +236,7 @@ async def test_require_session_corrupt_expires_at_raises_464() -> None:
 async def test_require_session_record_missing_access_token_487() -> None:
     matrix_auth._oauth_sessions["badstruct"] = {
         "session_id": "badstruct",
-        "matrix_user_id": "@a:evidence.eu",
+        "matrix_user_id": "@a:justippo.tech",
         "device_id": "DEV",
         "access_token": None,  # will str(None) -> still a string, but let's omit keys
         "refresh_token": None,
@@ -247,7 +247,7 @@ async def test_require_session_record_missing_access_token_487() -> None:
     # Override _get_session to return a record missing required keys.
     broken_record = {
         "session_id": "badstruct",
-        "matrix_user_id": "@a:evidence.eu",
+        "matrix_user_id": "@a:justippo.tech",
         "device_id": "DEV",
         "expires_at": int(time.time()) + 300,
         # access_token intentionally absent
@@ -379,7 +379,7 @@ def test_logout_oauth_path_transport_error_swallowed(client: TestClient) -> None
 def test_session_status_refresh_failure_then_none(client: TestClient) -> None:
     matrix_auth._oauth_sessions["sess"] = {
         "session_id": "sess",
-        "matrix_user_id": "@a:evidence.eu",
+        "matrix_user_id": "@a:justippo.tech",
         "device_id": "DEV",
         "access_token": "tok",
         "refresh_token": "ref",
@@ -399,7 +399,7 @@ def test_session_status_refresh_failure_then_none(client: TestClient) -> None:
 def test_session_status_record_structure_error_712(client: TestClient) -> None:
     matrix_auth._oauth_sessions["struct"] = {
         "session_id": "struct",
-        "matrix_user_id": "@a:evidence.eu",
+        "matrix_user_id": "@a:justippo.tech",
         # device_id intentionally absent -> KeyError at 710
         "access_token": "tok",
         "refresh_token": None,

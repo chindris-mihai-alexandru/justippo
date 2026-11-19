@@ -318,7 +318,7 @@ class TestWorkersAIAdapter:
     def test_greeting_system_prompt(self) -> None:
         import app.integrations.llm.workers_ai_adapter as mod
 
-        assert "EvidenceEU" in mod.greeting_system_prompt()
+        assert "Justippo" in mod.greeting_system_prompt()
 
     def test_build_url(self) -> None:
         import app.integrations.llm.workers_ai_adapter as mod

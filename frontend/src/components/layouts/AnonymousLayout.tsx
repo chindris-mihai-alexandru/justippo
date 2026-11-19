@@ -33,7 +33,7 @@ export function AnonymousLayout({ children }: Readonly<AnonymousLayoutProps>) {
       <header className={styles.nav}>
         <div className={styles.navInner}>
           <Link href="/" className={styles.brand} aria-label={t("nav.logo_aria")}>
-            EvidenceEU
+            Justippo
           </Link>
           <nav className={styles.navLinks} aria-label={t("nav.public")}>
             <Link href="/public" className={styles.navLink}>

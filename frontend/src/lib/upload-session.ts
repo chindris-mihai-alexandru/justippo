@@ -3,7 +3,7 @@ import type {
   DocumentExplanation,
   UploadResponse,
 } from "@/lib/api-generated";
-import type { SupportedLanguage } from "@evidenceeu/shared";
+import type { SupportedLanguage } from "@justippo/shared";
 
 type SourceLanguage = SupportedLanguage;
 type TargetLanguage = SupportedLanguage;
@@ -24,7 +24,7 @@ export interface UploadSessionData {
   readonly documentExplanation: DocumentExplanation | null;
 }
 
-const UPLOAD_SESSION_KEY = "evidence-eu-document-data";
+const UPLOAD_SESSION_KEY = "justippo-document-data";
 const EMPTY_UPLOAD_SESSION: UploadSessionData = {
   filename: "Document",
   sourcePages: [],

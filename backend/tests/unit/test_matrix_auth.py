@@ -265,7 +265,7 @@ def test_callback_exchanges_code_verifies_identity_and_sets_opaque_cookie(
     assert response.status_code == 302
     assert response.headers["location"] == "https://app.example/"
     cookie = response.headers["set-cookie"]
-    assert "evidenceeu_session=" in cookie
+    assert "justippo_session=" in cookie
     assert "HttpOnly" in cookie
     assert "SameSite=lax" in cookie
     assert "matrix-access-secret" not in cookie
@@ -570,7 +570,7 @@ def test_login_clears_demo_logout_with_samesite_none_secure_in_production(
     monkeypatch.setattr(
         matrix_auth.settings,
         "MATRIX_OAUTH_POST_LOGIN_URL",
-        "https://evidence-eu-frontend.pages.dev/dashboard",
+        "https://justippo-frontend.pages.dev/dashboard",
     )
 
     with patch.object(matrix_auth, "_discover_metadata") as mock_discover:
@@ -633,10 +633,10 @@ def test_logout_oauth_path_deletes_cookie_with_matching_attributes_in_production
     """
     monkeypatch.setattr(matrix_auth.settings, "APP_ENV", "production")
     monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "")
-    monkeypatch.setattr(matrix_auth.settings, "MATRIX_OAUTH_COOKIE_NAME", "evidenceeu_session")
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_OAUTH_COOKIE_NAME", "justippo_session")
     # Simulate an existing OAuth session cookie so the logout endpoint enters
     # the OAuth path (not the demo-token path).
-    client.cookies.set("evidenceeu_session", "session-abc")
+    client.cookies.set("justippo_session", "session-abc")
 
     with patch.object(matrix_auth, "_get_session", new_callable=AsyncMock) as mock_get:
         mock_get.return_value = None  # session already invalid
@@ -644,8 +644,35 @@ def test_logout_oauth_path_deletes_cookie_with_matching_attributes_in_production
 
     assert response.status_code == 200
     cookie = response.headers.get("set-cookie", "")
-    assert 'evidenceeu_session=""' in cookie
+    assert 'justippo_session=""' in cookie
     assert "Max-Age=0" in cookie
     assert "SameSite=none" in cookie
     assert "Secure" in cookie
     assert "HttpOnly" in cookie
+
+
+def test_session_status_accepts_legacy_cookie_during_rename_transition(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Pre-rename sessions must survive the cookie rename (dual-read).
+
+    The evidence-eu → justippo rename changed MATRIX_OAUTH_COOKIE_NAME;
+    sessions issued under the legacy name stay valid until their TTL (≤1h),
+    so the rename never logs out an existing user.
+    """
+    monkeypatch.setattr(matrix_auth.settings, "ENABLE_MATRIX_AUTH", True)
+    monkeypatch.setattr(matrix_auth.settings, "MATRIX_ACCESS_TOKEN", "")
+    client.cookies.set(matrix_auth.settings.MATRIX_OAUTH_COOKIE_NAME_LEGACY, "legacy-session")
+    record = {
+        "matrix_user_id": "@u:evidenceeu.eu.mihai.codes",
+        "device_id": "DEV1",
+        "access_token": "***",
+        "expires_at": int(time.time()) + 3600,
+    }
+    with patch.object(matrix_auth, "_get_session", new_callable=AsyncMock) as mock_get:
+        mock_get.return_value = record
+        response = client.get("/auth/matrix/session")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["authenticated"] is True
+    assert body["user_id"] == "@u:evidenceeu.eu.mihai.codes"

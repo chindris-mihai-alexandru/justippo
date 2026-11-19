@@ -10,7 +10,7 @@ async function injectTranslationData(page: Page): Promise<void> {
   await page.goto("/");
   await page.evaluate(() => {
     sessionStorage.setItem(
-      "evidence-eu-document-data",
+      "justippo-document-data",
       JSON.stringify({
         documentId: "550e8400-e29b-41d4-a716-446655440000",
         filename: "residence-permit.pdf",

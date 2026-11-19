@@ -88,7 +88,7 @@ describe("useUploadState", () => {
     });
     await waitFor(() => expect(result.current.status).toBe("success"));
 
-    const documentWrite = window.sessionStorage.getItem("evidence-eu-document-data");
+    const documentWrite = window.sessionStorage.getItem("justippo-document-data");
     expect(documentWrite).toBeDefined();
     expect(JSON.parse(documentWrite ?? "{}").sourceLang).toBe("en");
     expect(JSON.parse(documentWrite ?? "{}").targetLang).toBe("de");

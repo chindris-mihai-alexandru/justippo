@@ -55,7 +55,7 @@ _R = TypeVar("_R")
 _public_key: str | None = None
 _secret_key: str | None = None
 _endpoint: str | None = None
-_service_name: str = "evidence-eu-backend"
+_service_name: str = "justippo-backend"
 _send_prompt_content: bool = False
 _sample_rate: float = 1.0
 _enabled: bool = False
@@ -79,7 +79,7 @@ def configure(
     endpoint: str = "https://cloud.langfuse.com/api/public/otel/v1/traces",
     *,
     enabled: bool = False,
-    service_name: str = "evidence-eu-backend",
+    service_name: str = "justippo-backend",
     send_prompt_content: bool = False,
     sample_rate: float = 1.0,
 ) -> None:
@@ -156,7 +156,7 @@ async def _send_to_langfuse(spans: list[dict[str, Any]]) -> None:
         payload = build_resource_spans(
             spans,
             service_name=_service_name,
-            scope_name="evidence-eu.langfuse-forwarder",
+            scope_name="justippo.langfuse-forwarder",
         )
         headers = {
             "Content-Type": "application/json",

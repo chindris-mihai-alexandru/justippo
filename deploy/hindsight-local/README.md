@@ -56,7 +56,7 @@ curl http://localhost:8600/health
 
 #### External Access (via Cloudflare Tunnel)
 ```bash
-curl https://hindsight.evidenceeu.eu.mihai.codes/health
+curl https://hindsight-eu.mihai.codes/health
 # Expected: HTTP 200 OK (once tunnel is running)
 ```
 

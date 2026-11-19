@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-EvidenceEU — FastAPI Application Entry Point
+Justippo — FastAPI Application Entry Point
 
 Responsibilities:
 - Bootstrap the FastAPI app with all middleware (CORS, auth, GDPR consent)
@@ -104,7 +104,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
 
 
 app = FastAPI(
-    title="EvidenceEU API",
+    title="Justippo API",
     description="Multilingual Document Intelligence for Cross-Border Europe",
     version="0.1.0",
     lifespan=lifespan,

@@ -13,7 +13,7 @@ import {
   type SettingsGdprDomain,
   type SettingsSectionId,
 } from "@/data/mockData";
-import type { SupportedLanguage } from "@evidenceeu/shared";
+import type { SupportedLanguage } from "@justippo/shared";
 
 export type SettingsViewState = "loading" | "success" | "error" | "empty";
 
@@ -85,7 +85,7 @@ export function useSettingsView({
     if (forcedState || typeof window === "undefined") {
       return;
     }
-    const stored = window.localStorage.getItem("evidenceeu_accessibility");
+    const stored = window.localStorage.getItem("justippo_accessibility");
     if (stored) {
       try {
         const parsed = JSON.parse(stored) as { reducedMotion?: boolean };
@@ -107,7 +107,7 @@ export function useSettingsView({
     applyTheme(settingsState.settings.theme);
 
     try {
-      window.localStorage.setItem("evidenceeu_accessibility", JSON.stringify({ reducedMotion }));
+      window.localStorage.setItem("justippo_accessibility", JSON.stringify({ reducedMotion }));
       document.documentElement.classList.toggle("reduce-motion", reducedMotion);
     } catch {
       // localStorage unavailable — preferences stay in memory for this session.
@@ -194,7 +194,7 @@ export function useSettingsView({
           const doc = new jsPDF();
 
           doc.setFontSize(20);
-          doc.text("EvidenceEU Data Export", 20, 20);
+          doc.text("Justippo Data Export", 20, 20);
 
           doc.setFontSize(12);
           doc.text("Personal Information:", 20, 40);
@@ -248,7 +248,7 @@ export function useSettingsView({
           currentY += 10;
           doc.text(`- Reduced Motion: ${reducedMotion ? "Enabled" : "Disabled"}`, 25, currentY);
 
-          doc.save("evidence-eu-data-export.pdf");
+          doc.save("justippo-data-export.pdf");
         } catch (error) {
           console.error("Failed to generate PDF:", error);
           alert("An error occurred while generating your data export.");
@@ -261,8 +261,8 @@ export function useSettingsView({
           )
         ) {
           try {
-            localStorage.removeItem("evidenceeu_settings");
-            sessionStorage.removeItem("evidenceeu_upload_history");
+            localStorage.removeItem("justippo_settings");
+            sessionStorage.removeItem("justippo_upload_history");
           } catch {
             // ignore
           }

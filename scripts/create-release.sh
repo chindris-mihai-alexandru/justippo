@@ -4,7 +4,7 @@
 # Usage: sh scripts/create-release.sh
 #
 # Creates a GitHub Release with:
-# - Title: "v1.0.0 — EvidenceEU Capstone Release"
+# - Title: "v1.0.0 — Justippo Capstone Release"
 # - Body: Sprint 3 deliverables, live URLs, doc references
 # - Asset: docs/design-and-testing.md attached
 #
@@ -14,7 +14,7 @@ set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RELEASE_TAG="v1.0.0"
-RELEASE_TITLE="v1.0.0 — EvidenceEU Capstone Release"
+RELEASE_TITLE="v1.0.0 — Justippo Capstone Release"
 ASSET_FILE="$ROOT/docs/design-and-testing.md"
 
 printf '=== Creating GitHub Release %s ===\n\n' "$RELEASE_TAG"
@@ -33,7 +33,7 @@ fi
 
 # Create release body via heredoc
 RELEASE_BODY=$(cat <<'ENDOFBODY'
-## EvidenceEU v1.0.0 — Capstone Release
+## Justippo v1.0.0 — Capstone Release
 
 ### Sprint 3 Deliverables
 
@@ -47,9 +47,9 @@ RELEASE_BODY=$(cat <<'ENDOFBODY'
 
 ### Live URLs
 
-- Frontend: https://evidence-eu-frontend.pages.dev
-- API Worker: https://evidence-eu-api.mc146.workers.dev
-- Proxy Worker: https://evidence-eu-worker.mc146.workers.dev
+- Frontend: https://justippo-frontend.pages.dev
+- API Worker: https://justippo-api.mc146.workers.dev
+- Proxy Worker: https://justippo-worker.mc146.workers.dev
 
 ### Key Metrics
 
@@ -85,5 +85,5 @@ gh release create "$RELEASE_TAG" \
 }
 
 printf '\n✅ GitHub Release %s created.\n' "$RELEASE_TAG"
-printf '   View at: https://github.com/chindris-mihai-alexandru/evidence-eu/releases/tag/%s\n' "$RELEASE_TAG"
+printf '   View at: https://github.com/chindris-mihai-alexandru/justippo/releases/tag/%s\n' "$RELEASE_TAG"
 exit 0

@@ -27,7 +27,7 @@ from pathlib import Path
 
 import modal
 
-app = modal.App("evidence-eu-babeldoc")
+app = modal.App("justippo-babeldoc")
 
 # Resolve sidecar path relative to this script (works locally during deploy).
 # On Modal's runtime this path isn't used — add_local_file already baked the

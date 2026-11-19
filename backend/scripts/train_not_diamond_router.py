@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-Train a Not Diamond custom router using EvidenceEU's translation test cases.
+Train a Not Diamond custom router using Justippo's translation test cases.
 
 Generates a CSV evaluation dataset by running 30 translation test cases
 (docs/testing/translation-test-cases.yaml) through 3 candidate models:
@@ -64,7 +64,7 @@ GATEWAY_TIMEOUT = 60
 # Candidate models for the custom router — must be is_custom=true per ND docs
 CANDIDATES = [
     {
-        "provider": "evidence-eu",
+        "provider": "justippo",
         "model": "m2m100-1.2b",
         "is_custom": True,
         "context_length": 1536,
@@ -73,7 +73,7 @@ CANDIDATES = [
         "latency": 0.5,
     },
     {
-        "provider": "evidence-eu",
+        "provider": "justippo",
         "model": "apertus-8b",
         "is_custom": True,
         "context_length": 8192,
@@ -82,7 +82,7 @@ CANDIDATES = [
         "latency": 2.0,
     },
     {
-        "provider": "evidence-eu",
+        "provider": "justippo",
         "model": "mistral-large",
         "is_custom": True,
         "context_length": 128000,
@@ -264,12 +264,12 @@ async def generate_training_data() -> list[dict[str, str]]:
             rows.append(
                 {
                     "prompt": f"Task: translation | language_pair={src}-{tgt} | text_length_bucket=medium | doc_type={tc.get('category', '')}",
-                    "evidence-eu/m2m100-1.2b/response": m2m_result[:2000],
-                    "evidence-eu/m2m100-1.2b/score": str(m2m_score),
-                    "evidence-eu/apertus-8b/response": apertus_result[:2000],
-                    "evidence-eu/apertus-8b/score": str(apertus_score),
-                    "evidence-eu/mistral-large/response": mistral_result[:2000],
-                    "evidence-eu/mistral-large/score": str(mistral_score),
+                    "justippo/m2m100-1.2b/response": m2m_result[:2000],
+                    "justippo/m2m100-1.2b/score": str(m2m_score),
+                    "justippo/apertus-8b/response": apertus_result[:2000],
+                    "justippo/apertus-8b/score": str(apertus_score),
+                    "justippo/mistral-large/response": mistral_result[:2000],
+                    "justippo/mistral-large/score": str(mistral_score),
                 }
             )
 
@@ -280,12 +280,12 @@ def write_csv(rows: list[dict[str, str]]) -> Path:
     """Write training data to CSV."""
     fieldnames = [
         "prompt",
-        "evidence-eu/m2m100-1.2b/response",
-        "evidence-eu/m2m100-1.2b/score",
-        "evidence-eu/apertus-8b/response",
-        "evidence-eu/apertus-8b/score",
-        "evidence-eu/mistral-large/response",
-        "evidence-eu/mistral-large/score",
+        "justippo/m2m100-1.2b/response",
+        "justippo/m2m100-1.2b/score",
+        "justippo/apertus-8b/response",
+        "justippo/apertus-8b/score",
+        "justippo/mistral-large/response",
+        "justippo/mistral-large/score",
     ]
     with open(OUTPUT_CSV, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)

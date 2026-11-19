@@ -62,10 +62,10 @@ With the Cloudflare Tunnel running:
 
 ```bash
 # Hindsight
-curl https://hindsight.evidenceeu.eu.mihai.codes/health
+curl https://hindsight-eu.mihai.codes/health
 
 # BabelDOC
-curl https://babeldoc.evidenceeu.eu.mihai.codes/health
+curl https://babeldoc-eu.mihai.codes/health
 ```
 
 Both should return HTTP 200 OK.

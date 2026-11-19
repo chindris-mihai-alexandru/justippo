@@ -1,5 +1,5 @@
 {
-  "name": "evidence-eu-worker",
+  "name": "justippo-worker",
   "version": "0.1.0",
   "private": true,
   "description": "Cloudflare Worker — proxies /api/v1/* to the FastAPI backend origin",

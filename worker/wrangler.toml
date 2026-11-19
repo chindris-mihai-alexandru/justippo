@@ -1,4 +1,4 @@
-# EvidenceEU — Cloudflare Worker Deployment Config
+# Justippo — Cloudflare Worker Deployment Config
 # Proxies all /api/v1/* traffic to the FastAPI backend origin.
 #
 # Local dev:
@@ -7,7 +7,7 @@
 # Deploy to production:
 #   wrangler deploy --env production
 
-name = "evidence-eu-worker"
+name = "justippo-worker"
 main = "index.ts"
 compatibility_date = "2024-05-02"
 compatibility_flags = ["nodejs_compat"]
@@ -16,7 +16,7 @@ account_id = "9f26393d5ba4186296b36e2af8714b1c"
 
 # ── Development environment ───────────────────────────────────────────────────
 [env.development]
-name = "evidence-eu-worker-dev"
+name = "justippo-worker-dev"
 
 [env.development.vars]
 APP_ENV = "development"
@@ -28,37 +28,37 @@ APP_ENV = "development"
 
 [[env.development.d1_databases]]
 binding = "DB"
-database_name = "evidence-eu-db"
-database_id = "a06f6d9a-280f-45f7-b679-e5dc6c002001"
+database_name = "justippo-db"
+database_id = "aef63868-2fa0-4957-aa64-7391b026e450"
 
 # ── Production environment ────────────────────────────────────────────────────
 [env.production]
-name = "evidence-eu-worker"
+name = "justippo-worker"
 workers_dev = true
 
 [env.production.vars]
 APP_ENV = "production"
 ENABLE_MATRIX_EXCHANGE = "true"
 # FASTAPI_ORIGIN is set via: wrangler secret put FASTAPI_ORIGIN --env production
-# Typical value: https://evidence-eu-api.mc146.workers.dev
+# Typical value: https://justippo-api.mc146.workers.dev
 # treg per-customer billing (worker/treg.ts) — see docs/treg-integration.md:
 #   wrangler secret put TREG_TOKEN --env production   (org-scoped: treg org agent-new)
 #   wrangler secret put TREG_ORG_ID --env production  (numeric org id, for budgets/usage)
 
 [[env.production.d1_databases]]
 binding = "DB"
-database_name = "evidence-eu-db"
-database_id = "a06f6d9a-280f-45f7-b679-e5dc6c002001"
+database_name = "justippo-db"
+database_id = "aef63868-2fa0-4957-aa64-7391b026e450"
 
 [[env.production.services]]
 binding = "BACKEND"
-service = "evidence-eu-api"
+service = "justippo-api"
 
 # ── D1 database binding (shared with backend worker) ─────────────────────────
 [[d1_databases]]
 binding = "DB"
-database_name = "evidence-eu-db"
-database_id = "a06f6d9a-280f-45f7-b679-e5dc6c002001"
+database_name = "justippo-db"
+database_id = "aef63868-2fa0-4957-aa64-7391b026e450"
 
 # ── Cron Triggers ─────────────────────────────────────────────────────────────
 # Hourly cleanup of expired Matrix OAuth states and sessions (ADR-019).
@@ -85,7 +85,8 @@ persist = false
 # END ADD
 
 # ── Routes ────────────────────────────────────────────────────────────────────
-# Uncomment and set your zone after custom domain is confirmed:
+# Uncomment to serve the API on the primary domain (takes precedence over
+# Pages for this path pattern):
 # [[routes]]
-# pattern = "api.evidenceeu.eu/api/v1/*"
-# zone_name = "evidenceeu.eu"
+# pattern = "justippo.tech/api/v1/*"
+# zone_name = "justippo.tech"

@@ -84,7 +84,7 @@ async def test_not_diamond_pref_id_uses_custom_translation_candidates(monkeypatc
     _CUSTOM_TRANSLATION_CANDIDATES instead of the pre-trained candidate list.
 
     The pre-trained candidates use proxy models (mistral-small/openai); the custom
-    list uses evidence-eu providers.  We assert the routed model differs from
+    list uses justippo providers.  We assert the routed model differs from
     the mistral-small proxy path, proving the custom branch executed.
     """
     ms = not_diamond_module.settings
@@ -95,10 +95,10 @@ async def test_not_diamond_pref_id_uses_custom_translation_candidates(monkeypatc
     monkeypatch.setattr(ms, "NOT_DIAMOND_TIMEOUT_MS", 800)
 
     router = NotDiamondRouter()
-    # Custom candidates include evidence-eu/apertus-8b (line 230 sets the list
+    # Custom candidates include justippo/apertus-8b (line 230 sets the list
     # that _build_payload sends to Not Diamond's modelSelect endpoint).
     mock_response_body = {
-        "providers": [{"provider": "evidence-eu", "model": "apertus-8b"}],
+        "providers": [{"provider": "justippo", "model": "apertus-8b"}],
         "session_id": "sess_custom",
     }
     mock_response = SimpleNamespace(status_code=200)
@@ -112,11 +112,11 @@ async def test_not_diamond_pref_id_uses_custom_translation_candidates(monkeypatc
     # apertus-8b maps to "mistral-large-translation" per MODEL_MAP — NOT the
     # mistral-small proxy.  This proves the _CUSTOM_TRANSLATION_CANDIDATES branch (230) ran.
     assert result == "mistral-large-translation"
-    # Assert the payload sent to ND used the custom evidence-eu candidates.
+    # Assert the payload sent to ND used the custom justippo candidates.
     sent_payload = mock_client.__aenter__.return_value.post.await_args.kwargs["json"]
     sent_models = [c["model"] for c in sent_payload["llm_providers"] if isinstance(c, dict)]
     assert "apertus-8b" in sent_models
-    assert all(c.get("provider") == "evidence-eu" for c in sent_payload["llm_providers"])
+    assert all(c.get("provider") == "justippo" for c in sent_payload["llm_providers"])
 
 
 # ---------------------------------------------------------------------------

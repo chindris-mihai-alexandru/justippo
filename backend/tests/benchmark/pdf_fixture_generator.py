@@ -63,7 +63,7 @@ def sample_01_clean_english() -> SampleMeta:
     pdf = _make_blank()
     pdf.add_page()
     pdf.set_font("Helvetica", size=12)
-    pdf.cell(0, 10, "EvidenceEU -- Multilingual Document Intelligence", ln=True, align="C")
+    pdf.cell(0, 10, "Justippo -- Multilingual Document Intelligence", ln=True, align="C")
     pdf.ln(5)
     pdf.set_font("Helvetica", size=10)
     text = (
@@ -376,7 +376,7 @@ def sample_10_multi_page() -> SampleMeta:
         "Page 5: Conclusions and Recommendations",
     ]
     bodies = [
-        "This document provides a comprehensive overview of the EvidenceEU "
+        "This document provides a comprehensive overview of the Justippo "
         "project. It covers the motivation, design decisions, implementation "
         "details, and future roadmap for multilingual document intelligence "
         "in cross-border European contexts.",
@@ -385,7 +385,7 @@ def sample_10_multi_page() -> SampleMeta:
         "recognition remains fragmented. Citizens moving between Member States "
         "face bureaucratic hurdles requiring certified translations of birth "
         "certificates, marriage licenses, diplomas, and other public documents.",
-        "The EvidenceEU platform uses a hybrid architecture combining "
+        "The Justippo platform uses a hybrid architecture combining "
         "Cloudflare Workers for edge computing, FastAPI for backend services, "
         "and a multi-engine OCR pipeline (Mistral primary, Tesseract fallback) "
         "for document text extraction. Translation is handled via Cloudflare "

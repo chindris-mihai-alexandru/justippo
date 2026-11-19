@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 /**
- * EvidenceEU — treg integration (https://treg.to/integrate.md)
+ * Justippo — treg integration (https://treg.to/integrate.md)
  *
  * One call site for every treg request. The backend (this Worker) already knows
  * which authenticated user a request belongs to, so the customer tag is set HERE
@@ -38,7 +38,9 @@ export interface TregContext {
 const TREG_BASE_DEFAULT = "https://treg.to";
 /** treg meta values: letters, digits and `. _ - :` only, ≤128 chars, never email-like. */
 const META_VALUE_RE = /^[A-Za-z0-9._:-]{1,128}$/;
-const SESSION_COOKIE = "evidenceeu_session";
+const SESSION_COOKIE = "justippo_session";
+/** Pre-rename cookie name; accepted until legacy sessions expire (≤1h TTL). */
+const LEGACY_SESSION_COOKIE = "evidenceeu_session";
 
 /** A value is safe to send as an X-Treg-Meta value (treg refuses anything else with 422). */
 export function isValidMetaValue(value: string): boolean {
@@ -89,12 +91,15 @@ export async function resolveCustomer(
 ): Promise<string | null> {
   if (!env.DB) return null;
   const cookie = request.headers.get("Cookie") ?? "";
-  const match = cookie
-    .split(";")
-    .map((c) => c.trim())
-    .find((c) => c.startsWith(`${SESSION_COOKIE}=`));
+  const parts = cookie.split(";").map((c) => c.trim());
+  const match =
+    parts.find((c) => c.startsWith(`${SESSION_COOKIE}=`)) ??
+    parts.find((c) => c.startsWith(`${LEGACY_SESSION_COOKIE}=`));
   if (!match) return null;
-  const sessionId = decodeURIComponent(match.slice(SESSION_COOKIE.length + 1));
+  const name = match.startsWith(`${SESSION_COOKIE}=`)
+    ? SESSION_COOKIE
+    : LEGACY_SESSION_COOKIE;
+  const sessionId = decodeURIComponent(match.slice(name.length + 1));
   if (!sessionId) return null;
 
   const row = await env.DB.prepare(
@@ -133,7 +138,7 @@ export async function classifyTregError(response: Response): Promise<TregErrorKi
 }
 
 /**
- * The ONE place EvidenceEU talks to treg. Sets the org token + customer meta from
+ * The ONE place Justippo talks to treg. Sets the org token + customer meta from
  * context, caps the call if asked, mirrors the settled cost into D1 keyed by treg's
  * call id, and returns the provider response unchanged for the caller to handle.
  */

@@ -35,7 +35,7 @@ export function buildTranslationExportText(
   });
 
   return [
-    "EvidenceEU translated text",
+    "Justippo translated text",
     `Source file: ${filename}`,
     `Target language: ${targetLang.toUpperCase()}`,
     "",

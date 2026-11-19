@@ -1,10 +1,10 @@
-import { DEMO_EMAIL, DEMO_PASSWORD } from "@evidenceeu/shared";
+import { DEMO_EMAIL, DEMO_PASSWORD } from "@justippo/shared";
 import { useAuthStore } from "../stores/useAuthStore";
 
 /**
  * Bridge hook — matches web's useAuthState signature exactly.
  * Web: React Context with localStorage → Mobile: Zustand with AsyncStorage.
- * Demo credentials imported from @evidenceeu/shared (DRY).
+ * Demo credentials imported from @justippo/shared (DRY).
  */
 export function useAuthState() {
   const { isAuthenticated, isLoading, login, logout } = useAuthStore();

@@ -56,7 +56,7 @@ describe("AuthContext", () => {
       fireEvent.click(screen.getByText("Login"));
     });
     expect(screen.getByTestId("status").textContent).toBe("logged-in");
-    expect(localStorageMock.setItem).toHaveBeenCalledWith("evidenceeu_auth", "true");
+    expect(localStorageMock.setItem).toHaveBeenCalledWith("justippo_auth", "true");
   });
 
   it("logout toggles back to anonymous", () => {
@@ -70,6 +70,6 @@ describe("AuthContext", () => {
       fireEvent.click(screen.getByText("Logout"));
     });
     expect(screen.getByTestId("status").textContent).toBe("anonymous");
-    expect(localStorageMock.removeItem).toHaveBeenCalledWith("evidenceeu_auth");
+    expect(localStorageMock.removeItem).toHaveBeenCalledWith("justippo_auth");
   });
 });

@@ -65,7 +65,7 @@ describe("useAuthState", () => {
       result.current.login();
     });
     expect(result.current.isAuthenticated).toBe(true);
-    expect(localStorageMock.setItem).toHaveBeenCalledWith("evidenceeu_auth", "true");
+    expect(localStorageMock.setItem).toHaveBeenCalledWith("justippo_auth", "true");
   });
 
   it("logout clears authentication", async () => {
@@ -76,7 +76,7 @@ describe("useAuthState", () => {
       await result.current.logout();
     });
     expect(result.current.isAuthenticated).toBe(false);
-    expect(localStorageMock.removeItem).toHaveBeenCalledWith("evidenceeu_auth");
+    expect(localStorageMock.removeItem).toHaveBeenCalledWith("justippo_auth");
   });
 
   it("loginWithCredentials accepts demo credentials", async () => {

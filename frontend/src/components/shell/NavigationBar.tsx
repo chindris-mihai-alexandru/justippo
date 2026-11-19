@@ -51,7 +51,7 @@ export function NavigationBar({ onMenuToggle }: Readonly<NavigationBarProps>) {
             className={styles.brand}
             aria-label={t("nav.logo_aria")}
           >
-            EvidenceEU
+            Justippo
           </Link>
         </div>
         <div className={styles.right}>

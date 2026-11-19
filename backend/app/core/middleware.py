@@ -273,8 +273,8 @@ class DatadogMetricsMiddleware(BaseHTTPMiddleware):
     All query params are stripped from metric tags to prevent PII leakage.
 
     NFR Traceability:
-        - NFR-01: p95 latency (metric: evidence_eu.request.duration)
-        - NFR-02: error rate (metric: evidence_eu.request.count, tag: status:5xx)
+        - NFR-01: p95 latency (metric: justippo.request.duration)
+        - NFR-02: error rate (metric: justippo.request.count, tag: status:5xx)
 
     Must run AFTER SentryMiddleware so Sentry captures errors before Datadog
     records the status code. In FastAPI middleware stack, later-added middleware

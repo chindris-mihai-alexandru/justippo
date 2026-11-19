@@ -2,7 +2,7 @@
  * API mock factories — intercept backend calls in E2E tests.
  *
  * All patterns use ** prefix so they match both local (http://localhost:8000)
- * and production (https://evidence-eu-worker.mc146.workers.dev) base URLs,
+ * and production (https://justippo-worker.mc146.workers.dev) base URLs,
  * which are baked into the static export at build time.
  */
 

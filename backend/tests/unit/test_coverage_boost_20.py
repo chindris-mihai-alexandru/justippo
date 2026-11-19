@@ -38,7 +38,7 @@ class TestWorkersAIHelpers:
 
     def test_system_prompt_and_greeting_prompt_nonempty(self) -> None:
         assert "cross-border" in wai._system_prompt().lower()
-        assert "evidenceeu" in wai.greeting_system_prompt().lower()
+        assert "justippo" in wai.greeting_system_prompt().lower()
 
     def test_extract_answer_openai_message(self) -> None:
         data = {"choices": [{"message": {"content": "  hello world  "}}]}

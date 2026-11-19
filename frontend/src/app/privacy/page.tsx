@@ -12,7 +12,7 @@ export default function PrivacyPage() {
         <section className="legal-page__section">
           <h2>1. Data Controller</h2>
           <p>
-            EvidenceEU operates as a multilingual document intelligence platform. As a data
+            Justippo operates as a multilingual document intelligence platform. As a data
             controller under Article 4(7) GDPR, we process personal data only to the extent
             necessary for providing our services.
           </p>
@@ -45,7 +45,7 @@ export default function PrivacyPage() {
           <h2>5. Your Rights</h2>
           <p>
             Under Articles 15–22 GDPR, you have the right to access, rectify, erase, restrict, and
-            port your data. Contact us at privacy@evidenceeu.app to exercise these rights.
+            port your data. Contact us at privacy@justippo.app to exercise these rights.
           </p>
         </section>
         <section className="legal-page__section">

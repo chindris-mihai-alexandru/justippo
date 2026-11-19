@@ -31,7 +31,7 @@ services:
     environment:
       - PYTHONPATH=/repo:/app
       - REPO_ROOT=/repo
-      - DATABASE_URL=sqlite+aiosqlite:///./evidence_eu.db
+      - DATABASE_URL=sqlite+aiosqlite:///./justippo.db
       - HINDSIGHT_API_URL=http://hindsight-dev:8888
     depends_on:
       - chromadb
@@ -99,7 +99,7 @@ services:
       # bge-m3 was tested but causes 600s+ reranking per query — unusable for eval.
       - HINDSIGHT_API_EMBEDDINGS_LOCAL_MODEL=BAAI/bge-small-en-v1.5
       # Stable worker identity so in-flight tasks survive restarts
-      - HINDSIGHT_API_WORKER_ID=hindsight-evidence-eu
+      - HINDSIGHT_API_WORKER_ID=hindsight-justippo
     restart: unless-stopped
     logging: *default-logging
 

@@ -103,7 +103,7 @@ def build_resource_spans(
     spans: list[dict[str, Any]],
     *,
     service_name: str,
-    scope_name: str = "evidence-eu.otlp-forwarder",
+    scope_name: str = "justippo.otlp-forwarder",
 ) -> dict[str, Any]:
     """Wrap built spans in the OTLP resourceSpans/scopeSpans/spans shape."""
     resource_attrs = [{"key": "service.name", "value": {"stringValue": service_name}}]

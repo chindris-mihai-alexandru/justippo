@@ -49,8 +49,8 @@ Cloudflare Worker (Pyodide)
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/chindris-mihai-alexandru/evidence-eu.git
-cd evidence-eu
+git clone https://github.com/chindris-mihai-alexandru/justippo.git
+cd justippo
 git checkout main
 ```
 
@@ -94,11 +94,11 @@ EOF
 
 ```bash
 cd sidecars/babeldoc
-docker build -t evidence-eu-babeldoc:latest .
+docker build -t justippo-babeldoc:latest .
 cd ../..
 ```
 
-Expected output: `Successfully tagged evidence-eu-babeldoc:latest`
+Expected output: `Successfully tagged justippo-babeldoc:latest`
 
 ### 4. Run Local Test (Optional but Recommended)
 
@@ -107,7 +107,7 @@ Test the image locally before deploying to production:
 ```bash
 docker run --rm -p 8750:8750 \
   --env-file .env.babeldoc \
-  evidence-eu-babeldoc:latest
+  justippo-babeldoc:latest
 ```
 
 In another terminal, test the health endpoint:
@@ -144,9 +144,9 @@ For local Docker testing (development only):
 Use the manifest in `sidecars/babeldoc/k8s-deployment.yaml`:
 
 ```bash
-kubectl create namespace evidence-eu
-kubectl apply -f sidecars/babeldoc/k8s-deployment.yaml -n evidence-eu
-kubectl get pods -n evidence-eu
+kubectl create namespace justippo
+kubectl apply -f sidecars/babeldoc/k8s-deployment.yaml -n justippo
+kubectl get pods -n justippo
 ```
 
 See `sidecars/babeldoc/k8s-deployment.yaml` for resource requests, limits, and ingress configuration.
@@ -243,7 +243,7 @@ The wiring is already in place. Enabling the production feature requires the rev
 
 Once deployed, test the full pipeline via the web app:
 
-1. Navigate to `https://evidence-eu-frontend.pages.dev/translation`
+1. Navigate to `https://justippo-frontend.pages.dev/translation`
 2. Upload a test PDF (use non-sensitive synthetic content)
 3. Select source and target languages
 4. Click "Translate"
@@ -261,7 +261,7 @@ Once deployed, test the full pipeline via the web app:
 
 Monitor with:
 ```bash
-docker stats evidence-eu-babeldoc
+docker stats justippo-babeldoc
 ```
 
 If memory pressure is high (>90% utilization), increase the container limit or add swap:
@@ -376,9 +376,9 @@ Send logs to your preferred tool (Datadog, New Relic, CloudWatch, etc.):
 # For Docker, use the logging driver
 docker run \
   --log-driver awslogs \
-  --log-opt awslogs-group=/ecs/evidence-eu \
+  --log-opt awslogs-group=/ecs/justippo \
   --log-opt awslogs-region=eu-west-1 \
-  evidence-eu-babeldoc:latest
+  justippo-babeldoc:latest
 ```
 
 ---

@@ -117,7 +117,7 @@ _MOCK_MISTRAL_RESPONSES: dict[str, dict[str, Any]] = {
         "pages": [
             {
                 "index": 0,
-                "markdown": "EvidenceEU — Multilingual Document Intelligence\n\nThis document is a clean English-language sample. The OCR system achieved near-perfect accuracy.",
+                "markdown": "Justippo — Multilingual Document Intelligence\n\nThis document is a clean English-language sample. The OCR system achieved near-perfect accuracy.",
                 "confidence_scores": {"average_page_confidence_score": 0.98},
             }
         ],
@@ -208,7 +208,7 @@ _MOCK_MISTRAL_RESPONSES: dict[str, dict[str, Any]] = {
             },
             {
                 "index": 2,
-                "markdown": "Page 3: Methodology — The EvidenceEU platform uses a hybrid architecture.",
+                "markdown": "Page 3: Methodology — The Justippo platform uses a hybrid architecture.",
                 "confidence_scores": {"average_page_confidence_score": 0.96},
             },
             {
@@ -228,7 +228,7 @@ _MOCK_MISTRAL_RESPONSES: dict[str, dict[str, Any]] = {
         "pages": [
             {
                 "index": 0,
-                "markdown": "EvidenceEU — Multilingual Document Intelligence\n\nThis document is a clean English-language sample. OCR systems should achieve near-perfect accuracy.",
+                "markdown": "Justippo — Multilingual Document Intelligence\n\nThis document is a clean English-language sample. OCR systems should achieve near-perfect accuracy.",
                 "confidence_scores": {"average_page_confidence_score": 0.98},
             }
         ],

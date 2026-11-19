@@ -8,13 +8,13 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { API_BASE, MATRIX_AUTH_PREVIEW_ENABLED } from "@/lib/config";
-import { DEMO_EMAIL, DEMO_PASSWORD } from "@evidenceeu/shared";
+import { DEMO_EMAIL, DEMO_PASSWORD } from "@justippo/shared";
 
-const AUTH_STORAGE_KEY = "evidenceeu_auth";
-const AUTH_RETURN_PATH_KEY = "evidenceeu_auth_return_path";
-const SESSION_CACHE_KEY = "evidenceeu_session_v1";
-const AUTH_COOKIE_NAME = "evidenceeu_auth_token";
-const AUTH_CHANNEL_NAME = "evidenceeu_auth";
+const AUTH_STORAGE_KEY = "justippo_auth";
+const AUTH_RETURN_PATH_KEY = "justippo_auth_return_path";
+const SESSION_CACHE_KEY = "justippo_session_v1";
+const AUTH_COOKIE_NAME = "justippo_auth_token";
+const AUTH_CHANNEL_NAME = "justippo_auth";
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 let _authChannel: BroadcastChannel | null = null;

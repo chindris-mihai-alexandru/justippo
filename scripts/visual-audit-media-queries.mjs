@@ -1,5 +1,5 @@
 /**
- * EvidenceEU Visual Audit — Media Query Verification Screenshots
+ * Justippo Visual Audit — Media Query Verification Screenshots
  * T3A: prefers-reduced-motion
  * T3B: prefers-reduced-transparency
  */
@@ -7,7 +7,7 @@ import { chromium } from "playwright";
 import { mkdirSync } from "fs";
 import { join } from "path";
 
-const BASE_URL = "https://evidence-eu-frontend.pages.dev";
+const BASE_URL = "https://justippo-frontend.pages.dev";
 const OUTPUT_DIR = join(process.cwd(), "docs", "visual-audit");
 
 async function main() {
@@ -54,7 +54,7 @@ async function main() {
 
   // Set auth first
   await pageTransp.goto(BASE_URL, { waitUntil: "domcontentloaded", timeout: 15000 });
-  await pageTransp.evaluate(() => localStorage.setItem("evidenceeu_auth", "true"));
+  await pageTransp.evaluate(() => localStorage.setItem("justippo_auth", "true"));
 
   // Use CDP to emulate prefers-reduced-transparency
   const cdp = await ctxTransp.newCDPSession(pageTransp);

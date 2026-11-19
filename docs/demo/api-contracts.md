@@ -1,12 +1,12 @@
-# EvidenceEU API contract
+# Justippo API contract
 
-This reference documents the backend contracts consumed by the EvidenceEU frontend. It describes
+This reference documents the backend contracts consumed by the Justippo frontend. It describes
 implemented behavior only. The generated OpenAPI snapshot at `docs/api/openapi.json` remains the
 machine-readable source for request and response types.
 
 ## Runtime conventions
 
-- Default API origin: `https://evidence-eu-worker.mc146.workers.dev`
+- Default API origin: `https://justippo-worker.mc146.workers.dev`
 - Frontend override: `NEXT_PUBLIC_API_URL`
 - API prefix: `/api/v1`
 - Supported product languages: English (`en`), German (`de`), and French (`fr`)
@@ -374,7 +374,7 @@ device scopes. It never includes the PKCE verifier.
 
 Consumes the state exactly once, exchanges the code at the discovered token endpoint, verifies
 identity through Matrix `/account/whoami`, and redirects with an opaque `HttpOnly`, `SameSite=Lax`
-EvidenceEU session cookie. Matrix tokens are never returned to browser JavaScript. The preview
+Justippo session cookie. Matrix tokens are never returned to browser JavaScript. The preview
 fails closed in production until encrypted token persistence is approved and activated.
 
 ### `GET /api/v1/auth/matrix/session`

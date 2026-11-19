@@ -1,5 +1,5 @@
 {
-  "name": "evidence-eu",
+  "name": "justippo",
   "private": true,
   "workspaces": [
     "frontend",
@@ -15,8 +15,8 @@
     "test": "turbo run test",
     "lint": "turbo run lint",
     "format": "turbo run format",
-    "mobile:dev": "turbo run dev --filter=@evidenceeu/mobile",
-    "mobile:build": "turbo run build --filter=@evidenceeu/mobile"
+    "mobile:dev": "turbo run dev --filter=@justippo/mobile",
+    "mobile:build": "turbo run build --filter=@justippo/mobile"
   },
   "devDependencies": {
     "@types/react": "19",
@@ -32,6 +32,13 @@
   },
   "overrides": {
     "playwright": "1.65.1",
-    "playwright-core": "1.65.1"
+    "playwright-core": "1.65.1",
+    "lucide-react": {
+      "react": "19.2.3"
+    },
+    "next": {
+      "react": "19.2.3",
+      "react-dom": "19.2.3"
+    }
   }
 }

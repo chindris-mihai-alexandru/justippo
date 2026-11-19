@@ -12,7 +12,7 @@ import { SEARCH_ERROR_COPY } from "@/data/mockData";
 import { API_BASE } from "@/lib/config";
 import type { JourneyState } from "@/lib/journey-state";
 import type { SSEResult } from "@/hooks/useSearchSSE";
-import type { SupportedLanguage } from "@evidenceeu/shared";
+import type { SupportedLanguage } from "@justippo/shared";
 
 export interface ChatHistoryTurn {
   readonly role: "user" | "assistant";

@@ -13,7 +13,7 @@
 
 ## Agent Setup (MCP Servers & Skills)
 
-These are configured in Zed's `~/.zed/settings.json` under the evidence-eu project's `context_servers` (see ADR-014) and via Zed's skill system for skills. They must be available before running the workflow below.
+These are configured in Zed's `~/.zed/settings.json` under the justippo project's `context_servers` (see ADR-014) and via Zed's skill system for skills. They must be available before running the workflow below.
 
 ### MCP servers
 | Server | Purpose | Key |
@@ -28,7 +28,7 @@ AdaL MCP config (in `~/.adal/settings.json` — per-project `mcpServers` section
 - `github` — manage Issues/PRs
 
 ### Skills
-EvidenceEU's project conventions live in `frontend/AGENTS.md` and `AGENTS.md` (root). For capstone docs, the `document-skills` suite (pdf/docx/pptx) is available via the agent skill system.
+Justippo's project conventions live in `frontend/AGENTS.md` and `AGENTS.md` (root). For capstone docs, the `document-skills` suite (pdf/docx/pptx) is available via the agent skill system.
 
 ---
 
@@ -37,7 +37,7 @@ EvidenceEU's project conventions live in `frontend/AGENTS.md` and `AGENTS.md` (r
 1. **Ensure MCP servers are live** — confirm `stitch-proxy` and `hindsight` are connected
 2. **Point to this guide** — tell the agent: "Read `docs/reference/production-component-guide.md` and build the Upload flow components"
 3. **Reference Stitch screenshots** — point to the PNG files in `docs/stitch-reference/generated/` for visual reference
-4. **Refine into EvidenceEU architecture** — adapt the Stitch reference into `frontend/src/components/{domain}/` following Atomic Design, `Readonly<T>` props, logic in `src/hooks/`, theme-mapped Tailwind. Cherry-pick patterns; do not copy wholesale.
+4. **Refine into Justippo architecture** — adapt the Stitch reference into `frontend/src/components/{domain}/` following Atomic Design, `Readonly<T>` props, logic in `src/hooks/`, theme-mapped Tailwind. Cherry-pick patterns; do not copy wholesale.
 5. **Iterate & verify** — `bun run test`, add Storybook stories, verify against design tokens
 
 **Example prompt:**

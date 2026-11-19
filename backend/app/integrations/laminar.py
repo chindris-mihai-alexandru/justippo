@@ -62,7 +62,7 @@ _R = TypeVar("_R")
 # Module-level state (mirrors sentry.py / datadog.py pattern)
 _api_key: str | None = None
 _endpoint: str | None = None
-_service_name: str = "evidence-eu-backend"
+_service_name: str = "justippo-backend"
 _send_prompt_content: bool = False
 _sample_rate: float = 1.0
 _enabled: bool = False
@@ -94,7 +94,7 @@ def configure(
     endpoint: str = "https://api.lmnr.ai:443/v1/traces",
     *,
     enabled: bool = False,
-    service_name: str = "evidence-eu-backend",
+    service_name: str = "justippo-backend",
     send_prompt_content: bool = False,
     sample_rate: float = 1.0,
 ) -> None:
@@ -186,7 +186,7 @@ def _build_resource_spans(spans: list[dict[str, Any]]) -> dict[str, Any]:
     return build_resource_spans(
         spans,
         service_name=_service_name,
-        scope_name="evidence-eu.laminar-forwarder",
+        scope_name="justippo.laminar-forwarder",
     )
 
 

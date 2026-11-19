@@ -282,7 +282,7 @@ def generate_sigma_html(
 <html lang="en">
 <head>
   <meta charset="utf-8"/>
-  <title>EvidenceEU Document Similarity Graph</title>
+  <title>Justippo Document Similarity Graph</title>
   <style>
     html, body {{ margin:0; padding:0; width:100%; height:100%; background:#0f172a; overflow:hidden; }}
     #sigma-container {{ width:100%; height:100%; }}
@@ -492,7 +492,7 @@ def generate_sigma_html(
 
 
 def run() -> int:
-    print(f"\n{BOLD}EvidenceEU — Build Graph View{RESET}")
+    print(f"\n{BOLD}Justippo — Build Graph View{RESET}")
     print(f"  Target degree: {TARGET_DEGREE}")
     print(f"  Output       : {OUTPUT_DIR}")
     _hr()

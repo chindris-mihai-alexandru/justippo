@@ -33,7 +33,7 @@ def mock_settings():
         mock.MATRIX_HOMESERVER_URL = "https://matrix.test.org"
         mock.MATRIX_ACCESS_TOKEN = "test-token"
         mock.MATRIX_DEVICE_ID = "DEV123"
-        mock.MATRIX_ROOM_PREFIX = "evidence-eu"
+        mock.MATRIX_ROOM_PREFIX = "justippo"
         yield mock
 
 

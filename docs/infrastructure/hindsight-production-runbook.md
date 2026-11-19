@@ -86,15 +86,15 @@ Confirm it answers:
 curl -sS https://<your-hindsight-host>/v1/recall \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer <HINDSIGHT_ACCESS_KEY>" \
-  -d '{"bank_id":"evidence-eu-docs","query":"test","budget":"high","include_chunks":true,"max_tokens":128}'
+  -d '{"bank_id":"justippo-docs","query":"test","budget":"high","include_chunks":true,"max_tokens":128}'
 ```
 
 Expect HTTP 200 with a JSON body containing a `results` array.
 
-EvidenceEU defaults recall to Hindsight's documented `mid` search depth and a
+Justippo defaults recall to Hindsight's documented `mid` search depth and a
 4096-token response limit. Override `HINDSIGHT_RECALL_BUDGET` (`low`, `mid`, or
 `high`) and `HINDSIGHT_RECALL_MAX_TOKENS` only as a measured quality/latency
-tradeoff; the public EvidenceEU search contract does not change.
+tradeoff; the public Justippo search contract does not change.
 
 ### 2. Point the API Worker at it
 
@@ -110,7 +110,7 @@ to end (ADR-016):
 
 - GitHub repo secret `HINDSIGHT_ACCESS_KEY` — set (2026-07-12).
 - CI pushes it on deploy — `.github/workflows/ci.yml` "Push secrets to backend
-  Worker" (`wrangler secret put HINDSIGHT_ACCESS_KEY --name evidence-eu-api`).
+  Worker" (`wrangler secret put HINDSIGHT_ACCESS_KEY --name justippo-api`).
 - Bound into `os.environ` — `_ENV_BINDINGS` in `backend/app/worker.py`.
 - Read by settings — `HINDSIGHT_ACCESS_KEY` field in `backend/app/core/config.py`
   (empty = no auth header; consumed in `rag_service.py`).
@@ -132,7 +132,7 @@ Ingest at least one reference document so a query like `GDPR Germany` returns
 cd backend && uv run --group workers pywrangler deploy
 
 # Verify (include the GDPR consent header — middleware returns 451 without it):
-curl -sS "https://evidence-eu-api.mc146.workers.dev/api/v1/search/?q=GDPR%20Germany&gdpr_consent=demo"
+curl -sS "https://justippo-api.mc146.workers.dev/api/v1/search/?q=GDPR%20Germany&gdpr_consent=demo"
 ```
 
 Expect `event: result` frames with real source excerpts followed by

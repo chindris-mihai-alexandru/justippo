@@ -449,7 +449,7 @@ class TestStorageService:
         monkeypatch.delenv("R2_ACCESS_KEY_ID", raising=False)
         monkeypatch.delenv("R2_SECRET_ACCESS_KEY", raising=False)
         svc = StorageService()
-        assert svc.bucket_name == "evidence-eu-translations"
+        assert svc.bucket_name == "justippo-translations"
         assert svc.endpoint_url == "https://example.r2.cloudflarestorage.com"
 
     def test_sign_returns_bytes(self) -> None:

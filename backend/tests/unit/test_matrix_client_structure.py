@@ -161,7 +161,7 @@ async def test_create_room_success():
         mock_settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
         mock_settings.MATRIX_ACCESS_TOKEN = "tok"
         mock_settings.MATRIX_DEVICE_ID = "DEV"
-        mock_settings.MATRIX_ROOM_PREFIX = "evidence-eu"
+        mock_settings.MATRIX_ROOM_PREFIX = "justippo"
 
         client = MatrixClient()
         mock_resp = _mock_response(200, {"room_id": "!abc123:matrix.org"})
@@ -243,7 +243,7 @@ async def test_create_room_error():
         mock_settings.MATRIX_HOMESERVER_URL = "https://matrix.org"
         mock_settings.MATRIX_ACCESS_TOKEN = "tok"
         mock_settings.MATRIX_DEVICE_ID = "DEV"
-        mock_settings.MATRIX_ROOM_PREFIX = "evidence-eu"
+        mock_settings.MATRIX_ROOM_PREFIX = "justippo"
 
         client = MatrixClient()
         mock_resp = _mock_response(500, {"error": "internal"})

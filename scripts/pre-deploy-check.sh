@@ -16,7 +16,7 @@
 set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-API_URL="https://evidence-eu-api.mc146.workers.dev"
+API_URL="https://justippo-api.mc146.workers.dev"
 PASS=0
 FAIL=0
 

@@ -1,13 +1,13 @@
 # Laminar Instrumentation Research Report
 
 **Date:** 2026-07-09
-**TL;DR:** Laminar can be instrumented across all three surfaces of EvidenceEU. The backend (Pyodide) requires a custom OTLP/HTTP/json forwarder — the `lmnr` Python SDK is non-functional in Pyodide for the same reasons as `sentry-sdk`, `ddtrace`, and `newrelic` (grpcio C extension, opentelemetry-sdk threading, blake3). The frontend (Next.js) can use the native `@lmnr-ai/lmnr` TS SDK. The proxy Worker can use Cloudflare's native OTel export (zero code, dashboard + wrangler.toml config). OTLP/HTTP/json payloads are simple hand-craftable JSON — no opentelemetry-sdk needed.
+**TL;DR:** Laminar can be instrumented across all three surfaces of Justippo. The backend (Pyodide) requires a custom OTLP/HTTP/json forwarder — the `lmnr` Python SDK is non-functional in Pyodide for the same reasons as `sentry-sdk`, `ddtrace`, and `newrelic` (grpcio C extension, opentelemetry-sdk threading, blake3). The frontend (Next.js) can use the native `@lmnr-ai/lmnr` TS SDK. The proxy Worker can use Cloudflare's native OTel export (zero code, dashboard + wrangler.toml config). OTLP/HTTP/json payloads are simple hand-craftable JSON — no opentelemetry-sdk needed.
 
 ---
 
 ## 1. Executive Summary
 
-Laminar is an OpenTelemetry-native LLM observability platform that traces AI agent execution, LLM calls, and tool usage as span trees. For EvidenceEU's three-surface architecture, the instrumentation strategy must account for the Pyodide/WASM constraint that already shaped the Sentry and Datadog integrations.
+Laminar is an OpenTelemetry-native LLM observability platform that traces AI agent execution, LLM calls, and tool usage as span trees. For Justippo's three-surface architecture, the instrumentation strategy must account for the Pyodide/WASM constraint that already shaped the Sentry and Datadog integrations.
 
 The key finding is that Laminar's OTLP/HTTP/json endpoint accepts standard JSON payloads conforming to the OTLP protocol spec — traceId and spanId as hex strings, lowerCamelCase keys, integer enum values, decimal-string timestamps in nanoseconds. This means we can construct valid trace spans using only Python stdlib (`json`, `secrets`, `time`, `uuid`) and ship them via `httpx` through the existing `http_forwarder.py` — exactly the pattern established by `sentry.py` and `datadog.py`.
 
@@ -35,7 +35,7 @@ The `lmnr` package (v0.7.55) declares these core dependencies in its `pyproject.
 | `opentelemetry-exporter-otlp-proto-http` | ⚠️ Partially | The HTTP exporter itself is pure Python, but it requires `opentelemetry-sdk` which uses threading |
 | `opentelemetry-instrumentation-threading` | ❌ No | Monkey-patches the `threading` module — which doesn't exist in Pyodide |
 | `blake3` (>=1.0.0, <2.0.0) | ❌ No | C extension/Rust extension requiring native compilation |
-| `httpx` (>=0.24.0, <1.0.0) | ✅ Yes | Pure async HTTP client, already a dependency in EvidenceEU |
+| `httpx` (>=0.24.0, <1.0.0) | ✅ Yes | Pure async HTTP client, already a dependency in Justippo |
 | `orjson` (>=3.0.0, <4.0.0) | ⚠️ Marginal | C extension, but has pure-Python fallback; however unnecessary — stdlib `json` suffices |
 | `pydantic` (>=2.0.3, <3.0.0) | ✅ Yes | Already a dependency |
 | `tenacity`, `python-dotenv`, `tqdm`, `packaging` | ✅ Yes | Pure Python utilities |
@@ -90,12 +90,12 @@ A minimal valid trace payload:
     {
       "resource": {
         "attributes": [
-          {"key": "service.name", "value": {"stringValue": "evidence-eu-api"}}
+          {"key": "service.name", "value": {"stringValue": "justippo-api"}}
         ]
       },
       "scopeSpans": [
         {
-          "scope": {"name": "evidence-eu.laminar-forwarder"},
+          "scope": {"name": "justippo.laminar-forwarder"},
           "spans": [
             {
               "traceId": "5b8efe124c889990330312012c4a0230",
@@ -160,7 +160,7 @@ A custom forwarder can be built using:
 
 ## 4. Frontend (Next.js) Integration — Retired
 
-> **Current decision (2026-07-15):** EvidenceEU does not export Laminar traces directly
+> **Current decision (2026-07-15):** Justippo does not export Laminar traces directly
 > from the browser. Browser-to-Laminar OTLP requests were rejected by Laminar's CORS
 > policy and produced noisy console failures. Pipeline telemetry remains server-side via
 > `backend/app/integrations/laminar.py`; browser performance and errors remain covered by

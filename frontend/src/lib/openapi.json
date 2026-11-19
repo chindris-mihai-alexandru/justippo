@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "EvidenceEU API",
+    "title": "Justippo API",
     "description": "Multilingual Document Intelligence for Cross-Border Europe",
     "version": "0.1.0"
   },
@@ -1251,7 +1251,7 @@
         },
         "type": "object",
         "title": "DocumentClassification",
-        "description": "EvidenceEU subset of propella-1 annotations used by upload/RAG metadata."
+        "description": "Justippo subset of propella-1 annotations used by upload/RAG metadata."
       },
       "DocumentMetadata": {
         "properties": {

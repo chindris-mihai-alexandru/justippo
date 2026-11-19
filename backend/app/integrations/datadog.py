@@ -23,10 +23,10 @@ Architecture:
 
 NFR Traceability:
     This middleware provides evidence for:
-    - NFR-01: p95 latency ≤ 5s (metric: evidence_eu.request.duration)
-    - NFR-02: error rate < 1% (metric: evidence_eu.request.count, tag: status:5xx)
+    - NFR-01: p95 latency ≤ 5s (metric: justippo.request.duration)
+    - NFR-02: error rate < 1% (metric: justippo.request.count, tag: status:5xx)
     - NFR-01 diagnosis: search stage latency
-      (metric: evidence_eu.search.stage.duration)
+      (metric: justippo.search.stage.duration)
 
 No-op contract:
     If DATADOG_API_KEY is unset or empty, ALL functions return immediately
@@ -144,8 +144,8 @@ def build_metric_series(
     """Build a Datadog MetricSeries payload for request metrics.
 
     Emits two metrics per request:
-    1. evidence_eu.request.duration (gauge) — duration in milliseconds
-    2. evidence_eu.request.count (count) — incremented by 1
+    1. justippo.request.duration (gauge) — duration in milliseconds
+    2. justippo.request.count (count) — incremented by 1
 
     Tags (no PII):
         route:<normalized_path>   — e.g. /api/v1/documents/{id}
@@ -176,7 +176,7 @@ def build_metric_series(
     return {
         "series": [
             {
-                "metric": "evidence_eu.request.duration",
+                "metric": "justippo.request.duration",
                 # Datadog v1 intake requires [timestamp, value] tuples. The
                 # object-shaped point schema belongs to /api/v2/series.
                 "points": [[timestamp, duration_ms]],
@@ -184,7 +184,7 @@ def build_metric_series(
                 "type": "gauge",
             },
             {
-                "metric": "evidence_eu.request.count",
+                "metric": "justippo.request.count",
                 "points": [[timestamp, 1]],
                 "tags": tags,
                 "type": "count",
@@ -219,7 +219,7 @@ def build_search_stage_series(
     return {
         "series": [
             {
-                "metric": "evidence_eu.search.stage.duration",
+                "metric": "justippo.search.stage.duration",
                 "points": [[timestamp, duration_ms]],
                 "tags": tags,
                 "type": "gauge",

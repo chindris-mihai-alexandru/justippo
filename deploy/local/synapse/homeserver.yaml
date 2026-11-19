@@ -1,3 +1,5 @@
+# Matrix server identity: permanent once users exist. Kept until a deliberate
+# Synapse migration (renaming invalidates all @user:server IDs and signing keys).
 server_name: "evidenceeu.eu.mihai.codes"
 pid_file: /data/homeserver.pid
 
@@ -22,7 +24,7 @@ signing_key_path: /data/evidenceeu.eu.mihai.codes.signing.key
 
 enable_registration: true
 enable_registration_without_verification: true
-registration_shared_secret: "evidence-eu-demo-2026"
+registration_shared_secret: "justippo-demo-2026"
 
 rc_room_creation:
   per_second: 1000

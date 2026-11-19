@@ -5,7 +5,7 @@
  */
 
 export const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "https://evidence-eu-worker.mc146.workers.dev";
+  process.env.NEXT_PUBLIC_API_URL || "https://justippo-worker.mc146.workers.dev";
 
 // ADR-019 deployment gate. Production builds enable the Matrix OAuth/PKCE flow.
 export const MATRIX_AUTH_PREVIEW_ENABLED =

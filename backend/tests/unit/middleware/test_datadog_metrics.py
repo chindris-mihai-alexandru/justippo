@@ -35,7 +35,7 @@ def test_search_stage_metric_contains_only_fixed_privacy_safe_tags():
     )
 
     metric = payload["series"][0]
-    assert metric["metric"] == "evidence_eu.search.stage.duration"
+    assert metric["metric"] == "justippo.search.stage.duration"
     assert metric["points"][0][1] == 123.4
     assert len(metric["points"][0]) == 2
     assert metric["tags"] == [
@@ -83,7 +83,7 @@ async def test_search_stage_batch_flushes_both_stages_in_one_request():
             "stage:answer_generation",
         }
         assert all(
-            series["metric"] == "evidence_eu.search.stage.duration" for series in payload["series"]
+            series["metric"] == "justippo.search.stage.duration" for series in payload["series"]
         )
         assert "query" not in json.dumps(payload).lower()
     finally:

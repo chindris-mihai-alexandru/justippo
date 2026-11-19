@@ -16,7 +16,7 @@ if [ -d "~/.hindsight-data" ] && [ "$(ls -A ~/.hindsight-data 2>/dev/null | wc -
         echo "✓ Hindsight is running"
         
         # Test recall query using the correct v1 API endpoint
-        REPLY=$(curl -s -X POST http://localhost:8600/v1/default/banks/evidence-eu-docs/memories/recall \
+        REPLY=$(curl -s -X POST http://localhost:8600/v1/default/banks/justippo-docs/memories/recall \
             -H "Content-Type: application/json" \
             -d '{"query": "What is Article 6 GDPR?"}' 2>/dev/null)
         
@@ -63,6 +63,6 @@ echo "✓ Mistral API tokens were used for RETAIN operations"
 echo "✓ Data stored in ~/.hindsight-data (persistent)"
 echo ""
 echo "Next steps:"
-echo "1. Verify: curl -X POST http://localhost:8600/v1/default/banks/evidence-eu-docs/memories/recall -H 'Content-Type: application/json' -d '{\"query\": \"What is Article 6 GDPR?\"}'"
+echo "1. Verify: curl -X POST http://localhost:8600/v1/default/banks/justippo-docs/memories/recall -H 'Content-Type: application/json' -d '{\"query\": \"What is Article 6 GDPR?\"}'"
 echo "2. Start Cloudflare Tunnel if needed"
 echo "3. Test external access via Tunnel URLs"

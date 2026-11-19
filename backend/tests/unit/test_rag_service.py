@@ -930,11 +930,11 @@ class TestHindsightHttpClientContract:
         client, post = self._make_client()
         items = [{"content": "chunk-1", "document_id": "doc-1"}]
 
-        await client.aretain(bank_id="evidence-eu-docs", items=items)
+        await client.aretain(bank_id="justippo-docs", items=items)
 
         post.assert_awaited_once()
         args, kwargs = post.call_args
-        assert args[0] == "/v1/default/banks/evidence-eu-docs/memories"
+        assert args[0] == "/v1/default/banks/justippo-docs/memories"
         # bank_id must NOT leak into the body — it is a path param.
         assert kwargs["json"] == {"items": items}
         assert "bank_id" not in kwargs["json"]
@@ -944,7 +944,7 @@ class TestHindsightHttpClientContract:
         client, post = self._make_client()
 
         resp = await client.arecall(
-            bank_id="evidence-eu-docs",
+            bank_id="justippo-docs",
             query="GDPR Germany",
             budget="high",
             include_chunks=True,
@@ -953,7 +953,7 @@ class TestHindsightHttpClientContract:
         )
 
         args, kwargs = post.call_args
-        assert args[0] == "/v1/default/banks/evidence-eu-docs/memories/recall"
+        assert args[0] == "/v1/default/banks/justippo-docs/memories/recall"
         body = kwargs["json"]
         assert body["query"] == "GDPR Germany"
         assert body["budget"] == "high"

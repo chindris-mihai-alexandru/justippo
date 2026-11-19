@@ -117,7 +117,7 @@ def build_envelope(exc: BaseException, request: dict[str, Any] | None = None) ->
             "sent_at": _utcnow(),
             "dsn": _dsn,
             "sdk": {
-                "name": "evidence-eu.pyodide-sentry-forwarder",
+                "name": "justippo.pyodide-sentry-forwarder",
                 "version": "0.1.0",
             },
         },
@@ -172,7 +172,7 @@ def _build_event_payload(
                 }
             ],
         },
-        "server_name": "evidence-eu-api-worker",
+        "server_name": "justippo-api-worker",
     }
 
     if request:

@@ -1,8 +1,8 @@
 """
-constants.py — Shared constants for EvidenceEU RAG evaluation suite.
+constants.py — Shared constants for Justippo RAG evaluation suite.
 
 Single source of truth for metric names, Hindsight config, and language mappings.
-Imported by run_eval.py and evidence_eu_model.py.
+Imported by run_eval.py and justippo_model.py.
 """
 
 from __future__ import annotations

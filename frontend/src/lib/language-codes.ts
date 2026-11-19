@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// DRY: Single source of truth lives in @evidenceeu/shared.
+// DRY: Single source of truth lives in @justippo/shared.
 // Re-export here so existing @/lib/language-codes imports keep working.
 export {
   formatLanguageCode,
@@ -7,4 +7,4 @@ export {
   formatLanguagePair,
   TARGET_LANGUAGE_OPTIONS,
   getDefaultTargetLanguage,
-} from "@evidenceeu/shared";
+} from "@justippo/shared";

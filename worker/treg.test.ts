@@ -110,43 +110,58 @@ describe("resolveCustomer", () => {
     });
 
   it("returns null without a DB binding", async () => {
-    expect(await resolveCustomer(req("evidenceeu_session=s1"), {})).toBeNull();
+    expect(await resolveCustomer(req("justippo_session=s1"), {})).toBeNull();
   });
   it("returns null without the session cookie", async () => {
     expect(await resolveCustomer(req(), { DB: mockDB() })).toBeNull();
   });
   it("returns null when the cookie value is empty", async () => {
-    expect(await resolveCustomer(req("evidenceeu_session="), { DB: mockDB() })).toBeNull();
+    expect(await resolveCustomer(req("justippo_session="), { DB: mockDB() })).toBeNull();
   });
   it("returns null for an unknown session", async () => {
     const env = { DB: mockDB({ first: null }) };
-    expect(await resolveCustomer(req("evidenceeu_session=s1"), env)).toBeNull();
+    expect(await resolveCustomer(req("justippo_session=s1"), env)).toBeNull();
   });
   it("returns null for an expired session", async () => {
     const env = {
       DB: mockDB({ first: { matrix_user_id: "@u:d.com", expires_at: 1 } }),
     };
-    expect(await resolveCustomer(req("evidenceeu_session=s1"), env)).toBeNull();
+    expect(await resolveCustomer(req("justippo_session=s1"), env)).toBeNull();
   });
   it("returns null for a corrupt expires_at", async () => {
     const env = {
       DB: mockDB({ first: { matrix_user_id: "@u:d.com", expires_at: "soon" } }),
     };
-    expect(await resolveCustomer(req("evidenceeu_session=s1"), env)).toBeNull();
+    expect(await resolveCustomer(req("justippo_session=s1"), env)).toBeNull();
   });
   it("returns the customer key for a valid session", async () => {
     const future = Math.floor(Date.now() / 1000) + 3600;
     const env = {
       DB: mockDB({ first: { matrix_user_id: "@u:d.com", expires_at: future } }),
     };
+    expect(await resolveCustomer(req("justippo_session=s1"), env)).toBe("u_u.d.com");
+  });
+  it("accepts the legacy pre-rename cookie during the transition", async () => {
+    const future = Math.floor(Date.now() / 1000) + 3600;
+    const env = {
+      DB: mockDB({ first: { matrix_user_id: "@u:d.com", expires_at: future } }),
+    };
     expect(await resolveCustomer(req("evidenceeu_session=s1"), env)).toBe("u_u.d.com");
+  });
+  it("prefers the current cookie when both names are present", async () => {
+    const future = Math.floor(Date.now() / 1000) + 3600;
+    const env = {
+      DB: mockDB({ first: { matrix_user_id: "@u:d.com", expires_at: future } }),
+    };
+    const r = req("evidenceeu_session=old; justippo_session=new");
+    expect(await resolveCustomer(r, env)).toBe("u_u.d.com");
   });
   it("ignores unrelated cookies and finds the session among several", async () => {
     const future = Math.floor(Date.now() / 1000) + 3600;
     const env = {
       DB: mockDB({ first: { matrix_user_id: "@u:d.com", expires_at: future } }),
     };
-    const r = req("other=1; evidenceeu_session=s1; another=2");
+    const r = req("other=1; justippo_session=s1; another=2");
     expect(await resolveCustomer(r, env)).toBe("u_u.d.com");
   });
 });
@@ -338,7 +353,7 @@ describe("Worker /api/v1/tools route", () => {
   const authedReq = (path: string, init?: RequestInit) =>
     new Request(`http://localhost${path}`, {
       ...init,
-      headers: { Cookie: "evidenceeu_session=s1", ...(init?.headers ?? {}) },
+      headers: { Cookie: "justippo_session=s1", ...(init?.headers ?? {}) },
     });
 
   afterEach(() => vi.unstubAllGlobals());

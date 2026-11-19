@@ -3,7 +3,7 @@
 ``langdetect`` ships as an sdist only (no wheels on PyPI or the Pyodide index),
 so it cannot be installed under Cloudflare Python Workers, where ``pywrangler
 deploy`` resolves dependencies with ``--no-build``. Rather than pin a broken
-dependency, EvidenceEU detects its three MVP languages (English, German,
+dependency, Justippo detects its three MVP languages (English, German,
 French) with a lightweight stop-word heuristic.
 
 This is intentionally small and shared (DRY) — ``classification_service``,

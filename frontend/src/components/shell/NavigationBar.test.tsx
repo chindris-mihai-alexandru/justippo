@@ -24,7 +24,7 @@ describe("NavigationBar", () => {
 
   it("renders brand link", () => {
     renderWithAuth();
-    expect(screen.getByLabelText("EvidenceEU home")).toBeDefined();
+    expect(screen.getByLabelText("Justippo home")).toBeDefined();
   });
 
   it("renders skip-to-content link", () => {
@@ -38,7 +38,7 @@ describe("NavigationBar", () => {
   });
 
   it("renders authenticated account settings link", async () => {
-    localStorage.setItem("evidenceeu_auth", "true");
+    localStorage.setItem("justippo_auth", "true");
     renderWithAuth();
 
     expect(await screen.findByRole("link", { name: "Account settings" })).toHaveAttribute(
@@ -48,7 +48,7 @@ describe("NavigationBar", () => {
   });
 
   it("changes and persists the interface language", async () => {
-    localStorage.setItem("evidenceeu_auth", "true");
+    localStorage.setItem("justippo_auth", "true");
     renderWithAuth();
 
     const languageSelect = await screen.findByTestId("interface-language-select");
@@ -59,7 +59,7 @@ describe("NavigationBar", () => {
       expect(screen.getByText("Abmelden")).toBeInTheDocument();
     });
     expect(document.documentElement.lang).toBe("de");
-    expect(localStorage.getItem("evidenceeu_interface_language")).toBe("de");
+    expect(localStorage.getItem("justippo_interface_language")).toBe("de");
     expect(document.cookie).toContain("NEXT_LOCALE=de");
   });
 });

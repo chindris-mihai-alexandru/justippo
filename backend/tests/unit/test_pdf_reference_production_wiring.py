@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import tomllib
 from pathlib import Path
 
@@ -20,35 +21,43 @@ def test_production_wrangler_enables_nudocs_url_secret() -> None:
 
 
 def test_ci_delivers_nudocs_url_as_worker_secret() -> None:
-    """GitHub Actions is the source of truth for the encrypted runtime URL."""
-    workflow = (_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    """GitHub Actions is the source of truth for the encrypted runtime URL.
 
-    assert "wrangler secret put NUDOCS_URL" in workflow
-    assert "--name evidence-eu-api" in workflow
+    DRY contract: the target worker name comes from backend/wrangler.toml
+    (the secret push runs inside `cd backend`), never a hardcoded --name
+    flag in the workflow — renaming a worker is a one-line config change.
+    """
+    workflow = (_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    config = tomllib.loads((_REPO_ROOT / "backend" / "wrangler.toml").read_text())
+
+    assert config["name"] == "justippo-api"
+    assert re.search(r"\(cd backend &&[^)]*wrangler secret put NUDOCS_URL\)", workflow)
     assert "NUDOCS_URL: ${{ secrets.NUDOCS_URL }}" in workflow
 
 
 def test_ci_delivers_nudocs_api_key_as_worker_secret() -> None:
     """GitHub Actions delivers the Nudocs API key as an encrypted Worker secret."""
     workflow = (_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text()
+    config = tomllib.loads((_REPO_ROOT / "backend" / "wrangler.toml").read_text())
 
-    assert "wrangler secret put NUDOCS_API_KEY" in workflow
-    assert "--name evidence-eu-api" in workflow
+    assert config["name"] == "justippo-api"
+    assert re.search(r"\(cd backend &&[^)]*wrangler secret put NUDOCS_API_KEY\)", workflow)
     assert "NUDOCS_API_KEY: ${{ secrets.NUDOCS_API_KEY }}" in workflow
 
 
 def test_ci_delivers_babeldoc_sidecar_url_as_worker_secret() -> None:
     """Deployments inject a configured URL and auth token as Worker secrets.
 
-    BABELDOC_ENABLED is now 'true' — the sidecar is deployed on Modal (eu-west)
-    and the GitHub secrets BABELDOC_SIDECAR_URL + BABELDOC_AUTH_TOKEN are set.
-    The test verifies the CI workflow wiring is in place to inject them.
+    BABELDOC_ENABLED is 'true' — the sidecar runs locally via Docker +
+    Cloudflare Tunnel, and the GitHub secrets BABELDOC_SIDECAR_URL +
+    BABELDOC_AUTH_TOKEN are set. The test verifies the CI workflow wiring
+    is in place to inject them (name resolved from backend/wrangler.toml).
     """
     config = tomllib.loads((_REPO_ROOT / "backend" / "wrangler.toml").read_text())
     workflow = (_REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text()
 
     assert config["vars"]["BABELDOC_ENABLED"] == "true"
     assert 'if [ -n "${BABELDOC_SIDECAR_URL:-}" ]; then' in workflow
-    assert "wrangler secret put BABELDOC_SIDECAR_URL --name evidence-eu-api" in workflow
-    assert "wrangler secret put BABELDOC_AUTH_TOKEN --name evidence-eu-api" in workflow
+    assert re.search(r"\(cd backend &&[^)]*wrangler secret put BABELDOC_SIDECAR_URL\)", workflow)
+    assert re.search(r"\(cd backend &&[^)]*wrangler secret put BABELDOC_AUTH_TOKEN\)", workflow)
     assert "BabelDOC sidecar URL missing" not in workflow

@@ -93,7 +93,7 @@ export type ComponentStatus = {
 /**
  * DocumentClassification
  *
- * EvidenceEU subset of propella-1 annotations used by upload/RAG metadata.
+ * Justippo subset of propella-1 annotations used by upload/RAG metadata.
  */
 export type DocumentClassification = {
   /**

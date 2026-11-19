@@ -138,8 +138,8 @@ _check_chat_stream() {
   # SSE, and finish with the terminal `done` event.
   _probe_chat_stream() {
     local body_file headers_file status content_type
-    body_file=$(mktemp "${TMPDIR:-/tmp}/evidence-eu-chat-body.XXXXXX") || return 1
-    headers_file=$(mktemp "${TMPDIR:-/tmp}/evidence-eu-chat-headers.XXXXXX") || {
+    body_file=$(mktemp "${TMPDIR:-/tmp}/justippo-chat-body.XXXXXX") || return 1
+    headers_file=$(mktemp "${TMPDIR:-/tmp}/justippo-chat-headers.XXXXXX") || {
       rm -f "$body_file"
       return 1
     }

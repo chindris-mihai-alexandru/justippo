@@ -13,7 +13,7 @@
   "nav.lang.to_de": "Switch to German",
   "nav.lang.to_fr": "Switch to French",
   "nav.toggle_menu": "Toggle navigation menu",
-  "nav.logo_aria": "EvidenceEU home",
+  "nav.logo_aria": "Justippo home",
   "nav.chat": "Chat",
   "nav.translate": "Translate",
   "nav.dashboard": "Dashboard",
@@ -125,7 +125,7 @@
   "translation.language_pair": "Language pair",
   "translation.to": "to",
 
-  "page.home.title": "EvidenceEU — Multilingual Document Intelligence",
+  "page.home.title": "Justippo — Multilingual Document Intelligence",
   "page.home.description": "Search, translate, and exchange cross-border documents across EU languages with formatting preserved.",
   "page.search.title": "Search Documents",
   "page.upload.title": "Upload Document",
@@ -167,10 +167,10 @@
   "viewer.empty": "No document selected.",
   "viewer.page_of": "Page {page} of {total}",
 
-  "page.privacy.title": "Privacy Policy — EvidenceEU",
-  "page.privacy.description": "Privacy and data protection policy for EvidenceEU.",
-  "page.terms.title": "Terms of Service — EvidenceEU",
-  "page.terms.description": "Terms and conditions for using EvidenceEU.",
+  "page.privacy.title": "Privacy Policy — Justippo",
+  "page.privacy.description": "Privacy and data protection policy for Justippo.",
+  "page.terms.title": "Terms of Service — Justippo",
+  "page.terms.description": "Terms and conditions for using Justippo.",
 
   "compare.mode_label": "Comparison mode",
   "compare.mode.side_by_side": "Side by side",

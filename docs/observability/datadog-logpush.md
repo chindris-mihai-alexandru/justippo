@@ -26,7 +26,7 @@ that complement the client-side RUM data from `@datadog/browser-rum`.
 ## Step 1: Get Datadog API Key
 
 1. Go to **Datadog → Organization Settings → API Keys**
-2. Create a new API key named `evidence-eu-logpush`
+2. Create a new API key named `justippo-logpush`
 3. Copy the key — you'll need it in Step 3
 
 ---
@@ -46,7 +46,7 @@ that complement the client-side RUM data from `@datadog/browser-rum`.
 2. Enter the following:
    - **Datadog API Key:** Paste the key from Step 1
    - **Datadog Site:** `datadoghq.com` (US) or `datadoghq.eu` (EU)
-   - **Service:** `evidence-eu`
+   - **Service:** `justippo`
    - **Source:** `cloudflare` (auto-detected)
 3. Click **Proceed**
 
@@ -54,7 +54,7 @@ that complement the client-side RUM data from `@datadog/browser-rum`.
 
 ## Step 4: Select Datasets
 
-Enable the following Cloudflare datasets for EvidenceEU:
+Enable the following Cloudflare datasets for Justippo:
 
 | Dataset | What It Provides | NFR Evidence |
 |---------|-----------------|--------------|
@@ -120,19 +120,19 @@ For each dataset, select these fields:
 After Logpush is active, create these dashboards in Datadog:
 
 ### 1. API Performance Dashboard (NFR-01)
-- **Metric:** `evidence_eu.request.duration` (from custom metrics forwarder)
+- **Metric:** `justippo.request.duration` (from custom metrics forwarder)
 - **Widget:** Timeseries — p50, p95, p99 latency by route
-- **Log source:** Workers Trace Events — filter by `ScriptName:evidence-eu-api`
+- **Log source:** Workers Trace Events — filter by `ScriptName:justippo-api`
 
 ### 2. Error Rate Dashboard (NFR-02)
-- **Metric:** `evidence_eu.request.count` filtered by `status:5xx`
+- **Metric:** `justippo.request.count` filtered by `status:5xx`
 - **Widget:** Query value — error rate = 5xx / total requests
 - **Alert:** > 1% error rate → email notification
 
 ### 3. Frontend RUM Dashboard (NFR-09)
 - **Source:** `@datadog/browser-rum` data
 - **Widgets:** Core Web Vitals (LCP, FID, CLS), page load time, JS errors
-- **Filter:** `service:evidence-eu-frontend`
+- **Filter:** `service:justippo-frontend`
 
 ---
 

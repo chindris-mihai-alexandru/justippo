@@ -101,7 +101,7 @@ export const LANDING_CTA = {
 
 export const LANDING_NARRATIVE_STEPS = [
   { id: "challenge", label: "The challenge" },
-  { id: "capabilities", label: "What EvidenceEU does" },
+  { id: "capabilities", label: "What Justippo does" },
   { id: "trust", label: "Trust by design" },
   { id: "start", label: "Start now" },
 ] as const;

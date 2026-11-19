@@ -12,7 +12,7 @@ import { initPostHog, optInCapturing, optOutCapturing } from "@/lib/posthog";
 // DRY: GDPR consent context — single source of truth for consent state.
 // Used by useAnalytics, PostHog gating, and all GDPR-sensitive features.
 
-const CONSENT_KEY = "evidence-eu-gdpr-consent";
+const CONSENT_KEY = "justippo-gdpr-consent";
 const CONSENT_VALUE = "granted";
 
 interface GDPRConsentValue {

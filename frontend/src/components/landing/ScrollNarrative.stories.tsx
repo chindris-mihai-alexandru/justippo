@@ -18,7 +18,7 @@ export const Default: Story = {
     ],
     children: [
       <section key="discover">Understand the cross-border document challenge.</section>,
-      <section key="act">Start a secure EvidenceEU workflow.</section>,
+      <section key="act">Start a secure Justippo workflow.</section>,
     ],
   },
 };

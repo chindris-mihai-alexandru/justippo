@@ -29,11 +29,11 @@ class Settings(BaseSettings):
     APP_LOG_LEVEL: str = "info"
     ALLOWED_ORIGINS: list[str] = [
         "http://localhost:3000",
-        "https://evidence-eu-frontend.pages.dev",
+        "https://justippo-frontend.pages.dev",
     ]
 
     # ── Database ──────────────────────────────────────────────────────────
-    DATABASE_URL: str = "sqlite+aiosqlite:///./evidence_eu.db"
+    DATABASE_URL: str = "sqlite+aiosqlite:///./justippo.db"
     CF_D1_DATABASE_ID: str = ""
 
     # ── Cloudflare ────────────────────────────────────────────────────────
@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     CF_API_TOKEN: str = ""
     CF_AI_GATEWAY_ID: str = "evidence-eu-gateway"
     CF_AIG_AUTHORIZATION: str = ""
-    CF_VECTORIZE_INDEX_NAME: str = "evidence-eu-docs"
+    CF_VECTORIZE_INDEX_NAME: str = "justippo-docs"
     CLOUDFLARE_ACCOUNT_ID: str = ""
     CLOUDFLARE_GATEWAY_ID: str = "evidence-eu-gateway"
     CLOUDFLARE_API_TOKEN: str = ""
@@ -138,7 +138,7 @@ class Settings(BaseSettings):
 
     # ── Nudocs (documents layer, ADR-020) ────────────────────────────────────
     # Document understanding / editing surface. Nudocs is a separate SaaS
-    # service (https://nudocs.ai); no Nudocs code ships with EvidenceEU.
+    # service (https://nudocs.ai); no Nudocs code ships with Justippo.
     NUDOCS_URL: str = "https://nudocs.ai"
     NUDOCS_API_KEY: str = ""  # Set via Cloudflare Worker secret or .env
 
@@ -170,25 +170,29 @@ class Settings(BaseSettings):
     PII_REDACTION_TIMEOUT_S: int = 10
 
     # ── Matrix Protocol ───────────────────────────────────────────────────
-    MATRIX_HOMESERVER_URL: str = "https://synapse.evidenceeu.eu.mihai.codes"
+    MATRIX_HOMESERVER_URL: str = "https://synapse-eu.mihai.codes"
     MATRIX_ACCESS_TOKEN: str = ""
     MATRIX_DEVICE_ID: str = ""
     MATRIX_CLIENT_ID: str = ""
     MATRIX_CLIENT_SECRET: str = ""
-    MATRIX_ROOM_PREFIX: str = "evidence-eu"
+    MATRIX_ROOM_PREFIX: str = "justippo"
     MATRIX_OAUTH_CALLBACK_URL: str = (
-        # MUST go through the proxy Worker (evidence-eu-worker), NOT directly
-        # to the API Worker (evidence-eu-api). The session cookie is set on
+        # MUST go through the proxy Worker (justippo-worker), NOT directly
+        # to the API Worker (justippo-api). The session cookie is set on
         # whichever domain serves the callback response. If the callback goes
-        # to the API Worker directly, the cookie is set on evidence-eu-api.*
-        # but the frontend's session check fetch goes to evidence-eu-worker.*
+        # to the API Worker directly, the cookie is set on justippo-api.*
+        # but the frontend's session check fetch goes to justippo-worker.*
         # (API_BASE) — the cookie won't be sent and the user appears logged out.
         # The proxy Worker forwards /api/v1/* to the backend and passes through
         # Set-Cookie headers, so the cookie lands on the proxy domain.
-        "https://evidence-eu-worker.mc146.workers.dev/api/v1/auth/matrix/callback"
+        "https://justippo-worker.mc146.workers.dev/api/v1/auth/matrix/callback"
     )
-    MATRIX_OAUTH_POST_LOGIN_URL: str = "https://evidence-eu-frontend.pages.dev/dashboard"
-    MATRIX_OAUTH_COOKIE_NAME: str = "evidenceeu_session"
+    MATRIX_OAUTH_POST_LOGIN_URL: str = "https://justippo-frontend.pages.dev/dashboard"
+    MATRIX_OAUTH_COOKIE_NAME: str = "justippo_session"
+    # Transition (evidence-eu → justippo rename): sessions issued under the
+    # legacy cookie name remain readable until their TTL (≤1h) expires.
+    # Remove once no legacy sessions can exist.
+    MATRIX_OAUTH_COOKIE_NAME_LEGACY: str = "evidenceeu_session"
     MATRIX_OAUTH_STATE_TTL_S: int = Field(default=300, ge=60, le=900)
     MATRIX_OAUTH_SESSION_TTL_S: int = Field(default=3600, ge=300, le=86400)
 
@@ -235,7 +239,7 @@ class Settings(BaseSettings):
     LMNR_ENDPOINT: str = "https://api.lmnr.ai:443/v1/traces"
     LMNR_SEND_PROMPT_CONTENT: bool = False  # GDPR: keep False in production
     LMNR_SAMPLE_RATE: float = 0.1
-    LMNR_SERVICE_NAME: str = "evidence-eu-backend"
+    LMNR_SERVICE_NAME: str = "justippo-backend"
 
     # ── Langfuse ─────────────────────────────────────────────────────────
     # Custom Basic Auth OTLP dispatch (no langfuse SDK — opentelemetry-sdk
@@ -248,7 +252,7 @@ class Settings(BaseSettings):
     LANGFUSE_ENDPOINT: str = "https://cloud.langfuse.com/api/public/otel/v1/traces"
     LANGFUSE_SEND_PROMPT_CONTENT: bool = False  # GDPR: keep False in production
     LANGFUSE_SAMPLE_RATE: float = 0.1
-    LANGFUSE_SERVICE_NAME: str = "evidence-eu-backend"
+    LANGFUSE_SERVICE_NAME: str = "justippo-backend"
 
     # ── Eurostat ─────────────────────────────────────────────────────────
     EUROSTAT_API_URL: str = (

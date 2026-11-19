@@ -15,7 +15,7 @@ export function useUploadHistory(): UseUploadHistoryResult {
 
   useEffect(() => {
     try {
-      const stored = sessionStorage.getItem("evidenceeu_upload_history");
+      const stored = sessionStorage.getItem("justippo_upload_history");
       if (stored) {
         setHistory(JSON.parse(stored));
       }
@@ -37,7 +37,7 @@ export function useUploadHistory(): UseUploadHistoryResult {
       setHistory((prev) => {
         const next = [item, ...prev.filter((entry) => entry.id !== item.id)].slice(0, 8);
         try {
-          sessionStorage.setItem("evidenceeu_upload_history", JSON.stringify(next));
+          sessionStorage.setItem("justippo_upload_history", JSON.stringify(next));
         } catch {}
         return next;
       });

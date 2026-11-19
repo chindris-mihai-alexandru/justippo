@@ -48,7 +48,7 @@ export function ProjectLanding() {
     <div className={styles.page}>
       <header className={styles.header}>
         <span className={styles.wordmark}>Justippo</span>
-        <span className={styles.wordmarkAlias}>EvidenceEU</span>
+        <span className={styles.wordmarkAlias}>Justippo</span>
       </header>
 
       <main className={styles.main}>

@@ -15,8 +15,8 @@
 
 set -eu
 
-API_URL="${1:-https://evidence-eu-api.mc146.workers.dev}"
-FRONTEND_URL="${2:-https://evidence-eu-frontend.pages.dev}"
+API_URL="${1:-https://justippo-api.mc146.workers.dev}"
+FRONTEND_URL="${2:-https://justippo-frontend.pages.dev}"
 PASS=0
 FAIL=0
 

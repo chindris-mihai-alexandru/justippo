@@ -6,7 +6,7 @@ Runtime instruction set for AI coding agents. Every line prevents a mistake or t
 
 ## Project Overview
 
-**EvidenceEU** — Multilingual document intelligence platform for cross-border document users in Europe. Phase 1 (capstone): legal/administrative/HR documents. Phase 2 (roadmap): healthcare/EHDS — "OpenEvidence for Europe" clinical decision support. MSSE Capstone, Quantic School of Business and Technology.
+**Justippo** — Multilingual document intelligence platform for cross-border document users in Europe. Phase 1 (capstone): legal/administrative/HR documents. Phase 2 (roadmap): healthcare/EHDS — "OpenEvidence for Europe" clinical decision support. MSSE Capstone, Quantic School of Business and Technology.
 
 **Team:** Mihai Chindriș (sole submitter — PO/Dev)
 
@@ -109,8 +109,8 @@ Both `sentry.py` and `datadog.py` use `app/integrations/http_forwarder.py` for f
 - **Frontend:** `NEXT_PUBLIC_DATADOG_APPLICATION_ID` + `NEXT_PUBLIC_DATADOG_CLIENT_TOKEN` (client token ≠ API key — safe for browser by design)
 
 **NFR Traceability:**
-- NFR-01 (p95 latency ≤ 5s): `evidence_eu.request.duration` metric, grouped by route tag
-- NFR-02 (error rate < 1%): `evidence_eu.request.count` metric, filtered by `status:5xx` tag
+- NFR-01 (p95 latency ≤ 5s): `justippo.request.duration` metric, grouped by route tag
+- NFR-02 (error rate < 1%): `justippo.request.count` metric, filtered by `status:5xx` tag
 - NFR-09 (CDN p95 load ≤ 3s): Datadog RUM Core Web Vitals from `@datadog/browser-rum`
 
 **Middleware order constraint:**
@@ -208,7 +208,7 @@ cd backend && uv run pytest tests/path/to/test_file.py::test_name -v
 ```bash
 cd backend && uv run --group workers pywrangler deploy
 cd worker  && npx wrangler deploy --env production
-cd frontend && npx wrangler pages deploy out --project-name evidence-eu-frontend --branch main
+cd frontend && npx wrangler pages deploy out --project-name justippo-frontend --branch main
 ```
 
 ---
@@ -325,7 +325,7 @@ BabelDOC is called over HTTP only, NEVER imported as a Python module in the Fast
 
 ### AGPL Isolation Principle
 
-The HTTP boundary is what keeps AGPL from propagating to EvidenceEU's MIT codebase:
+The HTTP boundary is what keeps AGPL from propagating to Justippo's MIT codebase:
 - BabelDOC runs as a separate Docker container (sidecar)
 - Communication is via HTTP POST to `/translate`
 - The adapter uses `httpx` (already a dependency, Pyodide-safe)
@@ -415,7 +415,7 @@ User → CF Worker → NotDiamondRouter.route(task_type, metadata)
 
 ### Custom Router
 
-A custom Not Diamond router (`preference_id` in `NOT_DIAMOND_PREFERENCE_ID`) was trained on EvidenceEU's 30 translation test cases (`docs/testing/not_diamond_training_data.csv`). Training script: `backend/scripts/train_not_diamond_router.py`.
+A custom Not Diamond router (`preference_id` in `NOT_DIAMOND_PREFERENCE_ID`) was trained on Justippo's 30 translation test cases (`docs/testing/not_diamond_training_data.csv`). Training script: `backend/scripts/train_not_diamond_router.py`.
 
 ### Feature Flag
 
@@ -565,7 +565,7 @@ Verified against GOV.UK Design System ([source](https://design-system.service.go
 
 | Token | Hex | Role |
 |-------|-----|------|
-| Primary | `#005796` | EvidenceEU's own blue (between EU #004494 and GOV.UK #1d70b8 — not a copy of either) |
+| Primary | `#005796` | Justippo's own blue (between EU #004494 and GOV.UK #1d70b8 — not a copy of either) |
 | Primary-container | `#1B5E9E` | Darker EU blue shade (passes WCAG AA with light text, distinct from GOV.UK) |
 | Error | `#DA2130` | EU ECL error red |
 | Warning | `#8B4A0B` | EU ECL warning orange darkened for WCAG AA text contrast (passes both as text and as bg with white text) |

@@ -36,16 +36,16 @@ describe("useTranslationWorkflow", () => {
   });
 
   it("always starts at upload on mount regardless of saved session", async () => {
-    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
+    sessionStorage.setItem("justippo-document-data", JSON.stringify(DOCUMENT_SESSION));
     const { result } = renderHook(() => useTranslationWorkflow());
 
     await waitFor(() => expect(result.current.stage).toBe("upload"));
-    expect(sessionStorage.getItem("evidence-eu-document-data")).toBeNull();
+    expect(sessionStorage.getItem("justippo-document-data")).toBeNull();
   });
 
   it("forces a fresh upload flow for a legacy upload entry", async () => {
     window.history.replaceState(null, "", "/translation?start=upload");
-    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
+    sessionStorage.setItem("justippo-document-data", JSON.stringify(DOCUMENT_SESSION));
     const { result } = renderHook(() => useTranslationWorkflow());
 
     await waitFor(() => expect(result.current.stage).toBe("upload"));
@@ -53,7 +53,7 @@ describe("useTranslationWorkflow", () => {
 
   it("requires the original PDF again after a page reload", async () => {
     sessionStorage.setItem(
-      "evidence-eu-document-data",
+      "justippo-document-data",
       JSON.stringify({ ...DOCUMENT_SESSION, pdfReferenceEligible: true })
     );
     const { result } = renderHook(() => useTranslationWorkflow());
@@ -63,7 +63,7 @@ describe("useTranslationWorkflow", () => {
 
   it("preserves the contextual comparison intent", async () => {
     window.history.replaceState(null, "", "/translation?view=compare");
-    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
+    sessionStorage.setItem("justippo-document-data", JSON.stringify(DOCUMENT_SESSION));
     const { result } = renderHook(() => useTranslationWorkflow());
 
     await waitFor(() => expect(result.current.stage).toBe("translate"));
@@ -71,7 +71,7 @@ describe("useTranslationWorkflow", () => {
   });
 
   it("reacts when client-side navigation requests a fresh upload", async () => {
-    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
+    sessionStorage.setItem("justippo-document-data", JSON.stringify(DOCUMENT_SESSION));
     const { result, rerender } = renderHook(() => useTranslationWorkflow());
     await waitFor(() => expect(result.current.stage).toBe("upload"));
 
@@ -85,11 +85,11 @@ describe("useTranslationWorkflow", () => {
     const { result } = renderHook(() => useTranslationWorkflow());
     await waitFor(() => expect(result.current.stage).toBe("upload"));
 
-    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
+    sessionStorage.setItem("justippo-document-data", JSON.stringify(DOCUMENT_SESSION));
     act(() => result.current.onContinue("fr", null));
 
     const stored = JSON.parse(
-      sessionStorage.getItem("evidence-eu-document-data") ?? "{}"
+      sessionStorage.getItem("justippo-document-data") ?? "{}"
     ) as typeof DOCUMENT_SESSION;
     expect(stored.targetLang).toBe("fr");
     expect(result.current.stage).toBe("translate");
@@ -100,7 +100,7 @@ describe("useTranslationWorkflow", () => {
     await waitFor(() => expect(result.current.stage).toBe("upload"));
 
     sessionStorage.setItem(
-      "evidence-eu-document-data",
+      "justippo-document-data",
       JSON.stringify({
         ...DOCUMENT_SESSION,
         pdfReferenceEligible: false,
@@ -119,7 +119,7 @@ describe("useTranslationWorkflow", () => {
     await waitFor(() => expect(result.current.stage).toBe("upload"));
 
     sessionStorage.setItem(
-      "evidence-eu-document-data",
+      "justippo-document-data",
       JSON.stringify({
         ...DOCUMENT_SESSION,
         pdfReferenceEligible: false,
@@ -139,7 +139,7 @@ describe("useTranslationWorkflow", () => {
     await waitFor(() => expect(result.current.stage).toBe("upload"));
 
     sessionStorage.setItem(
-      "evidence-eu-document-data",
+      "justippo-document-data",
       JSON.stringify({
         ...DOCUMENT_SESSION,
         pdfReferenceEligible: true,
@@ -166,7 +166,7 @@ describe("useTranslationWorkflow", () => {
     const { result } = renderHook(() => useTranslationWorkflow());
     await waitFor(() => expect(result.current.stage).toBe("upload"));
 
-    sessionStorage.setItem("evidence-eu-document-data", JSON.stringify(DOCUMENT_SESSION));
+    sessionStorage.setItem("justippo-document-data", JSON.stringify(DOCUMENT_SESSION));
     act(() => result.current.onContinue("de", null));
     await waitFor(() => expect(result.current.stage).toBe("translate"));
 

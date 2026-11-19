@@ -81,7 +81,7 @@ _PUBLICAI_DIRECT_MODEL = "swiss-ai/apertus-8b-instruct"
 # to force the free Public AI provider. Used when only HF_API_TOKEN is set.
 _DEFAULT_APERTUS_MODEL = f"swiss-ai/Apertus-8B-Instruct-2509:{_PUBLICAI_PROVIDER}"
 # Public AI's platform requires a non-empty User-Agent header on every request.
-_USER_AGENT = "EvidenceEU/1.0 (+https://github.com/evidence-eu)"
+_USER_AGENT = "Justippo/1.0 (+https://github.com/justippo)"
 
 # System message — grounds Apertus for factual, document-based answers.
 _SYSTEM_MSG = (

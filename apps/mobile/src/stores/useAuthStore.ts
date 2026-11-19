@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { DEMO_EMAIL, DEMO_PASSWORD } from "@evidenceeu/shared";
+import { DEMO_EMAIL, DEMO_PASSWORD } from "@justippo/shared";
 
 export interface AuthState {
   isAuthenticated: boolean;

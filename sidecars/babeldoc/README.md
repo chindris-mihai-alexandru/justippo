@@ -33,7 +33,7 @@ Equivalent Docker commands:
 
 ```bash
 docker compose --profile babeldoc build babeldoc
-docker run --rm evidence-eu-babeldoc python -m unittest discover -s tests -v
+docker run --rm justippo-babeldoc python -m unittest discover -s tests -v
 ```
 
 `/translate` validates the request, creates a request-local workspace, invokes

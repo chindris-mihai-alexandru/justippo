@@ -36,7 +36,7 @@ describe("Sidebar", () => {
   });
 
   it("renders the canonical authenticated navigation", async () => {
-    localStorage.setItem("evidenceeu_auth", "true");
+    localStorage.setItem("justippo_auth", "true");
     renderSidebar();
 
     const navigation = screen.getByLabelText("Sidebar navigation");

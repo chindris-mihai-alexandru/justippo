@@ -7,7 +7,7 @@ This adapter communicates over HTTP only — BabelDOC is NEVER imported as a
 Python module. See ADR-012 for the authoritative API contract.
 
 AGPL Isolation: The HTTP boundary is what keeps AGPL from propagating to
-EvidenceEU's MIT codebase. Do NOT import babeldoc or any of its submodules.
+Justippo's MIT codebase. Do NOT import babeldoc or any of its submodules.
 
 Pyodide-safe: Uses httpx (already a dependency) with async patterns compatible
 with Cloudflare Python Workers. No threading, no socket, no subprocess.

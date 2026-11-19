@@ -2,7 +2,7 @@
 """Feature-flagged Matrix OAuth 2.0 Authorization Code + PKCE endpoints.
 
 ADR-019 keeps Matrix credentials and OAuth tokens outside browser JavaScript.
-The browser receives only an opaque HttpOnly EvidenceEU session cookie.
+The browser receives only an opaque HttpOnly Justippo session cookie.
 """
 
 from __future__ import annotations
@@ -446,7 +446,7 @@ async def require_authenticated_matrix_session(request: Request) -> Authenticate
             access_token=settings.MATRIX_ACCESS_TOKEN,
         )
 
-    session_id = request.cookies.get(settings.MATRIX_OAUTH_COOKIE_NAME)
+    session_id = _session_id_from_cookies(request)
     if not session_id:
         raise HTTPException(status_code=401, detail="Matrix authentication required")
 
@@ -489,6 +489,21 @@ async def require_authenticated_matrix_session(request: Request) -> Authenticate
         raise HTTPException(
             status_code=401, detail="Matrix session is invalid or expired"
         ) from None
+
+
+def _session_id_from_cookies(request: Request) -> str | None:
+    """Read the session cookie, accepting the legacy pre-rename name.
+
+    Transition (evidence-eu → justippo): sessions issued under the old cookie
+    name stay valid until their TTL (≤1h) expires. New cookies are only ever
+    set under MATRIX_OAUTH_COOKIE_NAME — Pyodide collapses duplicate
+    Set-Cookie headers (only the last survives), so we must never emit two
+    cookie operations in one response. Logout deletes the D1 session row,
+    which is the real security boundary regardless of cookie name.
+    """
+    return request.cookies.get(settings.MATRIX_OAUTH_COOKIE_NAME) or request.cookies.get(
+        settings.MATRIX_OAUTH_COOKIE_NAME_LEGACY
+    )
 
 
 def _set_session_cookie(response: Response, session_id: str) -> None:
@@ -682,7 +697,7 @@ async def session_status(request: Request) -> MatrixSessionStatus:
             user_id="@demo_bot:evidenceeu.eu.mihai.codes",
             device_id="DEMO",
         )
-    session_id = request.cookies.get(settings.MATRIX_OAUTH_COOKIE_NAME)
+    session_id = _session_id_from_cookies(request)
     if not session_id:
         return MatrixSessionStatus(authenticated=False)
     try:
@@ -722,11 +737,11 @@ async def logout(request: Request) -> JSONResponse:
     origin = request.headers.get("origin", "")
     if origin and origin not in (
         settings.MATRIX_OAUTH_POST_LOGIN_URL.rsplit("/", 1)[0],  # dashboard URL origin
-        "https://evidence-eu-frontend.pages.dev",
+        "https://justippo-frontend.pages.dev",
         "http://localhost:3000",
     ):
         raise HTTPException(status_code=403, detail="Cross-origin request blocked")
-    session_id = request.cookies.get(settings.MATRIX_OAUTH_COOKIE_NAME)
+    session_id = _session_id_from_cookies(request)
     if session_id:
         record = await _get_session(request, session_id)
         if record is not None:

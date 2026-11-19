@@ -5,7 +5,7 @@
  * 1. Locale detection (NEXT_LOCALE cookie → Accept-Language → "en").
  * 2. Auth-aware redirect: authenticated users on "/" → "/dashboard".
  *
- * Auth is detected via a client-set cookie (evidenceeu_auth_token) written by
+ * Auth is detected via a client-set cookie (justippo_auth_token) written by
  * the auth context on login/session-confirm. This avoids a network round-trip.
  */
 import { NextResponse } from "next/server";
@@ -13,7 +13,7 @@ import type { NextRequest } from "next/server";
 
 const SUPPORTED = ["en", "de", "fr"] as const;
 const DEFAULT_LOCALE = "en";
-const AUTH_COOKIE_NAME = "evidenceeu_auth_token";
+const AUTH_COOKIE_NAME = "justippo_auth_token";
 
 function detectLocale(req: NextRequest): string {
   const cookieLocale = req.cookies.get("NEXT_LOCALE")?.value;

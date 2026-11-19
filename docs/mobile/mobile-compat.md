@@ -1,4 +1,4 @@
-# EvidenceEU Mobile Compatibility Guide
+# Justippo Mobile Compatibility Guide
 
 This document is the single source of truth for the mobile migration.
 
@@ -137,7 +137,7 @@ const result = await AuthSession.startAsync({
 
 **Web:** Uses `@tolgee/react` + `@tolgee/web`.
 
-**Mobile solution:** Use `@tolgee/react-native` with shared key constants from `@evidenceeu/shared`.
+**Mobile solution:** Use `@tolgee/react-native` with shared key constants from `@justippo/shared`.
 
 **Implementation:**
 ```typescript
@@ -239,7 +239,7 @@ export const spacing = {
 
 ## Packages Already Shared
 
-`@evidenceeu/shared` currently exports:
+`@justippo/shared` currently exports:
 
 - `types.ts` — All core TypeScript interfaces
 - `diff.ts` — Block-level diff engine (Myers algorithm)

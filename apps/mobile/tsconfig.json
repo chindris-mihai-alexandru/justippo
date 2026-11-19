@@ -6,7 +6,7 @@
       "@/*": [
         "./src/*"
       ],
-      "@evidenceeu/shared": [
+      "@justippo/shared": [
         "../../packages/shared/src"
       ]
     }

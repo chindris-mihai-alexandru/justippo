@@ -57,7 +57,7 @@ export function useOnboarding({
     }
     if (step === 2 && !useCase) {
       setViewState("error");
-      setFormError("Choose how you plan to use EvidenceEU.");
+      setFormError("Choose how you plan to use Justippo.");
       return;
     }
     setFormError(null);

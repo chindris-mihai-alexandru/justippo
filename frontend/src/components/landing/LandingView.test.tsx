@@ -99,6 +99,6 @@ describe("LandingView", () => {
 
   it("renders empty state", () => {
     render(<LandingView forcedState="empty" />);
-    expect(screen.getByText("Welcome to EvidenceEU")).toBeDefined();
+    expect(screen.getByText("Welcome to Justippo")).toBeDefined();
   });
 });

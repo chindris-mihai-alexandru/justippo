@@ -1,14 +1,14 @@
-# EvidenceEU 🇪🇺
+# Justippo 🇪🇺
 
 <p align="center">
-  <img src="assets/banner.png" alt="EvidenceEU" width="100%" />
+  <img src="assets/banner.png" alt="Justippo" width="100%" />
 </p>
 <p align="center"><b>[ Generated with <a href="https://docs.sylph.ai/features/image-generation">AdaL</a> ]</b></p>
 
 **CI/CD & Quality**
 
-[![CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2Fchindris-mihai-alexandru%2Fe09c40f47c85bd57411d4e25899f2eed%2Fraw&label=CI)](https://github.com/chindris-mihai-alexandru/evidence-eu/actions/workflows/ci.yml)
-[![codecov](https://img.shields.io/codecov/c/github/chindris-mihai-alexandru/evidence-eu?token=ARKYS5YM5K&label=coverage)](https://codecov.io/github/chindris-mihai-alexandru/evidence-eu) <!-- coverage: 99% (combined line+branch, floored; matrix_auth 99%, rag_service 97%, documents improved) -->
+[![CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2Fchindris-mihai-alexandru%2Fe09c40f47c85bd57411d4e25899f2eed%2Fraw&label=CI)](https://github.com/chindris-mihai-alexandru/justippo/actions/workflows/ci.yml)
+[![codecov](https://img.shields.io/codecov/c/github/chindris-mihai-alexandru/justippo?token=ARKYS5YM5K&label=coverage)](https://codecov.io/github/chindris-mihai-alexandru/justippo) <!-- coverage: 99% (combined line+branch, floored; matrix_auth 99%, rag_service 97%, documents improved) -->
 [![Deploy](https://img.shields.io/badge/deploy-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
 [![Frontend: MIT](https://img.shields.io/badge/frontend-MIT-green)](frontend/LICENSE)
@@ -58,9 +58,8 @@
 
 **Project**
 
-[![Task Board](https://img.shields.io/badge/board-Notion-000000?logo=notion)](https://interesting-crawdad-5e0.notion.site/EvidenceEU-38cbf1cf330680aabda5e32554524599)
-[![GitHub Issues](https://img.shields.io/badge/issues-GitHub-181717?logo=github)](https://github.com/chindris-mihai-alexandru/evidence-eu/issues?q=is%3Aissue)
-[![Codebase Graph](https://img.shields.io/badge/codebase-knowledge%20graph-7C3AED)](https://chindris-mihai-alexandru.github.io/evidence-eu/)
+[![GitHub Issues](https://img.shields.io/badge/issues-GitHub-181717?logo=github)](https://github.com/chindris-mihai-alexandru/justippo/issues?q=is%3Aissue)
+[![Codebase Graph](https://img.shields.io/badge/codebase-knowledge%20graph-7C3AED)](https://chindris-mihai-alexandru.github.io/justippo/)
 
 **Multilingual Document Intelligence for Cross-Border Europe**
 
@@ -74,7 +73,6 @@
 
 Per the Quantic MSSE Capstone Handbook:
 
-1. **Agile task board** — [Notion Scrum Board](https://interesting-crawdad-5e0.notion.site/38cbf1cf330681b484d0c68d7fc9505c?v=38cbf1cf330680d3b7db000c67ca4e8d) — 58 tasks (46 across 3 sprints + 13 in product backlog) with full descriptions, assignees, and implementation evidence.
 
    **13 User Stories** (product backlog, all complete):
 
@@ -110,7 +108,7 @@ Europe has over 43 million non-EU citizens ([Eurostat, 2024](https://ec.europa.e
 
 ## Solution
 
-EvidenceEU delivers three capabilities in one platform:
+Justippo delivers three capabilities in one platform:
 
 | Pillar | What It Does |
 |--------|-------------|
@@ -123,12 +121,12 @@ EvidenceEU delivers three capabilities in one platform:
 ## Architecture
 
 <p align="center">
-  <img src="assets/architecture.png" alt="EvidenceEU Architecture" width="100%" />
+  <img src="assets/architecture.png" alt="Justippo Architecture" width="100%" />
 </p>
 
 ### AI Model Routing (Not Diamond)
 
-Translation and RAG queries are routed through [Not Diamond](https://www.notdiamond.ai) — an intelligent model router that selects the best LLM per task based on complexity, cost, and latency signals. A custom router (trained on EvidenceEU's 30 translation test cases) routes between three European models:
+Translation and RAG queries are routed through [Not Diamond](https://www.notdiamond.ai) — an intelligent model router that selects the best LLM per task based on complexity, cost, and latency signals. A custom router (trained on Justippo's 30 translation test cases) routes between three European models:
 
 | Model | Role | Avg Quality | Origin |
 |-------|------|-------------|--------|
@@ -177,7 +175,7 @@ Translation and RAG queries are routed through [Not Diamond](https://www.notdiam
 ## Tech Stack
 
 <p align="center">
-  <img src="assets/tech-stack.png" alt="EvidenceEU Tech Stack" width="100%" />
+  <img src="assets/tech-stack.png" alt="Justippo Tech Stack" width="100%" />
 </p>
 
 ---
@@ -199,8 +197,8 @@ This starts the entire stack: Next.js Frontend (`:3000`), FastAPI Backend (`:800
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/chindris-mihai-alexandru/evidence-eu.git
-cd evidence-eu
+git clone https://github.com/chindris-mihai-alexandru/justippo.git
+cd justippo
 
 # 2. Configure environment variables
 cp .env.example .env                      # Root .env — Docker Compose interpolation (Hindsight LLM key)
@@ -288,7 +286,7 @@ The mobile app uses **Expo Router** (file-based routing), **NativeWind** (Tailwi
 
 #### Bun/Node.js Dual-Runtime Strategy
 
-EvidenceEU uses **Bun for local development and CI/CD speed**, while **Cloudflare Pages production runtime is V8-based** (`workerd`, not Bun's JavaScriptCore). The build output (`next build`) is Node.js/V8-compatible regardless of which runtime runs the build command.
+Justippo uses **Bun for local development and CI/CD speed**, while **Cloudflare Pages production runtime is V8-based** (`workerd`, not Bun's JavaScriptCore). The build output (`next build`) is Node.js/V8-compatible regardless of which runtime runs the build command.
 
 | Use Case | Runtime | Why |
 |----------|---------|-----|
@@ -374,13 +372,13 @@ make clean
 ---
 
 **Live Deployments (Cloudflare Edge):**
-- **Frontend:** [https://evidence-eu-frontend.pages.dev](https://evidence-eu-frontend.pages.dev)
-- **API Worker:** [https://evidence-eu-api.mc146.workers.dev](https://evidence-eu-api.mc146.workers.dev)
-- **Proxy Worker:** [https://evidence-eu-worker.mc146.workers.dev](https://evidence-eu-worker.mc146.workers.dev)
+- **Frontend:** [https://justippo-frontend.pages.dev](https://justippo-frontend.pages.dev)
+- **API Worker:** [https://justippo-api.mc146.workers.dev](https://justippo-api.mc146.workers.dev)
+- **Proxy Worker:** [https://justippo-worker.mc146.workers.dev](https://justippo-worker.mc146.workers.dev)
 
 ### Document Processing — Nudocs (documents layer)
 
-Nudocs (Nutrient, "the document agent for your Mac") replaces the removed Azure Document Intelligence at the document understanding layer. It is a **separate SaaS service** — no Nudocs code ships with EvidenceEU; it is called over HTTP (CLI + MCP server).
+Nudocs (Nutrient, "the document agent for your Mac") replaces the removed Azure Document Intelligence at the document understanding layer. It is a **separate SaaS service** — no Nudocs code ships with Justippo; it is called over HTTP (CLI + MCP server).
 
 - **Nudocs website:** https://nudocs.ai (desktop app, API, CLI, MCP server)
 - **CLI:** `@nutrient-sdk/nudocs-cli` (npm) — `npx @nutrient-sdk/nudocs-cli upload\|list\|link\|pull\|delete\|config`
@@ -406,7 +404,7 @@ The CLI surface (upload/list/link/pull/config) is what the documents pipeline wi
 | `worker/` | TypeScript Proxy Worker — routes `/api/v1/*` via Service Binding to API Worker, Sentry wrapper |
 | `frontend/` | Next.js 14 App Router (Bun 1.3 + Turborepo) — 15 routes, Storybook 8.6, Tolgee i18n (EN/DE/FR) |
 | `apps/mobile/` | Expo React Native mobile app scaffold — 4 tab screens, Zustand stores, shared package bridge |
-| `packages/shared/` | Cross-platform shared package (`@evidenceeu/shared`) — types, diff engine, language codes, i18n keys |
+| `packages/shared/` | Cross-platform shared package (`@justippo/shared`) — types, diff engine, language codes, i18n keys |
 | `sidecars/babeldoc/` | BabelDOC sidecar (AGPL-isolated, Docker) — layout-preserving PDF translation |
 | `sidecars/pii-redactor/` | PII redaction sidecar (Docker) — GDPR Art. 5 data minimisation before external translation calls |
 | `experiments/adalflow/` | Offline Text-Grad prompt optimization (not production) |
@@ -420,7 +418,7 @@ The CLI surface (upload/list/link/pull/config) is what the documents pipeline wi
 <summary>Full directory tree</summary>
 
 ```
-evidence-eu/
+justippo/
 ├── backend/                          # FastAPI Python backend (Cloudflare Python Worker)
 │   ├── app/
 │   │   ├── main.py                   # FastAPI app entry point + lifespan
@@ -535,10 +533,10 @@ evidence-eu/
 │       │   ├── hooks/                # Bridge hooks matching web signatures
 │       │   └── components/           # Mobile-specific components
 │       ├── global.css                # NativeWind Tailwind directives + design tokens
-│       ├── tailwind.config.js        # Tailwind config with EvidenceEU color palette
+│       ├── tailwind.config.js        # Tailwind config with Justippo color palette
 │       └── app.config.ts             # Expo config (iOS/Android/Web)
 ├── packages/
-│   └── shared/                       # Cross-platform shared package (@evidenceeu/shared)
+│   └── shared/                       # Cross-platform shared package (@justippo/shared)
 │       └── src/
 │           ├── types.ts              # SupportedLanguage, DocumentMetadata, etc.
 │           ├── language-codes.ts     # Language labels, target options (DRY: frontend re-exports)
@@ -641,7 +639,7 @@ Built alongside: [@adal-cli](https://github.com/adal-cli) · [@cursoragent](http
 
 ### Acknowledgments
 
-I thank [Dan Browne](https://github.com/dbrowneup) for his open-source [KnowledgeBase](https://github.com/dbrowneup/KnowledgeBase) and [Linus](https://github.com/dbrowneup/Linus) projects, which served as the primary architectural references for EvidenceEU's clustering pipeline (`scripts/cluster_corpus.py`), entity extraction (`scripts/extract_entities.py`), Sigma.js graph visualization (`scripts/build_graph_view.py`), and graph-augmented RAG (`backend/app/services/graph_rag_service.py`). See [ADR-022](docs/adr/ADR-022-knowledgebase-integration.md) for the detailed component-by-component decision table.
+I thank [Dan Browne](https://github.com/dbrowneup) for his open-source [KnowledgeBase](https://github.com/dbrowneup/KnowledgeBase) and [Linus](https://github.com/dbrowneup/Linus) projects, which served as the primary architectural references for Justippo's clustering pipeline (`scripts/cluster_corpus.py`), entity extraction (`scripts/extract_entities.py`), Sigma.js graph visualization (`scripts/build_graph_view.py`), and graph-augmented RAG (`backend/app/services/graph_rag_service.py`). See [ADR-022](docs/adr/ADR-022-knowledgebase-integration.md) for the detailed component-by-component decision table.
 
 ---
 
@@ -665,7 +663,7 @@ For security vulnerabilities, please see our [Security Policy](.github/SECURITY.
 |--------|-------|-------------|
 | **Sprint 1** | May 18 – Jun 14 | Cloudflare Workers deployment (Python Worker + Proxy Worker), FastAPI application, [Hindsight](https://hindsight.vectorize.io) RAG pipeline (4-way hybrid retrieval, stub mode), EU public document corpus (55 EUR-Lex docs, EN/DE/FR), SSE streaming search, OCR service ([Mistral](https://mistral.ai) OCR primary + [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) Apache-2.0 extraction + [Tesseract](https://github.com/tesseract-ocr/tesseract) fallback), [GDPRConsentMiddleware](backend/app/core/middleware.py) (HTTP 451 on missing consent), D1 glossary schema (ADR-005), health/upload/search endpoints, CI/CD pipeline (Ruff, mypy, pytest 70% floor, Codecov, REM-8 security grep) |
 | **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), [Reducto](https://reducto.ai) public-corpus OCR (ADR-009), [BAML](https://boundaryml.com) glossary extraction (ADR-010), glossary D1 persistence + translation-time injection, [Storybook](https://storybook.js.org) 8.6 + [Chromatic](https://www.chromatic.com) a11y CI (ADR-011), frontend–backend connection, [Playwright](https://playwright.dev) E2E 70 tests, translation accuracy test suite, performance test suite ([k6](https://k6.io) + [Locust](https://locust.io)), WCAG 2.1 AA a11y (33/33), 3-way OCR benchmark, [Bun](https://bun.sh) 1.3.14 + [Turborepo](https://turbo.build) migration (CI/CD 3.8× faster), wrangler 4.x upgrade, SRS v1.4 finalized |
-| **Sprint 3** | Jun 29 – Jul 22 | Local Docker self-hosting ([Hindsight](https://hindsight.vectorize.io) + BabelDOC + Synapse via Cloudflare Tunnel), NFR-01/NFR-02 passed (k6: 0% errors @50 VUs), prompt injection hardening (33 tests, [OWASP LLM01:2025](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)), GDPR finalization (8/8 domains), [AGPL-3.0](https://spdx.org/licenses/AGPL-3.0-or-later.html) open core licensing, multilingual viewer (/viewer), document comparison (/compare, [LCS diff](https://en.wikipedia.org/wiki/Longest_common_subsequence)), [Matrix](https://matrix.org) E2EE secure exchange (self-hosted Synapse), [Tolgee](https://tolgee.io) i18n (EN/DE/FR), 3-surface observability (Sentry + Datadog + Laminar + Langfuse), production deploy (v1.0.0), capstone demo, Expo mobile scaffold + shared packages (@evidenceeu/shared) |
+| **Sprint 3** | Jun 29 – Jul 22 | Local Docker self-hosting ([Hindsight](https://hindsight.vectorize.io) + BabelDOC + Synapse via Cloudflare Tunnel), NFR-01/NFR-02 passed (k6: 0% errors @50 VUs), prompt injection hardening (33 tests, [OWASP LLM01:2025](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)), GDPR finalization (8/8 domains), [AGPL-3.0](https://spdx.org/licenses/AGPL-3.0-or-later.html) open core licensing, multilingual viewer (/viewer), document comparison (/compare, [LCS diff](https://en.wikipedia.org/wiki/Longest_common_subsequence)), [Matrix](https://matrix.org) E2EE secure exchange (self-hosted Synapse), [Tolgee](https://tolgee.io) i18n (EN/DE/FR), 3-surface observability (Sentry + Datadog + Laminar + Langfuse), production deploy (v1.0.0), capstone demo, Expo mobile scaffold + shared packages (@justippo/shared) |
 
 ---
 
@@ -680,5 +678,5 @@ This project uses an **Open Core** licensing model:
 Commercial license available — see [LICENSES/LicenseRef-Commercial.txt](LICENSES/LicenseRef-Commercial.txt)
 See [ADR-008](docs/adr/ADR-008-licensing-strategy.md) for the full rationale.
 
-© 2026 EvidenceEU Team — Quantic School of Business and Technology, MSSE Capstone
+© 2026 Justippo Team — Quantic School of Business and Technology, MSSE Capstone
 

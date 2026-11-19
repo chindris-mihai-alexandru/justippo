@@ -8,7 +8,7 @@ import {
 } from "@/lib/api-generated";
 import { isTranslationTruncated } from "@/lib/translation-truncation";
 import { TRANSLATION_ERROR_COPY } from "@/data/mockData";
-import type { SupportedLanguage } from "@evidenceeu/shared";
+import type { SupportedLanguage } from "@justippo/shared";
 
 type TranslationStatus = "empty" | "loading" | "success" | "error";
 type TargetLanguage = SupportedLanguage;

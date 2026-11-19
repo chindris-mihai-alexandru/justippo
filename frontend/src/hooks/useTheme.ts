@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 
 type Theme = "light" | "dark" | "system";
 
-const THEME_KEY = "evidenceeu_settings";
+const THEME_KEY = "justippo_settings";
 
 function getStoredTheme(): Theme {
   try {

@@ -121,7 +121,7 @@ function SettingsPanel({ settings }: Readonly<{ settings: ReturnType<typeof useS
       <div className={styles.panel}>
         <h2 className={styles.panelTitle}>Compliance & governance</h2>
         <p className={styles.panelDescription}>
-          EvidenceEU is audited across eight GDPR and security domains. All domains must remain in a
+          Justippo is audited across eight GDPR and security domains. All domains must remain in a
           passing state for production use.
         </p>
 

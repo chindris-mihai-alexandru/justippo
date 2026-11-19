@@ -81,7 +81,7 @@ class TestBuildEnvelope:
 
         assert header["dsn"] == dsn
         assert header["event_id"] == payload["event_id"]
-        assert header["sdk"]["name"] == "evidence-eu.pyodide-sentry-forwarder"
+        assert header["sdk"]["name"] == "justippo.pyodide-sentry-forwarder"
         assert item["type"] == "event"
         assert item["content_type"] == "application/json"
         assert item["length"] == len(

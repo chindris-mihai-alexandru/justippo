@@ -16,7 +16,7 @@ import time
 import urllib.error
 import urllib.request
 
-BANK_ID = "evidence-eu-docs"
+BANK_ID = "justippo-docs"
 
 DOCUMENTS = [
     {

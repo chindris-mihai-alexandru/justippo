@@ -40,8 +40,8 @@ name: CI
 env:
   # DRY: single source of truth for the live frontend URL.
   # Used by smoke test and BrowserStack E2E job.
-  LIVE_FRONTEND_URL: https://evidence-eu-frontend.pages.dev
-  LIVE_API_URL: https://evidence-eu-worker.mc146.workers.dev
+  LIVE_FRONTEND_URL: https://justippo-frontend.pages.dev
+  LIVE_API_URL: https://justippo-worker.mc146.workers.dev
   # DRY: single source of truth for toolchain versions, referenced by every
   # setup-node / setup-uv step so a bump happens in exactly one place.
   NODE_VERSION: "24"
@@ -386,7 +386,7 @@ jobs:
         run: bun run build
         env:
           NEXT_EXPORT: "true"
-          NEXT_PUBLIC_API_URL: https://evidence-eu-worker.mc146.workers.dev
+          NEXT_PUBLIC_API_URL: https://justippo-worker.mc146.workers.dev
           # Matrix OAuth/PKCE is the production credential authority (ADR-019).
           NEXT_PUBLIC_MATRIX_AUTH_PREVIEW_ENABLED: "true"
           # v2 reconstruction gate — single source of truth shared with the
@@ -847,85 +847,89 @@ jobs:
 
       - name: Apply D1 migrations
         working-directory: backend
-        run: wrangler d1 migrations apply evidence-eu-db --remote
+        run: |
+          DB_NAME=$(grep '^database_name' wrangler.toml | head -1 | cut -d'"' -f2)
+          wrangler d1 migrations apply "$DB_NAME" --remote
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       - name: Verify D1 migrations applied
         working-directory: backend
-        run: wrangler d1 migrations list evidence-eu-db --remote
+        run: |
+          DB_NAME=$(grep '^database_name' wrangler.toml | head -1 | cut -d'"' -f2)
+          wrangler d1 migrations list "$DB_NAME" --remote
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      # Deploy backend Python Worker + proxy Worker in parallel.
-      # Each has its own working-directory; use subshells to switch.
-      # Serial: 25s (backend) + 7s (proxy) = 32s. Parallel: max(25, 7) = ~25s.
+      # Deploy backend Python Worker FIRST, then the proxy Worker.
+      # Sequential by design: the proxy's BACKEND service binding targets
+      # justippo-api, which must exist before the proxy deploy validates its
+      # bindings. Parallel deploys race when workers are (re)created under
+      # new names. Serial cost: ~25s (backend) + ~7s (proxy).
       #
       # CRITICAL: Clean stale pywrangler artifacts before deploy to avoid
       # stale .synced marker causing incomplete uploads.
-      - name: Deploy backend + proxy Workers in parallel
+      - name: Deploy backend + proxy Workers (sequential)
         run: |
           rm -rf backend/.venv-workers backend/python_modules
-          (cd backend && uv run --group workers pywrangler deploy) &
-          BACKEND_PID=$!
-          (cd worker && npx wrangler deploy --env production) &
-          PROXY_PID=$!
-          # Capture each deploy's exit code independently. A bare `wait` returns
-          # only the LAST job's status, which previously masked a failed backend
-          # deploy behind a successful proxy deploy (stale API Worker shipped green).
-          FAIL=0
-          wait "$BACKEND_PID" || { echo "::error title=Backend deploy failed::pywrangler deploy (evidence-eu-api) exited non-zero"; FAIL=1; }
-          wait "$PROXY_PID"   || { echo "::error title=Proxy deploy failed::wrangler deploy (evidence-eu-worker) exited non-zero"; FAIL=1; }
-          exit $FAIL
+          if ! (cd backend && uv run --group workers pywrangler deploy); then
+            echo "::error title=Backend deploy failed::pywrangler deploy (justippo-api) exited non-zero"
+            exit 1
+          fi
+          if ! (cd worker && npx wrangler deploy --env production); then
+            echo "::error title=Proxy deploy failed::wrangler deploy (justippo-worker) exited non-zero"
+            exit 1
+          fi
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
       # Push secrets in parallel. Use printf (not echo) to avoid trailing newlines.
-      - name: Push secrets to backend Worker
+      # DRY: worker names come from each directory's wrangler.toml (no --name
+      # flags here) — renaming a worker is a one-line change in its config.
+      - name: Push secrets to Workers
         run: |
           if [ -n "${BABELDOC_SIDECAR_URL:-}" ]; then
             # BabelDOC EU sidecar (issue #239)
-            printf '%s' "$BABELDOC_SIDECAR_URL" | wrangler secret put BABELDOC_SIDECAR_URL --name evidence-eu-api &
-            # BabelDOC EU sidecar (issue #239)
-            printf '%s' "${BABELDOC_AUTH_TOKEN:-}" | wrangler secret put BABELDOC_AUTH_TOKEN --name evidence-eu-api &
+            (cd backend && printf '%s' "$BABELDOC_SIDECAR_URL" | wrangler secret put BABELDOC_SIDECAR_URL) &
+            (cd backend && printf '%s' "${BABELDOC_AUTH_TOKEN:-}" | wrangler secret put BABELDOC_AUTH_TOKEN) &
           else
             echo "::notice title=BabelDOC disabled::No sidecar URL configured; continuing with the feature gate off"
           fi
-          printf '%s' "$APP_SECRET_KEY"       | wrangler secret put APP_SECRET_KEY       --name evidence-eu-api &
-          printf '%s' "$CLOUDFLARE_ACCOUNT_ID"| wrangler secret put CLOUDFLARE_ACCOUNT_ID --name evidence-eu-api &
-          printf '%s' "$MISTRAL_API_KEY"      | wrangler secret put MISTRAL_API_KEY      --name evidence-eu-api &
-          printf '%s' "$CF_AIG_AUTHORIZATION" | wrangler secret put CF_AIG_AUTHORIZATION --name evidence-eu-api &
-          printf '%s' "$CLOUDFLARE_API_TOKEN" | wrangler secret put CLOUDFLARE_API_TOKEN --name evidence-eu-api &
-          printf '%s' "$CF_WORKERS_AI_API_TOKEN" | wrangler secret put CF_WORKERS_AI_API_TOKEN --name evidence-eu-api &
-          printf '%s' "${MATRIX_ACCESS_TOKEN:-}"  | wrangler secret put MATRIX_ACCESS_TOKEN  --name evidence-eu-api &
-          printf '%s' "${MATRIX_DEVICE_ID:-}"     | wrangler secret put MATRIX_DEVICE_ID     --name evidence-eu-api &
-          printf '%s' "${MATRIX_CLIENT_ID:-}"     | wrangler secret put MATRIX_CLIENT_ID     --name evidence-eu-api &
-          printf '%s' "${MATRIX_CLIENT_SECRET:-}" | wrangler secret put MATRIX_CLIENT_SECRET --name evidence-eu-api &
-          printf '%s' 'true' | wrangler secret put ENABLE_MATRIX_AUTH --name evidence-eu-api &
-          printf '%s' "$FASTAPI_ORIGIN"       | wrangler secret put FASTAPI_ORIGIN       --name evidence-eu-worker &
-          printf '%s' "$NUDOCS_URL"          | wrangler secret put NUDOCS_URL          --name evidence-eu-api &
-          printf '%s' "$NUDOCS_API_KEY"      | wrangler secret put NUDOCS_API_KEY      --name evidence-eu-api &
-          printf '%s' "$SENTRY_DSN_BACKEND" | wrangler secret put SENTRY_DSN --name evidence-eu-api &
-          printf '%s' "$SENTRY_DSN_WORKER"  | wrangler secret put SENTRY_DSN --name evidence-eu-worker &
-          printf '%s' "$DATADOG_API_KEY"     | wrangler secret put DATADOG_API_KEY --name evidence-eu-api &
-          printf '%s' "$HF_API_TOKEN"       | wrangler secret put HF_API_TOKEN --name evidence-eu-api &
-          printf '%s' "${HINDSIGHT_ACCESS_KEY:-}" | wrangler secret put HINDSIGHT_ACCESS_KEY --name evidence-eu-api &
-          printf '%s' "${NOT_DIAMOND_API_KEY:-}" | wrangler secret put NOT_DIAMOND_API_KEY --name evidence-eu-api &
-          printf '%s' "${NOT_DIAMOND_PREFERENCE_ID:-}" | wrangler secret put NOT_DIAMOND_PREFERENCE_ID --name evidence-eu-api &
-          printf '%s' "${NOT_DIAMOND_ENABLED:-}" | wrangler secret put NOT_DIAMOND_ENABLED --name evidence-eu-api &
+          (cd backend && printf '%s' "$APP_SECRET_KEY"        | wrangler secret put APP_SECRET_KEY) &
+          (cd backend && printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | wrangler secret put CLOUDFLARE_ACCOUNT_ID) &
+          (cd backend && printf '%s' "$MISTRAL_API_KEY"       | wrangler secret put MISTRAL_API_KEY) &
+          (cd backend && printf '%s' "$CF_AIG_AUTHORIZATION"  | wrangler secret put CF_AIG_AUTHORIZATION) &
+          (cd backend && printf '%s' "$CLOUDFLARE_API_TOKEN"  | wrangler secret put CLOUDFLARE_API_TOKEN) &
+          (cd backend && printf '%s' "$CF_WORKERS_AI_API_TOKEN" | wrangler secret put CF_WORKERS_AI_API_TOKEN) &
+          (cd backend && printf '%s' "${MATRIX_ACCESS_TOKEN:-}"  | wrangler secret put MATRIX_ACCESS_TOKEN) &
+          (cd backend && printf '%s' "${MATRIX_DEVICE_ID:-}"     | wrangler secret put MATRIX_DEVICE_ID) &
+          (cd backend && printf '%s' "${MATRIX_CLIENT_ID:-}"     | wrangler secret put MATRIX_CLIENT_ID) &
+          (cd backend && printf '%s' "${MATRIX_CLIENT_SECRET:-}" | wrangler secret put MATRIX_CLIENT_SECRET) &
+          (cd backend && printf '%s' 'true' | wrangler secret put ENABLE_MATRIX_AUTH) &
+          (cd worker  && printf '%s' "$FASTAPI_ORIGIN" | wrangler secret put FASTAPI_ORIGIN --env production) &
+          (cd backend && printf '%s' "$NUDOCS_URL"     | wrangler secret put NUDOCS_URL) &
+          (cd backend && printf '%s' "$NUDOCS_API_KEY" | wrangler secret put NUDOCS_API_KEY) &
+          (cd backend && printf '%s' "$SENTRY_DSN_BACKEND" | wrangler secret put SENTRY_DSN) &
+          (cd worker  && printf '%s' "$SENTRY_DSN_WORKER"  | wrangler secret put SENTRY_DSN --env production) &
+          (cd backend && printf '%s' "$DATADOG_API_KEY" | wrangler secret put DATADOG_API_KEY) &
+          (cd backend && printf '%s' "$HF_API_TOKEN"    | wrangler secret put HF_API_TOKEN) &
+          (cd backend && printf '%s' "${HINDSIGHT_ACCESS_KEY:-}" | wrangler secret put HINDSIGHT_ACCESS_KEY) &
+          (cd backend && printf '%s' "${NOT_DIAMOND_API_KEY:-}" | wrangler secret put NOT_DIAMOND_API_KEY) &
+          (cd backend && printf '%s' "${NOT_DIAMOND_PREFERENCE_ID:-}" | wrangler secret put NOT_DIAMOND_PREFERENCE_ID) &
+          (cd backend && printf '%s' "${NOT_DIAMOND_ENABLED:-}" | wrangler secret put NOT_DIAMOND_ENABLED) &
           # ADD: Laminar — project API key for backend OTLP/HTTP/json forwarder
-          printf '%s' "$LMNR_PROJECT_API_KEY" | wrangler secret put LMNR_PROJECT_API_KEY --name evidence-eu-api &
-          printf '%s' 'true' | wrangler secret put LMNR_ENABLED --name evidence-eu-api &
+          (cd backend && printf '%s' "$LMNR_PROJECT_API_KEY" | wrangler secret put LMNR_PROJECT_API_KEY) &
+          (cd backend && printf '%s' 'true' | wrangler secret put LMNR_ENABLED) &
           # ADD: Langfuse — Basic Auth keys for LLM call quality tracing
-          printf '%s' "$LANGFUSE_PUBLIC_KEY" | wrangler secret put LANGFUSE_PUBLIC_KEY --name evidence-eu-api &
-          printf '%s' "$LANGFUSE_SECRET_KEY" | wrangler secret put LANGFUSE_SECRET_KEY --name evidence-eu-api &
-          printf '%s' 'true' | wrangler secret put LANGFUSE_ENABLED --name evidence-eu-api &
+          (cd backend && printf '%s' "$LANGFUSE_PUBLIC_KEY" | wrangler secret put LANGFUSE_PUBLIC_KEY) &
+          (cd backend && printf '%s' "$LANGFUSE_SECRET_KEY" | wrangler secret put LANGFUSE_SECRET_KEY) &
+          (cd backend && printf '%s' 'true' | wrangler secret put LANGFUSE_ENABLED) &
           # END ADD
           # PostHog EU analytics (issue #218)
-          printf '%s' "$POSTHOG_PROJECT_TOKEN" | wrangler secret put POSTHOG_PROJECT_TOKEN --name evidence-eu-api &
+          (cd backend && printf '%s' "$POSTHOG_PROJECT_TOKEN" | wrangler secret put POSTHOG_PROJECT_TOKEN) &
           wait
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -968,7 +972,7 @@ jobs:
       - name: Deploy frontend to Cloudflare Pages
         if: needs.frontend.result == 'success'
         working-directory: frontend
-        run: npx wrangler pages deploy out --project-name evidence-eu-frontend --branch main
+        run: npx wrangler pages deploy out --project-name justippo-frontend --branch main
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

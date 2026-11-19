@@ -1,12 +1,12 @@
 import { ExpoConfig } from "expo/config";
 
 const config: ExpoConfig = {
-  name: "EvidenceEU",
-  slug: "evidence-eu",
+  name: "Justippo",
+  slug: "justippo",
   owner: "chindris-mihai-alexandru",
   version: "0.1.0",
   orientation: "portrait",
-  scheme: "evidenceeu",
+  scheme: "justippo",
   userInterfaceStyle: "automatic",
   platforms: ["ios", "android", "web"],
   web: {
@@ -15,13 +15,13 @@ const config: ExpoConfig = {
   },
   ios: {
     supportsTablet: true,
-    bundleIdentifier: "eu.evidence.evidenceeu",
+    bundleIdentifier: "tech.justippo.app",
   },
   android: {
     adaptiveIcon: {
       backgroundColor: "#005796",
     },
-    package: "eu.evidence.evidenceeu",
+    package: "tech.justippo.app",
   },
   plugins: ["expo-router", "expo-secure-store"],
   extra: {

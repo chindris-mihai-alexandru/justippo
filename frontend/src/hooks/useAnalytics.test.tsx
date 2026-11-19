@@ -78,7 +78,7 @@ describe("useAnalytics", () => {
   });
 
   it("calls posthog.capture() with correct properties when consent is active", async () => {
-    localStorage.setItem("evidence-eu-gdpr-consent", "granted");
+    localStorage.setItem("justippo-gdpr-consent", "granted");
     const { result } = renderHook(() => useAnalytics(), { wrapper });
 
     await waitFor(() => {
@@ -105,7 +105,7 @@ describe("useAnalytics", () => {
   });
 
   it("no sensitive fields in any event property payload", async () => {
-    localStorage.setItem("evidence-eu-gdpr-consent", "granted");
+    localStorage.setItem("justippo-gdpr-consent", "granted");
     const { result } = renderHook(() => useAnalytics(), { wrapper });
 
     await waitFor(() => {

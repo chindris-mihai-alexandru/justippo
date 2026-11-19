@@ -34,7 +34,7 @@ describe("BottomNav", () => {
   });
 
   it("renders the canonical authenticated navigation", async () => {
-    localStorage.setItem("evidenceeu_auth", "true");
+    localStorage.setItem("justippo_auth", "true");
     renderWithAuth();
 
     const navigation = screen.getByLabelText("Mobile navigation");

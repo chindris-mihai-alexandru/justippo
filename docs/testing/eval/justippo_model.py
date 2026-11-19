@@ -1,13 +1,13 @@
 """
-evidence_eu_model.py — Standalone SSE client for EvidenceEU RAG endpoint
+justippo_model.py — Standalone SSE client for Justippo RAG endpoint
 
-Queries the EvidenceEU FastAPI SSE search endpoint and returns retrieved
+Queries the Justippo FastAPI SSE search endpoint and returns retrieved
 document IDs for retrieval-quality evaluation (recall@k, MRR, NDCG).
 
 No lm-eval-harness dependency. Uses only stdlib + requests.
 
 Usage:
-    from evidence_eu_model import query_search_endpoint
+    from justippo_model import query_search_endpoint
     doc_ids = query_search_endpoint("http://localhost:8000", "health insurance card", top_k=5)
 """
 
@@ -30,12 +30,12 @@ _DEFAULT_TIMEOUT = 30
 _DEFAULT_TOP_K = 5
 
 
-def _extract_doc_id(chunk_id: str, bank_id: str = "evidence-eu-docs") -> str:
+def _extract_doc_id(chunk_id: str, bank_id: str = "justippo-docs") -> str:
     """
     Extract document ID from Hindsight chunk_id.
 
     Chunk ID format: {bank_id}_{doc_id}_{chunk_index}
-    Example: "evidence-eu-docs_eurlex-32004R0883_0" → "eurlex-32004R0883"
+    Example: "justippo-docs_eurlex-32004R0883_0" → "eurlex-32004R0883"
     """
     if not chunk_id:
         return ""
@@ -55,7 +55,7 @@ def query_search_endpoint(
     timeout: int = _DEFAULT_TIMEOUT,
 ) -> list[dict[str, Any]]:
     """
-    Query the EvidenceEU SSE search endpoint and return parsed results.
+    Query the Justippo SSE search endpoint and return parsed results.
 
     Args:
         base_url: FastAPI base URL (e.g. "http://localhost:8000")

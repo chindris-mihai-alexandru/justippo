@@ -1,5 +1,5 @@
 /**
- * EvidenceEU Visual Audit — Automated Screenshot Capture
+ * Justippo Visual Audit — Automated Screenshot Capture
  *
  * Captures 120 screenshots: 10 screens × 3 viewports × 4 states
  * Output: docs/visual-audit/<screen>/<viewport>/<state>.png
@@ -8,7 +8,7 @@ import { chromium } from "playwright";
 import { mkdirSync } from "fs";
 import { join } from "path";
 
-const BASE_URL = "https://evidence-eu-frontend.pages.dev";
+const BASE_URL = "https://justippo-frontend.pages.dev";
 const OUTPUT_DIR = join(process.cwd(), "docs", "visual-audit");
 
 const VIEWPORTS = {
@@ -63,7 +63,7 @@ async function captureScreenshot(page, screen, viewportName, state) {
   if (screen.auth) {
     // First visit to set localStorage
     await page.goto(BASE_URL, { waitUntil: "domcontentloaded", timeout: 15000 });
-    await page.evaluate(() => localStorage.setItem("evidenceeu_auth", "true"));
+    await page.evaluate(() => localStorage.setItem("justippo_auth", "true"));
   }
 
   // Handle empty state - clear storage
@@ -118,7 +118,7 @@ async function captureScreenshot(page, screen, viewportName, state) {
 
 async function main() {
   const totalCells = SCREENS.length * Object.keys(VIEWPORTS).length * STATES.length;
-  console.log("EvidenceEU Visual Audit — Screenshot Capture");
+  console.log("Justippo Visual Audit — Screenshot Capture");
   console.log(`Target: ${BASE_URL}`);
   console.log(`Output: ${OUTPUT_DIR}`);
   console.log(`Cells: ${SCREENS.length} screens × ${Object.keys(VIEWPORTS).length} viewports × ${STATES.length} states = ${totalCells}\n`);

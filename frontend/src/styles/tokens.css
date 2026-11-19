@@ -1,11 +1,11 @@
 /*
- * EvidenceEU — Design Tokens (Single Source of Truth)
+ * Justippo — Design Tokens (Single Source of Truth)
  *
  * Stitch source: project 16375579204261083556 (Mihai's — 105 screens).
  * All hex values are defined HERE ONLY. .tsx/.ts files reference via
  * CSS custom properties or Tailwind theme classes.
  *
- * Token reconciliation: #005796 canonical primary (EvidenceEU's own blue — between EU #004494 and GOV.UK #1d70b8).
+ * Token reconciliation: #005796 canonical primary (Justippo's own blue — between EU #004494 and GOV.UK #1d70b8).
  * EU ECL-derived values for container/error/warning/success/focus (not GOV.UK copies).
  */
 

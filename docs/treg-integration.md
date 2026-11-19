@@ -1,6 +1,6 @@
 # treg integration — per-customer usage tracking & billing
 
-EvidenceEU calls [treg](https://treg.to) ("OpenRouter for agent tools") through **one
+Justippo calls [treg](https://treg.to) ("OpenRouter for agent tools") through **one
 call site** in the edge Worker, meters every call per authenticated customer, and
 invoices from treg's ledger. This implements <https://treg.to/integrate.md>; read that
 first — the billing shape drives the plumbing.
@@ -38,7 +38,7 @@ than no number.
    ```
 3. **Apply the ledger migration** to the shared D1 database:
    ```sh
-   wrangler d1 migrations apply evidence-eu-db --env production
+   wrangler d1 migrations apply justippo-db --env production
    ```
 4. **Turn on auto top-up** (or monitor `GET /orgs/<id>/balance`) — a flat prepaid
    balance fails every call.

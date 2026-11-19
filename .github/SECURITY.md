@@ -1,6 +1,6 @@
 # Security Policy
 
-Thank you for helping us keep EvidenceEU secure!
+Thank you for helping us keep Justippo secure!
 
 ## Supported Versions
 
@@ -14,7 +14,7 @@ Thank you for helping us keep EvidenceEU secure!
 
 **We do not accept AI-generated security reports.** AI vulnerability scanners frequently produce hallucinated findings that reference non-existent code or misapply CVE descriptions. These waste volunteer time and delay responses to genuine reports. Reports identified as AI-generated will be closed without review.
 
-Instead, please send an email to **security@evidence-eu.dev** with:
+Instead, please report privately via [GitHub Security Advisories](https://github.com/Justippo/justippo/security/advisories/new) or email **security@justippo.tech** with:
 
 - The type of issue (e.g., prompt injection, data exfiltration, XSS, SSRF)
 - Full paths of source files related to the vulnerability
@@ -51,7 +51,7 @@ We will acknowledge your report within **48 hours** and aim to provide a resolut
 
 We follow coordinated disclosure:
 
-1. **Report** the vulnerability privately via email.
+1. **Report** the vulnerability privately via GitHub Security Advisories or email.
 2. **Acknowledge** receipt within 48 hours.
 3. **Validate** and assess severity within 7 business days.
 4. **Fix** critical vulnerabilities within 30 days; others within 90 days.
@@ -61,7 +61,7 @@ We will not take legal action against researchers who follow this policy and act
 
 ## Security Hardening
 
-EvidenceEU already implements multiple defense layers:
+Justippo already implements multiple defense layers:
 
 - **REM-8 CI gate:** Blocks direct LLM API URLs outside `app/integrations/cloudflare/gateway.py` (enforced on every push)
 - **33 prompt injection tests:** OWASP LLM01:2025 compliance (`backend/tests/security/`)
@@ -73,6 +73,5 @@ For the full threat model and defense architecture, see [docs/testing/ai-safety-
 
 ## Contact
 
-**Email:** security@evidence-eu.dev
-
-*This is a placeholder. Replace with a dedicated security contact once available.*
+**GitHub Security Advisories:** https://github.com/Justippo/justippo/security/advisories/new
+**Email:** security@justippo.tech

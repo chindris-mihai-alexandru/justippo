@@ -8,7 +8,7 @@ BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DATA_DIR="$BASE_DIR/data"
 SERVER_NAME="evidenceeu.eu.mihai.codes"
 DEMO_USER="demo_bot"
-DEMO_PASS="evidence-eu-demo-2026"
+DEMO_PASS="justippo-demo-2026"
 
 # Ensure data directory exists (bind mount target)
 mkdir -p "$DATA_DIR"
@@ -74,7 +74,7 @@ if [ -n "$TOKEN" ]; then
   echo ""
   echo "=== Demo user ready ==="
   echo "MATRIX_ACCESS_TOKEN=$TOKEN"
-  echo "MATRIX_HOMESERVER_URL=https://synapse.evidenceeu.eu.mihai.codes"
+  echo "MATRIX_HOMESERVER_URL=https://synapse-eu.mihai.codes"
   echo "========================="
 else
   echo "Failed to get access token"

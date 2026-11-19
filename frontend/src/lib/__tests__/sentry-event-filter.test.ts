@@ -36,7 +36,7 @@ describe("Sentry browser event filtering", () => {
             stacktrace: {
               frames: [
                 { filename: "https://js-agent.newrelic.com/nr-spa-1.318.0.min.js" },
-                { filename: "https://evidence-eu-frontend.pages.dev/_next/static/app.js" },
+                { filename: "https://justippo-frontend.pages.dev/_next/static/app.js" },
               ],
             },
           },

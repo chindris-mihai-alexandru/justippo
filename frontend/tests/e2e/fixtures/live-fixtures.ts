@@ -1,5 +1,5 @@
 import { test as base, type Page, type BrowserContext } from "@playwright/test";
-import { DEMO_EMAIL, DEMO_PASSWORD } from "@evidenceeu/shared";
+import { DEMO_EMAIL, DEMO_PASSWORD } from "@justippo/shared";
 
 /**
  * Live integration fixtures — drive the REAL backend (no API mocks) so the

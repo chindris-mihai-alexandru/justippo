@@ -187,7 +187,7 @@ describe("useUpload", () => {
       vi.advanceTimersByTime(400);
     });
 
-    const stored = JSON.parse(sessionStorage.getItem("evidence-eu-document-data") ?? "{}");
+    const stored = JSON.parse(sessionStorage.getItem("justippo-document-data") ?? "{}");
     expect(stored.documentId).toBe("demo-001");
     expect(stored.filename).toBe("permit.pdf");
     expect(stored.targetLang).toBe("de");

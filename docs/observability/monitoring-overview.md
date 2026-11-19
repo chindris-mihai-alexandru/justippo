@@ -72,8 +72,8 @@
 
 | NFR | Tool | Metric/Feature | Evidence location |
 |-----|------|----------------|-------------------|
-| NFR-01 (p95 ≤ 5s) | Datadog | `evidence_eu.request.duration` gauge | Datadog → Metrics → Explorer |
-| NFR-02 (error rate < 1%) | Datadog | `evidence_eu.request.count` filtered by `status:5xx` | Datadog → Metrics → Explorer |
+| NFR-01 (p95 ≤ 5s) | Datadog | `justippo.request.duration` gauge | Datadog → Metrics → Explorer |
+| NFR-02 (error rate < 1%) | Datadog | `justippo.request.count` filtered by `status:5xx` | Datadog → Metrics → Explorer |
 | NFR-06 (WCAG 2.1 AA) | Chromatic | axe-core a11y tests | CI → Chromatic dashboard |
 | NFR-07 (≥ 70% coverage) | pytest | Coverage report | CI → Codecov |
 | NFR-08 (CI checks) | GitHub Actions | ruff + mypy + pytest + Vitest | CI → workflow runs |
@@ -89,11 +89,11 @@
 | Question | Open this dashboard |
 |----------|-------------------|
 | "Is the app erroring in production?" | **Sentry** → Issues |
-| "What's the p95 latency per endpoint?" | **Datadog** → Metrics → `evidence_eu.request.duration` |
-| "What's the error rate?" | **Datadog** → Metrics → `evidence_eu.request.count` filtered by `status:5xx` |
+| "What's the p95 latency per endpoint?" | **Datadog** → Metrics → `justippo.request.duration` |
+| "What's the error rate?" | **Datadog** → Metrics → `justippo.request.count` filtered by `status:5xx` |
 | "How fast does the frontend load?" | **Datadog** → RUM → Core Web Vitals |
 | "What's the Apdex score?" | **New Relic** → Browser → Overview |
-| "Are there cross-browser issues?" | **BrowserStack Automate** → EvidenceEU cross-browser E2E build; CI links the originating run |
+| "Are there cross-browser issues?" | **BrowserStack Automate** → Justippo cross-browser E2E build; CI links the originating run |
 | "What's the Worker CPU time?" | **Datadog** → Logs → Workers trace events (via Logpush) |
 | "Is the D1 query slow?" | **Datadog** → Logs → D1 Query Analytics (via Logpush) |
 
