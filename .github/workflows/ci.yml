@@ -220,7 +220,7 @@ jobs:
 
   # ── Backend ──────────────────────────────────────────────────────────────────
   backend:
-    name: Backend (Python 3.12)
+    name: Backend (Python)
     needs: changes
     if: needs.changes.outputs.backend == 'true'
     runs-on: [self-hosted, macOS, ARM64]
@@ -306,7 +306,7 @@ jobs:
 
   # ── Frontend ─────────────────────────────────────────────────────────────────
   frontend:
-    name: Frontend (Node 22)
+    name: Frontend (Node)
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
     runs-on: [self-hosted, macOS, ARM64]
