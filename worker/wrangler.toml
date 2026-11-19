@@ -22,6 +22,9 @@ name = "evidence-eu-worker-dev"
 APP_ENV = "development"
 # FASTAPI_ORIGIN is set via: wrangler secret put FASTAPI_ORIGIN --env development
 # Typical value: http://localhost:8000
+# treg per-customer billing (worker/treg.ts) — see docs/treg-integration.md:
+#   wrangler secret put TREG_TOKEN --env development   (org-scoped: treg org agent-new)
+#   wrangler secret put TREG_ORG_ID --env development  (numeric org id, for budgets/usage)
 
 [[env.development.d1_databases]]
 binding = "DB"
@@ -38,6 +41,9 @@ APP_ENV = "production"
 ENABLE_MATRIX_EXCHANGE = "true"
 # FASTAPI_ORIGIN is set via: wrangler secret put FASTAPI_ORIGIN --env production
 # Typical value: https://evidence-eu-api.mc146.workers.dev
+# treg per-customer billing (worker/treg.ts) — see docs/treg-integration.md:
+#   wrangler secret put TREG_TOKEN --env production   (org-scoped: treg org agent-new)
+#   wrangler secret put TREG_ORG_ID --env production  (numeric org id, for budgets/usage)
 
 [[env.production.d1_databases]]
 binding = "DB"

@@ -13,6 +13,11 @@
  */
 
 import * as Sentry from "@sentry/cloudflare";
+import {
+  resolveCustomer,
+  tregCall,
+  classifyTregError,
+} from "./treg";
 
 const ALLOWED_ORIGINS = [
   "https://evidence-eu-frontend.pages.dev",
@@ -52,7 +57,67 @@ export interface Env {
   SENTRY_DSN?: string;
   /** D1 database binding for session cleanup (shared with backend) */
   DB?: D1Database;
+  /** treg org-scoped agent token (secret: wrangler secret put TREG_TOKEN) */
+  TREG_TOKEN?: string;
+  /** treg base URL (default https://treg.to) */
+  TREG_BASE?: string;
+  /** treg numeric org id for budget / usage admin endpoints */
+  TREG_ORG_ID?: string;
 
+}
+
+/**
+ * Metered treg tool call for an authenticated customer. Resolves the billable
+ * customer from the Matrix session, routes the call through the single tregCall
+ * site (customer tag set from context, never from the caller's body), and surfaces
+ * only user-safe errors — team-level treg refusals never reach the end user.
+ */
+async function handleTregTool(request: Request, env: Env, url: URL): Promise<Response> {
+  const json = (body: unknown, status: number): Response =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { "Content-Type": "application/json", ...corsHeaders(request) },
+    });
+  const endpointId = url.pathname.slice("/api/v1/tools/".length);
+  if (!endpointId || endpointId.includes("/") || endpointId.includes("..")) {
+    return json({ error: "invalid_endpoint" }, 400);
+  }
+  const customer = await resolveCustomer(request, env);
+  if (!customer) {
+    return json({ detail: "Matrix authentication required" }, 401);
+  }
+  const idem = request.headers.get("Idempotency-Key");
+  const maxCost = request.headers.get("X-Treg-Route-Max-Cost");
+  const maxCostUsd =
+    maxCost !== null && maxCost.trim() !== "" && Number.isFinite(Number(maxCost))
+      ? Number(maxCost)
+      : undefined;
+  const response = await tregCall(
+    env,
+    { customer, feature: "tools", idempotencyKey: idem ?? undefined, maxCostUsd },
+    endpointId,
+    {
+      method: request.method,
+      headers: {
+        "Content-Type": request.headers.get("Content-Type") ?? "application/json",
+      },
+      body:
+        request.method === "GET" || request.method === "HEAD"
+          ? undefined
+          : request.body,
+      duplex: "half",
+    } as unknown as RequestInit,
+    url.search,
+  );
+  const kind = await classifyTregError(response);
+  if (kind === "team") {
+    // Team-level refusals carry our balance / a top-up URL — never leak them.
+    return json({ error: "tool_temporarily_unavailable" }, 503);
+  }
+  // Tag-level refusals (safe) and provider responses forward verbatim, with CORS.
+  const out = new Response(response.body, response);
+  for (const [k, v] of Object.entries(corsHeaders(request))) out.headers.set(k, v);
+  return out;
 }
 
 export default Sentry.withSentry(
@@ -85,6 +150,11 @@ export default Sentry.withSentry(
       // See GitHub issue #275.
       if (request.method === "OPTIONS") {
         return new Response(null, { status: 204, headers: corsHeaders(request) });
+      }
+
+      // Metered treg tools: handled at the edge (not proxied), billed per customer.
+      if (url.pathname.startsWith("/api/v1/tools/")) {
+        return handleTregTool(request, env, url);
       }
 
       // Edge-level feature flag short-circuit for Matrix exchange routes.
@@ -216,9 +286,9 @@ export default Sentry.withSentry(
     // and sessions from D1 to prevent accumulation (ADR-019).
     // No-op when DB binding is unavailable or ENABLE_MATRIX_AUTH is not set.
     async scheduled(
-      _event: ScheduledEvent,
+      _event: ScheduledController,
       env: Env,
-      ctx: ExecutionContext,
+      _ctx: ExecutionContext,
     ): Promise<void> {
       if (!env.DB) return;
 

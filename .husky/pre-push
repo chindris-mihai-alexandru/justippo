@@ -28,7 +28,9 @@ if [ -f frontend/tsconfig.json ]; then
   (cd frontend && bun run typecheck)
 fi
 
-# Worker typecheck skipped — pre-existing TS2322 error (ScheduledEvent type mismatch)
-# not gated in CI. Add back when resolved.
+# Worker typecheck re-enabled — the pre-existing TS2322 (ScheduledEvent) error is fixed
+# (scheduled handler now uses ScheduledController). See worker/treg.ts integration commit.
+echo "pre-push: typecheck worker"
+(cd worker && bun run type-check)
 
 echo "pre-push: all checks passed"
