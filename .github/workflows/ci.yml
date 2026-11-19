@@ -745,7 +745,7 @@ jobs:
           # CF_AIG_AUTHORIZATION is optional: the gateway falls back to no
           # Authorization header when it is empty.
           for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID APP_SECRET_KEY MISTRAL_API_KEY \
-                      FASTAPI_ORIGIN NUDOCS_URL NUDOCS_API_KEY; do
+                      FASTAPI_ORIGIN NUDOCS_API_KEY; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -n "$missing" ]; then
