@@ -12,9 +12,9 @@ export default function PrivacyPage() {
         <section className="legal-page__section">
           <h2>1. Data Controller</h2>
           <p>
-            Justippo operates as a multilingual document intelligence platform. As a data
-            controller under Article 4(7) GDPR, we process personal data only to the extent
-            necessary for providing our services.
+            Justippo operates as a multilingual document intelligence platform. As a data controller
+            under Article 4(7) GDPR, we process personal data only to the extent necessary for
+            providing our services.
           </p>
         </section>
         <section className="legal-page__section">

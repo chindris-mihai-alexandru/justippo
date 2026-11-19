@@ -12,8 +12,8 @@ export default function TermsPage() {
         <section className="legal-page__section">
           <h2>1. Acceptance of Terms</h2>
           <p>
-            By using Justippo, you agree to these Terms of Service. If you do not agree, do not
-            use the platform.
+            By using Justippo, you agree to these Terms of Service. If you do not agree, do not use
+            the platform.
           </p>
         </section>
         <section className="legal-page__section">
