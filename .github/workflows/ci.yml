@@ -886,51 +886,65 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
 
-      # Push secrets in parallel. Use printf (not echo) to avoid trailing newlines.
-      # DRY: worker names come from each directory's wrangler.toml (no --name
-      # flags here) — renaming a worker is a one-line change in its config.
+      # Push secrets sequentially with bounded retries. Two bugs fixed here:
+      # (1) first-time worker creation races Cloudflare script propagation
+      # (API 10007 "worker does not exist" right after upload) — retry clears it;
+      # (2) the old parallel `&` + `wait` pattern masked individual failures
+      # (wait returns only the LAST job's status), shipping a green step with
+      # missing secrets. Sequential + fail-fast keeps the step honest.
       - name: Push secrets to Workers
         run: |
+          push() {
+            dir="$1"; name="$2"; value="$3"; shift 3
+            for attempt in 1 2 3; do
+              if (cd "$dir" && printf '%s' "$value" | wrangler secret put "$name" "$@"); then
+                return 0
+              fi
+              echo "secret push retry $attempt: $name ($dir)" >&2
+              sleep 4
+            done
+            echo "::error title=Secret push failed::$name in $dir after 3 attempts"
+            exit 1
+          }
           if [ -n "${BABELDOC_SIDECAR_URL:-}" ]; then
             # BabelDOC EU sidecar (issue #239)
-            (cd backend && printf '%s' "$BABELDOC_SIDECAR_URL" | wrangler secret put BABELDOC_SIDECAR_URL) &
-            (cd backend && printf '%s' "${BABELDOC_AUTH_TOKEN:-}" | wrangler secret put BABELDOC_AUTH_TOKEN) &
+            push backend BABELDOC_SIDECAR_URL "$BABELDOC_SIDECAR_URL"
+            push backend BABELDOC_AUTH_TOKEN "${BABELDOC_AUTH_TOKEN:-}"
           else
             echo "::notice title=BabelDOC disabled::No sidecar URL configured; continuing with the feature gate off"
           fi
-          (cd backend && printf '%s' "$APP_SECRET_KEY"        | wrangler secret put APP_SECRET_KEY) &
-          (cd backend && printf '%s' "$CLOUDFLARE_ACCOUNT_ID" | wrangler secret put CLOUDFLARE_ACCOUNT_ID) &
-          (cd backend && printf '%s' "$MISTRAL_API_KEY"       | wrangler secret put MISTRAL_API_KEY) &
-          (cd backend && printf '%s' "$CF_AIG_AUTHORIZATION"  | wrangler secret put CF_AIG_AUTHORIZATION) &
-          (cd backend && printf '%s' "$CLOUDFLARE_API_TOKEN"  | wrangler secret put CLOUDFLARE_API_TOKEN) &
-          (cd backend && printf '%s' "$CF_WORKERS_AI_API_TOKEN" | wrangler secret put CF_WORKERS_AI_API_TOKEN) &
-          (cd backend && printf '%s' "${MATRIX_ACCESS_TOKEN:-}"  | wrangler secret put MATRIX_ACCESS_TOKEN) &
-          (cd backend && printf '%s' "${MATRIX_DEVICE_ID:-}"     | wrangler secret put MATRIX_DEVICE_ID) &
-          (cd backend && printf '%s' "${MATRIX_CLIENT_ID:-}"     | wrangler secret put MATRIX_CLIENT_ID) &
-          (cd backend && printf '%s' "${MATRIX_CLIENT_SECRET:-}" | wrangler secret put MATRIX_CLIENT_SECRET) &
-          (cd backend && printf '%s' 'true' | wrangler secret put ENABLE_MATRIX_AUTH) &
-          (cd worker  && printf '%s' "$FASTAPI_ORIGIN" | wrangler secret put FASTAPI_ORIGIN --env production) &
-          (cd backend && printf '%s' "$NUDOCS_URL"     | wrangler secret put NUDOCS_URL) &
-          (cd backend && printf '%s' "$NUDOCS_API_KEY" | wrangler secret put NUDOCS_API_KEY) &
-          (cd backend && printf '%s' "$SENTRY_DSN_BACKEND" | wrangler secret put SENTRY_DSN) &
-          (cd worker  && printf '%s' "$SENTRY_DSN_WORKER"  | wrangler secret put SENTRY_DSN --env production) &
-          (cd backend && printf '%s' "$DATADOG_API_KEY" | wrangler secret put DATADOG_API_KEY) &
-          (cd backend && printf '%s' "$HF_API_TOKEN"    | wrangler secret put HF_API_TOKEN) &
-          (cd backend && printf '%s' "${HINDSIGHT_ACCESS_KEY:-}" | wrangler secret put HINDSIGHT_ACCESS_KEY) &
-          (cd backend && printf '%s' "${NOT_DIAMOND_API_KEY:-}" | wrangler secret put NOT_DIAMOND_API_KEY) &
-          (cd backend && printf '%s' "${NOT_DIAMOND_PREFERENCE_ID:-}" | wrangler secret put NOT_DIAMOND_PREFERENCE_ID) &
-          (cd backend && printf '%s' "${NOT_DIAMOND_ENABLED:-}" | wrangler secret put NOT_DIAMOND_ENABLED) &
+          push backend APP_SECRET_KEY "$APP_SECRET_KEY"
+          push backend CLOUDFLARE_ACCOUNT_ID "$CLOUDFLARE_ACCOUNT_ID"
+          push backend MISTRAL_API_KEY "$MISTRAL_API_KEY"
+          push backend CF_AIG_AUTHORIZATION "$CF_AIG_AUTHORIZATION"
+          push backend CLOUDFLARE_API_TOKEN "$CLOUDFLARE_API_TOKEN"
+          push backend CF_WORKERS_AI_API_TOKEN "$CF_WORKERS_AI_API_TOKEN"
+          push backend MATRIX_ACCESS_TOKEN "${MATRIX_ACCESS_TOKEN:-}"
+          push backend MATRIX_DEVICE_ID "${MATRIX_DEVICE_ID:-}"
+          push backend MATRIX_CLIENT_ID "${MATRIX_CLIENT_ID:-}"
+          push backend MATRIX_CLIENT_SECRET "${MATRIX_CLIENT_SECRET:-}"
+          push backend ENABLE_MATRIX_AUTH 'true'
+          push worker FASTAPI_ORIGIN "$FASTAPI_ORIGIN" --env production
+          push backend NUDOCS_URL "$NUDOCS_URL"
+          push backend NUDOCS_API_KEY "$NUDOCS_API_KEY"
+          push backend SENTRY_DSN "$SENTRY_DSN_BACKEND"
+          push worker SENTRY_DSN "$SENTRY_DSN_WORKER" --env production
+          push backend DATADOG_API_KEY "$DATADOG_API_KEY"
+          push backend HF_API_TOKEN "$HF_API_TOKEN"
+          push backend HINDSIGHT_ACCESS_KEY "${HINDSIGHT_ACCESS_KEY:-}"
+          push backend NOT_DIAMOND_API_KEY "${NOT_DIAMOND_API_KEY:-}"
+          push backend NOT_DIAMOND_PREFERENCE_ID "${NOT_DIAMOND_PREFERENCE_ID:-}"
+          push backend NOT_DIAMOND_ENABLED "${NOT_DIAMOND_ENABLED:-}"
           # ADD: Laminar — project API key for backend OTLP/HTTP/json forwarder
-          (cd backend && printf '%s' "$LMNR_PROJECT_API_KEY" | wrangler secret put LMNR_PROJECT_API_KEY) &
-          (cd backend && printf '%s' 'true' | wrangler secret put LMNR_ENABLED) &
+          push backend LMNR_PROJECT_API_KEY "$LMNR_PROJECT_API_KEY"
+          push backend LMNR_ENABLED 'true'
           # ADD: Langfuse — Basic Auth keys for LLM call quality tracing
-          (cd backend && printf '%s' "$LANGFUSE_PUBLIC_KEY" | wrangler secret put LANGFUSE_PUBLIC_KEY) &
-          (cd backend && printf '%s' "$LANGFUSE_SECRET_KEY" | wrangler secret put LANGFUSE_SECRET_KEY) &
-          (cd backend && printf '%s' 'true' | wrangler secret put LANGFUSE_ENABLED) &
+          push backend LANGFUSE_PUBLIC_KEY "$LANGFUSE_PUBLIC_KEY"
+          push backend LANGFUSE_SECRET_KEY "$LANGFUSE_SECRET_KEY"
+          push backend LANGFUSE_ENABLED 'true'
           # END ADD
           # PostHog EU analytics (issue #218)
-          (cd backend && printf '%s' "$POSTHOG_PROJECT_TOKEN" | wrangler secret put POSTHOG_PROJECT_TOKEN) &
-          wait
+          push backend POSTHOG_PROJECT_TOKEN "$POSTHOG_PROJECT_TOKEN"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
