@@ -3,11 +3,10 @@
 <p align="center">
   <img src="assets/banner.png" alt="Justippo" width="100%" />
 </p>
-<p align="center"><b>[ Generated with <a href="https://docs.sylph.ai/features/image-generation">AdaL</a> ]</b></p>
 
 **CI/CD & Quality**
 
-[![CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2Fchindris-mihai-alexandru%2Fe09c40f47c85bd57411d4e25899f2eed%2Fraw&label=CI)](https://github.com/chindris-mihai-alexandru/justippo/actions/workflows/ci.yml)
+[![CI](https://img.shields.io/endpoint?url=https%3A%2F%2Fgist.githubusercontent.com%2Fchindris-mihai-alexandru%2Fe09c40f47c85bd57411d4e25899f2eed%2Fraw&label=CI)](https://github.com/Justippo/justippo/actions/workflows/ci.yml)
 [![codecov](https://img.shields.io/codecov/c/github/chindris-mihai-alexandru/justippo?token=ARKYS5YM5K&label=coverage)](https://codecov.io/github/chindris-mihai-alexandru/justippo) <!-- coverage: 99% (combined line+branch, floored; matrix_auth 99%, rag_service 97%, documents improved) -->
 [![Deploy](https://img.shields.io/badge/deploy-Cloudflare%20Pages-F38020?logo=cloudflare&logoColor=white)](https://pages.cloudflare.com)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-blue)](LICENSE)
@@ -58,8 +57,8 @@
 
 **Project**
 
-[![GitHub Issues](https://img.shields.io/badge/issues-GitHub-181717?logo=github)](https://github.com/chindris-mihai-alexandru/justippo/issues?q=is%3Aissue)
-[![Codebase Graph](https://img.shields.io/badge/codebase-knowledge%20graph-7C3AED)](https://chindris-mihai-alexandru.github.io/justippo/)
+[![GitHub Issues](https://img.shields.io/badge/issues-GitHub-181717?logo=github)](https://github.com/Justippo/justippo/issues?q=is%3Aissue)
+[![Codebase Graph](https://img.shields.io/badge/codebase-knowledge%20graph-7C3AED)](https://Justippo.github.io/justippo/)
 
 **Multilingual Document Intelligence for Cross-Border Europe**
 
@@ -197,7 +196,7 @@ This starts the entire stack: Next.js Frontend (`:3000`), FastAPI Backend (`:800
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/chindris-mihai-alexandru/justippo.git
+git clone https://github.com/Justippo/justippo.git
 cd justippo
 
 # 2. Configure environment variables
