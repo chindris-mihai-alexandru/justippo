@@ -545,9 +545,19 @@ class TestReductoGDPRScope:
         assert REDUCTO_BASE_URL == "https://api.reducto.ai"
 
     def test_reducto_config_flag_is_false_by_default(self) -> None:
-        from scripts.seed_documents import ENABLE_REDUCTO
+        # The dev container's .env intentionally sets ENABLE_REDUCTO=true, so
+        # isolate the environment before asserting the code's actual default.
+        import importlib
+        import os
 
-        assert ENABLE_REDUCTO is False
+        import scripts.seed_documents as sd
+
+        with patch.dict("os.environ", {}, clear=False):
+            os.environ.pop("ENABLE_REDUCTO", None)
+            importlib.reload(sd)
+            assert sd.ENABLE_REDUCTO is False
+
+        importlib.reload(sd)  # restore module state for later tests
 
     def test_reducto_flag_can_be_enabled_via_env(self) -> None:
         import importlib
