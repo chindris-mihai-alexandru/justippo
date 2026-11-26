@@ -1010,6 +1010,37 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
+      # The custom domains live on the justippo-frontend Pages project. If the
+      # CNAMEs drift to a renamed/retired project, Cloudflare has no origin and
+      # returns 522 — fail the deploy loudly instead of shipping a brownout.
+      - name: Verify custom-domain DNS targets
+        if: needs.frontend.result == 'success'
+        run: |
+          API="https://api.cloudflare.com/client/v4"
+          AUTH="Authorization: Bearer ${CLOUDFLARE_API_TOKEN}"
+          ZONE_ID=$(curl -fsS -H "$AUTH" "$API/zones?name=justippo.tech" | jq -r '.result[0].id // empty')
+          if [ -z "$ZONE_ID" ]; then
+            echo "::warning title=DNS verification skipped::zone justippo.tech not found or token lacks Zone:Read"
+            exit 0
+          fi
+          RESPONSE=$(curl -sS -w '\n%{http_code}' -H "$AUTH" "$API/zones/$ZONE_ID/dns_records?type=CNAME&per_page=100")
+          STATUS="${RESPONSE##*$'\n'}"
+          if [ "$STATUS" != "200" ]; then
+            echo "::warning title=DNS verification skipped::token lacks Zone:DNS:Read (HTTP $STATUS)"
+            exit 0
+          fi
+          BODY="${RESPONSE%$'\n'*}"
+          for HOST in justippo.tech www.justippo.tech; do
+            TARGET=$(printf '%s' "$BODY" | jq -r --arg name "$HOST" '.result[] | select(.name == $name) | .content' | head -1)
+            if [ "$TARGET" != "justippo-frontend.pages.dev" ]; then
+              echo "::error title=Custom domain DNS misconfigured::$HOST CNAME is '$TARGET', expected justippo-frontend.pages.dev"
+              exit 1
+            fi
+          done
+          echo "Custom-domain DNS verified: both CNAMEs target justippo-frontend.pages.dev"
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
       # Parallel smoke test — all 5 checks run concurrently (~12s vs ~25s serial).
       - name: Post-deploy smoke test
         run: |
