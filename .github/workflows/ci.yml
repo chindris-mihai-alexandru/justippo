@@ -1013,33 +1013,13 @@ jobs:
       # The custom domains live on the justippo-frontend Pages project. If the
       # CNAMEs drift to a renamed/retired project, Cloudflare has no origin and
       # returns 522 — fail the deploy loudly instead of shipping a brownout.
+      # One implementation, called here and by the scheduled domain-health job.
       - name: Verify custom-domain DNS targets
         if: needs.frontend.result == 'success'
-        run: |
-          API="https://api.cloudflare.com/client/v4"
-          AUTH="Authorization: Bearer ${CLOUDFLARE_API_TOKEN}"
-          ZONE_ID=$(curl -fsS -H "$AUTH" "$API/zones?name=justippo.tech" | jq -r '.result[0].id // empty')
-          if [ -z "$ZONE_ID" ]; then
-            echo "::warning title=DNS verification skipped::zone justippo.tech not found or token lacks Zone:Read"
-            exit 0
-          fi
-          RESPONSE=$(curl -sS -w '\n%{http_code}' -H "$AUTH" "$API/zones/$ZONE_ID/dns_records?type=CNAME&per_page=100")
-          STATUS="${RESPONSE##*$'\n'}"
-          if [ "$STATUS" != "200" ]; then
-            echo "::warning title=DNS verification skipped::token lacks Zone:DNS:Read (HTTP $STATUS)"
-            exit 0
-          fi
-          BODY="${RESPONSE%$'\n'*}"
-          for HOST in justippo.tech www.justippo.tech; do
-            TARGET=$(printf '%s' "$BODY" | jq -r --arg name "$HOST" '.result[] | select(.name == $name) | .content' | head -1)
-            if [ "$TARGET" != "justippo-frontend.pages.dev" ]; then
-              echo "::error title=Custom domain DNS misconfigured::$HOST CNAME is '$TARGET', expected justippo-frontend.pages.dev"
-              exit 1
-            fi
-          done
-          echo "Custom-domain DNS verified: both CNAMEs target justippo-frontend.pages.dev"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: scripts/verify-domain-dns.sh
 
       # Parallel smoke test — all 5 checks run concurrently (~12s vs ~25s serial).
       - name: Post-deploy smoke test
@@ -1325,6 +1305,28 @@ jobs:
           name: multilingual-eval-report
           path: docs/testing/multilingual-eval-report.md
           retention-days: 30
+
+  # ── Domain health (scheduled) ───────────────────────────────────────────────
+  # DNS can drift out of band; a deploy-time guard alone misses that. Run the
+  # same script weekly and on demand so a 522 is caught without waiting for a
+  # push to main. Single implementation, two call sites.
+  domain-health:
+    name: Domain health (DNS + serving)
+    runs-on: [self-hosted, macOS, ARM64]
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    if: |
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && github.ref == 'refs/heads/main')
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Verify custom-domain DNS targets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: scripts/verify-domain-dns.sh
 
 
 

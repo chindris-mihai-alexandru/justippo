@@ -39,3 +39,26 @@ Apply at `cloudflare.com/students` with `@quantic.edu`. Quantic is a US-accredit
 - Production deploy triggered by GitHub Actions on merge to `main`
 - Cloudflare AI Gateway is the **permanent** LLM proxy — even post-capstone on AWS/Azure, CF sits in front
 - D1 is SQLite-based; migrate to PlanetScale or Supabase if relational complexity grows post-capstone
+
+## Amendment (2026-11-26): custom-domain DNS is part of the deployment contract
+
+**Context.** A rename of the Pages project left `justippo.tech` / `www.justippo.tech`
+CNAMEs pointing at a retired project. Cloudflare had no origin and returned **522**
+while `*.pages.dev` stayed healthy. Cloudflare docs confirm the same symptom has
+two other config causes: a hostname attached to no Pages custom domain, and zone
+rules that terminate a proxied request before Pages. All are invisible to an
+application-level health check that only polls the API worker.
+
+**Decision.** Treat the custom-domain binding as an invariant of this ADR, not a
+separate architecture decision — so it is recorded here rather than in a new ADR.
+The invariant is: both hosts are **proxied CNAMEs to `justippo-frontend.pages.dev`**,
+have **no shadowing A/AAAA record**, are **attached to the same Pages project**, and
+**serve 2xx/3xx**. `scripts/verify-domain-dns.sh` is the single implementation,
+called both in the deploy job and in the weekly `domain-health` job. It fails
+closed: a token-permission change cannot silently disable the guard (explicit
+opt-out via `CF_DNS_CHECK_ALLOW_SKIP=1` only).
+
+**Consequence.** DNS configuration is no longer manually authoritative; drift is
+a CI failure. This cannot make the site mathematically immune to 522 — Cloudflare
+edge incidents and origin-side faults remain outside the contract — but it closes
+the class of *self-inflicted configuration* 522s that caused this incident.
