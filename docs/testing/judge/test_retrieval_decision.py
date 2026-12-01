@@ -19,16 +19,28 @@ Key design choices (adapted from waku-agent evals/judge/):
 """
 from __future__ import annotations
 
+import os
 import pytest
 
+from deepeval.models import OllamaModel
 from evals.judge.anthropic_judge import AnthropicJudge
 from deepeval.metrics import GEval
 from deepeval.test_case import LLMTestCaseParams
 
 
+def _get_judge():
+    """Return a judge instance: Anthropic when API key available, else Ollama local."""
+    local_base = os.environ.get("LOCAL_MODEL_BASE_URL")
+    api_key = os.environ.get("JUDGE_API_KEY")
+    if local_base and not api_key:
+        # Local Ollama fallback: no API key needed
+        return OllamaModel(model="llama3.1:8b", base_url=local_base, temperature=0)
+    return AnthropicJudge()
+
+
 @pytest.fixture(scope="module")
 def judge():
-    return AnthropicJudge()
+    return _get_judge()
 
 
 @pytest.fixture(scope="module")

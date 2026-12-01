@@ -115,12 +115,8 @@ eval:  ## Run deterministic eval layer (CI-safe, no API keys needed)
 #   - Cost-weighted: FN weighted 4x FP (missed relevant doc is expensive in legaltech)
 #   - Per-category reporting; soft floor assert weighted >= 0.5
 #   - Skips with warning when JUDGE_API_KEY not set
-eval-judge:  ## Run judge eval layer (needs JUDGE_API_KEY)
-	@if [ -z "$${JUDGE_API_KEY:-}" ]; then \
-		echo "::notice title=Judge eval skipped:: JUDGE_API_KEY not set; set it to run LLM-as-judge evals"; \
-		exit 0; \
-	fi; \
-	uv run pytest docs/testing/judge/ -v
+eval-judge:  ## Run judge eval layer (optional: set JUDGE_API_KEY or LOCAL_MODEL_BASE_URL)
+	@uv run pytest docs/testing/judge/ -v
 
 # Release gate: deterministic must pass first, then judge must clear threshold
 gate:  ## Release gate: deterministic eval must pass, then judge must clear
