@@ -17,7 +17,7 @@ For the frontend, the `@lmnr-ai/lmnr` TypeScript SDK (v0.8.26) provides automati
 
 For the proxy Worker, Cloudflare's native Workers OTel export (open beta) supports exporting traces to any OTLP endpoint via dashboard configuration + `wrangler.toml`. Cloudflare does not support binary protobuf — only HTTP-based OTLP — which is compatible with Laminar's endpoint.
 
-Laminar's free tier provides 1GB of trace data per month with 15-day retention, which is sufficient for a capstone project.
+Laminar's free tier provides 1GB of trace data per month with 15-day retention, which is sufficient for a pre-MVP project.
 
 ---
 
@@ -380,7 +380,7 @@ direct browser OTLP export unless Laminar publishes a supported browser ingestio
 | Risk | Severity | Mitigation |
 |------|----------|------------|
 | `lmnr-cli setup` hangs in non-interactive shell | Low | Run with `--no-browser` flag; user visits URL manually |
-| Trace volume exceeds 1GB free tier | Low | Head-based sampling (10% default); capstone demo volume is minimal |
+| Trace volume exceeds 1GB free tier | Low | Head-based sampling (10% default); product demo volume is minimal |
 | PII leaks into trace attributes | High | Default `LMNR_SEND_PROMPT_CONTENT=false`; only send metadata attributes |
 | Context var propagation breaks across middleware boundaries | Medium | Test with integration tests; fall back to explicit traceId passing |
 | Laminar API downtime blocks requests | Low | Fire-and-forget pattern — POST failure is logged at DEBUG, never raised |

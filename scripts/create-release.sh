@@ -4,7 +4,7 @@
 # Usage: sh scripts/create-release.sh
 #
 # Creates a GitHub Release with:
-# - Title: "v1.0.0 — Justippo Capstone Release"
+# - Title: "v1.0.0 — Justippo MVP Release"
 # - Body: Sprint 3 deliverables, live URLs, doc references
 # - Asset: docs/design-and-testing.md attached
 #
@@ -14,7 +14,7 @@ set -eu
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 RELEASE_TAG="v1.0.0"
-RELEASE_TITLE="v1.0.0 — Justippo Capstone Release"
+RELEASE_TITLE="v1.0.0 — Justippo MVP Release"
 ASSET_FILE="$ROOT/docs/design-and-testing.md"
 
 printf '=== Creating GitHub Release %s ===\n\n' "$RELEASE_TAG"
@@ -33,7 +33,7 @@ fi
 
 # Create release body via heredoc
 RELEASE_BODY=$(cat <<'ENDOFBODY'
-## Justippo v1.0.0 — Capstone Release
+## Justippo v1.0.0 — MVP Release
 
 ### Sprint 3 Deliverables
 
@@ -68,7 +68,7 @@ RELEASE_BODY=$(cat <<'ENDOFBODY'
 
 ### Team
 
-Mihai Chindriș (sole submitter — PO/Dev)
+Mihai Chindriș (Product Owner / Developer)
 
 🌸 Generated with [AdaL](https://github.com/adal-cli/)
 ENDOFBODY

@@ -19,7 +19,7 @@ The active backend is selected via the `VECTOR_DB_PROVIDER` environment variable
 | Option | Rejected Because |
 |--------|-----------------|
 | Pinecone | External SaaS, adds cost, not Cloudflare-native |
-| Weaviate | Complex self-hosting, overkill for capstone scope |
+| Weaviate | Complex self-hosting, overkill for MVP scope |
 | pgvector | Requires PostgreSQL, heavier than needed |
 | Cloudflare Vectorize only | No local dev without CF credentials |
 

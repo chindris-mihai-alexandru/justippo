@@ -5084,13 +5084,13 @@
       "summary": "Documentation `ADR-016-hindsight-hosting-strategy.md` (markdown, 345 lines) in docs/adr."
     },
     {
-      "id": "file:docs/adr/ADR-017-capstone-mvp-operating-envelope.md",
+      "id": "file:docs/adr/ADR-017-mvp-operating-envelope.md",
       "type": "document",
-      "filePath": "docs/adr/ADR-017-capstone-mvp-operating-envelope.md",
+      "filePath": "docs/adr/ADR-017-mvp-operating-envelope.md",
       "language": "markdown",
       "fileCategory": "docs",
       "sizeLines": 193,
-      "name": "ADR-017-capstone-mvp-operating-envelope.md",
+      "name": "ADR-017-mvp-operating-envelope.md",
       "complexity": "moderate",
       "tags": [
         "docs",
@@ -5098,7 +5098,7 @@
         "documentation",
         "dir:docs"
       ],
-      "summary": "Documentation `ADR-017-capstone-mvp-operating-envelope.md` (markdown, 193 lines) in docs/adr."
+      "summary": "Documentation `ADR-017-mvp-operating-envelope.md` (markdown, 193 lines) in docs/adr."
     },
     {
       "id": "file:docs/adr/ADR-018-matrix-authentication.md",
@@ -48783,7 +48783,7 @@
       "weight": 0.5
     },
     {
-      "source": "file:docs/adr/ADR-017-capstone-mvp-operating-envelope.md",
+      "source": "file:docs/adr/ADR-017-mvp-operating-envelope.md",
       "target": "file:docs/adr/ADR-001-rag-vector-db.md",
       "type": "documents",
       "direction": "forward",
@@ -76232,7 +76232,7 @@
         "file:docs/adr/ADR-014-defer-adal-sdk-cloud-agents.md",
         "file:docs/adr/ADR-015-translation-model-replacement-strategy.md",
         "file:docs/adr/ADR-016-hindsight-hosting-strategy.md",
-        "file:docs/adr/ADR-017-capstone-mvp-operating-envelope.md",
+        "file:docs/adr/ADR-017-mvp-operating-envelope.md",
         "file:docs/adr/ADR-018-matrix-authentication.md",
         "file:docs/adr/ADR-019-matrix-oauth-pkce-authentication.md",
         "file:docs/adr/ADR-020-ocr-strategy-and-form-parsing.md",

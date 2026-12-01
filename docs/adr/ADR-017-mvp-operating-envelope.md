@@ -1,10 +1,10 @@
-# ADR-017: Capstone MVP Live-RAG Operating Envelope
+# ADR-017: MVP Live-RAG Operating Envelope
 
 **Date:** 2026-07-14 (accepted 2026-07-18)
 
 **Status:** Accepted
 
-**Decider:** Product Owner (Mihai Chindriș), solo submission
+**Decider:** Product Owner (Mihai Chindriș), solo developer
 
 **Extends:** ADR-016 (Hindsight hosting strategy)
 
@@ -38,16 +38,16 @@ answer-generation tail. The k6 live run on 2026-07-16 confirmed 0% errors at
 now pass under the MVP single-user and moderate-concurrency envelope.
 
 > **Architecture note (2026-07-21):** the Modal self-host referenced above was
-> itself superseded. The capstone production host is now **local Docker +
+> itself superseded. The pre-MVP production host is now **local Docker +
 > Cloudflare Tunnel** (see ADR-016 amendment). Modal is no longer part of the
 > deployed architecture; `modal_hindsight.py` is retained only as a BYOC fallback
 > reference.
 
-The Capstone handbook requires a working deployed system, completed agreed scope,
+The v1.0 release requires a working deployed system, completed agreed scope,
 and documented design and testing. It does not prescribe a specific concurrency or
 latency threshold. EvidenceEU introduced the 10-VU and 50-VU targets as internal
 production-readiness requirements. Requirement governance may therefore separate
-the Capstone MVP operating envelope from later production scaling, provided the
+the MVP operating envelope from later production scaling, provided the
 team preserves the failed evidence and does not represent deferred targets as
 passing.
 
@@ -63,17 +63,17 @@ Adopt a release-scoped performance model:
 2. Retain NFR-02 as a **production target**: fewer than 1% errors at 50
    concurrent users. **Currently met** — k6 2026-07-16: 0.00% errors (0/652)
    after Modal self-host eliminated Hindsight Cloud 429 rate limits.
-3. Add NFR-11 as the **Capstone MVP acceptance target** for the warmed deployed
+3. Add NFR-11 as the **MVP acceptance target** for the warmed deployed
    live-RAG path:
    - one active virtual user;
    - all 15 shared English, German, and French fixtures executed sequentially;
    - no non-200 response, SSE `error` event, missing terminal `done`, or timeout;
    - full-stream p95 no greater than 15 seconds;
    - one explicit real-Hindsight citation-quality gate in each supported language.
-4. NFR-11 does not replace NFR-01/NFR-02; it defines the minimum capstone
+4. NFR-11 does not replace NFR-01/NFR-02; it defines the minimum MVP
    acceptance envelope. The production targets remain the scaling goal for
-   post-capstone work.
-5. Track managed-capacity or EU self-hosting work after the Capstone without
+   post-MVP work.
+5. Track managed-capacity or EU self-hosting work after v1.0 without
    changing the public SSE API or `_HindsightHttpClient` contract.
 
 The proposed scope certifies only the controlled single-user operating envelope.
@@ -90,7 +90,7 @@ users; it states only what this release will verify and claim.
   deleted or silently weakened.
 - The decision reflects a third-party capacity boundary and the cost of introducing
   the project's first self-managed stateful service.
-- The single-user scope is suitable only for Capstone acceptance; onboarding real
+- The single-user scope is suitable only for MVP acceptance; onboarding real
   production traffic still requires the post-MVP capacity work.
 
 ## Technical design
@@ -121,13 +121,13 @@ The NFR-11 acceptance run will:
 | NFR-11 acceptance run passes | ✅ | k6 2026-07-16 (§10): 0 errors, 0 failures, results-ready p95 5.56s ≤ 15s |
 | NFR-01/NFR-02 measured and reported | ✅ | k6 2026-07-16: 0% errors, results-ready ~2–3s via async `results_complete` decoupling |
 | Post-MVP production-scaling issue | ✅ | Issue #166 tracks post-MVP capacity and latency work |
-| Issue #166 closed | ✅ | Closed as superseded by approved scope (NFR-11 replaces 10/50-VU as capstone gate) |
+| Issue #166 closed | ✅ | Closed as superseded by approved scope (NFR-11 replaces 10/50-VU as the MVP gate) |
 
 ## Consequences
 
 ### Positive
 
-- The Capstone MVP has a concrete, reproducible operating envelope.
+- The MVP has a concrete, reproducible operating envelope.
 - The team can prepare the final presentation without making an unsupported
   production-scale claim.
 - Existing load-test, Datadog, and failure-classification work remains valid evidence
@@ -136,15 +136,15 @@ The NFR-11 acceptance run will:
 
 ### Negative
 
-- The Capstone deployment is not certified for 10-user latency or 50-user capacity.
+- The MVP deployment is not certified for 10-user latency or 50-user capacity.
 - A production launch still requires managed capacity or an EU-hosted persistent
   Hindsight deployment and a repeat of the original acceptance runs.
-- The 15-second Capstone threshold is an MVP operating bound, not the desired
+- The 15-second threshold is an MVP operating bound, not the desired
   long-term user experience.
 
 ### Cost implications
 
-- Remaining on pay-as-you-go Hindsight Cloud keeps Capstone validation costs low,
+- Remaining on pay-as-you-go Hindsight Cloud keeps MVP validation costs low,
   but buying usage credits does not constitute a concurrency commitment.
 - Dedicated managed capacity has no public price in the current project evidence and
   requires a provider quote.
@@ -164,7 +164,7 @@ approving this ADR.
 
 Could satisfy the original targets after sizing and tuning, but adds new stateful
 infrastructure, migration, security, backup, and validation work immediately before
-Capstone closeout.
+MVP closeout.
 
 ### Remove or overwrite the original targets
 

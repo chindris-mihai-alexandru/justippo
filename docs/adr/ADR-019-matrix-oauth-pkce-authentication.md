@@ -42,7 +42,7 @@ does not downgrade to the legacy password API or hardcoded credentials.
 
 The target homeserver must be verified through discovery in the deployment
 environment before OAuth authentication is enabled. `matrix.org` is a candidate,
-not an assumed guarantee. **Actual deployment (capstone):** self-hosted Synapse
+not an assumed guarantee. **Actual deployment (MVP):** self-hosted Synapse
 at `evidenceeu.eu.mihai.codes` with rate limits disabled, accessed via Cloudflare
 Tunnel. OAuth discovery returns `unsupported` — demo mode bypasses OAuth using
 `MATRIX_ACCESS_TOKEN` env var (see `backend/app/api/v1/endpoints/matrix_auth.py`).

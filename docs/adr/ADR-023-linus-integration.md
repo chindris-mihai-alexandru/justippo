@@ -58,7 +58,7 @@ These are the architectural kernels (not code) that transfer to EvidenceEU:
 | **Persona system (CLAUDE.md)** | EvidenceEU uses per-component prompting in `chat_guidance.py` + `rag_service.py` | ⚠️ Conceptual alignment only |
 | **HyDE retrieval (query expansion)** | Already in `chat.py` via `build_contextual_retrieval_query()` at `app/api/v1/endpoints/chat.py:103` | ❌ Already done |
 | **Per-tool egress audit** | Extends AuditLogMiddleware with egress URL hashes | ✅ Adapted |
-| **Workflow failure visualization** | No equivalent in capstone scope | ❌ Deferred |
+| **Workflow failure visualization** | No equivalent in MVP scope | ❌ Deferred |
 
 ### Section C: Memory Pillar — Detailed Mapping
 
@@ -122,7 +122,7 @@ These were evaluated during the KB/Linus review in ADR-022 but the Linus-specifi
 
 | ADR-022 Item | Linus Source | Why Deferred/Simplified |
 |-------------|-------------|------------------------|
-| Full DEC-0059 grounding gate (hard refusal) | `rigor.py` | Product decision: soft refusal is safer for capstone users (the migrant persona) |
+| Full DEC-0059 grounding gate (hard refusal) | `rigor.py` | Product decision: soft refusal is safer for MVP users (the migrant persona) |
 | DEC-0060 loud healthz (was "Documented only") | `healthz.py` | Now implemented — this ADR upgrades from "documented only" to "adapted" |
 | DEC-0061 network policy (was "Documented only") | `network_policy.py` | Now implemented — this ADR upgrades from "documented only" to "adapted" |
 
@@ -306,11 +306,11 @@ const searchBody = await withTimeout(searchBodyPromise, "SSE body", 30_000);
 ### Blocked Items
 
 - **Deterministic replay (DEC-0041)** — threading-based checkpointing blocked by Pyodide. Trace recorder provides metadata-only partial resolution.
-- **FastMCP (DEC-0062)** — `FastMCP.from_fastapi()` not viable in Pyodide (requires persistent MCP server). Docker/local only; deferred to post-capstone.
+- **FastMCP (DEC-0062)** — `FastMCP.from_fastapi()` not viable in Pyodide (requires persistent MCP server). Docker/local only; deferred to post-MVP.
 
 ---
 
-## Future Work (post-capstone)
+## Future Work (post-MVP)
 
 1. **Hard refusal gate** — upgrade `enforce_citation_grounding()` from soft refusal (`guidance` event) to hard refusal (`error` event) when confidence < threshold
 2. **Cross-run confidence calibration** — track `prior_runs` in D1 `user_investigations` table for per-claim confidence over time

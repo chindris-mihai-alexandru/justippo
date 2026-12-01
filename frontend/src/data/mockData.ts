@@ -186,7 +186,7 @@ export const PUBLIC_CORPUS_DOCUMENTS: readonly PublicCorpusDocument[] = [
   },
 ] as const;
 
-/** Seeded query for capstone demo — guaranteed results on live deploy (§1.4). */
+/** Seeded query for product demo — guaranteed results on live deploy (§1.4). */
 export const SEARCH_SEEDED_QUERY = "residence permit extension Germany";
 
 export const SEARCH_ERROR_COPY = {

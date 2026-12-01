@@ -10,7 +10,7 @@
 
 ## Context
 
-EvidenceEU's capstone deliverable includes 55 EUR-Lex seed documents across 6 topic areas, but the product has no topic-level navigation, no document clustering, no entity extraction, and no knowledge graph. Users (especially the cross-border migrant persona) have no way to explore *what* documents exist or *how* they relate to each other — only keyword search and translation.
+EvidenceEU's pre-MVP deliverable includes 55 EUR-Lex seed documents across 6 topic areas, but the product has no topic-level navigation, no document clustering, no entity extraction, and no knowledge graph. Users (especially the cross-border migrant persona) have no way to explore *what* documents exist or *how* they relate to each other — only keyword search and translation.
 
 The [KnowledgeBase](https://github.com/dbrowneup/KnowledgeBase) project (Dan Browne, [`papers_analysis/`](https://github.com/dbrowneup/KnowledgeBase)) demonstrates a complete research paper analysis pipeline: PDF extraction, metadata enrichment, SPECTER2 embedding, HDBSCAN+BERTopic clustering, REBEL knowledge graph construction, Ward dendrogram hierarchy, and Sigma.js/3D-force-graph visualisation. EvidenceEU can inherit the *architecture* without copying the *code* (AGPL licensing, PyTorch dependency, and CF edge constraints prevent direct porting).
 
@@ -23,14 +23,14 @@ Separately, the [Linus](https://github.com/dbrowneup/Linus) project demonstrates
 | PyMuPDF extraction | KB `extract.py` | ❌ Skip | — | AGPL-3.0-or-later hard stop (ADR-006). EvidenceEU already uses pypdfium2 + OCR. |
 | SPECTER2 embedding | KB `vectorize.py` | ⚠️ Adapt | `@cf/google/embeddinggemma-300m` on CF Workers AI | SPECTER2 requires PyTorch (non-functional in Pyodide). EmbeddingGemma is multilingual, 308M params, native on CF edge. Swap model ID, keep KB's embedding-chunking architecture. |
 | HDBSCAN+BERTopic clustering | KB `cluster.py` | ✅ Integrate | Offline Python script (`scripts/cluster_corpus.py`) | Runs on host, uses EmbeddingGemma via httpx to CF Workers AI. Replaces SPECTER2 with edge-compatible model. **Inherits KB's `_IdentityDR` pattern** (bypass BERTopic's internal UMAP) so HDBSCAN runs on the 50-d intermediate projection, not a doubly-distorted space. c-TF-IDF topic representation preserved. |
-| REBEL knowledge graph | KB `knowledge_graph.py` | ❌ Defer | — | Requires PyTorch GPU (~1.5 GB). Post-capstone as Modal sidecar. |
+| REBEL knowledge graph | KB `knowledge_graph.py` | ❌ Defer | — | Requires PyTorch GPU (~1.5 GB). Post-MVP as Modal sidecar. |
 | spaCy NER (legal) | KB pattern (NER) + custom regex | ✅ Integrate | `scripts/extract_entities.py` using spaCy multilingual pipeline | Legal NER on public EUR-Lex corpus only (GDPR safe). Three-language parallel pipeline (en/de/fr). Adds regex-based legal entity extraction (EU regulations/directives) — not in KB's SciSpacy scientific NER. Extracted entities feed D1 `entities`/`document_entities` tables. |
 | Sigma.js viewer | KB `visualize.py` | ✅ Integrate | Static HTML served from `frontend/public/graph/index.html` | **UMAP-2D positioned** (not random), **vendor JS cached locally** (not CDN-only), click-to-pin panel with metadata, legend filter. No 3D-force-graph view (KB has both 2D Sigma.js + 3D Three.js; 3D deferred). |
 | Ward dendrogram | KB `cluster.py` (three-level hierarchy) | ✅ Integrate | Offline script same as clustering | KB's fine→mid→broad hierarchy via Ward linkage on cluster centroids in 50-d UMAP space. **Broad level now comes from second dendrogram cut** (not keyword heuristics as in v1). |
 | Hindsight memory RAG | EvidenceEU existing | ✅ Extend | `graph_rag_service.py` with entity-aware context expansion | Subclass of `HindsightRAGService` that detects entity mentions in user query, fetches related documents via entity graph, and injects as additional context. Simplified version of Linus DEC-0059 — no hard citation gate (`error`-severity refusal), only additive context expansion. Full grounding gate deferred. |
-| Linus DEC-0059 grounding gate | Linus `0059-grounding-gate-output-surface.md` | ⚠️ Adapted (simplified) | Entity-mention expansion in `graph_rag_service.py` | EvidenceEU's version is additive only (appends related docs) — not a hard gate that refuses ungrounded claims. Full DEC-0059 citation-grounding + confidence-calibration deferred to post-capstone. |
+| Linus DEC-0059 grounding gate | Linus `0059-grounding-gate-output-surface.md` | ⚠️ Adapted (simplified) | Entity-mention expansion in `graph_rag_service.py` | EvidenceEU's version is additive only (appends related docs) — not a hard gate that refuses ungrounded claims. Full DEC-0059 citation-grounding + confidence-calibration deferred to post-MVP. |
 | Linus DEC-0060 loud healthz | Linus `0060-loud-degradation-healthz-extension.md` | 📝 Documented only | — | Pattern acknowledged but not implemented. None of EvidenceEU's dependencies have degraded states yet. Future: NER staleness as `degraded` signal in `/health`. |
-| Linus DEC-0061 network policy | Linus `0061-network-policy-framework.md` | 📝 Documented only | — | Per-tool egress policy aligns with GDPR consent scope. Post-capstone code change. |
+| Linus DEC-0061 network policy | Linus `0061-network-policy-framework.md` | 📝 Documented only | — | Per-tool egress policy aligns with GDPR consent scope. Post-MVP code change. |
 | Linus five-layer memory pillar | Linus `ARCHITECTURE.md` | ✅ Map to existing | D1=session+episodic, KV=intra-step, Vectorize=semantic | EvidenceEU already has all three stores. No code change needed — the mapping is architectural alignment. |
 
 ## DRY Audit
@@ -44,8 +44,8 @@ Separately, the [Linus](https://github.com/dbrowneup/Linus) project demonstrates
 | `visualize.py` → Sigma.js + vendor JS cache | `build_graph_view.py` matches KB pattern | ⚠️ Same approach, different implementation | KB caches JS in `data/outputs/graph/vendor/`; EvidenceEU caches in `frontend/public/graph/vendor/`. Both inline JS into self-contained HTML. No KB HTML copied. |
 | `visualize.py` → UMAP-2D positioned nodes | `build_graph_view.py` now uses UMAP-2D | ✅ Same approach | KB uses `umap_2d.npy`; EvidenceEU computes UMAP at build time. |
 | `graph.py` → auto-threshold tuning | `build_graph_view.py` has auto-threshold | ⚠️ Same concept, simpler | KB does binary search on batches; EvidenceEU does full pairwise scan |
-| `graph.py` → Louvain communities | Not implemented in EvidenceEU | ❌ Not done | Post-capstone addition |
-| `knowledge_graph.py` → REBEL | Deferred | ❌ Deferred | Post-capstone Modal sidecar |
+| `graph.py` → Louvain communities | Not implemented in EvidenceEU | ❌ Not done | Post-MVP addition |
+| `knowledge_graph.py` → REBEL | Deferred | ❌ Deferred | Post-MVP Modal sidecar |
 | `metadata.py` → PDF metadata extraction | `services/document_processor.py` does same | ✅ Both do same thing | EvidenceEU's implementation is separate; keep both |
 | Linus `rigor.py` → citation grounding gate | `graph_rag_service.py` → entity expansion only | ❌ Simplified | EvidenceEU's version is additive only; no hard refusal gate |
 
@@ -77,7 +77,7 @@ Run `scripts/cluster_corpus.py` as part of `make seed` (alongside `scripts/seed_
 6. Three-level hierarchy: `fine` (HDBSCAN leaf clusters), `mid` (merge threshold 0.4), `broad` (6 existing topic areas)
 7. Write cluster assignments to D1 `document_clusters` table
 
-### Knowledge graph: NER-only (capstone scope)
+### Knowledge graph: NER-only (MVP scope)
 
 Run `scripts/extract_entities.py` as part of `make seed`:
 
@@ -87,7 +87,7 @@ Run `scripts/extract_entities.py` as part of `make seed`:
 4. Resolve co-references within document (simple string matching)
 5. Write to D1 `entities` + `document_entities` tables
 
-REBEL triple extraction is deferred to post-capstone.
+REBEL triple extraction is deferred to post-MVP.
 
 ### Viewer: Sigma.js static graph (UMAP-positioned)
 
@@ -109,7 +109,7 @@ Generate `frontend/public/graph/index.html` via `scripts/build_graph_view.py`:
 2. Fetch related documents from D1 entity graph (`document_entities` join)
 3. Inject as additional context before the LLM call
 
-**Simplification vs Linus DEC-0059 grounding gate:** EvidenceEU's version is **additive only** — it appends related documents to the RAG context. It does NOT implement Linus's hard citation gate (`error`-severity refusal of ungrounded claims), KB-derived entity lookup (`KBEntityLookup`), cross-run confidence calibration, or the `check_grounding(claim, papers, entities, prior_runs)` surface. These are documented in ADR-022 as future work. The current implementation trades rigor gate for simplicity — appropriate for the capstone demonstration where the LLM prompt already enforces citation format.
+**Simplification vs Linus DEC-0059 grounding gate:** EvidenceEU's version is **additive only** — it appends related documents to the RAG context. It does NOT implement Linus's hard citation gate (`error`-severity refusal of ungrounded claims), KB-derived entity lookup (`KBEntityLookup`), cross-run confidence calibration, or the `check_grounding(claim, papers, entities, prior_runs)` surface. These are documented in ADR-022 as future work. The current implementation trades rigor gate for simplicity — appropriate for the product demonstration where the LLM prompt already enforces citation format.
 
 ### Cluster Explorer dashboard widget
 
@@ -146,7 +146,7 @@ Add `frontend/src/components/dashboard/ClusterCards/` — a new section on the d
 
 All offline dependencies are listed in `requirements-offline.txt` (new file). They are NEVER added to `pyproject.toml` because they must not install in the Cloudflare Worker.
 
-## Future work (post-capstone)
+## Future work (post-MVP)
 
 ### KnowledgeBase patterns
 - REBEL triple extraction as Modal sidecar

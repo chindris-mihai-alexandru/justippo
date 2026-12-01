@@ -91,7 +91,7 @@ scripts/seed_documents.py
 
 The ~55-document initial corpus consumes ~55-165 credits at Reducto's Standard rate (~1-3 credits/page). The multilingual pass (DE+FR, 55 docs × 2 = 110 docs) adds ~110-330 credits. Total for Sprint 1-2: **~165-495 credits**, well within the 15K free tier.
 
-If the corpus grows to thousands of documents (post-capstone), the options are:
+If the corpus grows to thousands of documents (post-MVP), the options are:
 - **Community edition:** Stay on Standard, accept US-only processing for the public corpus (acceptable — no PII)
 - **Growth tier:** Pay for EU residency + ZDR if commercial tier requires it
 - **On-prem Reducto:** Enterprise option for self-hosted deployment

@@ -3,9 +3,9 @@
 **Version:** 3.1  
 **Date:** 2026-07-16  
 **Author:** Mihai Chindriș  
-**Program:** MSSE Capstone, Quantic School of Business and Technology  
+**Program:** MSSE, Quantic School of Business and Technology  
 **Repository:** [chindris-mihai-alexandru/justippo](https://github.com/chindris-mihai-alexandru/justippo)  
-**Status:** Final — Sprint 3 complete, submitted for capstone evaluation
+**Status:** Final — Sprint 3 complete, prepared for v1.0 release
 
 ---
 
@@ -163,12 +163,12 @@ Architecturally Significant Requirements are the subset of requirements that hav
 | GDPR data minimisation | NFR-05 | Consent middleware, 451 responses, PII log sanitizer, metadata-only audit trail | ADR-009 |
 | E2EE cross-border exchange | NFR-10 | Matrix protocol federated with TI-Messenger — drives authentication architecture | ADR-003, ADR-019 |
 | AGPL license isolation | ADR-008 | BabelDOC sidecar HTTP boundary prevents copyleft propagation to MIT frontend | ADR-008, ADR-012 |
-| Layout-preserving translation | FR-03, NFR-T1 | m2m100 for plain text (capstone); BabelDOC sidecar for PDF layout (community tier) | ADR-002, ADR-012, ADR-015 |
+| Layout-preserving translation | FR-03, NFR-T1 | m2m100 for plain text (MVP); BabelDOC sidecar for PDF layout (community tier) | ADR-002, ADR-012, ADR-015 |
 | Multilingual RAG with glossary | FR-05, FR-06, FR-04 | 4-way hybrid retrieval + D1-backed glossary + cross-language query expansion | ADR-001, ADR-005, ADR-007 |
 | Type-safe LLM interface | ADR-010 | BAML for structured generation — prevents runtime schema drift in translation/RAG | ADR-010 |
 | WCAG 2.1 AA accessibility | NFR-06 | Design tokens, axe-core enforcement, ARIA live regions — shapes all frontend components | ADR-011 |
 | 3-language MVP constraint | FR-14 | EN/DE/FR limits glossary scope, test matrix (6 pairs), and model selection | ADR-002, ADR-005 |
-| Post-capstone model sovereignty | ADR-015 | Apertus 8B (Apache 2.0, Swiss) replaces m2m100 (CC-BY-NC) for cheap translation tier | ADR-015 |
+| Post-MVP model sovereignty | ADR-015 | Apertus 8B (Apache 2.0, Swiss) replaces m2m100 (CC-BY-NC) for cheap translation tier | ADR-015 |
 
 > **Reading this table:** Each ASR represents a requirement that *constrained design choices* or *forced architectural decisions*. Requirements not listed here (e.g., NFR-07 coverage target, NFR-08 CI gates) are important but do not shape the system's architecture — they are quality gates on the implementation, not architectural drivers.
 
@@ -181,7 +181,7 @@ All Architecture Decision Records are maintained in `docs/adr/` and follow the N
 | ADR     | Title                           | Status      | Key Decision                                               |
 | ------- | ------------------------------- | ----------- | ---------------------------------------------------------- |
 | ADR-001 | RAG Vector Database Strategy    | Accepted    | ChromaDB (dev) / Cloudflare Vectorize (prod)               |
-| ADR-002 | Document Translation — BabelDOC | Accepted    | m2m100 for MVP; BabelDOC sidecar post-capstone             |
+| ADR-002 | Document Translation — BabelDOC | Accepted    | m2m100 for MVP; BabelDOC sidecar post-MVP             |
 | ADR-003 | Matrix Protocol                 | Accepted    | TI-Messenger compatible E2EE document exchange             |
 | ADR-004 | Cloudflare Infrastructure       | Accepted    | Workers + Pages + AI Gateway + D1 + Vectorize              |
 | ADR-005 | Glossary & Terminology          | Accepted    | D1-backed glossary with domain/language/term schema        |
@@ -194,9 +194,9 @@ All Architecture Decision Records are maintained in `docs/adr/` and follow the N
 | ADR-012 | BabelDOC Sidecar Runtime        | Accepted    | AGPL isolation via HTTP boundary                           |
 | ADR-013 | Release Tagging Strategy        | Accepted    | Pre-1.0 semver per sprint                                  |
 | ADR-014 | Defer AdaL SDK & Cloud Agents   | Accepted    | In-house RAG + translation backend sufficient              |
-| ADR-015 | Translation Model Replacement   | Proposed    | Apertus 8B replaces m2m100 post-capstone                  |
+| ADR-015 | Translation Model Replacement   | Proposed    | Apertus 8B replaces m2m100 post-MVP                  |
 | ADR-016 | Hindsight Hosting Strategy      | Accepted    | Managed Cloud (reversible to BYOC / EU self-host)          |
-| ADR-017 | Capstone MVP Operating Envelope | Accepted    | NFR-01/NFR-02 verified; NFR-11 Capstone MVP acceptance envelope |
+| ADR-017 | MVP Operating Envelope | Accepted    | NFR-01/NFR-02 verified; NFR-11 MVP acceptance envelope |
 | ADR-018 | Matrix Authentication           | Superseded  | Replaced by ADR-019; must not be implemented                |
 | ADR-019 | Matrix OAuth 2.0 + PKCE          | Proposed    | Discovery-driven OAuth with backend-managed session        |
 | ADR-020 | OCR Strategy & Fillable PDF Parsing | Accepted | Three-path routing (scanned → Mistral OCR, fillable → pypdf, XFA → fallback) |
@@ -288,7 +288,7 @@ Python's `re.IGNORECASE` does not handle German `ß` → `SS` (simple case foldi
 - Compound German words may be split incorrectly by m2m100 (e.g., "Aufenthaltserlaubnis" → "residence permission" instead of "residence permit")
 - Legal register gaps: formal legal German (Rechtssprache) quality is inconsistent
 - FR↔DE direct translation lower quality than EN pivot (EN is the lingua franca for m2m100 training data)
-- Formatting: m2m100 handles plain text only; BabelDOC sidecar handles PDF layout preservation (post-capstone, ADR-012)
+- Formatting: m2m100 handles plain text only; BabelDOC sidecar handles PDF layout preservation (post-MVP, ADR-012)
 
 **NFR evidence:**
 
@@ -310,11 +310,11 @@ Dual-tool approach (DRY: shared `queries.json` fixture):
 
 - TTFB p95 < 2000 ms
 - Full stream p95 < 5000 ms (≤ 5s, NFR-01)
-- Full stream p95 < 15000 ms (≤ 15s, NFR-11 Capstone MVP)
+- Full stream p95 < 15000 ms (≤ 15s, NFR-11 MVP)
 - Success rate > 95%
 - HTTP failure rate < 1% (NFR-02)
 
-**Capstone MVP operating envelope (ADR-017):** The deployed system completes a controlled
+**MVP operating envelope (ADR-017):** The deployed system completes a controlled
 single-user live-RAG acceptance run of 15 English, German, and French fixtures with 0
 user-visible failures, 0.00% errors, and user-perceived `results_complete` at ~2–3s. The k6
 live run (2026-07-16) confirmed all NFR-11 thresholds are met after self-hosting Hindsight on
@@ -323,7 +323,7 @@ and NFR-02 (<1% errors at 50 VUs) are production targets that also pass under th
 MVP envelope.
 
 See: [`docs/testing/performance-report.md`](testing/performance-report.md),
-[`docs/adr/ADR-017-capstone-mvp-operating-envelope.md`](../adr/ADR-017-capstone-mvp-operating-envelope.md)
+[`docs/adr/ADR-017-mvp-operating-envelope.md`](../adr/ADR-017-mvp-operating-envelope.md)
 
 ### 5.6 OCR Benchmark
 
@@ -464,10 +464,10 @@ Full posture document: [`docs/testing/ai-safety-posture.md`](testing/ai-safety-p
 | L-01 | RAG stub fallback when Hindsight unavailable            | Medium   | Graceful fallback to stub SSE stream                                     |
 | L-02 | `ß` → `SS` case folding not handled by `re.IGNORECASE`  | Low      | `str.casefold()` via `normalize_for_comparison()` in all test assertions |
 | L-03 | Pyodide cold start ~2-3s on Cloudflare                  | Medium   | DemoWarmupMiddleware + pre-demo warm-up protocol                         |
-| L-04 | BabelDOC layout-preserving translation is post-capstone | Medium   | Current MVP uses m2m100-1.2b text-only; ADR-002, ADR-012                 |
+| L-04 | BabelDOC layout-preserving translation is post-MVP | Medium   | Current MVP uses m2m100-1.2b text-only; ADR-002, ADR-012                 |
 | L-05 | Concurrent SSE limit (6 per script instance)            | Low      | Cloudflare Workers architecture limitation                               |
 | L-06 | Real m2m100 translation QA gated, not default CI        | Medium   | `TRANSLATION_INTEGRATION_TESTS=true` protects Workers AI quota           |
-| L-07 | Prompt injection defense is input-side only             | Medium   | No output validation layer; post-graduation target                       |
+| L-07 | Prompt injection defense is input-side only             | Medium   | No output validation layer; post-MVP target                       |
 | L-08 | Graph spreading RAG mode not activated                  | Low      | Requires larger entity-relationship corpus                               |
 | L-09 | Glossary lookup API (FR-12) implemented                | —        | `endpoints/glossary.py` — GET /, GET /search, POST /extract live        |
 | L-10 | ß/SS case folding not handled by regex layer            | Low      | Documented; `normalize_for_comparison()` handles in tests                |
@@ -479,7 +479,7 @@ Full posture document: [`docs/testing/ai-safety-posture.md`](testing/ai-safety-p
 | --------------------------------------- | ----------- | ------ | --------------------------------------------------------------- |
 | BabelDOC AGPL propagates to core        | Very Low    | High   | HTTP boundary (ADR-012); AST test + CI enforce                  |
 | Hindsight API unavailable at demo time  | Low         | High   | Graceful stub fallback; pre-recorded demo backup                |
-| Prompt injection evades 3-layer defense | Medium      | Medium | Reduces but does not eliminate; output validation post-capstone |
+| Prompt injection evades 3-layer defense | Medium      | Medium | Reduces but does not eliminate; output validation post-MVP |
 | German legal OCR quality insufficient   | Medium      | Medium | 3-way benchmark validated; Reducto for public corpus            |
 | Demo video quality (15-20 min)          | Low         | High   | Practice runs; pre-recorded fallback in `frontend/public/`     |
 

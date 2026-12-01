@@ -160,7 +160,7 @@ directly; the `--stitch-*` layer will be removed in v2.0.
 
 ---
 
-## v2.0 aspirations (post-capstone)
+## v2.0 aspirations (post-MVP)
 
 - Remove `--stitch-*` legacy alias layer (full migration to `--color-*`)
 - Consider adopting exact EU blue `#004494` if `#005796` proves too close to GOV.UK in user testing

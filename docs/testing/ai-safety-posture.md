@@ -47,7 +47,7 @@ This is a textbook **indirect prompt injection** vector: the attacker is not the
 
 ### 1.3 Scope: What EvidenceEU IS and IS NOT Defending Against
 
-| Defending Against (Sprint 3) | NOT Defending Against (Post-Capstone) |
+| Defending Against (Sprint 3) | NOT Defending Against (Post-MVP) |
 |------------------------------|---------------------------------------|
 | Common instruction override phrases in PDF text | Novel/zero-day encoded injection attempts |
 | SYSTEM: prefix injection via OCR-extracted text | Adversarial semantic injection (LLM Guard / DeBERTa classifier) |
@@ -233,9 +233,9 @@ cd backend && uv run pytest tests/security/ -v
 
 ## 4. Known Limitations
 
-The following limitations represent an honest capstone-level assessment. They are architectural decisions based on scope, not oversights.
+The following limitations represent an honest pre-MVP assessment. They are architectural decisions based on scope, not oversights.
 
-| Limitation | Impact | Post-Capstone Path |
+| Limitation | Impact | Post-MVP Path |
 |-----------|--------|-------------------|
 | **No semantic injection classifier** | Novel phrasing that evades regex (e.g., polite override requests, indirection) is not caught. LLM Guard (protectai/llm-guard) provides a DeBERTa-v3 classifier that would cover this gap. | Integrate LLM Guard as a sidecar (same AGPL isolation pattern as BabelDOC) — ADR candidate. |
 | **No adversarial red-team testing** | The test suite covers known patterns. Unknown/novel injection formats are untested. | Hire red-teaming service or use garak/promptbench for automated adversarial evaluation. |
@@ -246,7 +246,7 @@ The following limitations represent an honest capstone-level assessment. They ar
 | **No Unicode homoglyph detection** | Visually identical characters from different Unicode blocks (e.g., Cyrillic `а` vs Latin `a`) bypass regex. | Add Unicode NFKC normalization before pattern matching. |
 | **Input-side defense only** | No output validation layer — if injection succeeds despite detection, the LLM response is not filtered. | Add output validation at the AI Gateway level (Layer 4 candidate). |
 
-**This is a "reasonable capstone security posture."**  
+**This is a "reasonable MVP security posture."**  
 Production-grade RAG injection defense at the 2026 state of the art would additionally include: real-time semantic classifiers (LLM Guard, Rebuff), embedding-space anomaly detection, output monitors, periodic red-team campaigns, and threat model updates as new attack research (e.g., post-PoisonedRAG work) is published.
 
 ---
@@ -263,13 +263,13 @@ EvidenceEU processes legal documents with direct immigration consequences. Under
 | **Art. 10 — Data Governance** | Training/input data must be managed to prevent bias; data with known defects must be handled. | `sanitize_for_injection()` detects and wraps defective/adversarial content before it enters the RAG store. `injection_detected` flag in audit_log enables monitoring. | ✅ Implemented |
 | **Art. 13 — Transparency** | High-risk AI must be transparent about its capabilities and limitations. | Section 4 (Known Limitations) explicitly documents what the system does NOT defend against. This section is designed to be included in user-facing documentation. | ✅ Documented |
 | **Art. 14 — Human Oversight** | High-risk AI must enable human oversight; operators must be able to monitor and intervene. | `injection_detected` and `injection_patterns` in D1 `audit_log` enable operators to query for suspicious ingest events and manually review flagged documents. | ✅ Implemented |
-| **Art. 15 — Accuracy, Robustness, Cybersecurity** | High-risk AI must be resilient against adversarial manipulation attempts. Robustness against prompt injection specifically referenced in EC guidance. | Three-layer defense (sanitize → context-isolate → audit). Test suite with adversarial fixtures demonstrates robustness. Limitations documented. | ✅ Partial (capstone scope) |
+| **Art. 15 — Accuracy, Robustness, Cybersecurity** | High-risk AI must be resilient against adversarial manipulation attempts. Robustness against prompt injection specifically referenced in EC guidance. | Three-layer defense (sanitize → context-isolate → audit). Test suite with adversarial fixtures demonstrates robustness. Limitations documented. | ✅ Partial (MVP scope) |
 | **Art. 11 — Technical Documentation** | Providers must maintain technical documentation before placing on market. | This document + ADRs + SRS constitute the technical documentation. Source-controlled and version-tagged. | ✅ Documented |
 | **Art. 12 — Record-keeping** | Logging sufficient to enable post-hoc assessment of high-risk AI decisions. | `AuditLogMiddleware` extended with `injection_detected` / `injection_patterns` (migration `0004_audit_log_injection.sql`). All ingest events logged to D1. | ✅ Implemented |
 | **Art. 16 — Provider Responsibility** | Providers bear responsibility for the AI system's compliance along the value chain. | Mihai (PO/Dev) owns the security posture. Code changes require CI passage (lint + tests + coverage). | ✅ Documented |
 | **Art. 17 — Quality Management** | Providers must have a quality management system covering testing and evaluation. | This document + `docs/design-and-testing.md` constitute the quality evidence. CI enforces test coverage ≥ 70% (actual: 92%). | ✅ Documented |
 
-**Overall compliance posture:** EvidenceEU implements a layered defense that addresses the core robustness and transparency requirements of EU AI Act Articles 9–17 at a level appropriate for a capstone prototype. A production deployment serving real immigration applicants would require a formal conformity assessment, CE marking (if applicable), and registration in the EU AI Act database.
+**Overall compliance posture:** EvidenceEU implements a layered defense that addresses the core robustness and transparency requirements of EU AI Act Articles 9–17 at a level appropriate for a pre-MVP prototype. A production deployment serving real immigration applicants would require a formal conformity assessment, CE marking (if applicable), and registration in the EU AI Act database.
 
 ---
 

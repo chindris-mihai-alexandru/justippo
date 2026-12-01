@@ -4,7 +4,7 @@
 ## Tester: Mihai Chindriș
 
 ## Summary
-All 15 representative searches across English, German, and French completed successfully within the Capstone MVP operating envelope:
+All 15 representative searches across English, German, and French completed successfully within the MVP operating envelope:
 - Latency: All < 15 seconds (estimated visually: 2–3s per query)
 - SSE Streams: All completed without timeout or crash
 - Citations: **None returned** — due to staging infrastructure issues (see Known Limitations)
@@ -38,7 +38,7 @@ All 15 representative searches across English, German, and French completed succ
 ## Conclusion
 ✅ **Latency Target Met**: All 15 queries completed under 15s.  
 ⚠️ **Citation Functionality Impaired**: Due to staging infrastructure issues (CORS/CSP), citations were not retrieved — but system remained stable and responsive.  
-📌 **Recommendation**: Address CORS/CSP issues pre-demo if citation display is critical for reviewers. Otherwise, document as known limitation for Capstone submission.
+📌 **Recommendation**: Address CORS/CSP issues pre-demo if citation display is critical for reviewers. Otherwise, document as known limitation for v1.0 release.
 
 ## Evidence Support for ADR-017
-This test validates that the Capstone MVP operates within its defined single-user envelope (<15s latency, graceful degradation when data unavailable). Infrastructure gaps (tracing, corpus) are noted for post-MVP resolution.
+This test validates that the MVP operates within its defined single-user envelope (<15s latency, graceful degradation when data unavailable). Infrastructure gaps (tracing, corpus) are noted for post-MVP resolution.

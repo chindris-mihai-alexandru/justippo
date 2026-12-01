@@ -28,7 +28,7 @@ AdaL MCP config (in `~/.adal/settings.json` — per-project `mcpServers` section
 - `github` — manage Issues/PRs
 
 ### Skills
-Justippo's project conventions live in `frontend/AGENTS.md` and `AGENTS.md` (root). For capstone docs, the `document-skills` suite (pdf/docx/pptx) is available via the agent skill system.
+Justippo's project conventions live in `frontend/AGENTS.md` and `AGENTS.md` (root). For product docs, the `document-skills` suite (pdf/docx/pptx) is available via the agent skill system.
 
 ---
 

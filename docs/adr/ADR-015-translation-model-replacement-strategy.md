@@ -1,7 +1,7 @@
-# ADR-015: Translation Model Replacement Strategy (Post-Capstone)
+# ADR-015: Translation Model Replacement Strategy (Post-MVP)
 
 **Date:** 2026-07-08
-**Status:** Proposed (post-capstone implementation)
+**Status:** Proposed (post-MVP implementation)
 **Updated:** 2026-07-08 — local Ollama inference resolves the cost concern (see Update below)
 **Decider:** Mihai Chindriș (PO/Dev)
 **Supersedes:** None (extends ADR-005 glossary terminology, ADR-012 BabelDOC sidecar)
@@ -10,7 +10,7 @@
 
 EvidenceEU's MVP uses **m2m100-1.2b** (Meta, CC-BY-NC 4.0) as the cheap
 translation tier on Cloudflare Workers AI. This was the correct choice for
-the capstone:
+the MVP:
 
 - Only translation model available on CF Workers AI (Pyodide-safe, no sidecar)
 - Free inference on CF edge (EU regions)
@@ -19,7 +19,7 @@ the capstone:
 
 However, two issues make m2m100 unsuitable for the **commercial phase**:
 
-1. **License:** CC-BY-NC 4.0 (non-commercial only). The capstone is academic,
+1. **License:** CC-BY-NC 4.0 (non-commercial only). The MVP is academic,
    but commercial deployment requires a replacement.
 2. **Quality:** m2m100 is a 2021-era dedicated MT model. As of 2026, LLMs
    outperform dedicated MT models on translation benchmarks (see Research
@@ -48,14 +48,14 @@ However, two issues make m2m100 unsuitable for the **commercial phase**:
 
 ### Key finding
 The research consensus (2025-2026) is that **LLMs have surpassed dedicated MT
-models** for translation quality. The post-capstone replacement for m2m100
+models** for translation quality. The post-MVP replacement for m2m100
 should be an LLM, not another dedicated MT model.
 
 ## Decision
 
 Replace m2m100 in **two phases**, both using LLMs (not dedicated MT models):
 
-### Phase 1 (immediate post-capstone): Apertus 8B for translation
+### Phase 1 (immediate post-MVP): Apertus 8B for translation
 
 - **Already deployed** — no new infrastructure. Apertus is integrated for RAG
   answer generation via HuggingFace Router API.
@@ -109,7 +109,7 @@ Replace m2m100 in **two phases**, both using LLMs (not dedicated MT models):
 - **Complexity:** Two LLM translation paths (Apertus + Mistral Large) vs one
   dedicated MT path (m2m100). Acceptable — both use the same `_call_*` pattern.
 
-## Implementation checklist (post-capstone)
+## Implementation checklist (post-MVP)
 
 1. [ ] Add `_call_apertus_translation()` in `translation_service.py`
 2. [ ] Update `MODEL_MAP` in `not_diamond.py`: cheap tier → Apertus
@@ -147,7 +147,7 @@ This changes the "Negative consequences" section above:
   would still need a hosted Apertus endpoint (HF Pro, self-hosted GPU,
   or Apertus.ai trial) — but that's a deployment concern, not a blocker.
 
-The core decision (replace m2m100 with Apertus post-capstone) is
+The core decision (replace m2m100 with Apertus post-MVP) is
 **strengthened** — Apertus outperforms m2m100 (0.611 vs 0.542) on
 real translation quality data from EvidenceEU's own test cases.
 

@@ -53,7 +53,7 @@ Implement a **lightweight domain glossary layer** in Sprint 2:
 | Option | Verdict |
 |--------|---------|
 | **Tolgee** | Built for software string localization, not document translation. No OCR, no PDF pipeline. Rejected. |
-| **OmegaT translation memory** | Powerful but requires a separate service, Java runtime, and manual management. Overkill for capstone. |
+| **OmegaT translation memory** | Powerful but requires a separate service, Java runtime, and manual management. Overkill for the MVP. |
 | **No glossary (rely on BabelDOC defaults)** | Risk: inconsistent terminology across a document damages legal validity. Rejected. |
 | **Azure Translator glossary API** | Paid, vendor lock-in, doesn't integrate with BabelDOC pipeline. Rejected. |
 

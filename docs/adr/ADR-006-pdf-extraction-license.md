@@ -13,7 +13,7 @@ EvidenceEU previously depended on **PyMuPDF** (`pymupdf>=1.24.0`, in the `ocr` o
 
 PyMuPDF is licensed under **AGPL-3.0-or-later**. The AGPL's network-use clause (Section 13) means that for a **network-served web application** — exactly what EvidenceEU is — the source-disclosure obligation extends to the *entire combined work*, not just modifications to PyMuPDF itself.
 
-This was a non-issue while EvidenceEU was framed purely as a graded capstone. **It becomes a blocker now that the team intends to pursue EvidenceEU as a startup after submission** (commercial / potentially closed-source product, EU launch). Continuing to build on PyMuPDF accrues technical debt that is expensive to unwind later, because PDF extraction sits at the bottom of the document pipeline.
+This was a non-issue while EvidenceEU was framed as a pre-MVP build. **It becomes a blocker now that the team intends to pursue EvidenceEU commercially** (potentially closed-source product, EU launch). Continuing to build on PyMuPDF accrues technical debt that is expensive to unwind later, because PDF extraction sits at the bottom of the document pipeline.
 
 ---
 
@@ -41,7 +41,7 @@ evidence-eu-backend
 
 For a **network-served commercial product**, the AGPL exposure is driven primarily by **BabelDOC itself**, not just its transitive PyMuPDF. The pypdfium2 swap (done — see Decision below) removes one AGPL surface from our *direct* control path, but is **not sufficient** to make the product closed-source-safe.
 
-### Proposed mitigations (pre-commercialization, not capstone-blocking)
+### Proposed mitigations (pre-commercialization, not MVP-blocking)
 
 | Option | Effort | Notes |
 |--------|--------|-------|
@@ -51,9 +51,9 @@ For a **network-served commercial product**, the AGPL exposure is driven primari
 | **Open-source EvidenceEU under AGPL** | Zero | Eliminates friction but constrains business model |
 | **File upstream issue requesting permissive relicensing** | Low | Unlikely to succeed but costs nothing |
 
-### Capstone impact
+### Pre-MVP impact
 
-For the **capstone itself** (graded academic deliverable, not distributed/commercialized), AGPL creates **no friction** — there is no distribution or network-service-for-third-parties trigger that forces source disclosure in a school project. This blocker is strictly a **pre-commercialization** concern.
+For the **pre-MVP release** (not distributed or commercialized), AGPL creates **no friction** — there is no distribution or network-service trigger that forces source disclosure. This blocker is strictly a **pre-commercialization** concern.
 
 ---
 

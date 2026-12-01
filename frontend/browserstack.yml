@@ -6,7 +6,7 @@ framework: playwright
 projectName: EvidenceEU
 buildName: EvidenceEU cross-browser E2E
 
-# Keep the capstone run deliberately small: one Firefox and one WebKit session.
+# Keep the pre-MVP run deliberately small: one Firefox and one WebKit session.
 platforms:
   - os: Windows
     osVersion: 11

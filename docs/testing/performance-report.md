@@ -77,7 +77,7 @@ cpu_ms = 30000
 ```
 This removes the 10ms free wall. No change to the latency/answer path; Apertus is retained.
 Per `docs/requirements.md`, NFR-01 (p95 ≤5s) and NFR-02 (50 VU, <1% errors) are now classified as
-**Capstone MVP** targets (re-scoped from Post-MVP) and are attainable once CI redeploys with this
+**MVP** targets and are attainable once CI redeploys with this
 limit. NFR-11 remains the single-user warm acceptance slice.
 
 **Resolved vs. residual:**
@@ -102,7 +102,7 @@ After §9, two further changes closed the residual latency gap without spend:
    > **As-tested vs. as-deployed:** this report was produced against the
    > `buffer_containers=5` configuration. The shipped `backend/scripts/modal_hindsight.py`
    > uses `max_containers=1` and relies on cold-start auto-seeding (no persistent volume)
-   > instead of burst scaling. The latency/error conclusions are unchanged at capstone load;
+   > instead of burst scaling. The latency/error conclusions are unchanged at MVP load;
    > revisit burst scaling if real concurrent traffic exceeds one container's recall capacity.
 
 **Harness:** k6 Go client (`backend/tests/benchmark/k6_search.js`) — the SRS-designated SSE tool.
@@ -291,10 +291,10 @@ uv run --with locust locust -f tests/benchmark/locustfile.py \
 
 ## 7. Conclusion
 
-**Capstone MVP envelope (NFR-11): met.** The k6 live run on 2026-07-16 (§10) confirms 0
+**MVP envelope (NFR-11): met.** The k6 live run on 2026-07-16 (§10) confirms 0
 user-visible failures, 0.00% errors, and user-perceived `results_complete` at ~2–3s across
 both 10-VU and 50-VU runs. Full-stream p95 of 6.94s (10 VU) / 7.70s (50 VU) is within
-NFR-11's ≤15s capstone threshold. The earlier Locust failures (12.565s p95, 20% errors) were
+NFR-11's ≤15s MVP threshold. The earlier Locust failures (12.565s p95, 20% errors) were
 caused by Hindsight Cloud 429 rate limits and the Cloudflare free-tier 10ms CPU wall — both
 resolved by self-hosting on Modal (`modal_hindsight.py`) and `cpu_ms = 30000`
 (`wrangler.toml`). The async result decoupling (`search.py` `results_complete` sentinel)
@@ -303,12 +303,12 @@ decoupled user-perceived first-result latency from answer-generation tail.
 **NFR-01 (p95 ≤5s): currently met.** The true user-perceived `results_complete` p95 is ~2–3s.
 The raw k6 `http_req_waiting` p95 of 5.56s (10 VU) / 7.24s (50 VU) is a conservative upper
 bound that includes the post-`results_complete` Apertus answer stream (see §10 note). Both
-NFR-01 and NFR-02 pass under the Capstone MVP single-user and moderate-concurrency envelope.
+NFR-01 and NFR-02 pass under the MVP single-user and moderate-concurrency envelope.
 
 **NFR-02 (<1% errors): currently met.** 0.00% errors at 50 VUs (0/652) in the k6 run.
 
 **Post-MVP production scaling** remains the path to sustained multi-user production traffic.
-ADR-017 (accepted) distinguishes the Capstone MVP acceptance envelope (NFR-11) from the
+ADR-017 (accepted) distinguishes the MVP acceptance envelope (NFR-11) from the
 production targets (NFR-01, NFR-02) and tracks post-MVP capacity work under Issue #166.
 
 Issue #75's separate authenticated observability evidence is now complete: Datadog RUM reports

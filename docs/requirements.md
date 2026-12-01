@@ -6,7 +6,7 @@
 **Standard:** ISO/IEC/IEEE 29148:2018 (superseding IEEE 830-1998)
 **Quality Model:** ISO/IEC 25010:2023 (9-characteristic model)
 **Authors:** Mihai Chindriș
-**Status:** Final — Capstone submission ready
+**Status:** Final — v1.0 release ready
 
 ---
 
@@ -68,16 +68,16 @@
 This Software Requirements Specification (SRS) defines the functional and non-functional requirements for **EvidenceEU**, a multilingual document intelligence platform for cross-border users in Europe. The document is intended for:
 
 - **Development team** (Mihai Chindriș) — as the authoritative source for what to build and how to verify it
-- **Faculty advisor** (Dr. Robert Steele) — as evidence of rigorous requirements engineering
-- **Evaluators** — to assess capstone scope, completeness, and NFR compliance
+- **External advisor** (Dr. Robert Steele) — as evidence of rigorous requirements engineering
+- **Evaluators** — to assess MVP scope, completeness, and NFR compliance
 
 This SRS follows ISO/IEC/IEEE 29148:2018 and is structured to support requirements traceability from stakeholder needs through functional requirements to verification evidence.
 
 ### 1.2 Scope
 
 **Product name:** EvidenceEU
-**Phase 1 (Capstone):** Legal, administrative, and HR documents. Three languages: English, German, French.
-**Phase 2 (Roadmap):** Healthcare / EHDS — architecture supports it, capstone excludes it.
+**Phase 1 (MVP):** Legal, administrative, and HR documents. Three languages: English, German, French.
+**Phase 2 (Roadmap):** Healthcare / EHDS — architecture supports it, MVP excludes it.
 
 EvidenceEU provides:
 
@@ -336,7 +336,7 @@ EvidenceEU serves three distinct user classes:
 | D-05 | Mistral AI | External API | Primary OCR |
 | D-06 | Not Diamond | External API | Model routing (feature-flagged) |
 | D-07 | Matrix homeserver | External protocol | E2EE document exchange |
-| D-08 | BabelDOC sidecar | External tool (AGPL) | Layout-preserving translation (post-capstone) |
+| D-08 | BabelDOC sidecar | External tool (AGPL) | Layout-preserving translation (post-MVP) |
 | D-09 | GitHub Actions | CI/CD | Automated testing and deployment |
 | D-10 | Sentry / Datadog / Laminar / Langfuse | Observability | Error tracking, metrics, tracing |
 
@@ -750,9 +750,9 @@ All endpoints are prefixed with `/api/v1`. Full JSON schemas in `docs/demo/api-c
 
 | ID | Requirement | ISO 25010 | Priority | Issue | Status |
 |----|------------|-----------|----------|-------|--------|
-| NFR-11 | **Capstone MVP acceptance slice:** After warm-up, the deployed system shall complete the controlled single-user live-RAG acceptance run with 0 user-visible search failures and a full-stream p95 of ≤ 15 seconds | Availability | High | #166 | ⏳ Proposed |
+| NFR-11 | **MVP acceptance slice:** After warm-up, the deployed system shall complete the controlled single-user live-RAG acceptance run with 0 user-visible search failures and a full-stream p95 of ≤ 15 seconds | Availability | High | #166 | ⏳ Proposed |
 
-NFR-11 defines the Capstone MVP operating envelope without changing NFR-01/NFR-02 production targets. See §7.3 for acceptance criteria and current status.
+NFR-11 defines the MVP operating envelope without changing NFR-01/NFR-02 production targets. See §7.3 for acceptance criteria and current status.
 
 ### 5.7 Portability
 
@@ -818,7 +818,7 @@ The following 13 user stories define the EvidenceEU product backlog. Each follow
 | NFR-08 | — | CI gates on all PRs | CI pipeline | Sprint 1 | ci.yml (all pushes) |
 | NFR-09 | US-12 | Cloudflare Pages CDN ≤ 3s load | #10, #28 | Sprint 3 | Datadog RUM (pending) |
 | NFR-10 | US-09 | Matrix E2EE + TI-Messenger | #23 | Sprint 3 | Manual |
-| NFR-11 | — | Capstone MVP live-RAG envelope | #166 | Accepted | ✅ ADR-017 accepted; k6 verified |
+| NFR-11 | — | MVP live-RAG envelope | #166 | Accepted | ✅ ADR-017 accepted; k6 verified |
 | NFR-T1 | US-03 | Translation latency ≤ 8s | #14 | Sprint 3 | Mocked (pending real API) |
 | NFR-T2 | US-05 | Terminology consistency | #32 | Sprint 3 | Mock verified |
 
@@ -877,11 +877,11 @@ The project follows a pyramid testing strategy with automated enforcement at eve
 | NFR-08 | `.github/workflows/ci.yml` — all jobs passing | 78950e5 | ✅ Implemented |
 | NFR-09 | Datadog RUM Core Web Vitals | — | ⏳ Pending evidence |
 | NFR-10 | Manual Matrix E2EE verification | — | ⏳ Pending Sprint 3 |
-| NFR-11 | Accepted Capstone MVP acceptance envelope | k6 2026-07-16 | ✅ Verified |
+| NFR-11 | Accepted MVP acceptance envelope | k6 2026-07-16 | ✅ Verified |
 | NFR-T1 | Mocked ~1.5s per block (pending real API k6) | — | ⏳ Partial evidence |
 | NFR-T2 | Mock evidence complete (glossary enforcement) | — | ✅ Mock verified |
 
-**NFR-11 Capstone MVP Acceptance Criteria:**
+**NFR-11 MVP Acceptance Criteria:**
 1. Warm the deployed pipeline using health endpoints
 2. Run 15 shared English, German, and French search fixtures sequentially (1 VU)
 3. Record 0 user-visible failures (no non-200, no SSE `error`, no missing `done`)
@@ -898,9 +898,9 @@ Unified risk register consolidating risks from use-case.md, design-and-testing.m
 
 | ID | Risk | Probability | Impact | Severity | Affected Reqts | Mitigation | Residual |
 |----|------|------------|--------|----------|---------------|------------|----------|
-| R-01 | Scope creep — too many features | High | High | Critical | All | Ruthless MVP scoping: 3 languages, document intelligence only, no healthcare in capstone | Controlled via sprint boundaries |
+| R-01 | Scope creep — too many features | High | High | Critical | All | Ruthless MVP scoping: 3 languages, document intelligence only, no healthcare in the MVP | Controlled via sprint boundaries |
 | R-02 | Translation quality for domain-specific terms | Medium | Medium | Moderate | FR-03, FR-04, NFR-T2 | BAML glossary extraction; post-translation replacement; terminology management | Model limitation acknowledged |
-| R-03 | GDPR compliance complexity | Medium | Medium | Moderate | NFR-04, NFR-05 | Synthetic/public data for capstone; Cloudflare GDPR-compliant edge | 8/8 domains verified |
+| R-03 | GDPR compliance complexity | Medium | Medium | Moderate | NFR-04, NFR-05 | Synthetic/public data for the MVP; Cloudflare GDPR-compliant edge | 8/8 domains verified |
 | R-04 | BabelDOC AGPL license propagation | Very Low | High | High | FR-03, ADR-012 | HTTP sidecar boundary; AST test prevents direct import | Isolated by architecture |
 | R-05 | Hindsight service availability | Low | High | High | FR-05, FR-06 | Stub stream fallback; managed Cloud hosting (reversible to BYOC) | Fallback operational |
 | R-06 | Prompt injection via uploaded PDFs | Medium | Medium | Moderate | Security | 3-layer defense (propella-1 + regex + delimiters); 33 tests | EU AI Act compliance mapped |
@@ -915,7 +915,7 @@ Unified risk register consolidating risks from use-case.md, design-and-testing.m
 
 ## 9. Out of Scope
 
-The following items are explicitly excluded from the capstone MVP:
+The following items are explicitly excluded from the MVP:
 
 - Healthcare records and clinical documents (EHDS)
 - Languages beyond EN, DE, FR
@@ -924,9 +924,9 @@ The following items are explicitly excluded from the capstone MVP:
 - Automatic form completion, submission, approval, or personalized legal advice
 - Mobile applications
 - Full records migration/interoperability layer
-- Healthcare features (architecture supports it, capstone excludes it)
+- Healthcare features (architecture supports it, MVP excludes it)
 
-**Phase 2 (post-capstone) candidates:**
+**Phase 2 (post-MVP) candidates:**
 - 24-language support
 - BabelDOC layout-preserving translation (sidecar already isolated)
 - Local Docker self-hosted Hindsight (persistent storage + Cloudflare Tunnel)
@@ -959,7 +959,7 @@ The EvidenceEU backend runs inside Cloudflare Python Workers (Pyodide/WebAssembl
 | Role | Name | Review Date | Status |
 |------|------|-------------|--------|
 | Product Owner / Lead Developer | Mihai Chindriș | 2026-07-17 | ✅ Approved |
-| Faculty Advisor | Dr. Robert Steele | — | ⏳ Pending review |
+| External Advisor | Dr. Robert Steele | — | ⏳ Pending review |
 
 ---
 
@@ -972,7 +972,7 @@ The EvidenceEU backend runs inside Cloudflare Python Workers (Pyodide/WebAssembl
 | 1.2 | 2026-06-19 | Mihai Chindriș | FR-03 status correction (layout preservation PARTIAL), ISO 25010 column added |
 | 1.3 | 2026-06-19 | Mihai Chindriș | FR-07 SSE events corrected, FR-05/06/10/11/12/14 notes, sentry-sdk/ddtrace constraints |
 | 1.4 | 2026-06-26 | Mihai Chindriș | Translation accuracy criteria, NFR-T1/T2 added, QA harness merged |
-| 1.5-draft | 2026-07-14 | Mihai Chindriș | Proposed NFR-11 Capstone MVP operating envelope |
+| 1.5-draft | 2026-07-14 | Mihai Chindriș | Proposed NFR-11 MVP operating envelope |
 | 1.6 | 2026-07-16 | Mihai Chindriș | User Story column in traceability matrix, sprint assignment fixes (FR-07, FR-13, NFR-06, NFR-01/02) |
 | **2.0** | **2026-07-17** | **Mihai Chindriș** | **IEEE 29148 restructure: new §1 Introduction (purpose, scope, glossary, references), §2 Overall Description (product perspective, user characteristics, constraints, assumptions/dependencies), §3 reordered by feature, §4 External Interface Requirements (UI, API, external services, internal), §5 NFRs reorganized by ISO 25010 category, §6 Stakeholder Requirements with full traceability, §7 Verification & Validation, §8 Risk Analysis (unified register), Appendix A (Pyodide constraints moved), Appendix B (Document Approval), Appendix C (Revision History). All content from v1.6 preserved; no requirements added or removed.** |
-| **2.1** | **2026-07-18** | **Mihai Chindriș** | **ADR-017 accepted: NFR-01/NFR-02 verified (local Docker self-host + async decoupling resolves Hindsight Cloud 429 and CPU wall); NFR-11 Capstone MVP acceptance envelope added; requirements.md §7.3 verification table updated; design-and-testing.md §5.5 updated with NFR-11 thresholds and MVP envelope.** |
+| **2.1** | **2026-07-18** | **Mihai Chindriș** | **ADR-017 accepted: NFR-01/NFR-02 verified (local Docker self-host + async decoupling resolves Hindsight Cloud 429 and CPU wall); NFR-11 MVP acceptance envelope added; requirements.md §7.3 verification table updated; design-and-testing.md §5.5 updated with NFR-11 thresholds and MVP envelope.** |

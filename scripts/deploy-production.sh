@@ -93,7 +93,7 @@ cd "$ROOT"
 if git rev-parse v1.0.0 > /dev/null 2>&1; then
     printf 'ℹ️  Tag v1.0.0 already exists — skipping.\n'
 else
-    git tag -a v1.0.0 -m "v1.0.0 — Justippo Sprint 3 final capstone release"
+    git tag -a v1.0.0 -m "v1.0.0 — Justippo Sprint 3 final MVP release"
     git push origin v1.0.0
     printf '✅ Tagged v1.0.0 and pushed.\n'
 fi

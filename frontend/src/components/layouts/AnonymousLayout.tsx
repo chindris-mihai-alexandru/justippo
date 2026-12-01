@@ -93,7 +93,7 @@ export function AnonymousLayout({ children }: Readonly<AnonymousLayoutProps>) {
               {t("nav.gdpr")}
             </Link>
           </nav>
-          <p className={styles.footerCopy}>&copy; 2026 Quantic MSSE Capstone</p>
+          <p className={styles.footerCopy}>&copy; 2026 Justippo</p>
         </div>
       </footer>
     </div>

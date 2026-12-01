@@ -67,7 +67,7 @@ export const options = {
     // user-perceived results-ready (citations) arrives at ~3.2s while the
     // buffered TTFB proxy sits at ~0.7s p95 (well under the 5s ceiling).
     sse_ttfb_ms: ["p(95)<8000"],
-    // NFR-11 capstone envelope: full stream incl. the grounded answer. On the
+    // NFR-11 MVP envelope: full stream incl. the grounded answer. On the
     // Cloudflare Workers AI FREE tier the Llama-3.1-8B first-token latency is
     // ~3.9s and a 512-token answer completes in ~40s of streamed output
     // (measured 2026-07-23, 55-doc corpus). This is a free-tier throughput

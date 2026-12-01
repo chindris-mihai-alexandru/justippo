@@ -32,7 +32,7 @@ architectural and engineering decisions.
 | ADR | Title | Status | Decision |
 |-----|-------|--------|----------|
 | [ADR-001](ADR-001-rag-vector-db.md) | RAG Vector Database Strategy | Accepted | ChromaDB (dev) + Cloudflare Vectorize (prod) |
-| [ADR-002](ADR-002-translation-babeldoc.md) | Document Translation Engine — BabelDOC | Accepted | BabelDOC (layout-preserving, capstone) via HTTP sidecar; m2m100-1.2b text-only fallback via Cloudflare Workers AI |
+| [ADR-002](ADR-002-translation-babeldoc.md) | Document Translation Engine — BabelDOC | Accepted | BabelDOC (layout-preserving, MVP) via HTTP sidecar; m2m100-1.2b text-only fallback via Cloudflare Workers AI |
 | [ADR-003](ADR-003-matrix-protocol.md) | Secure Cross-Border Document Exchange — Matrix Protocol | Accepted | Matrix protocol for E2EE federated exchange |
 | [ADR-004](ADR-004-cloudflare-infrastructure.md) | Infrastructure — Cloudflare-Native Edge Stack | Accepted | Cloudflare Workers/Pages/D1/Vectorize/AI Gateway |
 | [ADR-005](ADR-005-glossary-terminology.md) | Domain Glossary & Terminology Management | Accepted | Legal term consistency (EN/DE/FR), `medical` domain reserved |
@@ -44,10 +44,10 @@ architectural and engineering decisions.
 | [ADR-011](ADR-011-ui-testing.md) | UI Testing Strategy | Accepted | Storybook 8.6 + Chromatic TurboSnap + Vitest boundary (Playwright deferred) |
 | [ADR-012](ADR-012-babeldoc-sidecar-runtime.md) | BabelDOC HTTP Sidecar Runtime | Accepted | External HTTP sidecar, AGPL isolation, Docker container |
 | [ADR-013](ADR-013-release-tagging-strategy.md) | Release Tagging Strategy | Accepted | Pre-1.0 semver per sprint, SRS tags, GitHub Releases |
-| [ADR-014](ADR-014-defer-adal-sdk-cloud-agents.md) | Defer AdaL SDK & Cloud Agents | Accepted | Post-capstone; in-house RAG + translation sufficient |
-| [ADR-015](ADR-015-translation-model-replacement-strategy.md) | Translation Model Replacement | Proposed | Apertus 8B replaces m2m100 post-capstone; EuroLLM-22B as Phase 2 |
-| [ADR-016](ADR-016-hindsight-hosting-strategy.md) | Hindsight Hosting Strategy | Accepted | Local Docker + Cloudflare Tunnel for capstone (Cloud/BYOC fallback) |
-| [ADR-017](ADR-017-capstone-mvp-operating-envelope.md) | Capstone MVP Operating Envelope | Accepted | NFR-01/NFR-02 verified; NFR-11 Capstone MVP acceptance envelope |
+| [ADR-014](ADR-014-defer-adal-sdk-cloud-agents.md) | Defer AdaL SDK & Cloud Agents | Accepted | Post-MVP; in-house RAG + translation sufficient |
+| [ADR-015](ADR-015-translation-model-replacement-strategy.md) | Translation Model Replacement | Proposed | Apertus 8B replaces m2m100 post-MVP; EuroLLM-22B as Phase 2 |
+| [ADR-016](ADR-016-hindsight-hosting-strategy.md) | Hindsight Hosting Strategy | Accepted | Local Docker + Cloudflare Tunnel for the MVP (Cloud/BYOC fallback) |
+| [ADR-017](ADR-017-mvp-operating-envelope.md) | MVP Operating Envelope | Accepted | NFR-01/NFR-02 verified; NFR-11 MVP acceptance envelope |
 | [ADR-018](ADR-018-matrix-authentication.md) | Matrix Authentication | Superseded | `matrix.org` homeserver as user store (superseded by ADR-019) |
 | [ADR-019](ADR-019-matrix-oauth-pkce-authentication.md) | Matrix OAuth 2.0 + PKCE | Proposed | Delegated OAuth flow with PKCE (supersedes ADR-018) |
 | [ADR-020](ADR-020-ocr-strategy-and-form-parsing.md) | OCR Strategy & Fillable PDF Parsing | Accepted | Three-path routing (scanned → Mistral OCR, fillable → pypdf, XFA → fallback); dots.ocr deferred |

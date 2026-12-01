@@ -39,7 +39,7 @@ router.include_router(exchange.router, prefix="/exchange", tags=["exchange"])
 # its false-by-default status; all state-changing endpoints enforce their own flag.
 router.include_router(matrix_auth.router, prefix="/auth", tags=["auth"])
 
-# Phase 2 — Healthcare endpoints (never enabled during capstone)
+# Phase 2 — Healthcare endpoints (never enabled in the MVP)
 if settings.ENABLE_HEALTHCARE_PHASE2:
     from app.api.v1.endpoints import healthcare
 

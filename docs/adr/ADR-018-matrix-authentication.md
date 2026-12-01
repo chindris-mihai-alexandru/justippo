@@ -12,7 +12,7 @@
 
 ## Context
 
-EvidenceEU's login page currently uses hardcoded credentials (`test@test.com` / `test123`) with `localStorage` for session persistence. There is no backend authentication, no user database, and no real signup flow. The app needs a real authentication mechanism for the demo and submission.
+EvidenceEU's login page currently uses hardcoded credentials (`test@test.com` / `test123`) with `localStorage` for session persistence. There is no backend authentication, no user database, and no real signup flow. The app needs a real authentication mechanism for the demo and v1.0 release.
 
 The team considered adding a database (Cloudflare D1 or external free tier) to manage user accounts. However, the project already uses Matrix for secure document exchange (ADR-003), and the Matrix homeserver (`matrix.org`) handles user accounts, password hashing, and session management as part of the protocol. A separate database would duplicate what Matrix already provides.
 
@@ -36,7 +36,7 @@ For the demo, we register one test user on `matrix.org` (e.g., `evidenceeu-demo:
 |--------|-----------------|
 | Cloudflare D1 user table | Overkill for single-user demo; duplicates what Matrix provides; adds DB maintenance burden |
 | External free-tier DB (Supabase, PlanetScale) | Introduces an external dependency for a problem Matrix already solves |
-| Keep hardcoded demo login | Not suitable for submission; no real auth flow; doesn't demonstrate Matrix integration |
+| Keep hardcoded demo login | Not suitable for the v1.0 release; no real auth flow; doesn't demonstrate Matrix integration |
 
 ## Consequences
 

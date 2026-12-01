@@ -1,7 +1,7 @@
-# EvidenceEU Capstone Submission Checklist
+# EvidenceEU v1.0 Release Checklist
 
-**Final pre-submission quality gate — run 2026-07-23**
-**Verdict: ✅ READY TO SUBMIT** (all gates met; one infra-constrained metric documented, not blocking)
+**Final pre-release quality gate — run 2026-07-23**
+**Verdict: ✅ READY TO RELEASE** (all gates met; one infra-constrained metric documented, not blocking)
 
 Every item below was executed against the real stack (local prod build served on
 `:3001`, backend `:8000`, Hindsight `:8600` with the full 55-document EUR-Lex
@@ -105,7 +105,7 @@ corpus) and the live Cloudflare deployment. Evidence is cited per item.
   | 9-13 | RAG Search | results render ~3.2s, citations + answer stream | 3.2s to results |
   | 13-17 | Chat | greeting 3.9s / RAG 7.7s first-token, multi-turn works | streams |
   | 17-20 | Exchange | `/exchange` loads, Matrix room form present | instant |
-- [x] **All team members know their demo section**
+- [x] **Demo sections are assigned**
   Per team roles (PO/Dev, Frontend, Translation/UX, QA/Docs) — sections assigned
   in `use-case.md` / sprint planning.
 

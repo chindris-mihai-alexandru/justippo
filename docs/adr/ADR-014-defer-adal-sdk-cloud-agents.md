@@ -1,4 +1,4 @@
-# ADR-014: Defer AdaL SDK & Cloud Agents to Post-Capstone
+# ADR-014: Defer AdaL SDK & Cloud Agents to Post-MVP
 
 **Date:** 2026-07-03
 **Status:** Accepted
@@ -8,7 +8,7 @@
 
 AdaL offers three ways to build with it: (1) the CLI/IDE agent used for development, (2) the **AdaL Agent SDK** — a Python SDK for embedding the agent runtime inside your own application, and (3) **AdaL Cloud Agents** — a hosted, HTTP-callable agent runtime for production agents serving end users.
 
-We evaluated whether the SDK or Cloud Agents are needed for the EvidenceEU capstone (cross-border multilingual document intelligence).
+We evaluated whether the SDK or Cloud Agents are needed for the EvidenceEU MVP (cross-border multilingual document intelligence).
 
 EvidenceEU already has its own backend:
 - **FastAPI (Pyodide/Cloudflare Worker)** with its own agent loop for OCR, translation, and glossary extraction.
@@ -24,9 +24,9 @@ Research:
 
 ## Decision
 
-**Do NOT adopt the AdaL Agent SDK or AdaL Cloud Agents for the capstone.** Continue using the AdaL CLI (and opencode) only as the *development* agent. The capstone's agent/runtime needs are fully met by the existing in-house backend.
+**Do NOT adopt the AdaL Agent SDK or AdaL Cloud Agents for the MVP.** Continue using the AdaL CLI (and opencode) only as the *development* agent. The MVP's agent/runtime needs are fully met by the existing in-house backend.
 
-These capabilities are explicitly deferred to **post-capstone** and would only be reconsidered if scope expands to a user-facing, agent-driven feature that the current backend does not cover — for example:
+These capabilities are explicitly deferred to **post-MVP** and would only be reconsidered if scope expands to a user-facing, agent-driven feature that the current backend does not cover — for example:
 - A hosted "Ask the documents" assistant exposed to end users without running our own RAG (Cloud Agents candidate).
 - Embedding an AdaL-powered agent inside a separate Python service or notebook workflow (SDK candidate).
 - A migrant-facing conversational agent that goes beyond the current RAG search (Phase 2 / healthcare-EHDS territory, already out of MVP scope per AGENTS.md).
@@ -41,7 +41,7 @@ These capabilities are explicitly deferred to **post-capstone** and would only b
 
 ## Consequences
 
-- No SDK integration, no Cloud Agent deployment, no extra infra or billing for the capstone.
+- No SDK integration, no Cloud Agent deployment, no extra infra or billing for the MVP.
 - The Chat flow (screens 55–69) remains backed by the in-house Hindsight RAG + translation backend (ADR-007), not an external agent runtime.
-- If a post-capstone agent-facing feature is scoped, revisit this ADR and select SDK vs Cloud Agents based on whether the agent must run inside our Python backend (SDK) or be exposed to end users over HTTP without us operating runtime infra (Cloud Agents).
+- If a post-MVP agent-facing feature is scoped, revisit this ADR and select SDK vs Cloud Agents based on whether the agent must run inside our Python backend (SDK) or be exposed to end users over HTTP without us operating runtime infra (Cloud Agents).
 - `docs/reference/production-component-guide.md` documents the in-scope MCP/skills; SDK/Cloud are intentionally absent there.

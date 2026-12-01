@@ -3,11 +3,11 @@
 **Issue:** #20  
 **Reviewer:** Mihai Chindriș  
 **Date:** 2026-06-21  
-**Scope:** EN/DE/FR legal and administrative document translation via the active m2m100 capstone path.
+**Scope:** EN/DE/FR legal and administrative document translation via the active m2m100 MVP path.
 
 ## Summary
 
-The translation accuracy suite is ready for domain review and capstone evidence. It now contains 30 YAML-driven test cases covering legal terminology, administrative documents, table and numeric preservation, German compounds, false friends, multi-page consistency, glossary enforcement, and targeted German/French legal-admin stress cases.
+The translation accuracy suite is ready for domain review and release evidence. It now contains 30 YAML-driven test cases covering legal terminology, administrative documents, table and numeric preservation, German compounds, false friends, multi-page consistency, glossary enforcement, and targeted German/French legal-admin stress cases.
 
 The mock-based suite validates the test harness deterministically. Real m2m100 validation remains gated behind `TRANSLATION_INTEGRATION_TESTS=true` to avoid accidental Cloudflare Workers AI quota use.
 

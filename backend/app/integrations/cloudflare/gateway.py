@@ -107,7 +107,7 @@ def get_publicai_url() -> str:
     Auth: Bearer ``PUBLICAI_API_KEY`` plus a required ``User-Agent`` header.
     Model id on this platform: ``swiss-ai/apertus-8b-instruct`` (no ``:publicai``
     suffix — that suffix is HF-router-only). Free tier is rate-limited
-    (~20 req/min), sufficient for demo and capstone use.
+    (~20 req/min), sufficient for demo and pre-MVP use.
 
     Reference: https://platform.publicai.co (API keys via SSO → /settings/api-keys)
     """

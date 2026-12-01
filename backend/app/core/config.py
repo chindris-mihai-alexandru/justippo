@@ -118,7 +118,7 @@ class Settings(BaseSettings):
     # ── Azure Document Intelligence ───────────────────────────────────────
     # SUPERSeded: Nudocs replaces Azure Document Intelligence at the
     # document understanding layer (see docs/adr/ADR-020-ocr-strategy-and-form-parsing.md).
-    # AWS Document Intelligence is deferred (post-capstone). Azure Document
+    # AWS Document Intelligence is deferred (post-MVP). Azure Document
     # Intelligence was purged from this codebase on 2026-11-13.
 
     # ── Document Classification ───────────────────────────────────────────
@@ -203,7 +203,7 @@ class Settings(BaseSettings):
     # ── Feature Flags ─────────────────────────────────────────────────────
     ENABLE_MATRIX_EXCHANGE: bool = False  # Sprint 3
     ENABLE_MATRIX_AUTH: bool = False
-    ENABLE_HEALTHCARE_PHASE2: bool = False  # Phase 2 — never true in capstone
+    ENABLE_HEALTHCARE_PHASE2: bool = False  # Phase 2 — never true in the MVP
     ENABLE_FHIR_PARSING: bool = False  # Phase 2
 
     # ── Linus Integration (ADR-023) ─────────────────────────────────────────

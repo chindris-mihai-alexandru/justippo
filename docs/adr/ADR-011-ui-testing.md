@@ -255,7 +255,7 @@ None of these gaps block the decision to adopt Storybook + Chromatic as the UI t
 
 | Option | Verdict | Notes |
 |--------|---------|-------|
-| **No UI testing** | ❌ Rejected | Unacceptable for a capstone with graded deliverables. Components must be verifiable independently of pages. |
+| **No UI testing** | ❌ Rejected | Unacceptable for a pre-MVP release with graded quality gates. Components must be verifiable independently of pages. |
 | **Playwright Component Testing** | 🟡 Viable | Playwright CT runs components in a real browser but lacks Storybook's visual catalog, addon ecosystem, and Chromatic integration. Storybook + Playwright E2E (separate CI jobs) gives us both. |
 | **Cypress Component Testing** | ❌ Rejected | Cypress CT is deprecated in favor of Playwright; Chromatic integration is Storybook-native. |
 | **Jest + React Testing Library** | ❌ Rejected | Vitest is faster (native ESM), shares the same `@testing-library` APIs, and aligns with the Vite/Next.js ecosystem. No reason to add Jest. |

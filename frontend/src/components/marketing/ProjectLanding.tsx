@@ -67,8 +67,7 @@ export function ProjectLanding() {
             Multilingual document intelligence for cross-border Europe
           </h1>
           <p className={styles.subheadline}>
-            Search legal, administrative and HR documents across languages. Built as an M.S.
-            capstone at Quantic School of Business and Technology, scored 5/5.
+            Search legal, administrative and HR documents across languages. Built as a cross-border document intelligence platform for Europe.
           </p>
           <div className={styles.ctaRow}>
             <a

@@ -6,9 +6,9 @@ Runtime instruction set for AI coding agents. Every line prevents a mistake or t
 
 ## Project Overview
 
-**Justippo** — Multilingual document intelligence platform for cross-border document users in Europe. Phase 1 (capstone): legal/administrative/HR documents. Phase 2 (roadmap): healthcare/EHDS — "OpenEvidence for Europe" clinical decision support. MSSE Capstone, Quantic School of Business and Technology.
+**Justippo** — Multilingual document intelligence platform for cross-border document users in Europe. Phase 1 (MVP): legal/administrative/HR documents. Phase 2 (roadmap): healthcare/EHDS — "OpenEvidence for Europe" clinical decision support. An MSSE project at Quantic School of Business and Technology.
 
-**Team:** Mihai Chindriș (sole submitter — PO/Dev)
+**Team:** Mihai Chindriș (Product Owner / Developer)
 
 ---
 
@@ -30,7 +30,7 @@ Runtime instruction set for AI coding agents. Every line prevents a mistake or t
 - Direct LLM API URLs outside `app/integrations/cloudflare/gateway.py` (CI enforces via REM-8 grep)
 - Disk writes in backend — runs in Pyodide (Cloudflare Python Worker), in-memory only
 - Propose Odoo as alternative or fallback (evaluated and rejected)
-- Add healthcare features to MVP scope (architecture supports it, capstone does not build it)
+- Add healthcare features to MVP scope (architecture supports it, the MVP does not build it)
 - Revert use-case.md to clinical framing (v3.0 is canonical, cross-border only)
 - Add `sentry-sdk` to backend `pyproject.toml` — uses threading.Lock/socket/ssl, all non-functional in Pyodide/WASM (use `app/integrations/sentry.py` custom forwarder instead)
 - Add `ddtrace` to backend `pyproject.toml` — uses socket/threading/C extensions, all non-functional in Pyodide/WASM (use `app/integrations/datadog.py` custom forwarder instead)
@@ -216,7 +216,7 @@ cd frontend && npx wrangler pages deploy out --project-name justippo-frontend --
 ## Project Decisions (Don't Re-Litigate)
 
 - **Phase 1 market:** Cross-border migrants, legal professionals, HR — NOT healthcare
-- **Phase 2 market:** Healthcare / EHDS — architecture supports it, capstone excludes it
+- **Phase 2 market:** Healthcare / EHDS — architecture supports it, MVP excludes it
 - **Odoo:** Evaluated and rejected
 - **3 languages in MVP:** English, German, French
 
@@ -374,7 +374,7 @@ git push origin --tags
 ```
 
 Current: `v2.0-srs` (2026-07-17, IEEE 29148 restructure)
-Next: post-capstone (no further SRS releases planned for the capstone submission)
+Next: post-MVP (no further SRS releases planned for the v1.0 release)
 
 ## Pyodide Constraint Catalog
 
@@ -438,7 +438,7 @@ All defined in `app/core/config.py`:
 - `NOT_DIAMOND_TIMEOUT_MS` — API timeout (default 800ms)
 - `NOT_DIAMOND_BASE_URL` — API endpoint (default `https://api.notdiamond.ai/v2`)
 
-### Post-Capstone Plan
+### Post-MVP Plan
 
 See [ADR-015](docs/adr/ADR-015-translation-model-replacement-strategy.md): replace m2m100 (CC-BY-NC) with Apertus 8B (Apache 2.0) as the cheap translation tier. Apertus already outperforms m2m100 (0.611 vs 0.542) on real translation quality data.
 
@@ -518,7 +518,7 @@ If the live API fails mid-demo:
 |--------|-------------|-------------|--------|-------------------|
 | NFR-01 | p95 RAG latency ≤ 5s (user-perceived results-ready ~2-3s) | `tests/benchmark/k6_search.js` | ✅ Done | `docs/testing/performance-report.md §10` |
 | NFR-02 | Error rate < 1% under 50 users | `tests/benchmark/k6_search.js` | ✅ Done | `docs/testing/performance-report.md §10` |
-| NFR-11 | Capstone MVP envelope: 15 fixtures, 0 failures, p95 ≤15s | `tests/benchmark/k6_search.js` | ✅ Done | `docs/adr/ADR-017-capstone-mvp-operating-envelope.md` |
+| NFR-11 | MVP envelope: 15 fixtures, 0 failures, p95 ≤15s | `tests/benchmark/k6_search.js` | ✅ Done | `docs/adr/ADR-017-mvp-operating-envelope.md` |
 | NFR-06 | WCAG 2.1 AA compliance | `backend/tests/e2e/test_accessibility.py` | In Progress | `docs/testing/accessibility-report.md` |
 | NFR-T1 | Translation latency < 2s | TBD | Not Started | — |
 | NFR-T2 | Terminology consistency | `backend/tests/unit/test_translation_accuracy.py` | Done | Mocked; awaiting real API integration |

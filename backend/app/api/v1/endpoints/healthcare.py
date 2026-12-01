@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """
-Healthcare Endpoints — Phase 2 Only (never enabled during capstone)
+Healthcare Endpoints — Phase 2 Only (never enabled in the MVP)
 
 This module is intentionally minimal. All endpoints here are gated by
 the ENABLE_HEALTHCARE_PHASE2 feature flag which defaults to False.

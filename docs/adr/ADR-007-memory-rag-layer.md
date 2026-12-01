@@ -42,7 +42,7 @@ Research finding (2026): GraphRAG and vector RAG solve *different* problems. Vec
 
 Pure vector search misses these structural/temporal relationships. So graph memory **would** meaningfully improve EvidenceEU — *eventually*.
 
-**But not for the capstone MVP, because:**
+**But not for the MVP, because:**
 - The MVP must first prove the *core* loop: upload → OCR → translate → retrieve with citations. Vector RAG (Hindsight) delivers this.
 - Graph construction adds significant build + validation cost that the 2-3-2 sprint compression cannot absorb.
 - Graph RAG's value scales with corpus size and cross-reference density; the MVP's initial corpus (50+ docs/language) is too small to demonstrate clear payoff.
@@ -66,9 +66,9 @@ Pure vector search misses these structural/temporal relationships. So graph memo
 ## Consequences
 
 - **Positive:** Tight integration surface; one RAG vendor to learn, mock, and demo. Faster path through compressed sprints.
-- **Positive:** Clear, defensible architecture story for graders — single retrieval layer, deliberate scoping.
+- **Positive:** Clear, defensible architecture story for reviewers — single retrieval layer, deliberate scoping.
 - **Positive:** Graph-RAG path stays open via the Dan collaboration, with honest reasoning recorded for "future work" in the Design & Testing doc.
-- **Neutral:** Hindsight Cloud's startup program ($15K credits) is **deferred to post-incorporation** — its 3-month credit clock and "incorporated company / building agents" eligibility make applying during the capstone premature. Student accommodation to be sought directly from Chris Latimer instead.
+- **Neutral:** Hindsight Cloud's startup program ($15K credits) is **deferred to post-incorporation** — its 3-month credit clock and "incorporated company / building agents" eligibility make applying during the MVP premature. Student accommodation to be sought directly from Chris Latimer instead.
 
 ---
 

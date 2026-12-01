@@ -107,7 +107,7 @@ Initial contract limits are:
 - maximum processing time of 300 seconds.
 
 These are EvidenceEU contract limits, not claims about provider maxima. The active Azure tier can
-narrow them. The Capstone configuration uses F0, so the composed route accepts at most two pages
+narrow them. The MVP configuration uses F0, so the composed route accepts at most two pages
 and 4 MiB until the resource is deliberately changed to S0.
 
 ### Phased module layout
@@ -248,7 +248,7 @@ download actions for the browser-created reference artifact, deterministic requi
 verified official citations. It always shows the reference-only limitation. Loading, error, empty,
 and success states are keyboard accessible and use product-safe error copy.
 
-### Capstone readiness Phase 8 contract
+### MVP readiness Phase 8 contract
 
 `AZURE_DOCUMENT_INTELLIGENCE_TIER` is an explicit server-side setting and defaults to `F0`.
 The browser forwards the trusted page count returned by the preceding upload analysis. Before a
@@ -258,7 +258,7 @@ BabelDOC receives the document. This prevents F0's first-two-pages behavior from
 apparently complete explanation of a longer PDF.
 
 Live secrets remain intentionally unset. Provider activation follows
-`docs/translation/pdf-reference-capstone-readiness.md` and still requires the rollout approvals
+`docs/translation/pdf-reference-mvp-readiness.md` and still requires the rollout approvals
 below. The BabelDOC endpoint must be protected at its hosting boundary with service-to-service
 authentication; an unauthenticated public endpoint is not an approved deployment.
 

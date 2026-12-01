@@ -3,7 +3,7 @@ import { DEMO_EMAIL, DEMO_PASSWORD } from "@justippo/shared";
 
 /**
  * Live integration fixtures — drive the REAL backend (no API mocks) so the
- * capstone E2E audit verifies the actual pipeline (RAG SSE + answer, chat
+ * release E2E audit verifies the actual pipeline (RAG SSE + answer, chat
  * streaming, upload+OCR, Matrix/Session auth) end-to-end.
  *
  * Requires the local stack running:

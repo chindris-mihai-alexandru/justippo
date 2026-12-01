@@ -1,18 +1,18 @@
 # ADR-016: Hindsight Hosting Strategy — Managed Cloud (reversible to BYOC / EU self-host)
 
 **Date:** 2026-07-12
-**Status:** Accepted (capstone prod = local Docker + Cloudflare Tunnel; see 2026-07-21 amendment below)
+**Status:** Accepted (pre-MVP prod = local Docker + Cloudflare Tunnel; see 2026-07-21 amendment below)
 **Decider:** Mihai Chindriș (PO/Dev)
 **Extends:** ADR-007 (Hindsight as the single RAG/memory layer), ADR-001 (RAG vector store), ADR-004 (Cloudflare infrastructure)
 **Context source:** Hosting research, July 2026.
 
 ---
 
-## Amendment (2026-07-21): capstone production host = local Docker + Cloudflare Tunnel
+## Amendment (2026-07-21): pre-MVP production host = local Docker + Cloudflare Tunnel
 
 The Modal self-host (2026-07-18 amendment) was itself superseded during Sprint 3.
 Modal costs were burning credits ($11.84 remaining), HF Spaces Docker was
-no longer free ($9/mo minimum), and the capstone demo requires a reliable
+no longer free ($9/mo minimum), and the product demo requires a reliable
 always-on host. The solution: **local Docker containers exposed via
 [Cloudflare Tunnel](https://developers.cloudflare.com/cloudflare-one/connections/connect-apps/)**.
 
@@ -31,16 +31,16 @@ always-on host. The solution: **local Docker containers exposed via
 BabelDOC. Config at `~/.cloudflared/config-evidenceeu.yml`. Seed script:
 `scripts/seed-hindsight-if-needed.sh` (EUR-Lex corpus, 9 chunks).
 
-Cloud (managed SaaS) remains the **documented fallback / post-capstone path** for
+Cloud (managed SaaS) remains the **documented fallback / post-MVP path** for
 EU data residency (BYOC/on-prem) when real PII documents arrive — the API contract
 is unchanged. Everything else in this ADR (why not CF Workers/Containers on `pg0`,
 the `_HindsightHttpClient` abstraction, GDPR caveat, cost model) still holds.
 
 ---
 
-## Amendment (2026-07-20): post-capstone production backend = Azure Database for PostgreSQL
+## Amendment (2026-07-20): post-MVP production backend = Azure Database for PostgreSQL
 
-The capstone uses local Docker with persistent storage (2026-07-21 amendment above). When EvidenceEU
+The pre-MVP uses local Docker with persistent storage (2026-07-21 amendment above). When EvidenceEU
 onboards real user documents (cross-border migrants' PII), pg0's ephemeral disk
 is no longer acceptable — persistent storage becomes a hard requirement under
 GDPR Art. 5(1)(e) (storage limitation + integrity).
@@ -94,7 +94,7 @@ Local Hindsight (Docker) → Azure DB for PostgreSQL (Italy North, always-on)
                                         ↑ BM25 via pg_textsearch (if needed)
 ```
 
-### Azure DB for PostgreSQL setup (post-capstone)
+### Azure DB for PostgreSQL setup (post-MVP)
 
 1. Create Flexible Server in Italy North region (Portal or CLI)
 2. Allow `vector` extension: `az postgres flexible-server parameter set --name azure.extensions --value "vector"`
@@ -110,9 +110,9 @@ Local Hindsight (Docker) → Azure DB for PostgreSQL (Italy North, always-on)
 - Auto-backups: included
 - No per-token storage fee (unlike Hindsight Cloud at $0.25/M tokens/mo)
 
-### What changes vs. capstone
+### What changes vs. MVP
 
-| Aspect | Capstone (pg0) | Production (Azure DB) |
+| Aspect | Pre-MVP (pg0) | Production (Azure DB) |
 |--------|---------------|----------------------|
 | Storage | Persistent local Docker volume | Always-on Azure DB |
 | Re-seeding | Every cold start (~30-60s) | One-time, then queryable |
@@ -121,13 +121,13 @@ Local Hindsight (Docker) → Azure DB for PostgreSQL (Italy North, always-on)
 | Cost | $0 | ~$12/mo (or $0 on student credits) |
 | Cold start penalty | ~30-60s (re-seed) | ~2-5s (pg0 init skipped) |
 
-### Why this is NOT needed for the capstone
+### Why this is NOT needed for the MVP
 
-The capstone corpus is 55 synthetic EUR-Lex documents (~500K tokens). Re-seeding
+The MVP corpus is 55 synthetic EUR-Lex documents (~500K tokens). Re-seeding
 takes ~30-60s on cold start. The idempotency guard (`_bank_has_data()`) prevents
 redundant work on warm restarts. The `_seed_after_ready()` background thread
 ensures the server is responsive immediately. **This is sufficient for the
-capstone demo.** The Azure DB migration is deferred to when real PII arrives.
+product demo.** The Azure DB migration is deferred to when real PII arrives.
 
 Everything else in this ADR still holds. Nothing in `rag_service.py` changes.
 
@@ -237,12 +237,12 @@ Stripe). Rates effective 2026-07-06:
 | **File Conversion (Iris)** | per M output tokens | $7.50 | **Opt-in.** Use Standard (Markitdown) extraction = no extra charge |
 | **Storage** | per M tokens / month | $0.25 | First **30 days free**; memories never deleted |
 
-### Does current usage fit the free credits? Yes — effectively $0 for the capstone.
+### Does current usage fit the free credits? Yes — effectively $0 for the MVP.
 
 EvidenceEU's corpus is a small **synthetic** EU-reference set. Retaining on the
 order of ~500K tokens of documents ≈ ~$5 one-time; recall on demo queries is
 effectively free. Using **Standard** (not Iris) extraction keeps it trivial. The
-free starting credits cover the capstone with room to spare.
+free starting credits cover the MVP with room to spare.
 
 **Long-run cost driver = Retain volume.** At production scale, ingesting many /
 large user documents accrues cost at $10/M input tokens (recall stays cheap).
@@ -258,7 +258,7 @@ Type II certified and encrypts data in transit and at rest, **but** a US
 provider carries CLOUD Act exposure, which triggers a Schrems II analysis for
 EU personal data regardless of processing region.
 
-- **Capstone / now:** Acceptable. The corpus is synthetic public EU regulation
+- **Pre-MVP / now:** Acceptable. The corpus is synthetic public EU regulation
   text (no PII), and query text is never logged (only a truncated SHA-256
   `q_hash`, per `rag_service.py`). Low risk.
 - **Production with real user documents:** EvidenceEU's actual use case is
@@ -279,7 +279,7 @@ belongs in that same outreach.
 ## Consequences
 
 ### Positive
-- **$0 for the capstone** (free starting credits cover a small synthetic corpus).
+- **$0 for the MVP** (free starting credits cover a small synthetic corpus).
 - **Pure wiring** — zero `rag_service.py` change; only `HINDSIGHT_API_URL` +
   a `HINDSIGHT_ACCESS_KEY` secret.
 - **DRY / architecturally consistent** — identical to every other managed-API
@@ -291,7 +291,7 @@ belongs in that same outreach.
 ### Negative / risks
 - **No perpetual free tier** — beyond free credits it is pay-as-you-go; Retain
   volume is the cost driver at scale.
-- **GDPR data residency** — US provider; acceptable for synthetic-corpus capstone,
+- **GDPR data residency** — US provider; acceptable for synthetic-corpus MVP,
   requires BYOC/EU-residency before onboarding real PII documents.
 - **External dependency** — a Cloud outage degrades search. Mitigated: the
   pipeline already degrades gracefully (no 500s) when Hindsight is unreachable

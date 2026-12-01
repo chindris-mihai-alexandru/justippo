@@ -69,7 +69,7 @@ To reduce log volume and cost, add a filter:
 CF.Worker.Status != "ok"
 ```
 This only pushes error/exception logs. Remove the filter for full observability
-during the capstone demo period.
+during the pre-MVP demo period.
 
 ---
 
@@ -141,7 +141,7 @@ After Logpush is active, create these dashboards in Datadog:
 - Cloudflare Logpush: $0.05 per million requests
 - Datadog: Custom metrics ($15 per 100 custom metrics/month)
 - Current custom metrics: 2 (request.duration, request.count) = well within free tier
-- Log ingestion: ~0.5 GB/month for capstone traffic = well within free tier
+- Log ingestion: ~0.5 GB/month for pre-MVP traffic = well within free tier
 
 ---
 

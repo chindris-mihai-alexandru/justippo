@@ -16,7 +16,7 @@ MikeOSS (May 2026) — an AGPL-3.0 open-source alternative to Harvey/Legora — 
 
 ### BabelDOC Factor
 
-BabelDOC (AGPL-3.0) confirmed it cannot offer a commercial license ([funstory-ai/BabelDOC#595](https://github.com/funstory-ai/BabelDOC/issues/595) — closed). The submission and community edition use BabelDOC via HTTP sidecar — AGPL-compatible with our AGPL core.
+BabelDOC (AGPL-3.0) confirmed it cannot offer a commercial license ([funstory-ai/BabelDOC#595](https://github.com/funstory-ai/BabelDOC/issues/595) — closed). The v1.0 release and community edition use BabelDOC via HTTP sidecar — AGPL-compatible with our AGPL core.
 
 ### AGPL Open-Core Precedents (2024-2026)
 
@@ -45,17 +45,17 @@ BabelDOC (AGPL-3.0) confirmed it cannot offer a commercial license ([funstory-ai
 
 | Context | Engine | Reason |
 |---------|--------|--------|
-| **Capstone submission** | BabelDOC sidecar (AGPL, HTTP-isolated) | Full layout-preserving translation; AGPL-compatible |
+| **v1.0 release** | BabelDOC sidecar (AGPL, HTTP-isolated) | Full layout-preserving translation; AGPL-compatible |
 | **Text-only fallback** | CF Workers AI `m2m100-1.2b` | Pyodide-safe, free, for non-layout scenarios |
-| **Community edition** | BabelDOC sidecar | Same as submission; no license friction |
+| **Community edition** | BabelDOC sidecar | Same as v1.0 release; no license friction |
 
 ### Contributor Agreement
 
-**Capstone phase (now → Jul 2026):** DCO (Developer Certificate of Origin) via `Signed-off-by:` lines. All 4 team members are co-authors.
+**MVP phase (now → Jul 2026):** DCO (Developer Certificate of Origin) via `Signed-off-by:` lines. All contributors are co-authors.
 
-**Post-capstone (if external contributors):** Lightweight CLA (Apache ICLA model) granting dual-licensing rights. Required only when commercial license revenue is active.
+**Post-MVP (if external contributors):** Lightweight CLA (Apache ICLA model) granting dual-licensing rights. Required only when commercial license revenue is active.
 
-### Commercial License (Phase 2, post-graduation)
+### Commercial License (Phase 2, post-MVP)
 
 Available for entities that cannot or will not comply with AGPL-3.0 obligations:
 - Enterprise self-hosted (removes source-sharing obligation)
@@ -93,7 +93,7 @@ EvidenceEU's classification: document translation/search is likely "limited risk
 ### Positive
 
 - Community contributions for 27 EU jurisdictions — impossible for 4 people alone
-- BabelDOC AGPL compatibility (submission + community edition) — zero license friction
+- BabelDOC AGPL compatibility (v1.0 release + community edition) — zero license friction
 - Competitive moat — AGPL prevents SaaS cloning; domain expertise prevents shallow forks
 - Investor-friendly — dual-license model proven by Grafana/MongoDB/Nextcloud
 - EU AI Act alignment — open source aids transparency compliance
@@ -106,7 +106,7 @@ EvidenceEU's classification: document translation/search is likely "limited risk
 
 ### Neutral
 
-- Capstone grading: License choice has zero rubric impact
+- License choice has no product impact
 - No code changes required for the license switch (file-level changes only)
 
 ---

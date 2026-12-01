@@ -64,13 +64,13 @@
 
 *The multilingual document platform for cross-border Europe, built for migrants, legal professionals, and HR teams who need to search, understand, and translate official documents across EN, DE and FR, without losing a single table or signature.*
 
-**Phase 1 (current scope, per capstone deliverables):** cross-border document intelligence for migrants, legal, and HR — RAG search, layout-preserving translation, and E2EE document exchange on Cloudflare's EU edge with GDPR built in.
+**Phase 1 (current scope, per MVP deliverables):** cross-border document intelligence for migrants, legal, and HR — RAG search, layout-preserving translation, and E2EE document exchange on Cloudflare's EU edge with GDPR built in.
 
-**Phase 2 (planned post-submission extension):** extend the same multilingual engine into healthcare as an EU-native clinical decision-support layer aligned with the European Health Data Space (EHDS) for secure cross-border medical document exchange (TI-Messenger-compatible), with a `medical` terminology domain the architecture already supports. Design and routing are built to grow into medtech without a rebrand.
+**Phase 2 (planned post-MVP extension):** extend the same multilingual engine into healthcare as an EU-native clinical decision-support layer aligned with the European Health Data Space (EHDS) for secure cross-border medical document exchange (TI-Messenger-compatible), with a `medical` terminology domain the architecture already supports. Design and routing are built to grow into medtech without a rebrand.
 
-### Capstone Submission Deliverables
+### v1.0 Release Deliverables
 
-Per the Quantic MSSE Capstone Handbook:
+Per the MVP requirements:
 
 
    **13 User Stories** (product backlog, all complete):
@@ -95,7 +95,7 @@ Per the Quantic MSSE Capstone Handbook:
 
    *Note: We migrated from ClickUp to Notion because ClickUp requires account creation to view boards, whereas Notion allows public access without signing up.*
 2. **Design & testing document** — [docs/design-and-testing.md](docs/design-and-testing.md) (architecture decisions, patterns, and testing strategy)
-3. **Recorded demonstration** — [Final capstone demo](https://drive.google.com/file/d/14IbGfTzgsW9lHhzlC3CxWqYK0y7_17O9/view?usp=sharing) — 15–20 min capstone demo, all members present on camera with ID
+3. **Recorded demonstration** — [Final product demo](https://drive.google.com/file/d/14IbGfTzgsW9lHhzlC3CxWqYK0y7_17O9/view?usp=sharing) — 15–20 min product demo, all members present on camera with ID
 
 ---
 
@@ -135,7 +135,7 @@ Translation and RAG queries are routed through [Not Diamond](https://www.notdiam
 
 **Status:** Feature-flagged (`NOT_DIAMOND_ENABLED=false` by default). When disabled, the router is a transparent no-op.
 
-**GDPR guarantee:** only metadata signals (language pair, document type, complexity score) are sent to Not Diamond — never document content. See [ADR-015](docs/adr/ADR-015-translation-model-replacement-strategy.md) for the post-capstone model replacement strategy.
+**GDPR guarantee:** only metadata signals (language pair, document type, complexity score) are sent to Not Diamond — never document content. See [ADR-015](docs/adr/ADR-015-translation-model-replacement-strategy.md) for the post-MVP model replacement strategy.
 
 ---
 
@@ -146,7 +146,7 @@ Translation and RAG queries are routed through [Not Diamond](https://www.notdiam
 | ADR | Decision |
 |-----|---------|
 | [ADR-001](docs/adr/ADR-001-rag-vector-db.md) | ChromaDB (dev) + Cloudflare Vectorize (prod) |
-| [ADR-002](docs/adr/ADR-002-translation-babeldoc.md) | Translation engine — BabelDOC (layout-preserving, capstone) via Cloudflare Workers AI; m2m100-1.2b text-only fallback |
+| [ADR-002](docs/adr/ADR-002-translation-babeldoc.md) | Translation engine — BabelDOC (layout-preserving, MVP) via Cloudflare Workers AI; m2m100-1.2b text-only fallback |
 | [ADR-003](docs/adr/ADR-003-matrix-protocol.md) | Matrix protocol for secure cross-border exchange |
 | [ADR-004](docs/adr/ADR-004-cloudflare-infrastructure.md) | Cloudflare-native edge infrastructure |
 | [ADR-005](docs/adr/ADR-005-glossary-terminology.md) | Domain glossary for legal term consistency (EN/DE/FR) |
@@ -158,13 +158,13 @@ Translation and RAG queries are routed through [Not Diamond](https://www.notdiam
 | [ADR-011](docs/adr/ADR-011-ui-testing.md) | UI testing strategy — Storybook 8.6 + Chromatic TurboSnap + Vitest boundary (Playwright deferred) |
 | [ADR-012](docs/adr/ADR-012-babeldoc-sidecar-runtime.md) | BabelDOC sidecar runtime — AGPL isolation via HTTP boundary, Docker container |
 | [ADR-013](docs/adr/ADR-013-release-tagging-strategy.md) | Release tagging strategy — pre-1.0 semver per sprint, SRS tags, GitHub Releases |
-| [ADR-014](docs/adr/ADR-014-defer-adal-sdk-cloud-agents.md) | Defer AdaL SDK & Cloud Agents to post-capstone — in-house RAG + translation backend sufficient |
-| [ADR-015](docs/adr/ADR-015-translation-model-replacement-strategy.md) | Translation model replacement — Apertus 8B (Apache 2.0, Swiss) replaces m2m100 post-capstone; EuroLLM-22B as Phase 2 |
+| [ADR-014](docs/adr/ADR-014-defer-adal-sdk-cloud-agents.md) | Defer AdaL SDK & Cloud Agents to post-MVP — in-house RAG + translation backend sufficient |
+| [ADR-015](docs/adr/ADR-015-translation-model-replacement-strategy.md) | Translation model replacement — Apertus 8B (Apache 2.0, Swiss) replaces m2m100 post-MVP; EuroLLM-22B as Phase 2 |
 | [ADR-016](docs/adr/ADR-016-hindsight-hosting-strategy.md) | Hindsight hosting strategy — local Docker + Cloudflare Tunnel (Cloud/BYOC fallback) |
-| [ADR-017](docs/adr/ADR-017-capstone-mvp-operating-envelope.md) | Capstone MVP operating envelope — scope, sprint, and submission constraints |
+| [ADR-017](docs/adr/ADR-017-mvp-operating-envelope.md) | MVP operating envelope — scope, sprint, and release constraints |
 | [ADR-018](docs/adr/ADR-018-matrix-authentication.md) | Matrix authentication — self-hosted Synapse homeserver (`evidenceeu.eu.mihai.codes`) with OAuth PKCE, no matrix.org dependency. Superseded by ADR-019. |
 | [ADR-019](docs/adr/ADR-019-matrix-oauth-pkce-authentication.md) | Matrix OAuth PKCE — delegated OAuth flow with PKCE for secure token exchange |
-| [ADR-020](docs/adr/ADR-020-ocr-strategy-and-form-parsing.md) | OCR strategy — three-path document routing (scanned → Mistral OCR, fillable → PyPDF2 form parsing, XFA → fallback); dots.ocr deferred post-capstone |
+| [ADR-020](docs/adr/ADR-020-ocr-strategy-and-form-parsing.md) | OCR strategy — three-path document routing (scanned → Mistral OCR, fillable → PyPDF2 form parsing, XFA → fallback); dots.ocr deferred post-MVP |
 | [ADR-021](docs/adr/ADR-021-composed-fillable-pdf-translation.md) | Composed PDF reference translation — native-text & fillable PDF understanding, EU-law context (extends ADR-002/006/012) |
 | [ADR-022](docs/adr/ADR-022-knowledgebase-integration.md) | KnowledgeBase integration — offline clustering (HDBSCAN+BERTopic), NER (spaCy EN/DE/FR), Sigma.js graph, graph-augmented RAG; all pipelines offline — no NFR-01 impact (extends ADR-007 Memory/RAG) |
 | [ADR-023](docs/adr/ADR-023-linus-integration.md) | Linus integration evaluation — document-to-graph pipeline (PDF→Neo4j), graph-augmented retrieval strategy; extends ADR-022 KnowledgeBase |
@@ -601,7 +601,7 @@ justippo/
 | Document | Path | Purpose |
 |----------|------|---------|
 | Software Requirements Specification | [docs/requirements.md](docs/requirements.md) | SRS with FR/NFR traceability |
-| Design & Testing | [docs/design-and-testing.md](docs/design-and-testing.md) | Capstone submission — architecture, testing strategy, NFR evidence |
+| Design & Testing | [docs/design-and-testing.md](docs/design-and-testing.md) | v1.0 release — architecture, testing strategy, NFR evidence |
 | GDPR Compliance Report | [docs/security/gdpr-compliance-report.md](docs/security/gdpr-compliance-report.md) | Article 5/6/25/30 compliance evidence |
 | A11y Report (WCAG 2.1 AA) | [docs/testing/a11y-report.md](docs/testing/a11y-report.md) | 33/33 axe-core violations resolved |
 | Performance Report | [docs/testing/performance-report.md](docs/testing/performance-report.md) | k6 + Locust SSE benchmark results |
@@ -613,7 +613,7 @@ justippo/
 
 | Document | Path | Purpose |
 |----------|------|---------|
-| Use Case | [use-case.md](use-case.md) | Product vision, market validation, problem/solution, capstone scope |
+| Use Case | [use-case.md](use-case.md) | Product vision, market validation, problem/solution, MVP scope |
 | Branding Manifesto | [docs/branding-manifesto.md](docs/branding-manifesto.md) | Visual identity, design tokens, medtech extensibility |
 
 
@@ -662,7 +662,7 @@ For security vulnerabilities, please see our [Security Policy](.github/SECURITY.
 |--------|-------|-------------|
 | **Sprint 1** | May 18 – Jun 14 | Cloudflare Workers deployment (Python Worker + Proxy Worker), FastAPI application, [Hindsight](https://hindsight.vectorize.io) RAG pipeline (4-way hybrid retrieval, stub mode), EU public document corpus (55 EUR-Lex docs, EN/DE/FR), SSE streaming search, OCR service ([Mistral](https://mistral.ai) OCR primary + [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) Apache-2.0 extraction + [Tesseract](https://github.com/tesseract-ocr/tesseract) fallback), [GDPRConsentMiddleware](backend/app/core/middleware.py) (HTTP 451 on missing consent), D1 glossary schema (ADR-005), health/upload/search endpoints, CI/CD pipeline (Ruff, mypy, pytest 70% floor, Codecov, REM-8 security grep) |
 | **Sprint 2** | Jun 15 – Jun 28 | AuditLogMiddleware (D1), OCR→translate pipeline (m2m100-1.2b), [Reducto](https://reducto.ai) public-corpus OCR (ADR-009), [BAML](https://boundaryml.com) glossary extraction (ADR-010), glossary D1 persistence + translation-time injection, [Storybook](https://storybook.js.org) 8.6 + [Chromatic](https://www.chromatic.com) a11y CI (ADR-011), frontend–backend connection, [Playwright](https://playwright.dev) E2E 70 tests, translation accuracy test suite, performance test suite ([k6](https://k6.io) + [Locust](https://locust.io)), WCAG 2.1 AA a11y (33/33), 3-way OCR benchmark, [Bun](https://bun.sh) 1.3.14 + [Turborepo](https://turbo.build) migration (CI/CD 3.8× faster), wrangler 4.x upgrade, SRS v1.4 finalized |
-| **Sprint 3** | Jun 29 – Jul 22 | Local Docker self-hosting ([Hindsight](https://hindsight.vectorize.io) + BabelDOC + Synapse via Cloudflare Tunnel), NFR-01/NFR-02 passed (k6: 0% errors @50 VUs), prompt injection hardening (33 tests, [OWASP LLM01:2025](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)), GDPR finalization (8/8 domains), [AGPL-3.0](https://spdx.org/licenses/AGPL-3.0-or-later.html) open core licensing, multilingual viewer (/viewer), document comparison (/compare, [LCS diff](https://en.wikipedia.org/wiki/Longest_common_subsequence)), [Matrix](https://matrix.org) E2EE secure exchange (self-hosted Synapse), [Tolgee](https://tolgee.io) i18n (EN/DE/FR), 3-surface observability (Sentry + Datadog + Laminar + Langfuse), production deploy (v1.0.0), capstone demo, Expo mobile scaffold + shared packages (@justippo/shared) |
+| **Sprint 3** | Jun 29 – Jul 22 | Local Docker self-hosting ([Hindsight](https://hindsight.vectorize.io) + BabelDOC + Synapse via Cloudflare Tunnel), NFR-01/NFR-02 passed (k6: 0% errors @50 VUs), prompt injection hardening (33 tests, [OWASP LLM01:2025](https://genai.owasp.org/llmrisk/llm01-prompt-injection/)), GDPR finalization (8/8 domains), [AGPL-3.0](https://spdx.org/licenses/AGPL-3.0-or-later.html) open core licensing, multilingual viewer (/viewer), document comparison (/compare, [LCS diff](https://en.wikipedia.org/wiki/Longest_common_subsequence)), [Matrix](https://matrix.org) E2EE secure exchange (self-hosted Synapse), [Tolgee](https://tolgee.io) i18n (EN/DE/FR), 3-surface observability (Sentry + Datadog + Laminar + Langfuse), production deploy (v1.0.0), product demo, Expo mobile scaffold + shared packages (@justippo/shared) |
 
 ---
 
@@ -677,5 +677,5 @@ This project uses an **Open Core** licensing model:
 Commercial license available — see [LICENSES/LicenseRef-Commercial.txt](LICENSES/LicenseRef-Commercial.txt)
 See [ADR-008](docs/adr/ADR-008-licensing-strategy.md) for the full rationale.
 
-© 2026 Justippo Team — Quantic School of Business and Technology, MSSE Capstone
+© 2026 Justippo Team — Quantic School of Business and Technology, MSSE
 

@@ -1,6 +1,6 @@
 """Coverage drive to 100% — batch 4 (hermetic, no pragma).
 
-Targets the capstone RAG search SSE path (search.py 246/328/334-336) and other
+Targets the MVP RAG search SSE path (search.py 246/328/334-336) and other
 coverable statement lines: chat_guidance branches, document_explanation,
 translation, glossary, langfuse/workers_ai/laminar defensive branches where a
 contrived-but-valid trigger exists. Dead/unreachable branches (health 230,

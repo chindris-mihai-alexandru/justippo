@@ -1,15 +1,15 @@
 # Use Case: Multilingual Document Intelligence for Cross-Border Europe
 
 **Date:** 2026-06-27
-**Team:** Mihai Chindriș (sole submitter)
+**Team:** Mihai Chindriș (Product Owner / Developer)
 **Status:** v3.2 — Sprint 3 complete, v1.0.0 released + GDPR audit logging
-**Capstone Program:** Master of Science in Software Engineering, Quantic School of Business and Technology
+**Program:** Master of Science in Software Engineering, Quantic School of Business and Technology
 
 ---
 
 ## TL;DR
 
-An AI-powered platform that helps cross-border document users — migrants, legal professionals, compliance officers, and HR departments — search, understand, and translate bureaucratic, legal, and administrative documents across EU languages with formatting preserved. Think "DeepL that doesn't break your tables" combined with a multilingual research assistant for public-sector and regulatory paperwork. Phase 1 (capstone) targets legal/administrative/HR documents; Phase 2 (roadmap) extends the same multilingual engine into healthcare and the European Health Data Space (EHDS) as an "OpenEvidence for Europe" clinical decision-support layer.
+An AI-powered platform that helps cross-border document users — migrants, legal professionals, compliance officers, and HR departments — search, understand, and translate bureaucratic, legal, and administrative documents across EU languages with formatting preserved. Think "DeepL that doesn't break your tables" combined with a multilingual research assistant for public-sector and regulatory paperwork. Phase 1 (MVP) targets legal/administrative/HR documents; Phase 2 (roadmap) extends the same multilingual engine into healthcare and the European Health Data Space (EHDS) as an "OpenEvidence for Europe" clinical decision-support layer.
 
 ---
 
@@ -128,19 +128,19 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 
 ---
 
-## 5. Capstone Scope & Requirements Alignment
+## 5. MVP Scope & Requirements Alignment
 
-### Capstone Handbook Requirements Checklist
+### MVP Requirements Checklist
 
 | Requirement                            | How We Address It                                                                |
 | -------------------------------------- | -------------------------------------------------------------------------------- |
-| GitHub repository with documented code | Main project repo, shared with `quantic-grader`                                  |
+| GitHub repository with documented code | Main project repo, public access                                                |
 | Deployed web application               | Cloudflare Pages (frontend) + Workers (API) — free tier via Students program     |
 | Agile task board (Trello/Scrum Board)  | Notion board (public) + ClickUp (team) — 58 cards, 13 user stories, 4 sprint lists |
 | Design and testing document            | Architecture decisions, patterns, deployment options, all testing documented     |
 | CI/CD tools                            | GitHub Actions for automated testing and deployment                              |
 | At least 3 sprints                     | Planned: 3 formal sprints (see below)                                            |
-| 15-20 min recorded demo                | All 4 members present on camera with government ID, screen share of deployed app |
+| 15-20 min recorded demo                | Screen recording of the deployed app (15–20 min)                                     |
 | Sprint review recordings               | Demo recording at end of each sprint for Product Owner                           |
 
 ### What We Delivered (MVP — Sprint 3 Complete ✅)
@@ -156,11 +156,11 @@ The system is built on a layered, edge-native architecture deployed entirely on 
 9. **Deployed on Cloudflare Pages + Workers** — v1.0.0 released ✅
 10. **1132 backend tests (83% coverage), 382 Vitest, 70 Playwright E2E** ✅
 
-### What We Will NOT Build in Capstone
+### What We Will NOT Build in MVP
 
 - Full 24-language support (start with 3, prove the architecture works)
-- Healthcare records and EHDS-specific features (out of capstone scope)
-- Full 24-language support (EN/DE/FR for capstone, extensible architecture)
+- Healthcare records and EHDS-specific features (out of MVP scope)
+- Full 24-language support (EN/DE/FR for the MVP, extensible architecture)
 - Mobile apps
 - Full records migration/interoperability layer
 
@@ -223,9 +223,9 @@ The following 13 user stories define the EvidenceEU product backlog. Each follow
 
 | Risk                                          | Likelihood | Impact | Mitigation                                                                                                                                        |
 | --------------------------------------------- | ---------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Scope creep (too many features)               | High       | High   | Ruthless MVP scoping — 3 languages, document intelligence only, no healthcare features in capstone                                                |
+| Scope creep (too many features)               | High       | High   | Ruthless MVP scoping — 3 languages, document intelligence only, no healthcare features in the MVP                                                |
 | Translation quality for domain-specific terms | Medium     | Medium | Start with general bureaucratic/legal language (lower bar than clinical); iterate with user feedback; terminology management via Hindsight memory |
-| GDPR compliance complexity                    | Medium     | Medium | Use synthetic/public data for capstone, local LLM deployment option, Cloudflare's GDPR-compliant edge infrastructure                              |
+| GDPR compliance complexity                    | Medium     | Medium | Use synthetic/public data for the MVP, local LLM deployment option, Cloudflare's GDPR-compliant edge infrastructure                              |
 | Limited access to European public documents   | Low        | Medium | EU publications are openly available; start with EUR-Lex, national registers, and openly published guidelines                                     |
 | Team coordination across time zones           | Low        | Medium | Weekly sync + async collaboration tools (Slack)                                                                                                   |
 | BabelDOC limitations long-term                | Medium     | Low    | Evaluate alternatives during Sprint 2; modular architecture allows swapping                                                                       |
@@ -240,7 +240,7 @@ The following 13 user stories define the EvidenceEU product backlog. Each follow
 | **Chris Latimer**     | Vectorize (Hindsight)               | RAG pipeline architecture, agent memory setup, hybrid search implementation                       | Mihai's 1st-degree LinkedIn connection; previously invited Mihai to contribute to Hindsight repo |
 | **Maria Sukhareva**   | AI Realist (independent researcher) | Applied AI research guidance, no-hype technical assessment, NLP expertise, German market insights | Mihai's 1st-degree LinkedIn connection; AI researcher based in Nuremberg, Germany                |
 | **Legora team**       | Legora ($5.5B legal AI)             | Legal AI landscape insights; Legal AI Scholars Program for academic institutions                  | Potential outreach via their academic program (legora.com/academic)                              |
-| **Dr. Robert Steele** | Quantic Faculty                     | Capstone guidance, academic requirements, project scoping                                         | Faculty advisor                                                                                  |
+| **Dr. Robert Steele** | External advisor                    | Product guidance and project scoping                                         | Advisor                                                                                  |
 
 ### Research Component
 
@@ -258,11 +258,11 @@ This project has a genuine research dimension:
 During the team meeting on May 6, 2026, an AI-powered business intelligence module for Odoo was proposed as an alternative direction. Both options were evaluated and the EvidenceEU direction (cross-border document intelligence) was selected for the following reasons:
 
 - **Faster time-to-validation:** Cross-border document users feel pain today and can be reached without enterprise sales cycles
-- **Research depth:** Multilingual RAG + layout preservation + secure exchange offer stronger academic research dimensions for the capstone
+- **Research depth:** Multilingual RAG + layout preservation + secure exchange offer stronger research dimensions for the MVP
 - **Technical ambition:** The architecture (FastAPI, Hindsight, BabelDOC, Matrix, Cloudflare) demonstrates a broader range of AI engineering techniques
 - **Extensible architecture:** The Cloudflare-native edge stack, multilingual RAG, and Matrix protocol are designed to scale to new document domains and languages
 
-The Odoo concept was evaluated and rejected during Sprint 1 planning — the team confirmed the cross-border document use case is stronger for the capstone.
+The Odoo concept was evaluated and rejected during Sprint 1 planning — the team confirmed the cross-border document use case is stronger for the MVP.
 
 ---
 
@@ -270,16 +270,16 @@ The Odoo concept was evaluated and rejected during Sprint 1 planning — the tea
 
 - **Name:** EvidenceEU (confirmed)
 - **Deployed at:** [https://evidence-eu-frontend.pages.dev](https://evidence-eu-frontend.pages.dev)
-- **Domain:** `evidence.eu` is taken. `EvidenceEU` as the platform name is sufficient for capstone scope. Domain registration deferred to post-graduation commercial launch.
+- **Domain:** `evidence.eu` is taken. `EvidenceEU` as the platform name is sufficient for MVP scope. Domain registration deferred to post-MVP commercial launch.
 
 ---
 
 ## 12. Video & Presentation
 
-A **15-20 minute recorded demo** is required for capstone submission with:
+A **15-20 minute recorded demo** is required for the v1.0 release with:
 
-- All team members present and visible on camera with government-issued ID
-- Screen share of the deployed, working application
+- A screen recording of the deployed application with narration
+- Walkthrough of the deployed application and core flows
 - Demonstration of all functional capabilities
 
 
@@ -298,7 +298,7 @@ A **15-20 minute recorded demo** is required for capstone submission with:
 - [Vectorize Hindsight](https://github.com/vectorize-io/hindsight) — Agent memory system (open source)
 - [BAML / AI That Works](https://boundaryml.com/podcast/2026-04-07-sse-streaming) — SSE streaming architecture reference
 - [Cloudflare for Students](https://www.cloudflare.com/students/) — Free developer platform for students
-- [Capstone Handbook](https://quantic.edu) — MSSE Capstone requirements and rubric
+- [Project documentation](docs/requirements.md) — MVP requirements and acceptance criteria
 - [AI Realist (Maria Sukhareva)](https://msukhareva.substack.com/) — Applied AI research newsletter
 
 ---

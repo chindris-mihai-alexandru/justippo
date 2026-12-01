@@ -60,7 +60,7 @@ Related settings (same resolution path):
 
 ### 1. Provision a reachable Hindsight instance
 
-**As-built (capstone prod): local Docker + Cloudflare Tunnel** —
+**As-built (pre-MVP prod): local Docker + Cloudflare Tunnel** —
 `deploy/local/docker-compose.yml` runs `ghcr.io/vectorize-io/hindsight:latest`
 with persistent storage at `~/.hindsight-data`. Cloudflare Tunnel config at
 `~/.cloudflared/config-evidenceeu.yml` exposes `hindsight.evidenceeu.eu.mihai.codes`.
@@ -71,7 +71,7 @@ The corpus is seeded once via `scripts/seed-hindsight-if-needed.sh` (EUR-Lex,
 > committed). The `HINDSIGHT_ACCESS_KEY` (backend Worker secret) is the
 > bearer token the Cloudflare Worker sends to the local instance.
 
-**Documented fallback (post-capstone / EU data residency): Hindsight Cloud
+**Documented fallback (post-MVP / EU data residency): Hindsight Cloud
 (managed SaaS).** Sign up at `ui.hindsight.vectorize.io/signup`, copy the API
 base URL + API key (Account → API Keys); free starting credits cover a small
 corpus. Alternative hosts if EU residency or high Retain volume rules out Cloud
@@ -157,7 +157,7 @@ Long-run: if real PII documents arrive, migrate to Azure DB for PostgreSQL
 
 - Vectorize is **US-headquartered** → CLOUD Act / Schrems II exposure for EU
   personal data, despite SOC 2 Type II + encryption at rest/in transit.
-- **Capstone:** acceptable — corpus is synthetic public EU regulation text (no
+- **MVP:** acceptable — corpus is synthetic public EU regulation text (no
   PII); query text is never logged (only a truncated SHA-256 `q_hash`).
 - **Production with real user documents (PII):** requires EU data residency →
   Enterprise **BYOC / on-prem** tier or EU self-host. Same Hindsight API, so it
