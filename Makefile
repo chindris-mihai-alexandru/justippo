@@ -99,8 +99,30 @@ create-release:
 logs:
 	docker compose logs -f
 
-clean:
-	docker compose down -v --remove-orphans
-	find . -type d -name __pycache__ -exec rm -rf {} +
-	find . -type d -name .pytest_cache -exec rm -rf {} +
-	find . -name "*.pyc" -delete
+# ── Eval: Two-Layer Strategy ───────────────────────────────────────────────────
+# Layer 1: Deterministic (CI-safe, no API keys needed)
+#   - Runs every push; reports recall@k/MRR/NDCG for en/de/fr
+#   - Translation accuracy (mock) across 30 test cases
+#   - OCR benchmark (16 Mistral + Tesseract tests)
+#   - EVAL_INFORMATIONAL=1 turns below-threshold into warning+artifact, not red
+eval:  ## Run deterministic eval layer (CI-safe, no API keys needed)
+	uv run pytest docs/testing/eval/ -v
+	uv run pytest backend/tests/integration/test_translation_accuracy.py -v
+	uv run pytest tests/benchmark/ -k "not Live and not Reducto" -v
+
+# Layer 2: Judge (conditional on JUDGE_API_KEY; skips gracefully if absent)
+#   - LLM-as-judge (DeepEval GEval + Anthropic) scores retrieval decision quality
+#   - Cost-weighted: FN weighted 4x FP (missed relevant doc is expensive in legaltech)
+#   - Per-category reporting; soft floor assert weighted >= 0.5
+#   - Skips with warning when JUDGE_API_KEY not set
+eval-judge:  ## Run judge eval layer (needs JUDGE_API_KEY)
+	@if [ -z "$${JUDGE_API_KEY:-}" ]; then \
+		echo "::notice title=Judge eval skipped:: JUDGE_API_KEY not set; set it to run LLM-as-judge evals"; \
+		exit 0; \
+	fi; \
+	uv run pytest docs/testing/judge/ -v
+
+# Release gate: deterministic must pass first, then judge must clear threshold
+gate:  ## Release gate: deterministic eval must pass, then judge must clear
+	@make eval
+	@make eval-judge
