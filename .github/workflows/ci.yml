@@ -1291,6 +1291,7 @@ jobs:
           EVAL_BASE_URL: ${{ env.LIVE_API_URL }}
           EVAL_TIMEOUT: "30"
           EVAL_TOP_K: "5"
+          EVAL_INFORMATIONAL: "1"
         run: |
           uv run --no-project --python "$PYTHON_VERSION" --with requests \
             python docs/testing/eval/run_eval.py
