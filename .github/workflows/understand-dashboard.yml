@@ -17,6 +17,9 @@ concurrency:
   group: "pages"
   cancel-in-progress: true
 
+env:
+  PAGES_ENABLED: ${{ vars.KG_PAGES_ENABLED == 'true' }}
+
 jobs:
   build-deploy:
     runs-on: ubuntu-latest
@@ -64,14 +67,28 @@ jobs:
           cp .ua/knowledge-graph.json .ua-dashboard/understand-anything-plugin/packages/dashboard/dist/knowledge-graph.json
           cp .ua/config.json .ua-dashboard/understand-anything-plugin/packages/dashboard/dist/config.json
 
-      - uses: actions/configure-pages@v5
+      - name: Upload dashboard artifact
+        uses: actions/upload-artifact@v4
         with:
-          enablement: true
+          name: knowledge-graph-dashboard
+          path: .ua-dashboard/understand-anything-plugin/packages/dashboard/dist
+          retention-days: 14
 
-      - uses: actions/upload-pages-artifact@v3
+      - name: Pages unavailable on current plan
+        if: env.PAGES_ENABLED != 'true'
+        run: echo "::notice::Skipping Pages deploy. Set repository variable KG_PAGES_ENABLED=true once Pages is available for this repository."
+
+      - name: Configure Pages
+        if: env.PAGES_ENABLED == 'true'
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        if: env.PAGES_ENABLED == 'true'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: .ua-dashboard/understand-anything-plugin/packages/dashboard/dist
 
       - name: Deploy to Pages
+        if: env.PAGES_ENABLED == 'true'
         id: deployment
         uses: actions/deploy-pages@v4
