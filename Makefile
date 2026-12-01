@@ -117,6 +117,42 @@ eval:  ## Run deterministic eval layer (CI-safe, no API keys needed)
 #   - Skips with warning when JUDGE_API_KEY not set
 eval-judge:  ## Run judge eval layer (optional: set JUDGE_API_KEY or LOCAL_MODEL_BASE_URL)
 	@uv run pytest docs/testing/judge/ -v
+#
+# Judge layer wiring:
+#
+# 1) Best performance: set JUDGE_API_KEY → Anthropic Claude Sonnet 5.5 (or any
+#    DeepEval‑supported provider).  The key is injected into the AnthropicJudge
+#    class (see docs/testing/judge/anthropic_judge.py).  Example:
+#        export JUDGE_API_KEY=sk-ant-...
+#        make eval-judge
+#
+# 2) Zero‑cost CI‑safe fallback: set LOCAL_MODEL_BASE_URL → a running Ollama
+#    server.  The judge fixture (test_retrieval_decision.py, test_query_quality.py)
+#    uses DeepEval's OllamaModel wrapper when JUDGE_API_KEY is absent and
+#    LOCAL_MODEL_BASE_URL is set.  Example:
+#        export LOCAL_MODEL_BASE_URL=http://localhost:11434
+#        make eval-judge        # no API key needed
+#
+# 3) Custom model (e.g. AdaL):  DeepEval accepts any model that implements the
+#    DeepEvalBaseLLM interface.  To use your AdaL‑backed model:
+#        • Subclass DeepEvalBaseLLM (or wrap your ModelClient) and set the
+#          resulting object as the ``DEEPEVAL_CUSTOM_MODEL`` env var, or
+#        • Export the model directly and set ``DEEPEVAL_MODEL_NAME``; DeepEval
+#          will fall back to its default provider chain if the custom class is
+#          detected.  Consult DeepEval's "Using Custom LLMs" guide for the exact
+#          subclass signature required by GEval/AnswerRelevancyMetric.
+#
+#  Provider order of precedence:  JUDGE_API_KEY  >  LOCAL_MODEL_BASE_URL
+#  (the Makefile target itself does not enforce order; the judge fixture's
+#  ``_get_judge()`` function does — see docs/testing/judge/ test files).
+#
+#  To run with AdaL later this week, either:
+#    • `export JUDGE_API_KEY=<your‑adal‑anthropic‑compatible‑key>`  (if AdaL
+#      exports an Anthropic‑compatible endpoint), or
+#    • `export LOCAL_MODEL_BASE_URL=http://localhost:11434`  (run Ollama with
+#      your AdaL‑tuned model), or
+#    • Implement a `DeepEvalBaseLLM` subclass for AdaL's client and export
+#      it via the method described in DeepEval's custom‑LLM guide.
 
 # Release gate: deterministic must pass first, then judge must clear threshold
 gate:  ## Release gate: deterministic eval must pass, then judge must clear
