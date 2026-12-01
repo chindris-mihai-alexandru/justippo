@@ -1286,17 +1286,14 @@ jobs:
           cache-dependency-glob: "backend/pyproject.toml"
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - name: Install dependencies
-        run: |
-          uv pip install requests
-
       - name: Run multilingual RAG evaluation
         env:
           EVAL_BASE_URL: ${{ env.LIVE_API_URL }}
           EVAL_TIMEOUT: "30"
           EVAL_TOP_K: "5"
         run: |
-          python3 docs/testing/eval/run_eval.py
+          uv run --no-project --python "$PYTHON_VERSION" --with requests \
+            python docs/testing/eval/run_eval.py
 
       - name: Upload evaluation report
         if: always()
