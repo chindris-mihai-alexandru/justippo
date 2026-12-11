@@ -71,13 +71,30 @@ jobs:
             echo "✅ No copyleft licenses found in direct dependencies."
           fi
 
-          # Hard fail: licenses explicitly incompatible with redistribution
-          BLOCKED=$(grep -iE "SSPL|Commons Clause|Proprietary" license-report.csv || true)
-          if [ -n "$BLOCKED" ]; then
-            echo "::error::Blocked licenses detected — cannot redistribute:"
-            echo "$BLOCKED"
-            exit 1
-          fi
+          # Hard fail: licenses explicitly incompatible with redistribution.
+          # Match per package, not per CSV line: some packages embed full GPL
+          # texts whose prose mentions "proprietary" without being proprietary.
+          uv run pip-licenses --format=json > license-report.json
+          uv run python - <<'PY'
+          import json, re, sys
+          blocked = re.compile(r"SSPL|Server Side Public License|Commons Clause|^\s*Proprietary", re.I)
+          rows = json.load(open("license-report.json"))
+          bad, review = [], []
+          for row in rows:
+              lic = row.get("License", "")
+              if len(lic) > 200:
+                  review.append(row["Name"])
+                  if re.search(r"SSPL|Server Side Public License|Commons Clause", lic, re.I):
+                      bad.append(f'{row["Name"]} {row["Version"]}: license text mentions a blocked license')
+              elif blocked.search(lic):
+                  bad.append(f'{row["Name"]} {row["Version"]}: {lic}')
+          if review:
+              print("::warning::Full license texts instead of identifiers (review manually): " + ", ".join(sorted(review)))
+          if bad:
+              print("::error::Blocked licenses detected — cannot redistribute:")
+              print("\n".join(bad))
+              sys.exit(1)
+          PY
 
           echo "✅ License audit passed."
 
