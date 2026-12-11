@@ -108,8 +108,9 @@ required-environments = [
     "sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 index-strategy = "unsafe-best-match"
-# Newer uv releases also fork resolution for PyPy and future Python versions,
-# where pinned packages such as baml-py publish no wheels. Every runtime here is CPython.
+# Newer uv releases also fork resolution for PyPy and future Python versions. baml-py
+# 0.222.0 ships only cp38-abi3 (CPython) wheels and no sdist, so no PyPy fork can ever
+# resolve; capping requires-python would not help. Every runtime here is CPython.
 environments = ["platform_python_implementation == 'CPython'"]
 [[tool.uv.index]]
 url = "https://download.pytorch.org/whl/cpu"

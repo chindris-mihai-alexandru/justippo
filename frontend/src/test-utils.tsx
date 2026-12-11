@@ -2,10 +2,12 @@ import { type ReactElement, type ReactNode } from "react";
 import { render, type RenderOptions, RenderResult } from "@testing-library/react";
 import { TolgeeProvider } from "@tolgee/react";
 import { staticData } from "@/lib/tolgee";
-import { Tolgee, FormatSimple } from "@tolgee/web";
+import { TolgeeCore, FormatSimple } from "@tolgee/web";
 
-// Create a Tolgee instance for testing
-const mockTolgee = Tolgee()
+// TolgeeCore omits the browser-extension handshake that Tolgee() adds; its 300ms
+// timer otherwise fires after jsdom teardown and fails the run with
+// "window is not defined".
+const mockTolgee = TolgeeCore()
   .use(FormatSimple())
   .init({
     defaultLanguage: "en",

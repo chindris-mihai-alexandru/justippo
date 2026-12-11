@@ -2048,3 +2048,21 @@ Review performed: installed Python wheel metadata, all Python startup .pth decla
 - `zip-stream@6.0.1`
 - `zod@3.25.76`
 - `zustand@5.0.14`
+
+## Frontend security upgrades (2026-12-11, pivot/e2e-deps)
+
+Approved by name and exact version after reading each pinned npm registry manifest. The ten manifests list no `preinstall`, `install`, `postinstall` or `prepare` lifecycle hooks. Some list a `prep` script, which is not the `prepare` lifecycle hook. No `trustedDependencies` entry exists in the repository manifests; Bun documents that dependency lifecycle scripts do not run unless a package is trusted.
+
+| Package | From | To | Advisory fixed |
+|---|---|---|---|
+| `vitest`, `@vitest/coverage-v8` | 1.6.1 | 3.2.6 | GHSA-5xrq-8626-4rwp (critical) |
+| `storybook` and seven `@storybook/*` packages | 8.6.14 | 8.6.19 | GHSA-f2ph-cmg5-wxc8, GHSA-px85-f4q5-jh77, GHSA-mjf5-7g4m-gx5w, GHSA-8452-54wp-rmv6 |
+| `@hey-api/openapi-ts` | 0.85.2 | 0.97.3 | GHSA-hhx9-57xq-r5rw |
+
+GHSA-hhx9-57xq-r5rw concerns the generated `buildClientParams` template, so upgrading the generator alone does not fix the committed client. A full regeneration with 0.97.3 rewrites about 3,800 lines and breaks the hand-written wrapper's types. This change initializes the parameter slots in both committed `core/params.gen.ts` copies with null-prototype objects; `src/lib/api-generated/params.gen.test.ts` exercises the `__proto__` case. Regenerating the client is left for a separate change.
+
+An authenticated pre-merge GitHub Dependabot API snapshot in this session showed 32 open alerts: 26 for `next`, four for Storybook, one for Vitest and one for `@hey-api/openapi-ts`. Treat those counts as a dated snapshot, not a compliance assessment. The six non-Next alerts are the target of this change. The Next upgrade remains deferred to a separate pull request by the approved plan.
+
+## Open question
+
+The package metadata disagrees: `backend/pyproject.toml` declares `AGPL-3.0-or-later`, while `frontend/package.json` declares `MIT`. Neither licence declaration nor licence file was changed here. Reconcile this before external distribution; this note is not a legal conclusion.

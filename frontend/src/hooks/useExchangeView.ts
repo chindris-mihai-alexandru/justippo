@@ -10,6 +10,7 @@ import {
   type ExchangeParticipant,
 } from "@/data/mockData";
 import { createExchangeRoom, type ExchangeApiError } from "@/lib/api-generated";
+import { AUTH_RETURN_PATH_KEY } from "@/lib/auth-storage-keys";
 import { API_BASE } from "@/lib/config";
 
 export type ExchangeViewState = "loading" | "success" | "error" | "empty";
@@ -48,7 +49,6 @@ interface UseExchangeViewResult {
 }
 
 const MATRIX_USER_ID_PATTERN = /^@[a-zA-Z0-9._=/-]+:[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-const AUTH_RETURN_PATH_KEY = "justippo_auth_return_path";
 
 function buildRoom(name: string, participantId: string, roomId: string): ExchangeRoom {
   return {

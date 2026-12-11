@@ -1,32 +1,13 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
+import en from "../../../src/locales/en.json";
+import { injectAuthSession } from "../fixtures/auth";
 import { mockHealthyApi, mockUnauthenticatedSession } from "../fixtures/health-mock";
 
-/**
- * Simulate an authenticated session without navigating first.
- * Uses addInitScript so localStorage is set before page JS runs
- * (unlike evaluate which runs after page load).
- */
-async function mockAuthenticated(page: Page): Promise<void> {
-  await mockHealthyApi(page);
-  await page.addInitScript(() => {
-    localStorage.setItem("evidenceeu_auth", "true");
-  });
-  await page.route("**/api/v1/auth/matrix/session", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        authenticated: true,
-        user_id: "@test:evidence.eu",
-        device_id: "TEST_DEVICE",
-      }),
-    })
-  );
-}
+const HOME_LINK_LABEL = en["nav.logo_aria"];
 
 test.describe("Navigation layout", () => {
   test("sidebar shows all 5 nav links when authenticated", async ({ page }) => {
-    await mockAuthenticated(page);
+    await injectAuthSession(page);
     await page.goto("/dashboard");
 
     // Sidebar is always visible on desktop via CSS.
@@ -40,25 +21,21 @@ test.describe("Navigation layout", () => {
     await expect(sidebar.getByRole("link", { name: "Exchange" })).toBeVisible();
   });
 
-  test("EvidenceEU brand link navigates to /dashboard when authenticated", async ({
-    page,
-  }) => {
-    await mockAuthenticated(page);
+  test("brand link navigates to /dashboard when authenticated", async ({ page }) => {
+    await injectAuthSession(page);
     await page.goto("/translation?start=upload");
 
-    await page.getByLabel("EvidenceEU home").click();
+    await page.getByLabel(HOME_LINK_LABEL).click();
 
     await expect(page).toHaveURL("/dashboard");
   });
 
-  test("EvidenceEU brand link navigates to / when not authenticated", async ({
-    page,
-  }) => {
+  test("brand link navigates to / when not authenticated", async ({ page }) => {
     await mockHealthyApi(page);
     await mockUnauthenticatedSession(page);
     await page.goto("/login");
 
-    await page.getByLabel("EvidenceEU home").click();
+    await page.getByLabel(HOME_LINK_LABEL).click();
 
     await expect(page).toHaveURL("/");
   });
@@ -66,7 +43,7 @@ test.describe("Navigation layout", () => {
 
 test.describe("Top navbar", () => {
   test("does not render primary nav links when authenticated", async ({ page }) => {
-    await mockAuthenticated(page);
+    await injectAuthSession(page);
     await page.goto("/dashboard");
 
     // The aria-label="Main navigation" nav was removed from NavigationBar.
@@ -88,7 +65,7 @@ test.describe("Top navbar", () => {
   });
 
   test("shows sign out when authenticated", async ({ page }) => {
-    await mockAuthenticated(page);
+    await injectAuthSession(page);
     await page.goto("/dashboard");
 
     await expect(page.getByTestId("nav-btn-logout")).toBeVisible();

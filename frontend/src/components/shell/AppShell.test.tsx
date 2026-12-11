@@ -24,8 +24,7 @@ vi.mock("@/context/AuthContext", () => ({
 }));
 
 const mockUseOfflineMode = vi.fn<
-  [],
-  {
+  () => {
     status: "healthy" | "offline" | "connecting" | "error";
     isOfflineMode: boolean;
     fallbackData: null;

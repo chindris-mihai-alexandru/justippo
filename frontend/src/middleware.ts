@@ -10,10 +10,10 @@
  */
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { AUTH_COOKIE_NAME } from "@/lib/auth-storage-keys";
 
 const SUPPORTED = ["en", "de", "fr"] as const;
 const DEFAULT_LOCALE = "en";
-const AUTH_COOKIE_NAME = "justippo_auth_token";
 
 function detectLocale(req: NextRequest): string {
   const cookieLocale = req.cookies.get("NEXT_LOCALE")?.value;

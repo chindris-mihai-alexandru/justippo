@@ -1,47 +1,16 @@
 import { test, expect, type Page } from "@playwright/test";
 import { LoginPage } from "../pages/login-page";
-import { mockHealthyApi } from "../fixtures/health-mock";
+import { injectAuthSession, seedAuthStorage } from "../fixtures/auth";
+import {
+  mockHealthyApi,
+  mockMatrixSession,
+  mockUnauthenticatedSession,
+} from "../fixtures/health-mock";
 
-/**
- * Mock health + Matrix auth session as unauthenticated.
- * RequireAuth will redirect to /login for protected routes.
- */
 async function mockUnauthenticated(page: Page): Promise<void> {
   await mockHealthyApi(page);
-  await page.route("**/api/v1/auth/matrix/session", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({ authenticated: false }),
-    })
-  );
+  await mockUnauthenticatedSession(page);
 }
-
-/**
- * Mock health + Matrix auth session as authenticated.
- * RequireAuth will allow access to protected routes.
- */
-async function mockAuthenticated(page: Page): Promise<void> {
-  await mockHealthyApi(page);
-  await page.addInitScript(() => {
-    localStorage.setItem("evidenceeu_auth", "true");
-  });
-  await page.route("**/api/v1/auth/matrix/session", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify({
-        authenticated: true,
-        user_id: "@test:evidence.eu",
-        device_id: "TEST_DEVICE",
-      }),
-    })
-  );
-  await page.route("**/api/v1/auth/matrix/logout", (route) =>
-    route.fulfill({ status: 200, body: "{}" })
-  );
-}
-
 test.describe("Login page & auth guard", () => {
   let loginPage: LoginPage;
 
@@ -69,7 +38,7 @@ test.describe("Login page & auth guard", () => {
 
   test("authenticated user sees logout in nav", async ({ page }) => {
     loginPage = new LoginPage(page);
-    await mockAuthenticated(page);
+    await injectAuthSession(page);
     await page.goto("/dashboard");
     await expect(loginPage.navLogoutBtn).toBeVisible({ timeout: 15_000 });
     await expect(loginPage.navLoginBtn).toBeHidden();
@@ -78,19 +47,12 @@ test.describe("Login page & auth guard", () => {
   test("logout clears session and nav shows sign in", async ({ page }) => {
     loginPage = new LoginPage(page);
     // Start authenticated
-    await mockAuthenticated(page);
+    await injectAuthSession(page);
     await page.goto("/dashboard");
     await expect(loginPage.navLogoutBtn).toBeVisible({ timeout: 15_000 });
 
     // Switch to unauthenticated for the post-logout state
-    await page.unroute("**/api/v1/auth/matrix/session");
-    await page.route("**/api/v1/auth/matrix/session", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({ authenticated: false }),
-      })
-    );
+    await mockMatrixSession(page, false);
 
     await loginPage.logoutFromNav();
     await expect(page).toHaveURL(/\/login(?:\?|$)/, { timeout: 15_000 });
@@ -102,7 +64,7 @@ test.describe("Login page & auth guard", () => {
     page,
   }) => {
     loginPage = new LoginPage(page);
-    await mockAuthenticated(page);
+    await injectAuthSession(page);
     await page.goto("/upload");
     await expect(page).toHaveURL(/\/translation\?start=upload/, { timeout: 15_000 });
     await expect(page.getByTestId("upload-dropzone")).toBeVisible({ timeout: 15_000 });
@@ -128,21 +90,8 @@ test.describe("Login page & auth guard", () => {
     await expect(page).toHaveURL(/\/login\?redirect=/);
 
     // Switch to authenticated — citation page shows the official source link
-    await page.unroute("**/api/v1/auth/matrix/session");
-    await page.route("**/api/v1/auth/matrix/session", (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify({
-          authenticated: true,
-          user_id: "@test:evidence.eu",
-          device_id: "TEST_DEVICE",
-        }),
-      })
-    );
-    await page.evaluate(() => {
-      localStorage.setItem("evidenceeu_auth", "true");
-    });
+    await mockMatrixSession(page, true);
+    await seedAuthStorage(page);
 
     // Navigate back to the citation page
     await page.goto(`/citation?${citationParams.toString()}`);
