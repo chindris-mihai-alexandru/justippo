@@ -26,28 +26,19 @@ as evals/judge/test_response_quality.py.
 """
 from __future__ import annotations
 
-import os
 import pytest
 
-from deepeval.models import OllamaModel
-from evals.judge.anthropic_judge import AnthropicJudge
-from deepeval.metrics import GEval
-from deepeval.test_case import LLMTestCaseParams
+from docs.testing.judge.provider import get_judge, require_judge
 
+require_judge()
 
-def _get_judge():
-    """Return a judge instance: Anthropic when API key available, else Ollama local."""
-    local_base = os.environ.get("LOCAL_MODEL_BASE_URL")
-    api_key = os.environ.get("JUDGE_API_KEY")
-    if local_base and not api_key:
-        # Local Ollama fallback: no API key needed
-        return OllamaModel(model="llama3.1:8b", base_url=local_base, temperature=0)
-    return AnthropicJudge()
+from deepeval.metrics import GEval  # noqa: E402
+from deepeval.test_case import LLMTestCaseParams  # noqa: E402
 
 
 @pytest.fixture(scope="module")
 def judge():
-    return _get_judge()
+    return get_judge()
 
 
 @pytest.fixture(scope="module")
@@ -86,8 +77,7 @@ def query_metric(judge):
     )
 
 
-@pytest.fixture(scope="module")
-def cases():
+def _cases():
     """30 RAG retrieval-decision quality cases (same dataset as test_retrieval_decision).
 
     Each case has: message, memory_snippets (shown to judge), should_retrieve
@@ -382,3 +372,27 @@ def cases():
             "should_retrieve": True,
         },
     ]
+
+
+@pytest.fixture(scope="module")
+def cases():
+    return _cases()
+
+
+@pytest.mark.parametrize(
+    "case",
+    [case for case in _cases() if case["should_retrieve"]],
+    ids=lambda case: case["id"],
+)
+def test_retrieve_query_would_find_the_memory(case, query_metric):
+    from deepeval import assert_test
+    from deepeval.test_case import LLMTestCase
+
+    assert_test(
+        LLMTestCase(
+            input=case["message"],
+            actual_output=case["actual_output"],
+            retrieval_context=case["retrieval_context"],
+        ),
+        [query_metric],
+    )

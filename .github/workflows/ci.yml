@@ -382,6 +382,16 @@ jobs:
           path: ${{ github.workspace }}/frontend/.next/cache
           key: nextjs-${{ runner.os }}-${{ hashFiles('bun.lock') }}-${{ hashFiles('frontend/src/**') }}
 
+      # The landing flag must not hide missing providers in the interactive app.
+      # When false, the normal Build step already exercises this regression.
+      - name: Build interactive app regression
+        if: vars.SITE_WIP == 'true'
+        run: NEXT_PUBLIC_SITE_WIP=false bun run build:export
+        env:
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
+          NEXT_PUBLIC_SUPPORTED_LANGUAGES: en,de,fr
+          SENTRY_SUPPRESS_GLOBAL_ERROR_HANDLER_FILE_WARNING: '1'
+
       - name: Build
         run: bun run build
         env:

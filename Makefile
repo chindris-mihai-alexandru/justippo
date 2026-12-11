@@ -1,4 +1,4 @@
-.PHONY: dev dev-build dev-mobile test-backend test-frontend test-e2e eval-multilingual eval-multilingual-report eval-seed-and-lint lint format seed seed-cluster seed-entities seed-graph clean logs perf-locust perf-k6 perf-all deploy-production pre-deploy-check smoke-test create-release install-offline
+.PHONY: dev dev-build dev-mobile test-backend test-backend-local test-frontend test-e2e eval eval-judge gate eval-multilingual eval-multilingual-report eval-seed-and-lint lint format seed seed-cluster seed-entities seed-graph clean logs perf-locust perf-k6 perf-all deploy-production pre-deploy-check smoke-test create-release install-offline
 
 # ── Local Development ─────────────────────────────────────────────────────────
 dev:
@@ -12,13 +12,26 @@ dev-mobile:
 
 # ── Testing ───────────────────────────────────────────────────────────────────
 test-backend:
-	docker compose exec backend pytest tests/ -v
+	@if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 && \
+		docker compose ps --status running --services 2>/dev/null | grep -qx backend; then \
+		docker compose exec backend pytest tests/ -v; \
+	else \
+		$(MAKE) test-backend-local; \
+	fi
+
+test-backend-local:
+	cd backend && uv run python -m pytest tests/ -v
 
 test-frontend:
 	cd frontend && bun run test
 
+.PHONY: test-frontend-build
+test-frontend-build:
+	cd frontend && NEXT_PUBLIC_SITE_WIP=false bun run build:export
+	cd frontend && NEXT_PUBLIC_SITE_WIP=true bun run build:export
+
 test-e2e:
-	cd frontend && npx playwright test
+	cd frontend && bun run test:e2e
 
 # ── Lint & Format ─────────────────────────────────────────────────────────────
 lint:
@@ -106,9 +119,9 @@ logs:
 #   - OCR benchmark (16 Mistral + Tesseract tests)
 #   - EVAL_INFORMATIONAL=1 turns below-threshold into warning+artifact, not red
 eval:  ## Run deterministic eval layer (CI-safe, no API keys needed)
-	uv run pytest docs/testing/eval/ -v
-	uv run pytest backend/tests/integration/test_translation_accuracy.py -v
-	uv run pytest tests/benchmark/ -k "not Live and not Reducto" -v
+	cd backend && uv run python -m pytest -c pyproject.toml ../docs/testing/eval/ -v --no-cov
+	cd backend && uv run python -m pytest tests/integration/test_translation_accuracy.py -v -k "not RealModel" --no-cov
+	cd backend && uv run python -m pytest tests/benchmark/ -k "not Live and not Reducto" -v --no-cov
 
 # Layer 2: Judge (conditional on JUDGE_API_KEY; skips gracefully if absent)
 #   - LLM-as-judge (DeepEval GEval + Anthropic) scores retrieval decision quality
@@ -116,7 +129,7 @@ eval:  ## Run deterministic eval layer (CI-safe, no API keys needed)
 #   - Per-category reporting; soft floor assert weighted >= 0.5
 #   - Skips with warning when JUDGE_API_KEY not set
 eval-judge:  ## Run judge eval layer (optional: set JUDGE_API_KEY or LOCAL_MODEL_BASE_URL)
-	@uv run pytest docs/testing/judge/ -v
+	@cd backend && uv run python -m pytest -c pyproject.toml ../docs/testing/judge/ tests/unit/test_judge_provider.py -v --no-cov
 #
 # Judge layer wiring:
 #
