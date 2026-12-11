@@ -598,3 +598,4 @@ After every screen block:
 2. Fix every violation before proceeding — show both outputs in full
 3. Write one Storybook story per organism (all 4 states)
 4. Write one Vitest test file per component (all 4 states)
+Before any task, read docs/pivot/brief.md; it holds the hard stops and decisions.

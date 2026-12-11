@@ -162,3 +162,6 @@ deploy/local/synapse/data/
 .kata.local.toml
 # roborev snapshots
 /.roborev/
+
+# Private pivot contacts
+/docs/pivot/contacts.private.md
