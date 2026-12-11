@@ -108,6 +108,9 @@ required-environments = [
     "sys_platform == 'linux' and platform_machine == 'x86_64'",
 ]
 index-strategy = "unsafe-best-match"
+# Newer uv releases also fork resolution for PyPy and future Python versions,
+# where pinned packages such as baml-py publish no wheels. Every runtime here is CPython.
+environments = ["platform_python_implementation == 'CPython'"]
 [[tool.uv.index]]
 url = "https://download.pytorch.org/whl/cpu"
 name = "pytorch"
