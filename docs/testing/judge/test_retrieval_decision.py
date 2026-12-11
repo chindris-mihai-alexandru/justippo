@@ -19,28 +19,19 @@ Key design choices (adapted from waku-agent evals/judge/):
 """
 from __future__ import annotations
 
-import os
 import pytest
 
-from deepeval.models import OllamaModel
-from evals.judge.anthropic_judge import AnthropicJudge
-from deepeval.metrics import GEval
-from deepeval.test_case import LLMTestCaseParams
+from docs.testing.judge.provider import get_judge, require_judge
 
+require_judge()
 
-def _get_judge():
-    """Return a judge instance: Anthropic when API key available, else Ollama local."""
-    local_base = os.environ.get("LOCAL_MODEL_BASE_URL")
-    api_key = os.environ.get("JUDGE_API_KEY")
-    if local_base and not api_key:
-        # Local Ollama fallback: no API key needed
-        return OllamaModel(model="llama3.1:8b", base_url=local_base, temperature=0)
-    return AnthropicJudge()
+from deepeval.metrics import GEval  # noqa: E402
+from deepeval.test_case import LLMTestCaseParams  # noqa: E402
 
 
 @pytest.fixture(scope="module")
 def judge():
-    return _get_judge()
+    return get_judge()
 
 
 @pytest.fixture(scope="module")
@@ -74,8 +65,7 @@ def retrieval_metric(judge):
     )
 
 
-@pytest.fixture(scope="module")
-def cases():
+def _cases():
     """30 RAG retrieval-decision quality cases across languages and categories.
 
     Each case: message + what the FastAPI returned (retrieved_doc_ids + snippet)
@@ -363,7 +353,12 @@ def cases():
     ]
 
 
-@pytest.mark.parametrize("case", [c for c in []])  # placeholder; parametrized below
+@pytest.fixture(scope="module")
+def cases():
+    return _cases()
+
+
+@pytest.mark.parametrize("case", _cases(), ids=lambda case: case["id"])
 def test_retrieval_decision_is_reasonable(case, retrieval_metric, judge):
     """For each labeled case, score the gate's decision quality with a judge model.
 
@@ -384,8 +379,8 @@ def test_retrieval_decision_is_reasonable(case, retrieval_metric, judge):
     assert_test(test_case, [retrieval_metric])
 
 
-def test_retrieval_decision_summary(cases, retrieval_metric, judge):
-    """Cost-weighted summary of retrieval decision quality across all cases.
+def test_retrieval_decision_summary(cases):
+    """Cost-weighted label consistency of synthetic fixtures, not live accuracy.
 
     Headline metric: weighted = 1 - (fn*4 + fp*1) / (positives*4 + negatives*1)
     where FN = missed retrieval (expensive), FP = needless retrieval (cheap).
@@ -393,38 +388,16 @@ def test_retrieval_decision_summary(cases, retrieval_metric, judge):
 
     Mirrors waku-agent's test_gate_accuracy_summary pattern:
     - Per-direction reporting (missed vs needless) not hidden behind average
-    - Cost ratio 4:1 (FN cost 4x FP) — justified in legaltech: a missed relevant
-      document is 4x as costly as a needless search
+    - Cost ratio 4:1 is a chosen test weighting, not an observed business cost
     - Soft floor catches gates worse than random on the expensive axis
     - Plain accuracy shown second on purpose (treats both errors as equal)
     """
-    from deepeval import Observation
-    from deepeval.test_case import LLMTestCaseParams
-
     tp = fp = tn = fn = 0
     by_category: dict[str, list[bool]] = {}
     missed: list[dict] = []    # false NO — the expensive direction
     needless: list[dict] = []  # false YES — the cheap direction
 
     for case in cases:
-        # Judge has already scored this case via test_retrieval_decision_is_reasonable
-        # We simulate the scoring here by re-running the GEval, or we can use
-        # the stored score. For simplicity in this synthetic test, we score inline.
-        from deepeval import assert_test
-        from deepeval.test_case import LLMTestCase
-
-        test_case = LLMTestCase(
-            input=case["message"],
-            actual_output=case["actual_output"],
-            retrieval_context=case["retrieval_context"],
-        )
-
-        try:
-            assert_test(test_case, [retrieval_metric])
-            score = 1.0  # would be the actual GEval score in practice
-        except Exception:
-            score = 0.0
-
         gate_said = case["actual_output"] == "retrieve"
         expected = case["should_retrieve"]
         by_category.setdefault(case["id"][4:], []).append(gate_said == expected)
@@ -469,7 +442,7 @@ def test_retrieval_decision_summary(cases, retrieval_metric, judge):
     lines = [
         "",
         "=" * 72,
-        "RETRIEVAL DECISION QUALITY REPORT (Justippo RAG eval)",
+        "SYNTHETIC RETRIEVAL LABEL REPORT (not live system accuracy)",
         "=" * 72,
         (f"  Total cases:           {total}   ({positives} should retrieve, "
          f"{negatives} should not)"),

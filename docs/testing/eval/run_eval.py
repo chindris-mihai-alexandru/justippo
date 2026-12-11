@@ -97,7 +97,7 @@ def _load_fixtures(lang: str) -> list[dict[str, Any]]:
 
 def recall_at_k(retrieved_ids: list[str], relevant_ids: set[str], k: int) -> float:
     """Fraction of relevant documents found in top-k results."""
-    if not relevant_ids:
+    if not relevant_ids or k <= 0:
         return 0.0
     hits = len(set(retrieved_ids[:k]) & relevant_ids)
     return hits / len(relevant_ids)
@@ -113,10 +113,14 @@ def mrr(retrieved_ids: list[str], relevant_ids: set[str]) -> float:
 
 def ndcg_at_k(retrieved_ids: list[str], relevant_ids: set[str], k: int) -> float:
     """Normalized Discounted Cumulative Gain (binary relevance)."""
+    if k <= 0:
+        return 0.0
     dcg = 0.0
+    seen: set[str] = set()
     for i, doc_id in enumerate(retrieved_ids[:k]):
-        if doc_id in relevant_ids:
+        if doc_id in relevant_ids and doc_id not in seen:
             dcg += 1.0 / math.log2(i + 2)  # i+2 because log2(1) = 0
+            seen.add(doc_id)
 
     # Ideal DCG: all relevant docs at top positions
     ideal_hits = min(len(relevant_ids), k)

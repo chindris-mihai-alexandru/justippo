@@ -3,8 +3,19 @@ import { defineConfig, devices } from "@playwright/test";
 const CI = !!process.env.CI;
 const IS_BROWSERSTACK = process.env.BROWSERSTACK === "true";
 const BASE_URL = process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000";
-const IS_REMOTE = !BASE_URL.startsWith("http://localhost");
-const LOCAL_PORT = new URL(BASE_URL).port || "3000";
+const parsedBase = new URL(BASE_URL);
+const IS_REMOTE =
+  parsedBase.protocol !== "http:" ||
+  !["localhost", "127.0.0.1", "[::1]"].includes(parsedBase.hostname);
+const LOCAL_PORT = parsedBase.port || "3000";
+const LOCAL_HOST = parsedBase.hostname === "[::1]" ? "[::1]" : "127.0.0.1";
+const LIVE_REQUESTED =
+  process.env.PLAYWRIGHT_LIVE === "true" ||
+  process.argv.some(
+    (argument, index) =>
+      argument === "--project=live" ||
+      (argument === "live" && process.argv[index - 1] === "--project")
+  );
 
 export default defineConfig({
   testDir: "./tests/e2e/specs",
@@ -53,20 +64,20 @@ export default defineConfig({
           },
           // Local-only full-stack audit project: runs live.integration.spec.ts
           // against the real backend (localhost:8000) + seeded Hindsight.
-          // Invoke explicitly: npx playwright test live.integration --project=live
-          ...(CI
-            ? []
-            : [
+          // Opt in with --project=live or PLAYWRIGHT_LIVE=true.
+          ...(LIVE_REQUESTED
+            ? [
                 {
                   name: "live",
                   use: { ...devices["Desktop Chrome"] },
                   testMatch: ["**/live.integration.spec.ts"],
                 },
-              ]),
+              ]
+            : []),
         ],
-  webServer: BASE_URL.startsWith("http://localhost")
+  webServer: !IS_REMOTE
     ? {
-        command: `npx serve out --listen ${LOCAL_PORT} --no-clipboard`,
+        command: `NO_UPDATE_CHECK=1 node "${require.resolve("serve/build/main.js")}" out --listen tcp://${LOCAL_HOST}:${LOCAL_PORT} --no-clipboard --no-port-switching`,
         url: BASE_URL,
         reuseExistingServer: !CI,
         timeout: 120_000,

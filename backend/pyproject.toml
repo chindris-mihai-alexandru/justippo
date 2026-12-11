@@ -154,4 +154,5 @@ branch = true
 relative_files = true
 # Map the two import forms (app vs backend.app) to one source so coverage
 # attributes execution regardless of which copy pytest's path resolution loads.
-paths = { app = ["app", "backend/app"] }
+[tool.coverage.paths]
+app = ["app", "backend/app"]

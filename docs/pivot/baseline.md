@@ -2,6 +2,34 @@
 
 Observed on 2026-12-11 in the isolated Factory worktree. This is an inventory, not a repair or production-readiness sign-off. No application code, dependencies, deployment configuration, DNS, licences, or repository visibility were changed.
 
+## Validation update (2026-12-11, `pivot/validation`)
+
+This section supersedes the "not checked" and OCR/judge statements below where they conflict. The rest of this file is kept as the original bootstrap record.
+
+Run with isolated copies of the already-installed dependency set listed in `docs/pivot/dependency-review.md`. No lifecycle scripts, no source builds, no real-model or paid API calls.
+
+| Check | Result |
+| --- | --- |
+| `make lint` + `node scripts/validate.js` | Passed |
+| Backend `pytest tests/` | 2139 passed, 37 skipped, 99% branch coverage |
+| Frontend Vitest | 386 passed (82 files) |
+| Frontend / mobile / shared `tsc --noEmit` | Passed (after the `scrollMargin` mock and CSS module declaration fixes) |
+| BabelDOC sidecar unittest | 29 passed |
+| `make eval` (deterministic) | Metrics 20 passed; translation mock 31 passed (real-model 30 deselected); OCR benchmark 16 passed; eval suite 19 passed, 2 skipped |
+| `make eval-judge` with no judge configured | 2 modules skipped as designed; judge wiring unit tests pass with mocked HTTP only |
+| Static export, `SITE_WIP=true` and `SITE_WIP=false` | Both build. Before the fix the interactive build failed on `/privacy`, `/terms`, `/viewer` ("Couldn't find tolgee instance") |
+| Playwright Chromium against the local interactive export | **38 passed, 25 failed. Known, deferred.** |
+| PII redactor sidecar, Docker stack, real-model translation, live E2E | Not checked (no Docker daemon; quota calls not approved) |
+
+Corrections to the bootstrap record:
+
+- OCR benchmark tests existed in `backend/tests/benchmark/run_ocr_benchmark.py`, which pytest does not discover by name. `test_ocr_benchmark.py` now re-exports them; they run under `make eval`.
+- The judge suite now uses one shared opt-in provider (`docs/testing/judge/provider.py`). Remote calls go through `app/integrations/cloudflare/gateway.py`; the local fallback accepts only unauthenticated loopback URLs.
+
+Known failing Playwright specs (pre-existing, hidden because CI skips E2E while `SITE_WIP=true`, set 2026-10-31): they still expect `EvidenceEU home` labels from before rebrand commit `5c9dac89`, and their mocked sessions are redirected to `/login`. The E2E job is non-blocking. Fixing them is deferred to a later prompt because it touches the product name, which the brief renames last.
+
+Secret scan: Gitleaks 8.30.0 (release checksum verified) over full history and the working tree returned zero findings. Zero findings is not proof that no secret exists.
+
 ## Git and repository size
 
 - Default branch: `main`, based on local `refs/remotes/origin/HEAD -> refs/remotes/origin/main`. No fetch was performed; remote branch inventory can therefore be stale.
