@@ -1,8 +1,8 @@
-# Reviewed local dependency execution set
+# Historical dependency execution inventory (`pivot/validation`)
 
-Scope: isolated copies of already installed artifacts, not package upgrades. Runtime/test execution is proposed; no Node lifecycle scripts or Python source builds will run. The original checkout and its dependencies will not be modified.
+This inventory records the isolated package artifacts reviewed and used for validation on `pivot/validation` on 2026-12-11. It is historical and does not represent the resolved dependency set on `pivot/e2e-deps`; the current approved direct pins are listed in the frontend security-upgrade section below.
 
-Review performed: installed Python wheel metadata, all Python startup .pth declarations, installed Node package metadata/lifecycle declarations, and the 14 actual install-hook entry-point bodies. This is not a full source-code or supply-chain audit. Prepare scripts will not run. Missing packages or mismatched versions require another approval.
+Original scope: isolated copies of already installed artifacts, not package upgrades. Review covered installed Python wheel metadata, Python startup `.pth` declarations, installed Node package metadata/lifecycle declarations, and the 14 actual install-hook entry-point bodies. This is not a full source-code or supply-chain audit.
 
 ## Python pins
 
@@ -2051,7 +2051,7 @@ Review performed: installed Python wheel metadata, all Python startup .pth decla
 
 ## Frontend security upgrades (2026-12-11, pivot/e2e-deps)
 
-Approved by name and exact version after reading each pinned npm registry manifest. The ten manifests list no `preinstall`, `install`, `postinstall` or `prepare` lifecycle hooks. Some list a `prep` script, which is not the `prepare` lifecycle hook. No `trustedDependencies` entry exists in the repository manifests; Bun documents that dependency lifecycle scripts do not run unless a package is trusted.
+Approved by name and exact version after reading each pinned npm registry manifest. All 11 manifests list no `preinstall`, `install`, `postinstall` or `prepare` lifecycle hooks. Some of the first ten list a `prep` script, which is not the `prepare` lifecycle hook; the `@hey-api/openapi-ts` manifest lists only `dev`, `build` and `typecheck`. No `trustedDependencies` entry exists in the repository manifests. Bun's default allowlist still permits lifecycle scripts for some popular npm packages, so the missing field is not evidence that no dependency scripts can run; the narrower finding here is that none of these 11 direct packages declares one of the reviewed install hooks.
 
 | Package | From | To | Advisory fixed |
 |---|---|---|---|

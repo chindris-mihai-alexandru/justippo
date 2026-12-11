@@ -1,8 +1,8 @@
 # Pivot baseline
 
-Observed on 2026-12-11 in the isolated Factory worktree. This is an inventory, not a repair or production-readiness sign-off. No application code, dependencies, deployment configuration, DNS, licences, or repository visibility were changed.
+Initial inventory observed on 2026-12-11 in the isolated Factory worktree, before the later `pivot/e2e-deps` changes. This is not a repair or production-readiness sign-off. The statement that no application code, dependencies, deployment configuration, DNS, licences, or repository visibility changed applies to that initial inventory only.
 
-## Validation update (2026-12-11, `pivot/validation`)
+## Historical validation baseline (`pivot/validation`, 2026-12-11)
 
 This section supersedes the "not checked" and OCR/judge statements below where they conflict. The rest of this file is kept as the original bootstrap record.
 
@@ -18,17 +18,33 @@ Run with isolated copies of the already-installed dependency set listed in `docs
 | `make eval` (deterministic) | Metrics 20 passed; translation mock 31 passed (real-model 30 deselected); OCR benchmark 16 passed; eval suite 19 passed, 2 skipped |
 | `make eval-judge` with no judge configured | 2 modules skipped as designed; judge wiring unit tests pass with mocked HTTP only |
 | Static export, `SITE_WIP=true` and `SITE_WIP=false` | Both build. Before the fix the interactive build failed on `/privacy`, `/terms`, `/viewer` ("Couldn't find tolgee instance") |
-| Playwright Chromium against the local interactive export | **38 passed, 25 failed. Known, deferred.** |
+| Playwright Chromium against the local interactive export | **38 passed, 25 failed** before the later auth/navigation fixes on `pivot/e2e-deps`. |
 | PII redactor sidecar, Docker stack, real-model translation, live E2E | Not checked (no Docker daemon; quota calls not approved) |
+
+## Validation update (`pivot/e2e-deps`, code commit `8acf6bcd`)
+
+These local results cover the code change and were recorded before later documentation-only commits:
+
+| Check | Result |
+| --- | --- |
+| `make lint` | Passed |
+| Backend tests | 2,139 passed, 37 skipped, 96 warnings |
+| Frontend Vitest | 388 passed |
+| Chromium E2E against the local interactive export | 63 passed |
+| `bun run typecheck` | Passed; the pre-push hook also passed frontend and worker typechecks |
+| Storybook build and static exports with `SITE_WIP=true` and `false` | Passed |
+| Frontend coverage run | All 388 tests passed, but the command exited 1 because global 80% thresholds were not met: statements/lines 76.98%, functions 62.68% |
+
+The earlier 38-pass/25-fail E2E result is a historical baseline, not this branch's result. PR #12's GitHub checks are tracked separately; the main-branch Lighthouse snapshot below is not a PR measurement.
 
 Corrections to the bootstrap record:
 
 - OCR benchmark tests existed in `backend/tests/benchmark/run_ocr_benchmark.py`, which pytest does not discover by name. `test_ocr_benchmark.py` now re-exports them; they run under `make eval`.
 - The judge suite now uses one shared opt-in provider (`docs/testing/judge/provider.py`). Remote calls go through `app/integrations/cloudflare/gateway.py`; the local fallback accepts only unauthenticated loopback URLs.
 
-Known failing Playwright specs (pre-existing, hidden because CI skips E2E while `SITE_WIP=true`, set 2026-10-31): they still expect `EvidenceEU home` labels from before rebrand commit `5c9dac89`, and their mocked sessions are redirected to `/login`. The E2E job is non-blocking. Fixing them is deferred to a later prompt because it touches the product name, which the brief renames last.
+The original 25 Playwright failures included stale navigation labels and mock-session redirects. The fixes on `pivot/e2e-deps` were exercised by the 63-test local Chromium run above; the branch still requires its GitHub CI result.
 
-Secret scan: Gitleaks 8.30.0 (release checksum verified) over full history and the working tree returned zero findings. Zero findings is not proof that no secret exists.
+Secret scan: the initial Gitleaks scan recorded zero findings, but a later full-tree scan produced 43 noisy findings. The changed-file and working-diff scans for `pivot/e2e-deps` reported no findings. These results are scoped to their respective scans; none proves that no secret exists.
 
 ## Git and repository size
 
@@ -128,6 +144,7 @@ Latest observed main-branch run: [CI, 2026-12-07, run 47826081300](https://githu
 - Detect changes, domain health, multilingual RAG evaluation, BabelDOC sidecar and CI OK jobs: reported success.
 - PII redactor job: reported success, but image pull/build and the contract-test step were **skipped**.
 - Backend, frontend, normal Playwright, Chromatic, BrowserStack, deployment, deployed live E2E and Lighthouse jobs: **skipped**.
+- The Lighthouse score cited in `evidence-ledger.csv` is from separate main-branch run 48875601598, not this inspected run or PR #12.
 - RAG evaluation's configured informational mode means job success does not itself establish accuracy thresholds.
 - No CI run was triggered for the local bootstrap commit. No CI logs were downloaded to look for secrets or infer unobserved test counts.
 
@@ -194,6 +211,6 @@ These items remain **not checked** until the user approves the necessary executi
 - In the user's existing Cloudflare account, verify deployments, resource plan and costs. Manual dashboard URL: <https://dash.cloudflare.com/>. Do not provision, deploy, change DNS, enter credentials into another service, or change billing.
 - After named/version approval of a stronger scanner, repeat the scan locally with redaction. Read project instructions first: <https://github.com/gitleaks/gitleaks>, <https://github.com/trufflesecurity/trufflehog>. If a committed secret is found, stop and report only file/line; the user rotates it.
 
-## Deliberately deferred
+## Deliberately deferred in the original baseline
 
 No pivot implementation, external legal/business claim verification, naming, domain purchase, outreach, reviewer-droid creation, fixes, or automation setup. `evidence-ledger.csv` is header-only as explicitly requested; the brief's claims remain hypotheses. This baseline records repository/configuration observations and their limitations, not new verified market or regulatory claims.
