@@ -1,5 +1,6 @@
 import { test as base, type Page, type BrowserContext } from "@playwright/test";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@justippo/shared";
+import { AUTH_STORAGE_KEY, SESSION_CACHE_KEY } from "../../../src/lib/auth-storage-keys";
 
 /**
  * Live integration fixtures — drive the REAL backend (no API mocks) so the
@@ -32,14 +33,17 @@ export async function signInWithDemo(page: Page): Promise<void> {
 }
 
 export async function clearLocalAuth(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    try {
-      localStorage.removeItem("evidenceeu_auth");
-      sessionStorage.removeItem("evidenceeu_session_v1");
-    } catch {
-      /* ignore */
-    }
-  });
+  await page.evaluate(
+    ([authKey, sessionKey]) => {
+      try {
+        localStorage.removeItem(authKey);
+        sessionStorage.removeItem(sessionKey);
+      } catch {
+        /* ignore */
+      }
+    },
+    [AUTH_STORAGE_KEY, SESSION_CACHE_KEY] as const
+  );
 }
 
 export const test = base.extend<{

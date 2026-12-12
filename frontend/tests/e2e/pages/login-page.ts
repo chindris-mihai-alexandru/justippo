@@ -1,4 +1,5 @@
 import { Page, Locator } from "@playwright/test";
+import { AUTH_STORAGE_KEY } from "../../../src/lib/auth-storage-keys";
 
 export class LoginPage {
   readonly page: Page;
@@ -60,7 +61,7 @@ export class LoginPage {
   async logoutFromNav() {
     await this.navLogoutBtn.click();
     await this.page
-      .waitForFunction(() => window.localStorage.getItem("evidenceeu_auth") === null, undefined, {
+      .waitForFunction((key) => window.localStorage.getItem(key) === null, AUTH_STORAGE_KEY, {
         timeout: 15_000,
       })
       .catch(() => {

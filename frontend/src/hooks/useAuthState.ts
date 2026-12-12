@@ -9,12 +9,13 @@
 import { useState, useEffect, useCallback } from "react";
 import { API_BASE, MATRIX_AUTH_PREVIEW_ENABLED } from "@/lib/config";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@justippo/shared";
-
-const AUTH_STORAGE_KEY = "justippo_auth";
-const AUTH_RETURN_PATH_KEY = "justippo_auth_return_path";
-const SESSION_CACHE_KEY = "justippo_session_v1";
-const AUTH_COOKIE_NAME = "justippo_auth_token";
-const AUTH_CHANNEL_NAME = "justippo_auth";
+import {
+  AUTH_CHANNEL_NAME,
+  AUTH_COOKIE_NAME,
+  AUTH_RETURN_PATH_KEY,
+  AUTH_STORAGE_KEY,
+  SESSION_CACHE_KEY,
+} from "@/lib/auth-storage-keys";
 const CACHE_TTL_MS = 5 * 60 * 1000;
 
 let _authChannel: BroadcastChannel | null = null;
